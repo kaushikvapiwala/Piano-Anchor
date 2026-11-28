@@ -600,4 +600,14 @@ scrolling columns beside it.
   date, a Play button (Stop while it sounds) and a lane of dots, one per played note, blue on the beat and timing
   orange off it (`timing` token). TalkBack reads each lane as "Day 1: 12 notes, 3 off the beat". The card is hidden
   when there is nothing to compare.
+- **Last week and earlier weeks**: each day's column also draws the same weekday of the week before as an outlined
+  ghost bar (1.5 dp `outline` border, radius 8) behind its plum bar, on one scale (the longest day of both weeks). A
+  legend under the bars shows a plum square "this week" and an outlined square "last week". A "‹ Last week" text
+  button under the heading steps back a week, down to the week of the first attempt. While browsing, the heading reads
+  "Week of 10 November", a "This week" button returns, the legend reads "week of 10 Nov" and "week before", and the
+  week card, the bars and "What you learned that week" follow the browsed week. "Day 1 vs today" never changes. The
+  tab opens on this week every time. TalkBack adds "20 minutes the week before" to a column that has a ghost.
+- **Timing miss**: under the take rows of "Day 1 vs today", "140 → 35 ms" (Space Grotesk 700, 26 sp) over "typical
+  timing miss, Day 1 to today"; read aloud as "Typical timing miss: 140 milliseconds on Day 1, 35 today." Hidden when
+  either take has no value (a wait-mode take, or no exact-pitch note).
 Playing one take stops the other; leaving the tab stops playback. Goldens: `feature/progress/screenshots/`.

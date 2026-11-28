@@ -8,5 +8,7 @@ public data class ProgressActions(
     val onSettings: () -> Unit = {},
     val onPlay: (Take) -> Unit = {},
     val onStop: () -> Unit = {},
+    val onPreviousWeek: () -> Unit = {},
+    val onThisWeek: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )

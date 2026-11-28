@@ -79,6 +79,7 @@ class ProgressViewModelTest {
         durationMinutes: Long = 1,
         spot: BarRange? = null,
         notes: List<PlayedNote> = emptyList(),
+        tempoBpm: Int? = null,
     ) = attempts.save(
         Attempt(
             id = id,
@@ -92,7 +93,7 @@ class ProgressViewModelTest {
             accuracy = 1.0,
             band = Band.CLEAN,
             events = listOf(PassageComplete(0, 0)),
-            tempoBpm = null,
+            tempoBpm = tempoBpm,
             playedNotes = notes,
             spot = spot,
         ),
@@ -300,5 +301,171 @@ class ProgressViewModelTest {
 
             assertFalse(viewModel.state.value.storageFailed)
             assertNotNull(viewModel.state.value.week)
+        }
+
+    private fun firstNote(downMs: Long) =
+        note(
+            piece.steps
+                .first()
+                .notes
+                .first()
+                .pitch.number,
+            downMs,
+        )
+
+    @Test
+    fun `opens on this week with last week as ghosts`() =
+        runTest {
+            played("a-1", "2026-11-16T09:00:00Z", durationMinutes = 12)
+            played("a-2", "2026-11-09T09:00:00Z", durationMinutes = 20)
+            played("a-3", "2026-11-11T09:00:00Z", durationMinutes = 5)
+
+            val state = viewModel().state.value
+
+            assertTrue(state.isThisWeek)
+            assertEquals(listOf(12, 0, 0, 0, 0, 0, 0), state.minutesByDay)
+            assertEquals(listOf(20, 0, 5, 0, 0, 0, 0), state.lastWeekMinutes)
+            assertTrue(state.canGoBack)
+        }
+
+    @Test
+    fun `previous week shows that week's minutes, days and learned skills`() =
+        runTest {
+            val skill = Skills.FINGER_NUMBER_TUNES.id
+            val passage = Curriculum.passages.first { skill in it.skills }
+            played("a-1", "2026-11-16T09:00:00Z", durationMinutes = 12)
+            played("a-2", "2026-11-09T09:00:00Z", durationMinutes = 20)
+            played("a-3", "2026-11-10T09:00:00Z", durationMinutes = 5)
+            played("a-4", "2026-11-02T09:00:00Z", durationMinutes = 7)
+            learner.record(passage, attempt("r-1", passage.id), LocalDate(2026, 11, 8))
+            learner.record(passage, attempt("r-2", passage.id), LocalDate(2026, 11, 10))
+            val viewModel = viewModel()
+            assertFalse(
+                skill in
+                    viewModel.state.value.learnedThisWeek
+                        .map { it.id },
+            )
+
+            viewModel.onPreviousWeek()
+            runCurrent()
+
+            val state = viewModel.state.value
+            assertFalse(state.isThisWeek)
+            assertEquals(LocalDate(2026, 11, 9), state.week?.weekStart)
+            assertEquals(2, state.week?.daysPlayed)
+            assertEquals(listOf(20, 5, 0, 0, 0, 0, 0), state.minutesByDay)
+            assertEquals(listOf(7, 0, 0, 0, 0, 0, 0), state.lastWeekMinutes)
+            assertEquals(-1, state.todayIndex)
+            assertTrue(skill in state.learnedThisWeek.map { it.id })
+        }
+
+    @Test
+    fun `this week returns`() =
+        runTest {
+            played("a-1", "2026-11-09T09:00:00Z")
+            val viewModel = viewModel()
+            viewModel.onPreviousWeek()
+            runCurrent()
+
+            viewModel.onThisWeek()
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isThisWeek)
+            assertEquals(
+                LocalDate(2026, 11, 16),
+                viewModel.state.value.week
+                    ?.weekStart,
+            )
+            assertEquals(2, viewModel.state.value.todayIndex)
+        }
+
+    @Test
+    fun `back stops at the first attempt's week`() =
+        runTest {
+            played("a-1", "2026-11-04T09:00:00Z")
+            val viewModel = viewModel()
+            assertTrue(viewModel.state.value.canGoBack)
+
+            viewModel.onPreviousWeek()
+            runCurrent()
+            assertEquals(
+                LocalDate(2026, 11, 9),
+                viewModel.state.value.week
+                    ?.weekStart,
+            )
+            assertTrue(viewModel.state.value.canGoBack)
+
+            viewModel.onPreviousWeek()
+            runCurrent()
+            assertEquals(
+                LocalDate(2026, 11, 2),
+                viewModel.state.value.week
+                    ?.weekStart,
+            )
+            assertFalse(viewModel.state.value.canGoBack)
+
+            viewModel.onPreviousWeek()
+            runCurrent()
+            assertEquals(
+                LocalDate(2026, 11, 2),
+                viewModel.state.value.week
+                    ?.weekStart,
+            )
+        }
+
+    @Test
+    fun `back is unavailable without attempts`() =
+        runTest {
+            assertFalse(viewModel().state.value.canGoBack)
+        }
+
+    @Test
+    fun `reopening the tab resets to this week`() =
+        runTest {
+            played("a-1", "2026-11-09T09:00:00Z")
+            val first = viewModel()
+            first.onPreviousWeek()
+            runCurrent()
+            assertFalse(first.state.value.isThisWeek)
+
+            assertTrue(viewModel().state.value.isThisWeek)
+        }
+
+    @Test
+    fun `timing miss shown for two timed takes`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z", notes = listOf(firstNote(140)), tempoBpm = piece.tempoBpm)
+            played("a-2", "2026-11-18T09:00:00Z", notes = listOf(firstNote(35)), tempoBpm = piece.tempoBpm)
+
+            assertEquals(140 to 35, viewModel().state.value.timingMiss)
+        }
+
+    @Test
+    fun `timing miss hidden when a take is wait mode`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z", notes = listOf(firstNote(140)))
+            played("a-2", "2026-11-18T09:00:00Z", notes = listOf(firstNote(35)), tempoBpm = piece.tempoBpm)
+
+            val state = viewModel().state.value
+
+            assertNotNull(state.compare)
+            assertNull(state.timingMiss)
+        }
+
+    @Test
+    fun `storage error keeps the existing error card`() =
+        runTest {
+            played("a-1", "2026-11-09T09:00:00Z")
+            val viewModel = viewModel()
+            viewModel.onPreviousWeek()
+            attempts.failing = true
+            viewModel.refresh()
+            runCurrent()
+
+            val state = viewModel.state.value
+            assertTrue(state.storageFailed)
+            assertFalse(state.canGoBack)
+            assertNull(state.timingMiss)
+            assertEquals(emptyList(), state.lastWeekMinutes)
         }
 }

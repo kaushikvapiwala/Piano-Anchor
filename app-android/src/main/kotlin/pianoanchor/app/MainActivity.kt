@@ -927,6 +927,8 @@ private fun ProgressRoute(
             onSettings = onSettings,
             onPlay = viewModel::play,
             onStop = viewModel::stop,
+            onPreviousWeek = viewModel::onPreviousWeek,
+            onThisWeek = viewModel::onThisWeek,
             onRetry = viewModel::refresh,
         ),
     )

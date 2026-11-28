@@ -1,11 +1,20 @@
 <resources>
     <string name="progress_title">Progress</string>
+    <string name="progress_header_week">Week of %1$s %2$s</string>
+    <string name="progress_action_last_week">‹ Last week</string>
+    <string name="progress_action_this_week">This week</string>
+    <string name="progress_week_title_browsing">%1$s of %2$s days that week</string>
     <string name="progress_week_title">This week · %1$s of %2$s days</string>
     <string name="progress_week_goal">%1$s of %2$s days this week</string>
     <string name="progress_week_streak">%1$s-week streak</string>
     <string name="progress_week_paused">This week is paused</string>
     <string name="progress_week_pauses_left">%1$s of %2$s pauses left</string>
     <string name="progress_minutes_title">Minutes by day</string>
+    <string name="progress_legend_this_week">this week</string>
+    <string name="progress_legend_last_week">last week</string>
+    <string name="progress_legend_week_of">week of %1$s %2$s</string>
+    <string name="progress_legend_week_before">week before</string>
+    <string name="progress_bar_last_week">%1$s minutes the week before</string>
     <string name="progress_dash">–</string>
     <string name="progress_bar_minutes">%1$s, %2$s minutes</string>
     <string name="progress_bar_none">%1$s, no practice</string>
@@ -30,11 +39,16 @@
         <item>Sunday</item>
     </string-array>
     <string name="progress_learned_title">What you learned this week</string>
+    <string name="progress_learned_title_browsing">What you learned that week</string>
+    <string name="progress_learned_none_browsing">Nothing new that week.</string>
     <string name="progress_learned_none">Nothing new yet this week. It comes with a few clean days.</string>
     <string name="progress_learned_more">+%1$s more</string>
     <string name="progress_compare_title">Day 1 vs today</string>
     <string name="progress_take_day1">Day 1</string>
     <string name="progress_take_today">Today</string>
+    <string name="progress_timing_miss">%1$s → %2$s ms</string>
+    <string name="progress_timing_caption">typical timing miss, Day 1 to today</string>
+    <string name="progress_timing_description">Typical timing miss: %1$s milliseconds on Day 1, %2$s today.</string>
     <string name="progress_date">%1$s %2$s</string>
     <string name="progress_play">Play</string>
     <string name="progress_stop">Stop</string>
@@ -54,6 +68,20 @@
         <item>Oct</item>
         <item>Nov</item>
         <item>Dec</item>
+    </string-array>
+    <string-array name="progress_months_long">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
     </string-array>
     <string name="progress_error_storage">Couldn't load your progress.</string>
     <string name="progress_action_retry">Retry</string>

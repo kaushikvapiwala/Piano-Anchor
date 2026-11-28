@@ -43,8 +43,8 @@ class ProgressScreenTest {
 
             onNodeWithText("This week · 3 of 4 days").assertIsDisplayed()
             onNodeWithText("2-week streak").assertIsDisplayed()
-            onNodeWithContentDescription("Monday, 12 minutes").assertExists()
-            onNodeWithContentDescription("Tuesday, no practice").assertExists()
+            onNodeWithContentDescription("Monday, 12 minutes, 20 minutes the week before").assertExists()
+            onNodeWithContentDescription("Tuesday, no practice, 5 minutes the week before").assertExists()
             onNodeWithContentDescription("Wednesday (today), 7 minutes").assertExists()
         }
 
@@ -140,5 +140,60 @@ class ProgressScreenTest {
             onNodeWithText("Pianos").performClick()
             onNodeWithText("Settings").performClick()
             assertEquals(listOf("today", "songs", "pianos", "settings"), visited)
+        }
+
+    @Test
+    fun theBarsNameLastWeekAsGhostsAndInTheLegend() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { ProgressScreen(STATE, ProgressActions()) } }
+
+            onNodeWithContentDescription("Monday, 12 minutes, 20 minutes the week before").assertExists()
+            onNodeWithContentDescription("Tuesday, no practice, 5 minutes the week before").assertExists()
+            onNodeWithText("this week").assertExists()
+            onNodeWithText("last week").assertExists()
+        }
+
+    @Test
+    fun browsingShowsTheWeekHeaderLegendAndBothButtons() =
+        runComposeUiTest {
+            var back = 0
+            var returned = 0
+            val actions = ProgressActions(onPreviousWeek = { back++ }, onThisWeek = { returned++ })
+            setContent { PianoAnchorTheme { ProgressScreen(BROWSING, actions) } }
+
+            onNodeWithText("Week of 9 November").assertIsDisplayed()
+            onNodeWithText("week of 9 Nov").assertExists()
+            onNodeWithText("week before").assertExists()
+            onNodeWithText("2 of 4 days that week").assertIsDisplayed()
+            onNodeWithText("What you learned that week").assertIsDisplayed()
+            onNodeWithText("‹ Last week").performClick()
+            onNodeWithText("This week").performClick()
+            assertEquals(1, back)
+            assertEquals(1, returned)
+        }
+
+    @Test
+    fun thisWeekOffersOnlyLastWeekAndTheEarliestWeekOnlyThisWeek() =
+        runComposeUiTest {
+            var state by mutableStateOf(STATE)
+            setContent { PianoAnchorTheme { ProgressScreen(state, ProgressActions()) } }
+            onNodeWithText("‹ Last week").assertIsDisplayed()
+            onAllNodesWithText("This week").assertCountEquals(0)
+
+            state = BROWSING.copy(canGoBack = false, learnedThisWeek = emptyList())
+            onAllNodesWithText("‹ Last week").assertCountEquals(0)
+            onNodeWithText("This week").assertIsDisplayed()
+            onNodeWithText("Nothing new that week.").assertIsDisplayed()
+        }
+
+    @Test
+    fun theTimingMissHeadlineIsReadAloudAndHiddenWithoutIt() =
+        runComposeUiTest {
+            var state by mutableStateOf(STATE)
+            setContent { PianoAnchorTheme { ProgressScreen(state, ProgressActions()) } }
+            onNodeWithContentDescription("Typical timing miss: 140 milliseconds on Day 1, 35 today.").assertExists()
+
+            state = STATE.copy(timingMiss = null)
+            onAllNodesWithText("typical timing miss, Day 1 to today").assertCountEquals(0)
         }
 }

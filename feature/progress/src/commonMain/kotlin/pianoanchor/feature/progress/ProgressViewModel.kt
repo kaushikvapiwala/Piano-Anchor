@@ -13,10 +13,12 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.Skill
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
@@ -25,6 +27,8 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.progress.TakeLane
 import pianoanchor.engine.progress.TakeReplay
+import pianoanchor.engine.progress.TimingMiss
+import pianoanchor.engine.session.WeekPause
 import pianoanchor.engine.session.WeekStatusUseCase
 import kotlin.coroutines.coroutineContext
 import kotlin.time.Clock
@@ -32,11 +36,12 @@ import kotlin.time.Clock
 private const val DAYS_PER_WEEK = 7
 
 /**
- * Progress: this week's days goal, streak and pause status (counted as Today does, by [WeekStatusUseCase]), the
- * minutes played on each day of the week (Monday to Sunday), the skills learned since Monday and "Day 1 vs today": the
- * piece played most recently whose first and latest full runs started on different days in [zone], with a
- * note-timing lane per take. Days follow [clock] in [zone]. A store that can't be read leaves
- * [ProgressState.storageFailed] until [refresh].
+ * Progress: a week's days goal, streak and pause status (counted as Today does, by [WeekStatusUseCase]), the minutes
+ * played on each day of it (Monday to Sunday) with the week before as ghosts, the skills learned in it and "Day 1 vs
+ * today": the piece played most recently whose first and latest full runs started on different days in [zone], with a
+ * note-timing lane and the typical timing miss per take. The week is this one until [onPreviousWeek] steps back (down
+ * to the week of the first attempt); [onThisWeek] returns, and a new ViewModel (the tab opening) starts on this week.
+ * Days follow [clock] in [zone]. A store that can't be read leaves [ProgressState.storageFailed] until [refresh].
  *
  * [play] sounds one take on [tone] at a time (starting one stops the one playing); [stop] and clearing the ViewModel
  * stop the sound.
@@ -53,6 +58,7 @@ public class ProgressViewModel(
     private val mutableState = MutableStateFlow(ProgressState())
     public val state: StateFlow<ProgressState> = mutableState.asStateFlow()
 
+    private var weeksBack = 0
     private var load: Job? = null
     private var playback: Job? = null
 
@@ -64,6 +70,19 @@ public class ProgressViewModel(
     public fun refresh() {
         load?.cancel()
         load = viewModelScope.launch { loadProgress() }
+    }
+
+    /** Shows the week before the one shown; does nothing at the week of the first attempt. */
+    public fun onPreviousWeek() {
+        if (!mutableState.value.canGoBack) return
+        weeksBack++
+        refresh()
+    }
+
+    /** Shows this week again. */
+    public fun onThisWeek() {
+        weeksBack = 0
+        refresh()
     }
 
     /** Plays [take] of the comparison, stopping the one that sounds; does nothing without a comparison. */
@@ -97,18 +116,25 @@ public class ProgressViewModel(
     private suspend fun loadProgress() {
         try {
             val today = clock.now().toLocalDateTime(zone).date
+            val monday = WeekPause.mondayOf(today).minus(weeksBack * DAYS_PER_WEEK, DateTimeUnit.DAY)
             val stored = settings.settings.first()
-            val week = weekStatus.load(today, stored.weeklyGoalDays, stored.pausedWeeks).status
-            val minutes = attempts.minutesByDay(week.weekStart, zone)
-            val days = (0 until DAYS_PER_WEEK).map { week.weekStart.plus(it, DateTimeUnit.DAY) }
-            val learned = learner.learnedSince(week.weekStart)
+            // The last day of the shown week that has happened: today for this week, else its Sunday.
+            val lastDay = minOf(today, monday.plus(DAYS_PER_WEEK - 1, DateTimeUnit.DAY))
+            val week = weekStatus.load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks).status
+            val minutes = attempts.minutesByDay(monday.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), zone)
+            val days = (0 until DAYS_PER_WEEK).map { monday.plus(it, DateTimeUnit.DAY) }
+            val compare = findCompare()
             mutableState.update {
                 it.copy(
                     week = week,
                     minutesByDay = days.map { day -> minutes[day] ?: 0 },
+                    lastWeekMinutes = days.map { day -> minutes[day.minus(DAYS_PER_WEEK, DateTimeUnit.DAY)] ?: 0 },
                     todayIndex = days.indexOf(today),
-                    learnedThisWeek = learned,
-                    compare = findCompare(),
+                    isThisWeek = weeksBack == 0,
+                    canGoBack = monday > firstMonday(),
+                    learnedThisWeek = learnedIn(monday),
+                    compare = compare,
+                    timingMiss = compare?.let(::timingMissOf),
                     storageFailed = false,
                 )
             }
@@ -117,12 +143,27 @@ public class ProgressViewModel(
                 it.copy(
                     week = null,
                     minutesByDay = emptyList(),
+                    lastWeekMinutes = emptyList(),
+                    canGoBack = false,
                     learnedThisWeek = emptyList(),
                     compare = null,
+                    timingMiss = null,
                     storageFailed = true,
                 )
             }
         }
+    }
+
+    /** The Monday of the week of the first attempt; the earliest browsable week (this one when nothing was played). */
+    private suspend fun firstMonday(): LocalDate {
+        val first = attempts.practiceDays(LocalDate.fromEpochDays(0), zone).minOrNull()
+        return first?.let(WeekPause::mondayOf) ?: WeekPause.mondayOf(clock.now().toLocalDateTime(zone).date)
+    }
+
+    /** The skills that became learned during the week starting on [monday]. */
+    private suspend fun learnedIn(monday: LocalDate): List<Skill> {
+        val later = learner.learnedSince(monday.plus(DAYS_PER_WEEK, DateTimeUnit.DAY)).map { it.id }.toSet()
+        return learner.learnedSince(monday).filter { it.id !in later }
     }
 
     /** The piece played most recently with a first and a latest full run on different local days. */
@@ -160,4 +201,11 @@ public class ProgressViewModel(
         day1Lane = TakeLane.dots(piece, first),
         todayLane = TakeLane.dots(piece, latest),
     )
+}
+
+/** Day 1's and today's typical timing miss in ms, or null when either take has none (wait mode, no exact note). */
+private fun timingMissOf(compare: Compare): Pair<Int, Int>? {
+    val day1 = TimingMiss.typicalMs(compare.passage, compare.day1)
+    val today = TimingMiss.typicalMs(compare.passage, compare.today)
+    return if (day1 != null && today != null) day1 to today else null
 }
