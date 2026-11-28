@@ -11,7 +11,7 @@
 # ADB=/path/to/adb overrides where adb is found.
 set -u
 
-PACKAGE="io.github.kaushikvapiwala.pianoanchor"
+PACKAGE="app.pianoanchor"
 # Android's screenrecord stops by itself after 180 s, so the recording is taken in segments of this length.
 SEGMENT_SECONDS=180
 DEVICE_VIDEO_PREFIX="/sdcard/piano-anchor-capture-"

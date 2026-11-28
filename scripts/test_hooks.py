@@ -414,7 +414,7 @@ case "$*" in
         echo "11-15 10:00:00.000   100   101 I PianoAnchorMidi: device added"
         echo "11-15 10:00:00.001   200   201 D BluetoothGatt: connect"
         echo "11-15 10:00:00.002   300   301 E AndroidRuntime: FATAL EXCEPTION: main (another app)"
-        echo "11-15 10:00:00.003  1000  1001 I ActivityManager: Start proc 400:io.github.kaushikvapiwala.pianoanchor/u0a1 for x"
+        echo "11-15 10:00:00.003  1000  1001 I ActivityManager: Start proc 400:app.pianoanchor/u0a1 for x"
         echo "11-15 10:00:00.004   400   400 E AndroidRuntime: FATAL EXCEPTION: main"
         exec sleep 30 ;;
     "logcat -b crash -d") echo "crash line" ;;
