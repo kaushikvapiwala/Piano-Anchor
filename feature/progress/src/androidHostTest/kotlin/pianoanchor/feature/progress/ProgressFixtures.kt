@@ -53,6 +53,7 @@ internal val COMPARE =
         todayDate = LocalDate(2026, 11, 18),
         day1Lane = listOf(LaneDot(0, true), LaneDot(900, false), LaneDot(2_100, true), LaneDot(3_000, false)),
         todayLane = listOf(LaneDot(0, true), LaneDot(1_000, true), LaneDot(2_000, true), LaneDot(3_000, true)),
+        timingMiss = 140 to 35,
     )
 
 private val STEPS = Skill("steps", "Steps and skips", emptySet())
@@ -75,7 +76,6 @@ internal val STATE =
         lastWeekMinutes = listOf(20, 5, 0, 10, 0, 0, 0),
         todayIndex = 2,
         canGoBack = true,
-        timingMiss = 140 to 35,
         highlights = HIGHLIGHTS,
         compare = COMPARE,
     )
@@ -87,5 +87,4 @@ internal val BROWSING =
         minutesByDay = listOf(20, 5, 0, 10, 0, 0, 0),
         lastWeekMinutes = listOf(0, 8, 0, 0, 15, 0, 0),
         todayIndex = -1,
-        isThisWeek = false,
     )

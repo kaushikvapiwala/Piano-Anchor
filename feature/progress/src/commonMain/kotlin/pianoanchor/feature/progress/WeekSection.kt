@@ -42,13 +42,13 @@ import pianoanchor.feature.progress.resources.progress_legend_this_week
 import pianoanchor.feature.progress.resources.progress_legend_week_before
 import pianoanchor.feature.progress.resources.progress_legend_week_of
 import pianoanchor.feature.progress.resources.progress_minutes_title
-import pianoanchor.feature.progress.resources.progress_months
 import pianoanchor.feature.progress.resources.progress_week_goal
 import pianoanchor.feature.progress.resources.progress_week_paused
 import pianoanchor.feature.progress.resources.progress_week_pauses_left
 import pianoanchor.feature.progress.resources.progress_week_streak
 import pianoanchor.feature.progress.resources.progress_week_title
 import pianoanchor.feature.progress.resources.progress_week_title_browsing
+import pianoanchor.ui.shell.dayMonthText
 
 internal val CardShape = RoundedCornerShape(20.dp)
 private val DotSize = 12.dp
@@ -170,11 +170,7 @@ private fun Legend(
         if (thisWeek) {
             stringResource(Res.string.progress_legend_this_week)
         } else {
-            stringResource(
-                Res.string.progress_legend_week_of,
-                weekStart.day,
-                stringArrayResource(Res.array.progress_months)[weekStart.month.ordinal],
-            )
+            stringResource(Res.string.progress_legend_week_of, dayMonthText(weekStart))
         }
     val earlier =
         stringResource(if (thisWeek) Res.string.progress_legend_last_week else Res.string.progress_legend_week_before)

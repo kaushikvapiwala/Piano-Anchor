@@ -1,26 +1,21 @@
 package pianoanchor.engine.progress
 
-import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Skill
 import pianoanchor.core.ports.AttemptRepositoryPort
-import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.WeekPause
-import pianoanchor.engine.session.WeekStatusUseCase
+import pianoanchor.engine.session.WeekStatus
 import pianoanchor.engine.session.passageHistories
-import pianoanchor.engine.sight.SightReadingGenerator
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 private const val DAYS_PER_WEEK = 7
@@ -57,31 +52,32 @@ public data class WeekHighlightsView(
 
 /**
  * What went well in a week and what comes next (`docs/algorithms/week-highlights.md`): new concepts, then at most one
- * piece gain, then the streak, cut to [Tunables.HIGHLIGHT_MAX_ITEMS]. Days follow [clock] in [zone]. [pieces] are the
- * passages whose best runs are compared (sight-reading exercises never count).
+ * piece gain, then the streak, cut to [Tunables.HIGHLIGHT_MAX_ITEMS]. Days follow [zone]. [pieces] are the
+ * passages whose best runs are compared.
  */
 public class WeekHighlights(
     private val attempts: AttemptRepositoryPort,
     private val learner: LearnerModel,
-    private val weekStatus: WeekStatusUseCase,
-    private val settings: SettingsRepositoryPort,
-    private val clock: Clock,
     private val zone: TimeZone,
     private val pieces: List<Passage> = Curriculum.passages.filter { it.piece },
 ) {
     /**
-     * The highlights of the week starting on [weekStart] (a Monday). [WeekHighlightsView.nextConcept] is set for the
-     * current week only; null too when the course is complete.
+     * The highlights of the week starting on [weekStart] (a Monday) as of [today]; [week] is that week's status as of
+     * its last day that has happened (the caller loaded it for the week screen). [WeekHighlightsView.nextConcept] is
+     * set for the current week only; null too when the course is complete.
      *
      * @throws pianoanchor.core.model.StorageUnavailableException when the store can't be read.
      */
-    public suspend fun of(weekStart: LocalDate): WeekHighlightsView {
-        val today = clock.now().toLocalDateTime(zone).date
+    public suspend fun of(
+        weekStart: LocalDate,
+        today: LocalDate,
+        week: WeekStatus,
+    ): WeekHighlightsView {
         val history = attempts.passageHistories(Curriculum.passages)
         val placed = learner.placedSkills()
         val items =
             newConcepts(weekStart, history, placed) + listOfNotNull(pieceGain(weekStart)) +
-                listOfNotNull(streak(weekStart, today))
+                listOfNotNull(streak(week))
         val next =
             if (weekStart == WeekPause.mondayOf(today)) {
                 CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, history, placed))
@@ -112,7 +108,6 @@ public class WeekHighlights(
         val until = weekStart.plus(1, DateTimeUnit.WEEK).atStartOfDayIn(zone)
         val gains =
             pieces
-                .filter { SightReadingGenerator.parse(it.id) == null }
                 .mapNotNull { piece ->
                     val now = bestPercent(piece, from, until) ?: return@mapNotNull null
                     val before = bestPercent(piece, Instant.fromEpochSeconds(0), from) ?: return@mapNotNull null
@@ -130,13 +125,6 @@ public class WeekHighlights(
     ): Int? = attempts.fullRunsBetween(piece.id, from, until).mapNotNull { PieceScore.percent(piece, it) }.maxOrNull()
 
     /** The streak as of the week's last day that has happened, when it is at least one week. */
-    private suspend fun streak(
-        weekStart: LocalDate,
-        today: LocalDate,
-    ): Highlight.Streak? {
-        val stored = settings.settings.first()
-        val lastDay = minOf(today, weekStart.plus(DAYS_PER_WEEK - 1, DateTimeUnit.DAY))
-        val status = weekStatus.load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks).status
-        return if (status.streakWeeks >= 1) Highlight.Streak(status.streakWeeks, status.goalDays) else null
-    }
+    private fun streak(week: WeekStatus): Highlight.Streak? =
+        if (week.streakWeeks >= 1) Highlight.Streak(week.streakWeeks, week.goalDays) else null
 }

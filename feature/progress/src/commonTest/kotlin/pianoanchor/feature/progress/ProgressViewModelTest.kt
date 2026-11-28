@@ -68,7 +68,7 @@ class ProgressViewModelTest {
     }
 
     private fun TestScope.viewModel(): ProgressViewModel =
-        ProgressViewModel(attempts, learner, settings, tone, clock, TimeZone.UTC)
+        ProgressViewModel(attempts, learner, settings, tone, clock, TimeZone.UTC, dispatcher)
             .also {
                 opened += it
                 runCurrent()
@@ -449,7 +449,12 @@ class ProgressViewModelTest {
             played("a-1", "2026-11-10T09:00:00Z", notes = listOf(firstNote(140)), tempoBpm = piece.tempoBpm)
             played("a-2", "2026-11-18T09:00:00Z", notes = listOf(firstNote(35)), tempoBpm = piece.tempoBpm)
 
-            assertEquals(140 to 35, viewModel().state.value.timingMiss)
+            assertEquals(
+                140 to 35,
+                viewModel()
+                    .state.value.compare
+                    ?.timingMiss,
+            )
         }
 
     @Test
@@ -460,8 +465,7 @@ class ProgressViewModelTest {
 
             val state = viewModel().state.value
 
-            assertNotNull(state.compare)
-            assertNull(state.timingMiss)
+            assertNull(assertNotNull(state.compare).timingMiss)
         }
 
     @Test
@@ -470,6 +474,7 @@ class ProgressViewModelTest {
             played("a-1", "2026-11-09T09:00:00Z")
             val viewModel = viewModel()
             viewModel.onPreviousWeek()
+            runCurrent()
             attempts.failing = true
             viewModel.refresh()
             runCurrent()
@@ -477,7 +482,8 @@ class ProgressViewModelTest {
             val state = viewModel.state.value
             assertTrue(state.storageFailed)
             assertFalse(state.canGoBack)
-            assertNull(state.timingMiss)
+            assertFalse(state.isThisWeek)
+            assertNull(state.compare)
             assertNull(state.highlights)
             assertEquals(emptyList(), state.lastWeekMinutes)
         }

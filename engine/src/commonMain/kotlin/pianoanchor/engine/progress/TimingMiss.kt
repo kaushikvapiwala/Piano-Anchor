@@ -3,12 +3,12 @@ package pianoanchor.engine.progress
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Strictness
+import pianoanchor.engine.analysis.PerformanceAnalysis
+import pianoanchor.engine.grading.ResultsSummary
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.profile
 import kotlin.math.abs
-
-private const val NANOS_PER_MS = 1_000_000L
-private const val MIDDLE_PAIR = 2
+import kotlin.math.roundToInt
 
 /** How far off the beat a take's notes typically were: the "140 → 35 ms" under "Day 1 vs today". Pure. */
 public object TimingMiss {
@@ -21,29 +21,18 @@ public object TimingMiss {
     public fun typicalMs(
         passage: Passage,
         attempt: Attempt,
-    ): Int? {
-        val analysis = WeakSpot.analyse(passage, attempt, Strictness.STANDARD.profile())
+    ): Int? = typicalMs(WeakSpot.analyse(passage, attempt, Strictness.STANDARD.profile()))
+
+    /** [typicalMs] from the standard-strictness [analysis] of the take (null for a take with none): no second pass. */
+    public fun typicalMs(analysis: PerformanceAnalysis?): Int? {
         val deviations =
             analysis
-                ?.matches
+                ?.let(ResultsSummary::exactMatches)
                 .orEmpty()
-                .filter { it.played?.pitch == it.at.pitch }
-                .mapNotNull { it.onsetDeviationNanos }
+                .mapNotNull { (match, _) -> match.onsetDeviationNanos }
                 .map { abs(it) }
                 .sorted()
-        return if (deviations.isEmpty()) null else medianMs(deviations)
-    }
-
-    /** The median of the sorted [deviations] (nanos) in whole ms, the mean of the middle two rounded half up. */
-    private fun medianMs(deviations: List<Long>): Int {
-        val middle = deviations.size / MIDDLE_PAIR
-        // Twice the median, so that a half millisecond survives until the rounding.
-        val doubled =
-            if (deviations.size % MIDDLE_PAIR == 1) {
-                deviations[middle] * MIDDLE_PAIR
-            } else {
-                deviations[middle - 1] + deviations[middle]
-            }
-        return ((doubled + NANOS_PER_MS) / (MIDDLE_PAIR * NANOS_PER_MS)).toInt()
+        // The ms are not negative, so roundToInt rounds half up.
+        return if (deviations.isEmpty()) null else ResultsSummary.median(deviations).roundToInt()
     }
 }

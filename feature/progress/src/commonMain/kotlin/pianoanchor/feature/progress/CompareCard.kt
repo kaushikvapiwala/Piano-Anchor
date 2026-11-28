@@ -19,14 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.progress.LaneDot
 import pianoanchor.feature.progress.resources.Res
 import pianoanchor.feature.progress.resources.progress_compare_title
-import pianoanchor.feature.progress.resources.progress_date
 import pianoanchor.feature.progress.resources.progress_lane_description
-import pianoanchor.feature.progress.resources.progress_months
 import pianoanchor.feature.progress.resources.progress_play
 import pianoanchor.feature.progress.resources.progress_play_description
 import pianoanchor.feature.progress.resources.progress_stop
@@ -37,6 +34,7 @@ import pianoanchor.feature.progress.resources.progress_timing_caption
 import pianoanchor.feature.progress.resources.progress_timing_description
 import pianoanchor.feature.progress.resources.progress_timing_miss
 import pianoanchor.ui.shell.TakeLaneView
+import pianoanchor.ui.shell.dayMonthText
 
 private val HeadlineSize = 26.sp
 
@@ -47,7 +45,6 @@ private val HeadlineSize = 26.sp
 @Composable
 internal fun CompareCard(
     compare: Compare,
-    timingMiss: Pair<Int, Int>?,
     playing: Take?,
     actions: ProgressActions,
 ) {
@@ -71,7 +68,7 @@ internal fun CompareCard(
                 playing,
                 actions,
             )
-            timingMiss?.let { TimingMissHeadline(it.first, it.second) }
+            compare.timingMiss?.let { TimingMissHeadline(it.first, it.second) }
         }
     }
 }
@@ -105,7 +102,7 @@ private fun TakeRow(
     playing: Take?,
     actions: ProgressActions,
 ) {
-    val dateText = formatDate(date)
+    val dateText = dayMonthText(date)
     val sounding = playing == take
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,11 +135,3 @@ private fun TakeRow(
         )
     }
 }
-
-@Composable
-private fun formatDate(date: LocalDate): String =
-    stringResource(
-        Res.string.progress_date,
-        date.day,
-        stringArrayResource(Res.array.progress_months)[date.month.ordinal],
-    )

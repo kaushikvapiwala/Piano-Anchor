@@ -4,11 +4,15 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.ErrorKind
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Strictness
+import pianoanchor.engine.grading.PITCH_KINDS
+import pianoanchor.engine.grading.ResultsSummary
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.profile
 
 private const val PERCENT = 100
-private val PITCH_ERRORS = setOf(ErrorKind.WRONG_NOTE, ErrorKind.MISSED_NOTE, ErrorKind.INCOMPLETE_CHORD)
+
+/** The Results pitch tile's kinds without OCTAVE: octave slips are deliberately not counted in a piece score. */
+private val PITCH_ERRORS = PITCH_KINDS - ErrorKind.OCTAVE
 
 /** The piece score of the Progress highlights (`docs/algorithms/week-highlights.md`). Pure. */
 public object PieceScore {
@@ -23,11 +27,7 @@ public object PieceScore {
     ): Int? {
         val analysis = WeakSpot.analyse(passage, attempt, Strictness.STANDARD.profile()) ?: return null
         val total = analysis.matches.size
-        val wrong =
-            analysis.findings
-                .filter { it.kind in PITCH_ERRORS }
-                .mapTo(HashSet()) { it.at }
-                .size
+        val wrong = ResultsSummary.refs(analysis, PITCH_ERRORS).size
         return ((total - wrong) * PERCENT * 2 + total) / (total * 2)
     }
 }

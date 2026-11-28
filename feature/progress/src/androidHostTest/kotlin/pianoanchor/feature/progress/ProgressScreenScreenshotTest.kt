@@ -42,7 +42,7 @@ class ProgressScreenScreenshotTest {
     fun quietWeek() = capture("quiet", STATE.copy(compare = null, highlights = WeekHighlightsView(emptyList(), null)))
 
     @Test
-    fun weekWithoutTimingHeadline() = capture("no_timing", STATE.copy(timingMiss = null))
+    fun weekWithoutTimingHeadline() = capture("no_timing", STATE.copy(compare = COMPARE.copy(timingMiss = null)))
 
     @Test
     fun browsingAnEarlierWeek() = capture("browsing", BROWSING)

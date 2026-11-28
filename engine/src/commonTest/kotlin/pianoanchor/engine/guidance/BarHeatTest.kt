@@ -2,20 +2,25 @@ package pianoanchor.engine.guidance
 
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PlayedNote
+import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNote
 import pianoanchor.core.model.Step
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.profile
+import pianoanchor.engine.sight.SightReadingGenerator
 import pianoanchor.testing.TEST_RIGHTS
 import pianoanchor.testing.passageOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 private const val MS = 1_000_000L
@@ -201,5 +206,17 @@ class BarHeatTest {
 
         assertEquals(HeatLevel.SOME, map.bars[1].level)
         assertEquals(1, map.worstBar)
+    }
+
+    @Test
+    fun `heat is shown for a practice run of a piece over the whole passage`() {
+        assertTrue(BarHeat.shownFor(run()))
+    }
+
+    @Test
+    fun `heat is not shown for a perform take, a sight-reading exercise or a spot loop`() {
+        assertFalse(BarHeat.shownFor(run().copy(mode = RunMode.PERFORM)))
+        assertFalse(BarHeat.shownFor(run().copy(passageId = SightReadingGenerator.idOf(1, 7L))))
+        assertFalse(BarHeat.shownFor(run().copy(spot = BarRange(1, 2))))
     }
 }

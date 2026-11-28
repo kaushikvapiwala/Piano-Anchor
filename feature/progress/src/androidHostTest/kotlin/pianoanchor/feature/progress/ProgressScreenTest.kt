@@ -208,7 +208,7 @@ class ProgressScreenTest {
             setContent { PianoAnchorTheme { ProgressScreen(state, ProgressActions()) } }
             onNodeWithContentDescription("Typical timing miss: 140 milliseconds on Day 1, 35 today.").assertExists()
 
-            state = STATE.copy(timingMiss = null)
+            state = STATE.copy(compare = COMPARE.copy(timingMiss = null))
             onAllNodesWithText("typical timing miss, Day 1 to today").assertCountEquals(0)
         }
 }

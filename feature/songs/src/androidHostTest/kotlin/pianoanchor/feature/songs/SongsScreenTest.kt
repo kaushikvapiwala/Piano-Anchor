@@ -218,9 +218,9 @@ class SongsScreenTest {
 
 internal val takeRows =
     listOf(
-        TakeRow("a", LocalDate(2026, 11, 10), 72, Band.GOOD, true, listOf(LaneDot(0, true), LaneDot(900, false))),
-        TakeRow("b", LocalDate(2026, 11, 12), null, Band.CLEAN, false, listOf(LaneDot(0, true))),
-        TakeRow("c", LocalDate(2026, 11, 25), 60, Band.KEEP_PRACTISING, false, listOf(LaneDot(0, false))),
+        TakeRow("a", LocalDate(2026, 11, 10), 72, Band.GOOD, listOf(LaneDot(0, true), LaneDot(900, false))),
+        TakeRow("b", LocalDate(2026, 11, 12), null, Band.CLEAN, listOf(LaneDot(0, true))),
+        TakeRow("c", LocalDate(2026, 11, 25), 60, Band.KEEP_PRACTISING, listOf(LaneDot(0, false))),
     )
 
 private const val LARGE_FONT_SCALE = 2f
