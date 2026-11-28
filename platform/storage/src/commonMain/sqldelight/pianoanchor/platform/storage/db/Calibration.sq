@@ -1,14 +1,25 @@
 -- Each piano's latency offset (CalibrationRepositoryPort), in nanoseconds: positive means its notes arrive late.
+-- updated_at_ms is when the offset was set: sync keeps the newer offset of a device.
 CREATE TABLE calibration (
     device_id TEXT NOT NULL PRIMARY KEY,
-    latency_offset_nanos INTEGER NOT NULL
+    latency_offset_nanos INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL DEFAULT 0
 );
 
 -- Replaces an earlier offset of the same device.
 setOffset:
-INSERT INTO calibration(device_id, latency_offset_nanos)
-VALUES (?, ?)
-ON CONFLICT(device_id) DO UPDATE SET latency_offset_nanos = excluded.latency_offset_nanos;
+INSERT INTO calibration(device_id, latency_offset_nanos, updated_at_ms)
+VALUES (?, ?, ?)
+ON CONFLICT(device_id) DO UPDATE SET
+    latency_offset_nanos = excluded.latency_offset_nanos,
+    updated_at_ms = excluded.updated_at_ms;
 
 selectOffset:
 SELECT latency_offset_nanos FROM calibration WHERE device_id = ?;
+
+-- What sync reads and clears before it writes every calibration back (with setOffset).
+selectAll:
+SELECT device_id, latency_offset_nanos, updated_at_ms FROM calibration ORDER BY device_id;
+
+deleteAll:
+DELETE FROM calibration;

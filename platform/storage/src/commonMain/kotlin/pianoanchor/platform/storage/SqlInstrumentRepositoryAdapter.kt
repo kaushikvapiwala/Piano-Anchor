@@ -7,6 +7,7 @@ import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.InstrumentIdentity
 import pianoanchor.core.model.isStableDeviceId
 import pianoanchor.core.ports.InstrumentRepositoryPort
+import pianoanchor.platform.storage.db.InstrumentQueries
 import pianoanchor.platform.storage.db.PianoAnchorDatabase
 import kotlin.time.Instant
 
@@ -23,28 +24,7 @@ public class SqlInstrumentRepositoryAdapter(
 
     override suspend fun upsert(instrument: Instrument): Unit =
         withContext(dispatcher) {
-            storage("upsert") {
-                val identity = instrument.identity
-                val upsert =
-                    if (isStableDeviceId(
-                            instrument.deviceId,
-                        )
-                    ) {
-                        queries::upsert
-                    } else {
-                        queries::upsertReplacingIdentity
-                    }
-                upsert(
-                    instrument.deviceId,
-                    instrument.name,
-                    identity?.let { it.manufacturerId.toHex() },
-                    identity?.family?.toLong(),
-                    identity?.model?.toLong(),
-                    identity?.let { it.version.toHex() },
-                    instrument.firstSeen.toEpochMilliseconds(),
-                    instrument.lastSeen.toEpochMilliseconds(),
-                )
-            }
+            storage("upsert") { queries.store(instrument, replaceIdentity = !isStableDeviceId(instrument.deviceId)) }
         }
 
     override suspend fun get(deviceId: String): Instrument? =
@@ -53,9 +33,32 @@ public class SqlInstrumentRepositoryAdapter(
         }
 }
 
+/**
+ * Writes [instrument]. With [replaceIdentity] its identity always replaces a stored one (null clears it); without, a
+ * null identity keeps the stored one (`upsert` in `Instrument.sq`).
+ */
+internal fun InstrumentQueries.store(
+    instrument: Instrument,
+    replaceIdentity: Boolean,
+) {
+    val identity = instrument.identity
+    val upsert = if (replaceIdentity) ::upsertReplacingIdentity else ::upsert
+    upsert(
+        instrument.deviceId,
+        instrument.name,
+        identity?.let { it.manufacturerId.toHex() },
+        identity?.family?.toLong(),
+        identity?.model?.toLong(),
+        identity?.let { it.version.toHex() },
+        instrument.firstSeen.toEpochMilliseconds(),
+        instrument.lastSeen.toEpochMilliseconds(),
+        instrument.updatedAt.toEpochMilliseconds(),
+    )
+}
+
 // The table's CHECK makes the identity columns all null or all set, so the non-null assertions cannot fail.
 @Suppress("LongParameterList")
-private fun toInstrument(
+internal fun toInstrument(
     deviceId: String,
     name: String,
     mfrId: String?,
@@ -64,6 +67,7 @@ private fun toInstrument(
     version: String?,
     firstSeenMs: Long,
     lastSeenMs: Long,
+    updatedAtMs: Long,
 ) = Instrument(
     deviceId = deviceId,
     name = name,
@@ -73,4 +77,5 @@ private fun toInstrument(
         },
     firstSeen = Instant.fromEpochMilliseconds(firstSeenMs),
     lastSeen = Instant.fromEpochMilliseconds(lastSeenMs),
+    updatedAt = Instant.fromEpochMilliseconds(updatedAtMs),
 )

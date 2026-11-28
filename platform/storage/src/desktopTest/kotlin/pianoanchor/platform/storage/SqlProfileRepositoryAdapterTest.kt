@@ -43,9 +43,11 @@ class SqlProfileRepositoryAdapterTest : ProfileRepositoryPortContractTest() {
             "INSERT INTO skill_state VALUES ('$profileId', 'pitch:c4', 3.5, 6.25, '2026-11-01', '2026-11-01', " +
                 "'2026-11-04', 1, 0, 1, 1)",
         )
-        driver.exec("INSERT INTO setting VALUES ('$profileId', 'click_on', 'false')")
-        driver.exec("INSERT OR IGNORE INTO setting VALUES ('', 'update_check_on', 'false')")
-        driver.exec("INSERT OR IGNORE INTO calibration VALUES ('usb-1', 1)")
+        driver.exec("INSERT INTO setting(profile_id, key, text_value) VALUES ('$profileId', 'click_on', 'false')")
+        driver.exec(
+            "INSERT OR IGNORE INTO setting(profile_id, key, text_value) VALUES ('', 'update_check_on', 'false')",
+        )
+        driver.exec("INSERT OR IGNORE INTO calibration(device_id, latency_offset_nanos) VALUES ('usb-1', 1)")
     }
 
     override suspend fun ownedDataCount(profileId: String): Int =

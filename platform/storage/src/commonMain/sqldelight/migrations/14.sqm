@@ -1,0 +1,19 @@
+-- Schema 14 to 15: the data sync merges carries the time it last changed. A setting row's changed_at_ms starts at 0
+-- (unknown, older than any change on another phone); a learner, a piano and a calibration start at the time they were
+-- created or last seen (a calibration at 0). Deleting a learner now leaves a tombstone, so sync does not bring them back.
+ALTER TABLE setting ADD COLUMN changed_at_ms INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE profile ADD COLUMN updated_at_ms INTEGER NOT NULL DEFAULT 0;
+
+UPDATE profile SET updated_at_ms = created_at_ms;
+
+ALTER TABLE instrument ADD COLUMN updated_at_ms INTEGER NOT NULL DEFAULT 0;
+
+UPDATE instrument SET updated_at_ms = last_seen_ms;
+
+ALTER TABLE calibration ADD COLUMN updated_at_ms INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE profile_tombstone (
+    profile_id TEXT NOT NULL PRIMARY KEY,
+    deleted_at_ms INTEGER NOT NULL
+);

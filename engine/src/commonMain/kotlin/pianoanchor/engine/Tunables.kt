@@ -1385,4 +1385,15 @@ public object Tunables {
      * Source: Piano Coach Mockup, Progress week board.
      */
     public const val HIGHLIGHT_MAX_ITEMS: Int = 3
+
+    /**
+     * How many times a sync reads the remote again and merges again after another phone wrote in between, before it
+     * gives up with a clash.
+     *
+     * Why: two phones syncing in the same seconds is rare; three rounds settle it, and more would loop on a broken
+     * remote.
+     *
+     * Source: judgement.
+     */
+    public const val SYNC_MAX_CLASH_RETRIES: Int = 3
 }

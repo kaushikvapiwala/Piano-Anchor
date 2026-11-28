@@ -64,7 +64,21 @@ class FakeProfileRepository(
         failIfFailing("rename")
         val trimmed = name.toProfileName()
         require(state.value.profiles.any { it.id == id }) { "unknown learner $id" }
-        state.update { s -> s.copy(profiles = s.profiles.map { if (it.id == id) it.copy(name = trimmed) else it }) }
+        val renamedAt = now()
+        state.update { s ->
+            s.copy(
+                profiles =
+                    s.profiles.map {
+                        if (it.id ==
+                            id
+                        ) {
+                            it.copy(name = trimmed, updatedAt = renamedAt)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        }
     }
 
     override suspend fun setActive(id: String) {

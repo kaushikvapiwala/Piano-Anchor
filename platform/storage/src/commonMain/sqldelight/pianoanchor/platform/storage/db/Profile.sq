@@ -2,25 +2,34 @@
 -- rowid breaks a tie) and active is 1 for the one learner whose rows the other stores read and write (at most one: the
 -- partial unique index), 0 for the rest; none is active only before the first learner exists. last_active_ms orders the
 -- "Who's practising?" picker: set when a learner is created or made active, and always above every other learner's
--- (so a phone clock that moves backwards, or two taps in one millisecond, still order them).
+-- (so a phone clock that moves backwards, or two taps in one millisecond, still order them). updated_at_ms is when the
+-- name was last set (creation, then every rename): sync keeps the newer name of a learner.
 CREATE TABLE profile (
     id TEXT NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
     created_at_ms INTEGER NOT NULL,
     active INTEGER NOT NULL DEFAULT 0,
-    last_active_ms INTEGER NOT NULL DEFAULT 0
+    last_active_ms INTEGER NOT NULL DEFAULT 0,
+    updated_at_ms INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX profile_one_active ON profile(active) WHERE active = 1;
 
+-- The learners deleted on this phone or on one it synced with (profile_tombstone): sync carries them so a deleted learner
+-- is not brought back by another phone. deleted_at_ms is the later of the deletions seen.
+CREATE TABLE profile_tombstone (
+    profile_id TEXT NOT NULL PRIMARY KEY,
+    deleted_at_ms INTEGER NOT NULL
+);
+
 selectAll:
-SELECT id, name, created_at_ms FROM profile ORDER BY created_at_ms, rowid;
+SELECT id, name, created_at_ms, updated_at_ms FROM profile ORDER BY created_at_ms, rowid;
 
 selectByLastActive:
-SELECT id, name, created_at_ms FROM profile ORDER BY last_active_ms DESC, created_at_ms DESC, rowid DESC;
+SELECT id, name, created_at_ms, updated_at_ms FROM profile ORDER BY last_active_ms DESC, created_at_ms DESC, rowid DESC;
 
 selectActive:
-SELECT id, name, created_at_ms FROM profile WHERE active = 1;
+SELECT id, name, created_at_ms, updated_at_ms FROM profile WHERE active = 1;
 
 count:
 SELECT count(*) FROM profile;
@@ -29,11 +38,11 @@ exists:
 SELECT count(*) > 0 FROM profile WHERE id = ?;
 
 insert:
-INSERT INTO profile(id, name, created_at_ms, active, last_active_ms)
-VALUES (?, ?, ?, ?, max(:nowMs, (SELECT coalesce(max(last_active_ms) + 1, 0) FROM profile)));
+INSERT INTO profile(id, name, created_at_ms, active, last_active_ms, updated_at_ms)
+VALUES (?, ?, ?, ?, max(:nowMs, (SELECT coalesce(max(last_active_ms) + 1, 0) FROM profile)), :createdMs);
 
 rename:
-UPDATE profile SET name = ? WHERE id = ?;
+UPDATE profile SET name = :name, updated_at_ms = :nowMs WHERE id = :id;
 
 clearActive:
 UPDATE profile SET active = 0 WHERE active = 1;
@@ -66,3 +75,34 @@ DELETE FROM setting WHERE profile_id = ?;
 
 delete:
 DELETE FROM profile WHERE id = ?;
+
+-- A deleted learner's tombstone; a later deletion of the same id keeps the later time.
+insertTombstone:
+INSERT INTO profile_tombstone(profile_id, deleted_at_ms) VALUES (?, ?)
+ON CONFLICT(profile_id) DO UPDATE SET deleted_at_ms = max(profile_tombstone.deleted_at_ms, excluded.deleted_at_ms);
+
+-- What sync reads and writes of the learners (SnapshotStorePort): every profile by id, with the flags that stay on this
+-- phone, and the tombstones by id.
+selectRows:
+SELECT id, name, created_at_ms, updated_at_ms FROM profile ORDER BY id;
+
+selectFlags:
+SELECT id, active, last_active_ms FROM profile;
+
+insertRow:
+INSERT INTO profile(id, name, created_at_ms, updated_at_ms, active, last_active_ms) VALUES (?, ?, ?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM profile;
+
+-- After a replace that removed the active learner: the oldest remaining one becomes active.
+activateOldestIfNoneActive:
+UPDATE profile SET active = 1
+WHERE id = (SELECT id FROM profile ORDER BY created_at_ms, rowid LIMIT 1)
+  AND NOT EXISTS (SELECT 1 FROM profile WHERE active = 1);
+
+selectTombstones:
+SELECT profile_id, deleted_at_ms FROM profile_tombstone ORDER BY profile_id;
+
+deleteTombstones:
+DELETE FROM profile_tombstone;

@@ -9,11 +9,13 @@ public const val PROFILE_NAME_MAX_LENGTH: Int = 30
  * One learner of the phone: [name] is what the picker and Settings show, [createdAt] orders the learners (oldest
  * first). Every learner has their own attempts, reviews, skill states and practice settings; pianos and latency
  * calibration are shared. [name] is [trimmed][toProfileName]: 1 to [PROFILE_NAME_MAX_LENGTH] characters, not blank.
+ * [updatedAt] is when the name was last set (the creation time until a rename): the sync merge keeps the newer name.
  */
 public data class LearnerProfile(
     val id: String,
     val name: String,
     val createdAt: Instant,
+    val updatedAt: Instant = createdAt,
 ) {
     init {
         require(name == name.trim() && name.isNotEmpty() && name.length <= PROFILE_NAME_MAX_LENGTH) {

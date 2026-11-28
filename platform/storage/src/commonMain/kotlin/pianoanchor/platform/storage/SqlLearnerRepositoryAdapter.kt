@@ -60,9 +60,8 @@ public class SqlLearnerRepositoryAdapter(
         withContext(dispatcher) {
             storage("reviews") {
                 queries
-                    .selectReviews(skillId) { skill, day, rating, attemptId, unaided ->
-                        Review(skill, LocalDate.parse(day), Rating.valueOf(rating), attemptId, unaided != 0L)
-                    }.executeAsList()
+                    .selectReviews(skillId, ::toReview)
+                    .executeAsList()
             }
         }
 
@@ -76,6 +75,14 @@ public class SqlLearnerRepositoryAdapter(
             }
         }
 }
+
+internal fun toReview(
+    skillId: String,
+    day: String,
+    rating: String,
+    attemptId: String,
+    unaided: Long,
+) = Review(skillId, LocalDate.parse(day), Rating.valueOf(rating), attemptId, unaided != 0L)
 
 private fun LearnerQueries.writeState(state: SkillState) =
     upsertState(

@@ -79,18 +79,7 @@ public class SqlAttemptRepositoryAdapter(
                         spot_first_bar = attempt.spot?.first?.toLong(),
                         spot_last_bar = attempt.spot?.last?.toLong(),
                     )
-                    attempt.events.forEachIndexed { seq, event -> queries.insertMatchEvent(attempt.id, seq, event) }
-                    attempt.playedNotes.forEachIndexed { seq, note ->
-                        queries.insertNote(
-                            attempt.id,
-                            seq.toLong(),
-                            note.pitch.number.toLong(),
-                            note.velocity.toLong(),
-                            note.downNanos,
-                            note.upNanos,
-                            note.soundingEndNanos,
-                        )
-                    }
+                    queries.insertChildren(attempt)
                 }
             }
         }
@@ -246,27 +235,7 @@ public class SqlAttemptRepositoryAdapter(
         }
     }
 
-    private fun withEvents(row: AttemptRow) =
-        Attempt(
-            id = row.id,
-            passageId = row.passage_id,
-            deviceId = row.device_id,
-            startedAt = Instant.fromEpochMilliseconds(row.started_at_ms),
-            durationNanos = row.duration_nanos,
-            stepCount = row.step_count.toInt(),
-            wrongNotes = row.wrong_notes.toInt(),
-            incompleteChords = row.incomplete_chords.toInt(),
-            accuracy = row.accuracy,
-            band = Band.valueOf(row.band),
-            events = queries.selectEvents(row.id).executeAsList().map(::toMatchEvent),
-            tempoBpm = row.tempo_bpm?.toInt(),
-            playedNotes = queries.selectNotes(row.id).executeAsList().map(::toPlayedNote),
-            latencyOffsetNanos = row.latency_offset_nanos,
-            hintLevel = HintLevel.valueOf(row.hint_level),
-            hintShown = row.hint_shown != 0L,
-            mode = RunMode.valueOf(row.mode),
-            spot = row.spot_last_bar?.let { last -> row.spot_first_bar?.let { BarRange(it.toInt(), last.toInt()) } },
-        )
+    private fun withEvents(row: AttemptRow) = queries.toAttempt(row)
 }
 
 private fun AttemptQueries.insertMatchEvent(
@@ -343,4 +312,43 @@ internal fun prefixUpperBound(prefix: String): String? {
     val last = prefix.last()
     if (last == Char.MAX_VALUE || last.isSurrogate() || (last + 1).isSurrogate()) return null
     return prefix.dropLast(1) + (last + 1)
+}
+
+/** [row] with its events and played notes read from the same database. */
+internal fun AttemptQueries.toAttempt(row: AttemptRow) =
+    Attempt(
+        id = row.id,
+        passageId = row.passage_id,
+        deviceId = row.device_id,
+        startedAt = Instant.fromEpochMilliseconds(row.started_at_ms),
+        durationNanos = row.duration_nanos,
+        stepCount = row.step_count.toInt(),
+        wrongNotes = row.wrong_notes.toInt(),
+        incompleteChords = row.incomplete_chords.toInt(),
+        accuracy = row.accuracy,
+        band = Band.valueOf(row.band),
+        events = selectEvents(row.id).executeAsList().map(::toMatchEvent),
+        tempoBpm = row.tempo_bpm?.toInt(),
+        playedNotes = selectNotes(row.id).executeAsList().map(::toPlayedNote),
+        latencyOffsetNanos = row.latency_offset_nanos,
+        hintLevel = HintLevel.valueOf(row.hint_level),
+        hintShown = row.hint_shown != 0L,
+        mode = RunMode.valueOf(row.mode),
+        spot = row.spot_last_bar?.let { last -> row.spot_first_bar?.let { BarRange(it.toInt(), last.toInt()) } },
+    )
+
+/** Writes the events and played notes of [attempt], whose own row is already there. */
+internal fun AttemptQueries.insertChildren(attempt: Attempt) {
+    attempt.events.forEachIndexed { seq, event -> insertMatchEvent(attempt.id, seq, event) }
+    attempt.playedNotes.forEachIndexed { seq, note ->
+        insertNote(
+            attempt.id,
+            seq.toLong(),
+            note.pitch.number.toLong(),
+            note.velocity.toLong(),
+            note.downNanos,
+            note.upNanos,
+            note.soundingEndNanos,
+        )
+    }
 }

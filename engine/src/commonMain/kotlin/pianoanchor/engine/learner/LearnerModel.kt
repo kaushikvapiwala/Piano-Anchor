@@ -1,12 +1,9 @@
 package pianoanchor.engine.learner
 
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
-import pianoanchor.core.model.MemoryState
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.Review
@@ -65,6 +62,8 @@ public class LearnerModel(
     private val repository: LearnerRepositoryPort,
     private val fsrs: Fsrs = Fsrs(),
 ) {
+    private val reviewReplay = ReviewReplay(fsrs)
+
     /**
      * Records [attempt] (of [passage], played on [day]) as a cold check of each of the passage's skills that has no
      * review on [day] yet. Returns the reviews recorded (empty when none). A spot-loop attempt ([Attempt.spot]) is not
@@ -285,11 +284,7 @@ public class LearnerModel(
 
     /** Rebuilds every cached state by replaying the review log through FSRS. */
     public suspend fun replay() {
-        val rebuilt =
-            knownSkillIds().mapNotNull { id ->
-                repository.reviews(id).fold(null as SkillState?) { state, review -> review.applyTo(state) }
-            }
-        repository.replaceStates(rebuilt)
+        repository.replaceStates(reviewReplay.statesOf(knownSkillIds().flatMap { repository.reviews(it) }))
     }
 
     /**
@@ -304,48 +299,5 @@ public class LearnerModel(
     ): Double = fsrs.retrievability(state.memory, state.lastReviewDay.daysUntil(day).coerceAtLeast(0))
 
     /** The state after this review: the first review starts the skill, later ones update [before]. */
-    private fun Review.applyTo(before: SkillState?): SkillState {
-        val memory =
-            if (before == null) {
-                fsrs.initial(rating)
-            } else {
-                fsrs.next(before.memory, before.lastReviewDay.daysUntil(day), rating)
-            }
-        // A placement is a claim, not a check: it sets learned but is neither a clean nor a recalled cold check.
-        val placement = attemptId == PLACEMENT_ATTEMPT_ID
-        val clean = (before?.cleanColdChecks ?: 0) + (rating == Rating.GOOD && !placement).toInt()
-        val recalled = (before?.recalledColdChecks ?: 0) + (rating != Rating.AGAIN && !placement).toInt()
-        val unaided =
-            (before?.unaidedRecalledChecks ?: 0) + (this.unaided && rating != Rating.AGAIN && !placement).toInt()
-        val earned = earnsLearned(memory, clean, recalled, unaided)
-        val learned = before?.learned == true || placement || earned
-        return SkillState(
-            skillId = skillId,
-            memory = memory,
-            introducedDay = if (before == null) day else before.introducedDay,
-            lastReviewDay = day,
-            dueDay = day.plus(fsrs.intervalDays(memory), DateTimeUnit.DAY),
-            cleanColdChecks = clean,
-            recalledColdChecks = recalled,
-            unaidedRecalledChecks = unaided,
-            learned = learned,
-        )
-    }
-
-    /** Whether these counts and [memory] earn learned (`docs/algorithms/learner-model.md`). */
-    private fun earnsLearned(
-        memory: MemoryState,
-        clean: Int,
-        recalled: Int,
-        unaided: Int,
-    ): Boolean {
-        val stableAndClean =
-            clean >= Tunables.LEARNED_MIN_CLEAN_COLD_CHECKS && memory.stability >= Tunables.LEARNED_MIN_STABILITY_DAYS
-        val mature = memory.stability >= Tunables.LEARNED_MATURE_STABILITY_DAYS
-        return recalled >= Tunables.LEARNED_MIN_RECALLED_COLD_CHECKS &&
-            unaided >= Tunables.LEARNED_MIN_UNAIDED_CHECKS &&
-            (stableAndClean || mature)
-    }
+    private fun Review.applyTo(before: SkillState?): SkillState = reviewReplay.apply(this, before)
 }
-
-private fun Boolean.toInt(): Int = if (this) 1 else 0

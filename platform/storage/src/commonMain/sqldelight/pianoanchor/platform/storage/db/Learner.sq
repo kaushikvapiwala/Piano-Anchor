@@ -54,3 +54,21 @@ WHERE profile_id = (SELECT id FROM profile WHERE active = 1);
 
 deleteStates:
 DELETE FROM skill_state WHERE profile_id = (SELECT id FROM profile WHERE active = 1);
+
+-- What sync reads and writes (SnapshotStorePort): every learner's reviews and states by explicit profile id.
+selectReviewsOfProfile:
+SELECT skill_id, day, rating, attempt_id, unaided FROM review WHERE profile_id = ? ORDER BY skill_id, day;
+
+insertReviewFor:
+INSERT INTO review(profile_id, skill_id, day, rating, attempt_id, unaided) VALUES (?, ?, ?, ?, ?, ?);
+
+insertStateFor:
+INSERT INTO skill_state(
+    profile_id, skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, recalled_cold_checks, unaided_recalled_checks, learned
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAllReviews:
+DELETE FROM review;
+
+deleteAllStates:
+DELETE FROM skill_state;
