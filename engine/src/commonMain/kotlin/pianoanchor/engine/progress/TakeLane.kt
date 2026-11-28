@@ -5,6 +5,7 @@ import pianoanchor.core.model.PLAYED_NOTE_ORDER
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.StrictnessProfile
+import pianoanchor.engine.analysis.PerformanceAnalysis
 import pianoanchor.engine.analysis.timingToleranceNanos
 import pianoanchor.engine.calibration.LatencyCalibration
 import pianoanchor.engine.guidance.WeakSpot
@@ -32,12 +33,18 @@ public object TakeLane {
         passage: Passage,
         attempt: Attempt,
         strictness: StrictnessProfile = Strictness.STANDARD.profile(),
+        // The same analysis the Results timing tile and the recap tip use; null only for an untimed take with no notes.
+    ): List<LaneDot> = dots(attempt, WeakSpot.analyse(passage, attempt, strictness), strictness)
+
+    /** [dots] from the [strictness] [analysis] of [attempt] (null for a take with none): no second pass. */
+    public fun dots(
+        attempt: Attempt,
+        analysis: PerformanceAnalysis?,
+        strictness: StrictnessProfile,
     ): List<LaneDot> {
         val notes = LatencyCalibration.corrected(attempt.playedNotes, attempt.latencyOffsetNanos)
         val sorted = notes.sortedWith(PLAYED_NOTE_ORDER)
         val origin = sorted.firstOrNull()?.downNanos
-        // The same analysis the Results timing tile and the recap tip use; null only for an untimed take with no notes.
-        val analysis = WeakSpot.analyse(passage, attempt, strictness)
         if (analysis == null || origin == null) return emptyList()
         val tolerance = attempt.tempoBpm?.let { timingToleranceNanos(NANOS_PER_MINUTE / it, strictness) }
         val deviations =

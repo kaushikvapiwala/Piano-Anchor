@@ -17,7 +17,7 @@ private const val NANOS_PER_MINUTE = 60_000_000_000.0
 private const val PERCENT = 100
 
 /** Findings that spoil a score note's pitch (extra and brushed keys belong to no score note). */
-private val PITCH_KINDS =
+internal val PITCH_KINDS =
     setOf(ErrorKind.WRONG_NOTE, ErrorKind.MISSED_NOTE, ErrorKind.INCOMPLETE_CHORD, ErrorKind.OCTAVE)
 private val OFF_BEAT_KINDS = setOf(ErrorKind.EARLY, ErrorKind.LATE)
 private val LENGTH_KINDS = setOf(ErrorKind.TOO_SHORT, ErrorKind.TOO_LONG)
@@ -88,7 +88,7 @@ public data class ResultsSummary(
                 )
             }
             val scoreNotes = passage.steps.sumOf { it.notes.size }
-            val spoiled = analysis.findings.filter { it.kind in PITCH_KINDS }.mapTo(HashSet()) { it.at }
+            val spoiled = refs(analysis, PITCH_KINDS)
             val exact = exactMatches(analysis)
             return ResultsSummary(
                 correctPitches = scoreNotes - spoiled.size,
@@ -96,20 +96,24 @@ public data class ResultsSummary(
                 timing = if (exact.isEmpty()) null else timing(analysis, exact),
                 length = if (exact.isEmpty()) null else length(passage, tempoBpm, analysis, exact),
                 hesitation = hesitation,
-                wrongNotes = refs(analysis, ErrorKind.WRONG_NOTE, ErrorKind.OCTAVE).size,
-                missedNotes = refs(analysis, ErrorKind.MISSED_NOTE).size,
-                incompleteChords = refs(analysis, ErrorKind.INCOMPLETE_CHORD).mapTo(HashSet()) { it.stepIndex }.size,
+                wrongNotes = refs(analysis, setOf(ErrorKind.WRONG_NOTE, ErrorKind.OCTAVE)).size,
+                missedNotes = refs(analysis, setOf(ErrorKind.MISSED_NOTE)).size,
+                incompleteChords =
+                    refs(
+                        analysis,
+                        setOf(ErrorKind.INCOMPLETE_CHORD),
+                    ).mapTo(HashSet()) { it.stepIndex }.size,
             )
         }
 
         /** The distinct score notes with a finding of one of [kinds]. */
-        private fun refs(
+        internal fun refs(
             analysis: PerformanceAnalysis,
-            vararg kinds: ErrorKind,
+            kinds: Set<ErrorKind>,
         ): Set<ScoreNoteRef> = analysis.findings.filter { it.kind in kinds }.mapTo(HashSet()) { it.at }
 
         /** The matches whose played key is the score note's pitch, each with its played note. */
-        private fun exactMatches(analysis: PerformanceAnalysis): List<Pair<NoteMatch, PlayedNote>> =
+        internal fun exactMatches(analysis: PerformanceAnalysis): List<Pair<NoteMatch, PlayedNote>> =
             analysis.matches.mapNotNull { m -> m.played?.takeIf { it.pitch == m.at.pitch }?.let { m to it } }
 
         private fun timing(
@@ -134,7 +138,7 @@ public data class ResultsSummary(
         }
 
         /** The median of [sorted] in ms (the middle two averaged); 0 when empty. */
-        private fun median(sorted: List<Long>): Double {
+        internal fun median(sorted: List<Long>): Double {
             if (sorted.isEmpty()) return 0.0
             val middle = sorted.size / 2
             val odd = sorted.size % 2 == 1

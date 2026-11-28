@@ -42,6 +42,13 @@ class AttemptTest {
     )
 
     @Test
+    fun aFullRunEndsThePassageWithoutASpot() {
+        assertTrue(attempt().isFullRun)
+        assertFalse(attempt(events = events.dropLast(1)).isFullRun)
+        assertFalse(attempt().copy(spot = BarRange(1, 2)).isFullRun)
+    }
+
+    @Test
     fun summaryKeepsOnlyWhatTheSightStaircaseReads() {
         assertEquals(
             AttemptSummary("a-1", "c-d-e", Instant.fromEpochSeconds(1_000), Band.KEEP_PRACTISING),

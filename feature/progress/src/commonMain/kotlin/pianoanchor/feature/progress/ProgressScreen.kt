@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.feature.progress.resources.Res
 import pianoanchor.feature.progress.resources.progress_action_last_week
@@ -27,10 +26,10 @@ import pianoanchor.feature.progress.resources.progress_action_retry
 import pianoanchor.feature.progress.resources.progress_action_this_week
 import pianoanchor.feature.progress.resources.progress_error_storage
 import pianoanchor.feature.progress.resources.progress_header_week
-import pianoanchor.feature.progress.resources.progress_months_long
 import pianoanchor.feature.progress.resources.progress_title
 import pianoanchor.ui.shell.AppNavRail
 import pianoanchor.ui.shell.RailDestination
+import pianoanchor.ui.shell.dayMonthText
 
 internal val TouchTarget: Dp = 48.dp
 
@@ -79,7 +78,7 @@ public fun ProgressScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 state.highlights?.let { HighlightsCard(it, state.isThisWeek) }
-                state.compare?.let { CompareCard(it, state.timingMiss, state.playing, actions) }
+                state.compare?.let { CompareCard(it, state.playing, actions) }
             }
         }
     }
@@ -96,11 +95,7 @@ private fun Header(
         if (state.isThisWeek || weekStart == null) {
             stringResource(Res.string.progress_title)
         } else {
-            stringResource(
-                Res.string.progress_header_week,
-                weekStart.day,
-                stringArrayResource(Res.array.progress_months_long)[weekStart.month.ordinal],
-            )
+            stringResource(Res.string.progress_header_week, dayMonthText(weekStart, long = true))
         }
     Text(title, style = MaterialTheme.typography.headlineMedium)
     if (state.canGoBack || !state.isThisWeek) {

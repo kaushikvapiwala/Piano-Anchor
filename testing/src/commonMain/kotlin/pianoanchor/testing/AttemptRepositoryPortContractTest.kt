@@ -452,6 +452,27 @@ abstract class AttemptRepositoryPortContractTest {
         }
 
     @Test
+    fun passagesWithFullRunNamesEachPassageWithACompleteFullRunOnce() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-1", startedAtSeconds = 1_000))
+            repository.save(attempt("a-2", startedAtSeconds = 2_000))
+            repository.save(attempt("a-3", startedAtSeconds = 3_000, passageId = "other"))
+            assertEquals(setOf("c-d-e", "other"), repository.passagesWithFullRun())
+        }
+
+    @Test
+    fun passagesWithFullRunSkipsSpotsAndUnfinishedRuns() =
+        runTest {
+            val repository = createSubject()
+            assertEquals(emptySet(), repository.passagesWithFullRun())
+            repository.save(attempt("a-spot", startedAtSeconds = 1_000, spot = BarRange(1, 2)))
+            repository.save(attempt("a-unfinished", startedAtSeconds = 2_000, events = unfinished))
+            repository.save(attempt("a-3", startedAtSeconds = 3_000, passageId = "other", events = unfinished))
+            assertEquals(emptySet(), repository.passagesWithFullRun())
+        }
+
+    @Test
     fun fullRunsBetweenListsCompleteFullRunsInTheHalfOpenRangeOldestFirst() =
         runTest {
             val repository = createSubject()

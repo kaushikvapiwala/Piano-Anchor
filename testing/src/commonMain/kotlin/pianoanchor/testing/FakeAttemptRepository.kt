@@ -10,8 +10,8 @@ import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
-import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.StorageUnavailableException
+import pianoanchor.core.model.isFullRun
 import pianoanchor.core.model.summary
 import pianoanchor.core.ports.AttemptRepositoryPort
 import kotlin.time.Instant
@@ -112,6 +112,13 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         return fullRuns(passageId).maxWithOrNull(compareBy({ it.startedAt }, { it.id }))
     }
 
+    override suspend fun passagesWithFullRun(): Set<String> {
+        failIfFailing("passagesWithFullRun")
+        return attempts.value.values
+            .filter { it.isFullRun }
+            .mapTo(HashSet()) { it.passageId }
+    }
+
     override suspend fun fullRunsBetween(
         passageId: String,
         from: Instant,
@@ -138,7 +145,7 @@ class FakeAttemptRepository : AttemptRepositoryPort {
 
     private fun fullRuns(passageId: String) =
         attempts.value.values.filter {
-            it.passageId == passageId && it.spot == null && it.events.any { event -> event is PassageComplete }
+            it.passageId == passageId && it.isFullRun
         }
 
     override suspend fun summariesWithPassagePrefix(prefix: String): List<AttemptSummary> {

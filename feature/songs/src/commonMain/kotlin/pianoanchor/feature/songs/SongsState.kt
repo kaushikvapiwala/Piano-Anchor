@@ -58,15 +58,14 @@ public data class TakesState(
 )
 
 /**
- * One take on the sheet: its [attemptId], local [date], [tempoBpm] (null for wait mode), [band], whether it is the
- * pinned [day1] run and its timing-lane [dots].
+ * One take on the sheet: its [attemptId], local [date], [tempoBpm] (null for wait mode), [band] and its timing-lane
+ * [dots]. The first row of a sheet is the pinned Day 1 run (`TakeList.of`).
  */
 public data class TakeRow(
     val attemptId: String,
     val date: LocalDate,
     val tempoBpm: Int?,
     val band: Band,
-    val day1: Boolean,
     val dots: List<LaneDot>,
 )
 

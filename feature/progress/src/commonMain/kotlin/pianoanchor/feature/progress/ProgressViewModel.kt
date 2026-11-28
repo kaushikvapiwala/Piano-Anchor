@@ -2,14 +2,16 @@ package pianoanchor.feature.progress
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -19,18 +21,20 @@ import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.StorageUnavailableException
+import pianoanchor.core.model.Strictness
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.profile
 import pianoanchor.engine.progress.TakeLane
-import pianoanchor.engine.progress.TakeReplay
+import pianoanchor.engine.progress.TakePlayer
 import pianoanchor.engine.progress.TimingMiss
 import pianoanchor.engine.progress.WeekHighlights
 import pianoanchor.engine.session.WeekPause
 import pianoanchor.engine.session.WeekStatusUseCase
-import kotlin.coroutines.coroutineContext
 import kotlin.time.Clock
 
 private const val DAYS_PER_WEEK = 7
@@ -43,6 +47,7 @@ private const val DAYS_PER_WEEK = 7
  * typical timing miss per take. The week is this one until [onPreviousWeek] steps back (down to the week of the first
  * attempt); [onThisWeek] returns, and a new ViewModel (the tab opening) starts on this week.
  * Days follow [clock] in [zone]. A store that can't be read leaves [ProgressState.storageFailed] until [refresh].
+ * The highlights and the comparison's analysis of its takes run on [analysisDispatcher], off the main thread.
  *
  * [play] sounds one take on [tone] at a time (starting one stops the one playing); [stop] and clearing the ViewModel
  * stop the sound.
@@ -54,17 +59,23 @@ public class ProgressViewModel(
     private val tone: TonePort,
     private val clock: Clock,
     private val zone: TimeZone,
+    private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val weekStatus = WeekStatusUseCase(attempts, learner, zone)
-    private val highlights = WeekHighlights(attempts, learner, weekStatus, settings, clock, zone)
+    private val highlights = WeekHighlights(attempts, learner, zone)
+    private val player = TakePlayer(tone, viewModelScope)
     private val mutableState = MutableStateFlow(ProgressState())
     public val state: StateFlow<ProgressState> = mutableState.asStateFlow()
 
     private var weeksBack = 0
     private var load: Job? = null
-    private var playback: Job? = null
 
     init {
+        viewModelScope.launch {
+            player.playing.collect { key ->
+                mutableState.update { it.copy(playing = key?.let(Take::valueOf)) }
+            }
+        }
         refresh()
     }
 
@@ -91,28 +102,12 @@ public class ProgressViewModel(
     public fun play(take: Take) {
         val compare = mutableState.value.compare ?: return
         val attempt = if (take == Take.DAY_1) compare.day1 else compare.today
-        playback?.cancel()
-        mutableState.update { it.copy(playing = take) }
-        playback =
-            viewModelScope.launch {
-                val self = coroutineContext.job
-                try {
-                    tone.play(TakeReplay.tones(attempt))
-                } finally {
-                    // A take that was replaced by another leaves the new one's state alone.
-                    if (playback === self) {
-                        playback = null
-                        mutableState.update { it.copy(playing = null) }
-                    }
-                }
-            }
+        player.play(take.name, attempt)
     }
 
     /** Stops the take that sounds, if any. */
     public fun stop() {
-        playback?.cancel()
-        playback = null
-        mutableState.update { it.copy(playing = null) }
+        player.stop()
     }
 
     private suspend fun loadProgress() {
@@ -125,31 +120,26 @@ public class ProgressViewModel(
             val week = weekStatus.load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks).status
             val minutes = attempts.minutesByDay(monday.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), zone)
             val days = (0 until DAYS_PER_WEEK).map { monday.plus(it, DateTimeUnit.DAY) }
-            val compare = findCompare()
+            val (weekHighlights, compare) =
+                withContext(analysisDispatcher) { highlights.of(monday, today, week) to findCompare() }
             mutableState.update {
                 it.copy(
                     week = week,
                     minutesByDay = days.map { day -> minutes[day] ?: 0 },
                     lastWeekMinutes = days.map { day -> minutes[day.minus(DAYS_PER_WEEK, DateTimeUnit.DAY)] ?: 0 },
                     todayIndex = days.indexOf(today),
-                    isThisWeek = weeksBack == 0,
                     canGoBack = monday > firstMonday(),
-                    highlights = highlights.of(monday),
+                    highlights = weekHighlights,
                     compare = compare,
-                    timingMiss = compare?.let(::timingMissOf),
                     storageFailed = false,
                 )
             }
         } catch (_: StorageUnavailableException) {
+            // The take that sounds and the shown week's place (an earlier week keeps its "This week" button) survive.
             mutableState.update {
-                it.copy(
-                    week = null,
-                    minutesByDay = emptyList(),
-                    lastWeekMinutes = emptyList(),
-                    canGoBack = false,
-                    highlights = null,
-                    compare = null,
-                    timingMiss = null,
+                ProgressState(
+                    todayIndex = it.todayIndex,
+                    playing = it.playing,
                     storageFailed = true,
                 )
             }
@@ -182,26 +172,29 @@ public class ProgressViewModel(
         return if (firstDate == latestDate) null else compareOf(piece, first, latest, firstDate, latestDate)
     }
 
+    /** Both takes analysed once (standard strictness, as the lane and the timing miss judge them). */
     private fun compareOf(
         piece: Passage,
         first: Attempt,
         latest: Attempt,
         firstDate: LocalDate,
         latestDate: LocalDate,
-    ) = Compare(
-        passage = piece,
-        day1 = first,
-        today = latest,
-        day1Date = firstDate,
-        todayDate = latestDate,
-        day1Lane = TakeLane.dots(piece, first),
-        todayLane = TakeLane.dots(piece, latest),
-    )
-}
-
-/** Day 1's and today's typical timing miss in ms, or null when either take has none (wait mode, no exact note). */
-private fun timingMissOf(compare: Compare): Pair<Int, Int>? {
-    val day1 = TimingMiss.typicalMs(compare.passage, compare.day1)
-    val today = TimingMiss.typicalMs(compare.passage, compare.today)
-    return if (day1 != null && today != null) day1 to today else null
+    ): Compare {
+        val strictness = Strictness.STANDARD.profile()
+        val firstAnalysis = WeakSpot.analyse(piece, first, strictness)
+        val latestAnalysis = WeakSpot.analyse(piece, latest, strictness)
+        val firstMiss = TimingMiss.typicalMs(firstAnalysis)
+        val latestMiss = TimingMiss.typicalMs(latestAnalysis)
+        return Compare(
+            passage = piece,
+            day1 = first,
+            today = latest,
+            day1Date = firstDate,
+            todayDate = latestDate,
+            day1Lane = TakeLane.dots(first, firstAnalysis, strictness),
+            todayLane = TakeLane.dots(latest, latestAnalysis, strictness),
+            // Hidden when either take has none (wait mode, no exact note).
+            timingMiss = if (firstMiss != null && latestMiss != null) firstMiss to latestMiss else null,
+        )
+    }
 }

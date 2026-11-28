@@ -14,8 +14,7 @@ import pianoanchor.engine.session.WeekStatus
  * while an earlier week is browsed and [canGoBack] whether a week before the shown one has attempts to show.
  * [highlights] are the shown week's highlights (null until read or when the store can't be), with the next concept
  * only for this week. [compare] is null when no piece has two
- * full runs on different days (the card is then hidden, with no empty state). [timingMiss] is the typical timing miss
- * of its takes in ms, Day 1 then latest, null when either take has none. [playing] is the take that sounds now.
+ * full runs on different days (the card is then hidden, with no empty state). [playing] is the take that sounds now.
  */
 public data class ProgressState(
     val week: WeekStatus? = null,
@@ -26,14 +25,16 @@ public data class ProgressState(
     val playing: Take? = null,
     val storageFailed: Boolean = false,
     val todayIndex: Int = 0,
-    val isThisWeek: Boolean = true,
     val canGoBack: Boolean = false,
-    val timingMiss: Pair<Int, Int>? = null,
-)
+) {
+    /** Whether the shown week is the current one (it holds today). */
+    val isThisWeek: Boolean get() = todayIndex >= 0
+}
 
 /**
  * "Day 1 vs today" for [passage]: its [day1] (first full run) and [today] (latest full run) takes, started on
  * [day1Date] and [todayDate] (local calendar days, which differ), each with the dots of its note-timing lane.
+ * [timingMiss] is the typical timing miss of the takes in ms, Day 1 then latest, null when either take has none.
  */
 public data class Compare(
     val passage: Passage,
@@ -43,6 +44,7 @@ public data class Compare(
     val todayDate: LocalDate,
     val day1Lane: List<LaneDot> = emptyList(),
     val todayLane: List<LaneDot> = emptyList(),
+    val timingMiss: Pair<Int, Int>? = null,
 )
 
 /** Which of the two takes of [Compare]. */

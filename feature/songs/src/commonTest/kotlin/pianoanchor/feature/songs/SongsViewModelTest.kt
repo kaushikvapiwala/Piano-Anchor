@@ -344,7 +344,6 @@ class SongsViewModelTest {
             runCurrent()
 
             assertEquals(listOf("a", "c", "b"), vm.rows().map { it.attemptId })
-            assertEquals(listOf(true, false, false), vm.rows().map { it.day1 })
             assertEquals(LocalDate(2026, 11, 10), vm.rows().first().date)
             assertEquals(60, vm.rows().first().tempoBpm)
             assertNull(vm.rows().last().tempoBpm)

@@ -27,7 +27,6 @@ import pianoanchor.core.model.Finding
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Passage
-import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.StrictnessProfile
@@ -201,7 +200,7 @@ public class ResultsViewModel(
             sight = sight,
             lesson = lessonResult(attempt),
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
-            heat = passage?.let { barHeat(it, attempt, sight, strictness) },
+            heat = passage?.let { barHeat(it, attempt, strictness) },
         )
     }
 
@@ -214,18 +213,15 @@ public class ResultsViewModel(
         }
 
     /**
-     * The bar heat of a practice run of a piece over the passage's newest runs; null for a perform take, a
-     * sight-reading exercise, a spot-loop run, when no run has an analysis, or when the store can't be read: the
-     * results still show without it.
+     * The bar heat over the passage's newest runs ([BarHeat.shownFor] says which runs get it); null too when no run
+     * has an analysis or when the store can't be read: the results still show without it.
      */
     private suspend fun barHeat(
         passage: Passage,
         attempt: Attempt,
-        sight: SightOutcome?,
         strictness: StrictnessProfile,
     ): ResultsHeat? {
-        val shown = attempt.mode == RunMode.PRACTICE && sight == null && attempt.spot == null
-        val recent = if (shown) recentRuns(attempt.passageId) else null
+        val recent = if (BarHeat.shownFor(attempt)) recentRuns(attempt.passageId) else null
         return recent
             ?.let { runs -> withContext(analysisDispatcher) { BarHeat.of(passage, runs, strictness) } }
             ?.let { ResultsHeat(passage, it) }

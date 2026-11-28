@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -22,17 +22,13 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.Band
 import pianoanchor.feature.songs.resources.Res
 import pianoanchor.feature.songs.resources.songs_action_retry
-import pianoanchor.feature.songs.resources.songs_months
-import pianoanchor.feature.songs.resources.songs_months_long
 import pianoanchor.feature.songs.resources.songs_takes_band_clean
 import pianoanchor.feature.songs.resources.songs_takes_band_good
 import pianoanchor.feature.songs.resources.songs_takes_band_keep_practising
-import pianoanchor.feature.songs.resources.songs_takes_date
 import pianoanchor.feature.songs.resources.songs_takes_day1
 import pianoanchor.feature.songs.resources.songs_takes_error
 import pianoanchor.feature.songs.resources.songs_takes_play
@@ -45,8 +41,7 @@ import pianoanchor.feature.songs.resources.songs_takes_tempo_description
 import pianoanchor.feature.songs.resources.songs_takes_title
 import pianoanchor.feature.songs.resources.songs_takes_wait
 import pianoanchor.ui.shell.TakeLaneView
-
-private val TouchTarget = 48.dp
+import pianoanchor.ui.shell.dayMonthText
 
 /** The takes of a piece in a modal bottom sheet; dismissing it (scrim, back, swipe) closes the takes. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,7 +83,9 @@ internal fun TakesSheetContent(
         }
         takes.rows?.let { rows ->
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(rows, key = { it.attemptId }) { TakeRowItem(it, it.attemptId == takes.playing, actions) }
+                itemsIndexed(rows, key = { _, row -> row.attemptId }) { index, row ->
+                    TakeRowItem(row, day1 = index == 0, sounding = row.attemptId == takes.playing, actions)
+                }
             }
         }
     }
@@ -97,15 +94,16 @@ internal fun TakesSheetContent(
 @Composable
 private fun TakeRowItem(
     row: TakeRow,
+    day1: Boolean,
     sounding: Boolean,
     actions: SongsActions,
 ) {
-    val date = formatDate(row.date, stringArrayResource(Res.array.songs_months))
+    val date = dayMonthText(row.date)
     val tempo =
         row.tempoBpm?.let { stringResource(Res.string.songs_takes_tempo, it) }
             ?: stringResource(Res.string.songs_takes_wait)
     val band = stringResource(bandWord(row.band))
-    val spoken = spokenDescription(row, sounding)
+    val spoken = spokenDescription(row, day1, sounding)
     val toggle = { if (sounding) actions.onStop() else actions.onPlay(row.attemptId) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // The button says it all for TalkBack; the texts and the lane beside it stay silent.
@@ -114,7 +112,7 @@ private fun TakeRowItem(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (row.day1) {
+                if (day1) {
                     Text(
                         stringResource(Res.string.songs_takes_day1),
                         style = MaterialTheme.typography.labelLarge,
@@ -156,10 +154,11 @@ private fun TakeRowItem(
 @Composable
 private fun spokenDescription(
     row: TakeRow,
+    day1: Boolean,
     sounding: Boolean,
 ): String {
-    val longDate = formatDate(row.date, stringArrayResource(Res.array.songs_months_long))
-    val date = if (row.day1) stringResource(Res.string.songs_takes_row_day1, longDate) else longDate
+    val longDate = dayMonthText(row.date, long = true)
+    val date = if (day1) stringResource(Res.string.songs_takes_row_day1, longDate) else longDate
     val tempo =
         row.tempoBpm?.let { stringResource(Res.string.songs_takes_tempo_description, it) }
             ?: stringResource(Res.string.songs_takes_wait)
@@ -172,12 +171,6 @@ private fun spokenDescription(
         row.dots.count { !it.onBeat },
     )
 }
-
-@Composable
-private fun formatDate(
-    date: LocalDate,
-    months: List<String>,
-): String = stringResource(Res.string.songs_takes_date, date.day, months[date.month.ordinal])
 
 private fun bandWord(band: Band): StringResource =
     when (band) {

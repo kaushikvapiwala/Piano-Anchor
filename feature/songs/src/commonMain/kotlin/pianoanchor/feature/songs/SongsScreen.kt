@@ -56,7 +56,7 @@ import pianoanchor.ui.shell.RailDestination
 private val RowMinHeight = 56.dp
 
 /** The least height of the Takes button's touch target. */
-private val TouchTarget = 48.dp
+internal val TouchTarget = 48.dp
 
 /** The narrowest a piece card gets: the grid fits 2 to 3 of them beside the rail. */
 private val MinCardWidth = 260.dp

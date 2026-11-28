@@ -55,6 +55,7 @@ class FakeRepositoryFailureTest {
             }
             assertFailsWith<StorageUnavailableException> { attempts.firstFullRun("c-d-e") }
             assertFailsWith<StorageUnavailableException> { attempts.latestFullRun("c-d-e") }
+            assertFailsWith<StorageUnavailableException> { attempts.passagesWithFullRun() }
             assertFailsWith<StorageUnavailableException> { attempts.fullRunsBetween("c-d-e", at, at) }
             assertFailsWith<StorageUnavailableException> {
                 attempts.minutesByDay(LocalDate(2026, 11, 1), TimeZone.UTC)

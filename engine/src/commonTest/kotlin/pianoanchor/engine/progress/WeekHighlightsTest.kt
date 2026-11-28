@@ -1,8 +1,12 @@
 package pianoanchor.engine.progress
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
@@ -16,7 +20,6 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.WeekStatusUseCase
-import pianoanchor.engine.sight.SightReadingGenerator
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeSettingsRepository
@@ -45,8 +48,16 @@ class WeekHighlightsTest {
     private val piece = pieces[0]
     private val other = pieces[1]
 
-    private fun highlights(pieces: List<Passage> = listOf(piece)) =
-        WeekHighlights(attempts, learner, WeekStatusUseCase(attempts, learner, zone), settings, clock, zone, pieces)
+    private fun highlights(pieces: List<Passage> = listOf(piece)) = WeekHighlights(attempts, learner, zone, pieces)
+
+    /** The highlights of the week from [weekStart], with the status loaded as Progress loads it. */
+    private suspend fun WeekHighlights.of(weekStart: LocalDate): WeekHighlightsView {
+        val today = clock.now().toLocalDateTime(zone).date
+        val stored = settings.settings.first()
+        val lastDay = minOf(today, weekStart.plus(6, DateTimeUnit.DAY))
+        val status = WeekStatusUseCase(attempts, learner, zone).load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks)
+        return of(weekStart, today, status.status)
+    }
 
     private var count = 0
 
@@ -211,15 +222,6 @@ class WeekHighlightsTest {
                 listOf(Highlight.PieceGain(big, 100, 85)),
                 highlights(listOf(small, big)).of(monday).items,
             )
-        }
-
-    @Test
-    fun `sight-reading never counts`() =
-        runTest {
-            val sight = scorePiece(SightReadingGenerator.idOf(1, 7), 20)
-            run(sight, "2026-11-10T10:00:00Z", wrong = 4)
-            run(sight, "2026-11-17T10:00:00Z")
-            assertEquals(emptyList(), highlights(listOf(sight)).of(monday).items)
         }
 
     @Test

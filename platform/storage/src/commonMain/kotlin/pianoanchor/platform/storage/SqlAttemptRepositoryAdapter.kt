@@ -196,6 +196,11 @@ public class SqlAttemptRepositoryAdapter(
             }
         }
 
+    override suspend fun passagesWithFullRun(): Set<String> =
+        withContext(dispatcher) {
+            storage("passagesWithFullRun") { queries.selectPassagesWithFullRun().executeAsList().toSet() }
+        }
+
     override suspend fun fullRunsBetween(
         passageId: String,
         from: Instant,

@@ -65,3 +65,9 @@ public data class Attempt(
 
 /** A perform run with no hint: what the learner model calls unaided. */
 public val Attempt.unaided: Boolean get() = mode == RunMode.PERFORM && !hintShown
+
+/**
+ * Whether this is a full run that covered every step: no spot loop, and its events end the passage
+ * ([PassageComplete]). The one rule for "full run" in Kotlin; the storage adapter's SQL queries mirror it.
+ */
+public val Attempt.isFullRun: Boolean get() = spot == null && events.any { it is PassageComplete }

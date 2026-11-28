@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -26,9 +25,8 @@ import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.progress.TakeLane
 import pianoanchor.engine.progress.TakeList
-import pianoanchor.engine.progress.TakeReplay
+import pianoanchor.engine.progress.TakePlayer
 import pianoanchor.engine.session.passageHistories
-import kotlin.coroutines.coroutineContext
 
 /**
  * Songs: lists every piece of the curriculum with its status and tempo-ladder progress, from each piece's history in
@@ -45,18 +43,23 @@ public class SongsViewModel(
     private val attempts: AttemptRepositoryPort,
     private val learner: LearnerModel,
     input: MidiInputPort,
-    private val tone: TonePort,
+    tone: TonePort,
     private val zone: TimeZone,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SongsState())
+    private val player = TakePlayer(tone, viewModelScope)
     public val state: StateFlow<SongsState> = mutableState.asStateFlow()
 
     private var load: Job? = null
     private var takesLoad: Job? = null
-    private var playback: Job? = null
     private var takeAttempts: Map<String, Attempt> = emptyMap()
 
     init {
+        viewModelScope.launch {
+            player.playing.collect { key ->
+                mutableState.update { state -> state.copy(takes = state.takes?.copy(playing = key)) }
+            }
+        }
         viewModelScope.launch {
             input.inputDevices.collect { devices ->
                 mutableState.update { it.copy(piano = devices.firstOrNull()) }
@@ -106,28 +109,12 @@ public class SongsViewModel(
     /** Plays the take [attemptId] of the open sheet, stopping the one that sounds; does nothing for an unknown take. */
     public fun play(attemptId: String) {
         val attempt = takeAttempts[attemptId] ?: return
-        playback?.cancel()
-        mutableState.update { state -> state.copy(takes = state.takes?.copy(playing = attemptId)) }
-        playback =
-            viewModelScope.launch {
-                val self = coroutineContext.job
-                try {
-                    tone.play(TakeReplay.tones(attempt))
-                } finally {
-                    // A take that was replaced by another leaves the new one's state alone.
-                    if (playback === self) {
-                        playback = null
-                        mutableState.update { state -> state.copy(takes = state.takes?.copy(playing = null)) }
-                    }
-                }
-            }
+        player.play(attemptId, attempt)
     }
 
     /** Stops the take that sounds, if any. */
     public fun stop() {
-        playback?.cancel()
-        playback = null
-        mutableState.update { state -> state.copy(takes = state.takes?.copy(playing = null)) }
+        player.stop()
     }
 
     private suspend fun loadTakes(piece: PieceView) {
@@ -141,13 +128,12 @@ public class SongsViewModel(
                 }
             takeAttempts = listed.associateBy { it.id }
             val rows =
-                listed.mapIndexed { index, attempt ->
+                listed.map { attempt ->
                     TakeRow(
                         attemptId = attempt.id,
                         date = attempt.startedAt.toLocalDateTime(zone).date,
                         tempoBpm = attempt.tempoBpm,
                         band = attempt.band,
-                        day1 = index == 0,
                         dots = TakeLane.dots(piece.passage, attempt),
                     )
                 }
@@ -167,8 +153,7 @@ public class SongsViewModel(
             val passedOn = CourseProgress.passedOn(Curriculum, history, zone)
             val learned = CourseProgress.learned(Curriculum, passedOn, learner.reviewsOf(passedOn.keys), placed)
             val next = CourseProgress.next(Curriculum, passed)?.id
-            val withTakes =
-                pieces.map { it.passage.id }.filterTo(HashSet()) { attempts.firstFullRun(it) != null }
+            val withTakes = attempts.passagesWithFullRun()
             mutableState.update {
                 it.copy(
                     pieces = pieces,
@@ -180,16 +165,8 @@ public class SongsViewModel(
                 )
             }
         } catch (_: StorageUnavailableException) {
-            mutableState.update {
-                it.copy(
-                    pieces = null,
-                    passed = emptySet(),
-                    learned = emptySet(),
-                    next = null,
-                    withTakes = emptySet(),
-                    storageFailed = true,
-                )
-            }
+            // The open takes sheet and the piano survive: they are not read here.
+            mutableState.update { SongsState(piano = it.piano, takes = it.takes, storageFailed = true) }
         }
     }
 }
