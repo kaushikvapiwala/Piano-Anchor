@@ -36,8 +36,8 @@ internal val MidiNote.isBlack: Boolean get() = number % SEMITONES_PER_OCTAVE in 
  */
 internal val MidiNote.staffPosition: Int get() = diatonicIndex(this) - BOTTOM_LINE
 
-/** Where this note sits in [key]: a black key in a flat key is the flat of the letter above, one step higher. */
-internal fun MidiNote.staffPosition(key: KeySignature): Int = staffPosition + if (key.sharps < 0 && isBlack) 1 else 0
+/** Where this note sits in [key], spelled by `Engraving.spelledStep` so the head matches its accidental. */
+internal fun MidiNote.staffPosition(key: KeySignature): Int = Engraving.spelledStep(this, key) - BOTTOM_LINE
 
 private fun diatonicIndex(note: MidiNote): Int =
     note.number / SEMITONES_PER_OCTAVE * LETTERS_PER_OCTAVE + LETTER_OF_PITCH_CLASS[note.number % SEMITONES_PER_OCTAVE]

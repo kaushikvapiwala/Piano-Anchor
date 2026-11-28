@@ -1,5 +1,6 @@
 package pianoanchor.feature.practice
 
+import pianoanchor.core.model.KeyMode
 import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
@@ -232,6 +233,13 @@ class StaffLayoutTest {
         assertEquals(-2, d.staffPosition(KeySignature.G))
         assertEquals(-2, d.staffPosition(KeySignature.C))
         assertEquals(0, MidiNote(64).staffPosition(KeySignature.F))
+    }
+
+    @Test
+    fun `a minor key leading tone sits on its scale letter`() {
+        val dMinor = KeySignature(-1, KeyMode.MINOR)
+        assertEquals(-2, MidiNote(61).staffPosition(dMinor))
+        assertEquals(-1, MidiNote(61).staffPosition(KeySignature.F))
     }
 
     @Test
