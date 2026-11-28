@@ -40,11 +40,8 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Per-learner session progress** (found in #325): `SessionProgress` is a Koin single holding pending marks and
-    the last read; after a failed storage write its pending marks could carry over to the next learner on a switch.
-    Scope it to the active learner (clear or rebuild it when the active profile changes), with a test.
-2. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
-3. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
+1. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
+2. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
     file, automatic sync on any network. Needs the owner's Google Cloud OAuth clients first (listed in the issue).
 
 ## Owner device checks

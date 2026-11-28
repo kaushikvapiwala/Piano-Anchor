@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
@@ -89,6 +90,7 @@ import pianoanchor.feature.today.ProfilePickerViewModel
 import pianoanchor.feature.today.SessionFlowActions
 import pianoanchor.feature.today.SessionFlowScreen
 import pianoanchor.feature.today.SessionFlowViewModel
+import pianoanchor.feature.today.SessionProgress
 import pianoanchor.feature.today.TodayActions
 import pianoanchor.feature.today.TodayScreen
 import pianoanchor.feature.today.TodayTarget
@@ -265,9 +267,15 @@ private fun LearnerScope(
     // The session flow's ViewModel outlives the step screens it opens, so it lives as long as the learner's scope.
     val flow: SessionFlowViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val coroutines = rememberCoroutineScope()
-    // Leaving the scope closes the session flow's reader of the piano first (one reader per input).
+    val sessionProgress: SessionProgress = koinInject()
+    // Leaving the scope closes the session flow's reader of the piano first (one reader per input) and stops the
+    // session's pending marks from reaching the next learner.
     val leaveScope: (Boolean) -> Unit = { ask ->
-        coroutines.launch { flow.releasePiano() }.invokeOnCompletion { rescope(ask) }
+        coroutines
+            .launch {
+                flow.releasePiano()
+                sessionProgress.leaveLearner()
+            }.invokeOnCompletion { rescope(ask) }
     }
     var flowActive by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
