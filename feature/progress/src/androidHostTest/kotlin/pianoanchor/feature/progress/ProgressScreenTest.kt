@@ -12,12 +12,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import pianoanchor.core.model.Skill
+import pianoanchor.engine.progress.Highlight
+import pianoanchor.engine.progress.WeekHighlightsView
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 
@@ -59,14 +61,27 @@ class ProgressScreenTest {
         }
 
     @Test
-    fun theLearnedCardCapsAtFiveAndCountsTheRest() =
+    fun theHighlightsAreListedAndEachReadAsOneSentence() =
         runComposeUiTest {
-            val skills = (1..7).map { Skill("s$it", "Skill $it", emptySet()) }
-            setContent { PianoAnchorTheme { ProgressScreen(STATE.copy(learnedThisWeek = skills), ProgressActions()) } }
+            setContent { PianoAnchorTheme { ProgressScreen(STATE, ProgressActions()) } }
 
-            onNodeWithText("Skill 5").assertExists()
-            onAllNodesWithText("Skill 6").assertCountEquals(0)
-            onNodeWithText("+2 more").assertExists()
+            onNodeWithContentDescription("Steps and skips, new concept").assertExists()
+            val gain = HIGHLIGHTS.items[1] as Highlight.PieceGain
+            onNodeWithContentDescription("${gain.passage.title} at 85 percent, up from 70").assertExists()
+            onNodeWithContentDescription("7-week streak, goal 4 days a week").assertExists()
+            onNodeWithText("Next week: Bars and counting").assertExists()
+        }
+
+    @Test
+    fun aQuietWeekSaysSoAndHasNoNextWeekWhenBrowsing() =
+        runComposeUiTest {
+            var state by mutableStateOf(STATE.copy(highlights = WeekHighlightsView(emptyList(), null)))
+            setContent { PianoAnchorTheme { ProgressScreen(state, ProgressActions()) } }
+            onNodeWithText("A quiet week. Play a little today to start one.").assertExists()
+
+            state = BROWSING.copy(highlights = WeekHighlightsView(emptyList(), null))
+            onNodeWithText("A quiet week.").assertExists()
+            onAllNodesWithText("Next week", substring = true).assertCountEquals(0)
         }
 
     @Test
@@ -90,14 +105,14 @@ class ProgressScreenTest {
             val title = COMPARE.passage.title
 
             onNodeWithText("Day 1 vs today").assertIsDisplayed()
-            onNodeWithText(title).assertIsDisplayed()
-            onNodeWithContentDescription("Play Day 1, 3 Nov").performClick()
+            onNodeWithText(title).performScrollTo().assertIsDisplayed()
+            onNodeWithContentDescription("Play Day 1, 3 Nov").performScrollTo().performClick()
             assertEquals(Take.DAY_1, state.playing)
             onNodeWithContentDescription("Stop Day 1, 3 Nov").assertExists()
-            onNodeWithContentDescription("Play Today, 18 Nov").performClick()
+            onNodeWithContentDescription("Play Today, 18 Nov").performScrollTo().performClick()
             assertEquals(Take.TODAY, state.playing)
             onNodeWithContentDescription("Play Day 1, 3 Nov").assertExists()
-            onNodeWithContentDescription("Stop Today, 18 Nov").performClick()
+            onNodeWithContentDescription("Stop Today, 18 Nov").performScrollTo().performClick()
             assertEquals(null, state.playing)
         }
 
@@ -165,7 +180,7 @@ class ProgressScreenTest {
             onNodeWithText("week of 9 Nov").assertExists()
             onNodeWithText("week before").assertExists()
             onNodeWithText("2 of 4 days that week").assertIsDisplayed()
-            onNodeWithText("What you learned that week").assertIsDisplayed()
+            onNodeWithText("That week’s highlights").assertIsDisplayed()
             onNodeWithText("‹ Last week").performClick()
             onNodeWithText("This week").performClick()
             assertEquals(1, back)
@@ -180,10 +195,10 @@ class ProgressScreenTest {
             onNodeWithText("‹ Last week").assertIsDisplayed()
             onAllNodesWithText("This week").assertCountEquals(0)
 
-            state = BROWSING.copy(canGoBack = false, learnedThisWeek = emptyList())
+            state = BROWSING.copy(canGoBack = false)
             onAllNodesWithText("‹ Last week").assertCountEquals(0)
             onNodeWithText("This week").assertIsDisplayed()
-            onNodeWithText("Nothing new that week.").assertIsDisplayed()
+            onNodeWithText("That week’s highlights").assertIsDisplayed()
         }
 
     @Test

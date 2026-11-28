@@ -1358,4 +1358,22 @@ public object Tunables {
      * Source: judgement, to revisit with dogfood data (owner, 2026-11-28).
      */
     public const val BAR_HEAT_MANY_RATE: Double = 0.3
+
+    /**
+     * The smallest piece-score gain, in percentage points, that the Progress highlights praise.
+     *
+     * Why: smaller gains are within run-to-run noise and would praise luck.
+     *
+     * Source: owner decision 2026-11-28 (M7.4 Progress highlights).
+     */
+    public const val HIGHLIGHT_MIN_GAIN_POINTS: Int = 5
+
+    /**
+     * The most lines the Progress highlights card lists.
+     *
+     * Why: the mock's column fits three two-line items at 412 dp height.
+     *
+     * Source: Piano Coach Mockup, Progress week board.
+     */
+    public const val HIGHLIGHT_MAX_ITEMS: Int = 3
 }

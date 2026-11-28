@@ -100,6 +100,18 @@ public interface AttemptRepositoryPort {
     public suspend fun latestFullRun(passageId: String): Attempt?
 
     /**
+     * The full-run attempts ([Attempt.spot] null, every step covered as [firstFullRun]) of [passageId] that started in
+     * [from] (inclusive) up to [until] (exclusive), oldest first by [Attempt.startedAt] (ties by id); empty when none.
+     * Adapters that store [Attempt.startedAt] coarser compare at that precision. Throws [StorageUnavailableException]
+     * when the store can't be read.
+     */
+    public suspend fun fullRunsBetween(
+        passageId: String,
+        from: Instant,
+        until: Instant,
+    ): List<Attempt>
+
+    /**
      * Minutes played per calendar day in [zone] from [from] (inclusive): the durations of the attempts of any passage
      * (spot loops included) that started that day, summed and rounded half up to whole minutes. Days without attempts
      * are absent (a day of only a few seconds is present with 0). Throws [StorageUnavailableException] when the store

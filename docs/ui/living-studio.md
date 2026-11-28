@@ -595,8 +595,11 @@ scrolling columns beside it.
   ("This week · 3 of 4 days", a dot per goal day, the streak in weeks, "This week is paused" when paused and the dots
   of the pauses left; read-only, pausing stays on Today) and "Minutes by day": seven plum bars Monday to Sunday with
   a day label, today's bar outlined, a dash for a day without practice. Each column reads aloud as "Monday, 12 minutes".
-- **Right**: "What you learned this week" (up to five skill titles, then "+N more", or a short line when none) and,
-  when a piece has two full runs on different days, "Day 1 vs today": the piece title, then a row per take with its
+- **Right**: "This week's highlights" (`docs/algorithms/week-highlights.md`): up to three two-line items, in this
+  order: a course concept first passed that week (title over "new concept"), the piece with the biggest gain
+  ("Ode to Joy at 85%" over "up from 70%") and the streak ("7-week streak" over "goal 4 days a week"), then
+  "Next week: <concept>" for this week only; "A quiet week. Play a little today to start one." when there is nothing.
+  TalkBack reads each item as one sentence ("Ode to Joy at 85 percent, up from 70"). Then, when a piece has two full runs on different days, "Day 1 vs today": the piece title, then a row per take with its
   date, a Play button (Stop while it sounds) and a lane of dots, one per played note, blue on the beat and timing
   orange off it (`timing` token). TalkBack reads each lane as "Day 1: 12 notes, 3 off the beat". The card is hidden
   when there is nothing to compare.
@@ -605,7 +608,7 @@ scrolling columns beside it.
   legend under the bars shows a plum square "this week" and an outlined square "last week". A "‹ Last week" text
   button under the heading steps back a week, down to the week of the first attempt. While browsing, the heading reads
   "Week of 10 November", a "This week" button returns, the legend reads "week of 10 Nov" and "week before", and the
-  week card, the bars and "What you learned that week" follow the browsed week. "Day 1 vs today" never changes. The
+  week card, the bars and the highlights (titled "That week's highlights", with no "Next week" line) follow the browsed week. "Day 1 vs today" never changes. The
   tab opens on this week every time. TalkBack adds "20 minutes the week before" to a column that has a ghost.
 - **Timing miss**: under the take rows of "Day 1 vs today", "140 → 35 ms" (Space Grotesk 700, 26 sp) over "typical
   timing miss, Day 1 to today"; read aloud as "Typical timing miss: 140 milliseconds on Day 1, 35 today." Hidden when

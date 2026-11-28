@@ -19,9 +19,11 @@ import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Settings
+import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.progress.Highlight
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeSettingsRepository
@@ -132,21 +134,41 @@ class ProgressViewModelTest {
             assertEquals(2, state.todayIndex)
         }
 
-    @Test
-    fun learnedThisWeekListsSkillsLearnedSinceMonday() =
-        runTest {
-            val skill = Skills.FINGER_NUMBER_TUNES.id
-            val passage = Curriculum.passages.first { skill in it.skills }
-            learner.record(passage, attempt("r-1", passage.id), LocalDate(2026, 11, 8))
-            learner.record(passage, attempt("r-2", passage.id), LocalDate(2026, 11, 17))
-            assertTrue(learnerRepository.states().getValue(skill).learned)
+    /** A clean wait-mode run with no hint of a passage that teaches [skill], started at [at]: it passes the concept. */
+    private suspend fun passConcept(
+        skill: Skill,
+        at: String,
+    ) {
+        val passage = Curriculum.passages.first { skill.id in it.skills }
+        attempts.save(attempt("p-$at", passage.id).copy(startedAt = Instant.parse(at), tempoBpm = null))
+    }
 
-            assertTrue(
-                skill in
-                    viewModel()
-                        .state.value.learnedThisWeek
-                        .map { it.id },
+    @Test
+    fun `highlights list this week's new concept and the next one`() =
+        runTest {
+            passConcept(Skills.HAND_SHAPE, "2026-11-17T09:00:00Z")
+
+            val highlights = assertNotNull(viewModel().state.value.highlights)
+
+            assertTrue(Highlight.NewConcept(Skills.HAND_SHAPE) in highlights.items)
+            assertNotNull(highlights.nextConcept)
+        }
+
+    @Test
+    fun `highlights of a browsed week have no next concept`() =
+        runTest {
+            passConcept(Skills.HAND_SHAPE, "2026-11-10T09:00:00Z")
+            val viewModel = viewModel()
+            assertFalse(
+                Highlight.NewConcept(Skills.HAND_SHAPE) in assertNotNull(viewModel.state.value.highlights).items,
             )
+
+            viewModel.onPreviousWeek()
+            runCurrent()
+
+            val highlights = assertNotNull(viewModel.state.value.highlights)
+            assertTrue(Highlight.NewConcept(Skills.HAND_SHAPE) in highlights.items)
+            assertNull(highlights.nextConcept)
         }
 
     private fun attempt(
@@ -329,22 +351,13 @@ class ProgressViewModelTest {
         }
 
     @Test
-    fun `previous week shows that week's minutes, days and learned skills`() =
+    fun `previous week shows that week's minutes and days`() =
         runTest {
-            val skill = Skills.FINGER_NUMBER_TUNES.id
-            val passage = Curriculum.passages.first { skill in it.skills }
             played("a-1", "2026-11-16T09:00:00Z", durationMinutes = 12)
             played("a-2", "2026-11-09T09:00:00Z", durationMinutes = 20)
             played("a-3", "2026-11-10T09:00:00Z", durationMinutes = 5)
             played("a-4", "2026-11-02T09:00:00Z", durationMinutes = 7)
-            learner.record(passage, attempt("r-1", passage.id), LocalDate(2026, 11, 8))
-            learner.record(passage, attempt("r-2", passage.id), LocalDate(2026, 11, 10))
             val viewModel = viewModel()
-            assertFalse(
-                skill in
-                    viewModel.state.value.learnedThisWeek
-                        .map { it.id },
-            )
 
             viewModel.onPreviousWeek()
             runCurrent()
@@ -356,7 +369,6 @@ class ProgressViewModelTest {
             assertEquals(listOf(20, 5, 0, 0, 0, 0, 0), state.minutesByDay)
             assertEquals(listOf(7, 0, 0, 0, 0, 0, 0), state.lastWeekMinutes)
             assertEquals(-1, state.todayIndex)
-            assertTrue(skill in state.learnedThisWeek.map { it.id })
         }
 
     @Test
@@ -466,6 +478,7 @@ class ProgressViewModelTest {
             assertTrue(state.storageFailed)
             assertFalse(state.canGoBack)
             assertNull(state.timingMiss)
+            assertNull(state.highlights)
             assertEquals(emptyList(), state.lastWeekMinutes)
         }
 }
