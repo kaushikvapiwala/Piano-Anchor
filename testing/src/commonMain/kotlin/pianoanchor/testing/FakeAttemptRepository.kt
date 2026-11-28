@@ -112,6 +112,17 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         return fullRuns(passageId).maxWithOrNull(compareBy({ it.startedAt }, { it.id }))
     }
 
+    override suspend fun fullRunsBetween(
+        passageId: String,
+        from: Instant,
+        until: Instant,
+    ): List<Attempt> {
+        failIfFailing("fullRunsBetween")
+        return fullRuns(passageId)
+            .filter { it.startedAt >= from && it.startedAt < until }
+            .sortedWith(compareBy({ it.startedAt }, { it.id }))
+    }
+
     override suspend fun minutesByDay(
         from: LocalDate,
         zone: TimeZone,

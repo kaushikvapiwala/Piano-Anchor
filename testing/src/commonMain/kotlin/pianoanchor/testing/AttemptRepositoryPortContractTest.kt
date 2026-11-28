@@ -451,6 +451,38 @@ abstract class AttemptRepositoryPortContractTest {
             assertEquals(saved, repository.latestFullRun("c-d-e"))
         }
 
+    @Test
+    fun fullRunsBetweenListsCompleteFullRunsInTheHalfOpenRangeOldestFirst() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-before", startedAtSeconds = 999))
+            repository.save(attempt("a-from", startedAtSeconds = 1_000))
+            repository.save(attempt("a-late", startedAtSeconds = 1_900))
+            repository.save(attempt("a-b", startedAtSeconds = 1_500))
+            repository.save(attempt("a-a", startedAtSeconds = 1_500))
+            repository.save(attempt("a-until", startedAtSeconds = 2_000))
+            val found =
+                repository.fullRunsBetween(
+                    "c-d-e",
+                    Instant.fromEpochSeconds(1_000),
+                    Instant.fromEpochSeconds(2_000),
+                )
+            assertEquals(listOf("a-from", "a-a", "a-b", "a-late"), found.map { it.id })
+        }
+
+    @Test
+    fun fullRunsBetweenSkipsSpotsUnfinishedRunsAndOtherPassages() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-spot", startedAtSeconds = 1_100, spot = BarRange(1, 2)))
+            repository.save(attempt("a-unfinished", startedAtSeconds = 1_200, events = unfinished))
+            repository.save(attempt("a-other", startedAtSeconds = 1_300, passageId = "other"))
+            val range = Instant.fromEpochSeconds(1_000) to Instant.fromEpochSeconds(2_000)
+            assertEquals(emptyList(), repository.fullRunsBetween("c-d-e", range.first, range.second))
+            repository.save(attempt("a-kept", startedAtSeconds = 1_400))
+            assertEquals(listOf("a-kept"), repository.fullRunsBetween("c-d-e", range.first, range.second).map { it.id })
+        }
+
     @Suppress("MagicNumber") // Dates, durations and timestamps of the scenario.
     @Test
     fun minutesByDaySumsPerLocalDayAndRoundsHalfUp() =

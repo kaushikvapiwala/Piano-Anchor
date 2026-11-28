@@ -6,7 +6,9 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.progress.Highlight
 import pianoanchor.engine.progress.LaneDot
+import pianoanchor.engine.progress.WeekHighlightsView
 import pianoanchor.engine.session.WeekStatus
 import kotlin.time.Instant
 
@@ -53,6 +55,19 @@ internal val COMPARE =
         todayLane = listOf(LaneDot(0, true), LaneDot(1_000, true), LaneDot(2_000, true), LaneDot(3_000, true)),
     )
 
+private val STEPS = Skill("steps", "Steps and skips", emptySet())
+
+internal val HIGHLIGHTS =
+    WeekHighlightsView(
+        items =
+            listOf(
+                Highlight.NewConcept(STEPS),
+                Highlight.PieceGain(Curriculum.passages.first { it.piece }, nowPercent = 85, beforePercent = 70),
+                Highlight.Streak(weeks = 7, goalDays = 4),
+            ),
+        nextConcept = Skill("bars", "Bars and counting", emptySet()),
+    )
+
 internal val STATE =
     ProgressState(
         week = WEEK,
@@ -61,11 +76,7 @@ internal val STATE =
         todayIndex = 2,
         canGoBack = true,
         timingMiss = 140 to 35,
-        learnedThisWeek =
-            listOf(
-                Skill("steps", "Steps and skips", emptySet()),
-                Skill("bars", "Bars and counting", emptySet()),
-            ),
+        highlights = HIGHLIGHTS,
         compare = COMPARE,
     )
 

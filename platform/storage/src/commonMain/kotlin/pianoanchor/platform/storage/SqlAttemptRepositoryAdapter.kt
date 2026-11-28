@@ -196,6 +196,22 @@ public class SqlAttemptRepositoryAdapter(
             }
         }
 
+    override suspend fun fullRunsBetween(
+        passageId: String,
+        from: Instant,
+        until: Instant,
+    ): List<Attempt> =
+        withContext(dispatcher) {
+            storage("fullRunsBetween") {
+                queries.transactionWithResult {
+                    queries
+                        .selectFullRunsBetween(passageId, from.toEpochMilliseconds(), until.toEpochMilliseconds())
+                        .executeAsList()
+                        .map(::withEvents)
+                }
+            }
+        }
+
     override suspend fun minutesByDay(
         from: LocalDate,
         zone: TimeZone,

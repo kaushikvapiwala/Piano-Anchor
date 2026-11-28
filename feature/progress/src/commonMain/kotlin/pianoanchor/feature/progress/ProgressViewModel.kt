@@ -18,7 +18,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Passage
-import pianoanchor.core.model.Skill
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
@@ -28,6 +27,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.progress.TakeLane
 import pianoanchor.engine.progress.TakeReplay
 import pianoanchor.engine.progress.TimingMiss
+import pianoanchor.engine.progress.WeekHighlights
 import pianoanchor.engine.session.WeekPause
 import pianoanchor.engine.session.WeekStatusUseCase
 import kotlin.coroutines.coroutineContext
@@ -37,10 +37,11 @@ private const val DAYS_PER_WEEK = 7
 
 /**
  * Progress: a week's days goal, streak and pause status (counted as Today does, by [WeekStatusUseCase]), the minutes
- * played on each day of it (Monday to Sunday) with the week before as ghosts, the skills learned in it and "Day 1 vs
- * today": the piece played most recently whose first and latest full runs started on different days in [zone], with a
- * note-timing lane and the typical timing miss per take. The week is this one until [onPreviousWeek] steps back (down
- * to the week of the first attempt); [onThisWeek] returns, and a new ViewModel (the tab opening) starts on this week.
+ * played on each day of it (Monday to Sunday) with the week before as ghosts, its highlights ([WeekHighlights]: new
+ * concepts, a piece gain, the streak and, for this week, the next concept) and "Day 1 vs today": the piece played
+ * most recently whose first and latest full runs started on different days in [zone], with a note-timing lane and the
+ * typical timing miss per take. The week is this one until [onPreviousWeek] steps back (down to the week of the first
+ * attempt); [onThisWeek] returns, and a new ViewModel (the tab opening) starts on this week.
  * Days follow [clock] in [zone]. A store that can't be read leaves [ProgressState.storageFailed] until [refresh].
  *
  * [play] sounds one take on [tone] at a time (starting one stops the one playing); [stop] and clearing the ViewModel
@@ -55,6 +56,7 @@ public class ProgressViewModel(
     private val zone: TimeZone,
 ) : ViewModel() {
     private val weekStatus = WeekStatusUseCase(attempts, learner, zone)
+    private val highlights = WeekHighlights(attempts, learner, weekStatus, settings, clock, zone)
     private val mutableState = MutableStateFlow(ProgressState())
     public val state: StateFlow<ProgressState> = mutableState.asStateFlow()
 
@@ -132,7 +134,7 @@ public class ProgressViewModel(
                     todayIndex = days.indexOf(today),
                     isThisWeek = weeksBack == 0,
                     canGoBack = monday > firstMonday(),
-                    learnedThisWeek = learnedIn(monday),
+                    highlights = highlights.of(monday),
                     compare = compare,
                     timingMiss = compare?.let(::timingMissOf),
                     storageFailed = false,
@@ -145,7 +147,7 @@ public class ProgressViewModel(
                     minutesByDay = emptyList(),
                     lastWeekMinutes = emptyList(),
                     canGoBack = false,
-                    learnedThisWeek = emptyList(),
+                    highlights = null,
                     compare = null,
                     timingMiss = null,
                     storageFailed = true,
@@ -158,12 +160,6 @@ public class ProgressViewModel(
     private suspend fun firstMonday(): LocalDate {
         val first = attempts.practiceDays(LocalDate.fromEpochDays(0), zone).minOrNull()
         return first?.let(WeekPause::mondayOf) ?: WeekPause.mondayOf(clock.now().toLocalDateTime(zone).date)
-    }
-
-    /** The skills that became learned during the week starting on [monday]. */
-    private suspend fun learnedIn(monday: LocalDate): List<Skill> {
-        val later = learner.learnedSince(monday.plus(DAYS_PER_WEEK, DateTimeUnit.DAY)).map { it.id }.toSet()
-        return learner.learnedSince(monday).filter { it.id !in later }
     }
 
     /** The piece played most recently with a first and a latest full run on different local days. */

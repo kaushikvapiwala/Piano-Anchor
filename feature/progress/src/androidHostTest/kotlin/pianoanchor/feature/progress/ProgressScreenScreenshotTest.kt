@@ -6,6 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import pianoanchor.engine.progress.WeekHighlightsView
 import pianoanchor.ui.shell.PianoAnchorTheme
 
 /**
@@ -35,7 +36,10 @@ class ProgressScreenScreenshotTest {
     fun weekPlayingDay1() = capture("playing", STATE.copy(playing = Take.DAY_1))
 
     @Test
-    fun weekWithoutComparison() = capture("no_compare", STATE.copy(compare = null, learnedThisWeek = emptyList()))
+    fun weekWithoutComparison() = capture("no_compare", STATE.copy(compare = null))
+
+    @Test
+    fun quietWeek() = capture("quiet", STATE.copy(compare = null, highlights = WeekHighlightsView(emptyList(), null)))
 
     @Test
     fun weekWithoutTimingHeadline() = capture("no_timing", STATE.copy(timingMiss = null))

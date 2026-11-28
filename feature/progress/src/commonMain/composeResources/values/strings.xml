@@ -38,11 +38,18 @@
         <item>Saturday</item>
         <item>Sunday</item>
     </string-array>
-    <string name="progress_learned_title">What you learned this week</string>
-    <string name="progress_learned_title_browsing">What you learned that week</string>
-    <string name="progress_learned_none_browsing">Nothing new that week.</string>
-    <string name="progress_learned_none">Nothing new yet this week. It comes with a few clean days.</string>
-    <string name="progress_learned_more">+%1$s more</string>
+    <string name="progress_highlights_title">This week’s highlights</string>
+    <string name="progress_highlights_title_browsing">That week’s highlights</string>
+    <string name="progress_highlights_quiet">A quiet week. Play a little today to start one.</string>
+    <string name="progress_highlights_quiet_browsing">A quiet week.</string>
+    <string name="progress_highlight_concept_note">new concept</string>
+    <string name="progress_highlight_concept_speech">%1$s, new concept</string>
+    <string name="progress_highlight_gain_title">%1$s at %2$s%</string>
+    <string name="progress_highlight_gain_note">up from %1$s%</string>
+    <string name="progress_highlight_gain_speech">%1$s at %2$s percent, up from %3$s</string>
+    <string name="progress_highlight_streak_note">goal %1$s days a week</string>
+    <string name="progress_highlight_streak_speech">%1$s-week streak, goal %2$s days a week</string>
+    <string name="progress_highlight_next">Next week: %1$s</string>
     <string name="progress_compare_title">Day 1 vs today</string>
     <string name="progress_take_day1">Day 1</string>
     <string name="progress_take_today">Today</string>
