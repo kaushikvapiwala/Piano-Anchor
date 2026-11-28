@@ -15,7 +15,7 @@ android {
     namespace = "pianoanchor.app"
     compileSdk = catalog.int("android-compileSdk")
     defaultConfig {
-        applicationId = "io.github.kaushikvapiwala.pianoanchor"
+        applicationId = "app.pianoanchor"
         minSdk = catalog.int("android-minSdk")
         targetSdk = catalog.int("android-targetSdk")
         // A release build passes -PpianoanchorVersion=X.Y.Z (release.yml, from the tag); anything else is a dev build.

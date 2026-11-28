@@ -133,7 +133,7 @@ jobs:
       - name: Install, launch and check the first screen
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
-          package=io.github.kaushikvapiwala.pianoanchor
+          package=app.pianoanchor
           "$adb" install dist/piano-anchor-*.apk
           "$adb" logcat -c
           activity="$("$adb" shell cmd package resolve-activity --brief "$package" | tail -n 1 | tr -d '\r')"
