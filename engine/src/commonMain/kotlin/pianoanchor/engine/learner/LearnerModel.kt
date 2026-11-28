@@ -277,6 +277,31 @@ public class LearnerModel(
         return graph.skills.filter { it.id in learnedNow }
     }
 
+    /**
+     * The retention report: for every review that had an earlier state (not a skill's first, not a placement, and not
+     * after a state that only placements made), the recall FSRS predicted just before it against whether the learner
+     * recalled it (rating not AGAIN), in bins by predicted recall. Throws StorageUnavailableException like the
+     * repository.
+     */
+    public suspend fun retentionSummary(): RetentionSummary {
+        val ids = (graph.skills.map { it.id } + repository.states().keys).distinct()
+        return summarizeRetention(ids.flatMap { retentionSamples(repository.reviews(it)) })
+    }
+
+    private fun retentionSamples(reviews: List<Review>): List<RetentionSample> {
+        val samples = ArrayList<RetentionSample>()
+        var state: SkillState? = null
+        for (review in reviews) {
+            val before = state
+            if (before != null && review.attemptId != PLACEMENT_ATTEMPT_ID && !before.placed) {
+                val elapsed = before.lastReviewDay.daysUntil(review.day).coerceAtLeast(0)
+                samples += RetentionSample(fsrs.retrievability(before.memory, elapsed), review.rating != Rating.AGAIN)
+            }
+            state = review.applyTo(before)
+        }
+        return samples
+    }
+
     /** Rebuilds every cached state by replaying the review log through FSRS. */
     public suspend fun replay() {
         val ids = (graph.skills.map { it.id } + repository.states().keys).distinct()

@@ -71,6 +71,8 @@ import pianoanchor.feature.practice.ResultsViewModel
 import pianoanchor.feature.progress.ProgressActions
 import pianoanchor.feature.progress.ProgressScreen
 import pianoanchor.feature.progress.ProgressViewModel
+import pianoanchor.feature.settings.RetentionReportScreen
+import pianoanchor.feature.settings.RetentionReportViewModel
 import pianoanchor.feature.settings.SettingsActions
 import pianoanchor.feature.settings.SettingsScreen
 import pianoanchor.feature.settings.SettingsViewModel
@@ -141,6 +143,11 @@ private sealed interface Destination {
 
     /** The settings, opened from a rail; back returns to the screen that opened them ([from]). */
     data class Settings(
+        val from: Destination,
+    ) : Destination
+
+    /** The retention report, opened from the settings; back returns to them ([from]). */
+    data class RetentionReport(
         val from: Destination,
     ) : Destination
 
@@ -289,7 +296,14 @@ private fun Navigation(
         }
 
         is Destination.Settings -> {
-            SettingsRoute(onBack = { go(current.from) })
+            SettingsRoute(
+                onBack = { go(current.from) },
+                onRetentionReport = { go(Destination.RetentionReport(current)) },
+            )
+        }
+
+        is Destination.RetentionReport -> {
+            RetentionReportRoute(onBack = { go(current.from) })
         }
 
         is Destination.Session -> {
@@ -700,7 +714,10 @@ private fun OnboardingRoute(
 
 /** The settings screen; its ViewModel lives as long as the route. */
 @Composable
-private fun SettingsRoute(onBack: () -> Unit) {
+private fun SettingsRoute(
+    onBack: () -> Unit,
+    onRetentionReport: () -> Unit,
+) {
     val viewModel: SettingsViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val state by viewModel.state.collectAsState()
     BackHandler(onBack = onBack)
@@ -716,8 +733,18 @@ private fun SettingsRoute(onBack: () -> Unit) {
             onStrictness = viewModel::setStrictness,
             onUpdateCheckOn = viewModel::setUpdateCheckOn,
             onDismissError = viewModel::dismissError,
+            onRetentionReport = onRetentionReport,
         ),
     )
+}
+
+/** The retention report; its ViewModel lives as long as the route. */
+@Composable
+private fun RetentionReportRoute(onBack: () -> Unit) {
+    val viewModel: RetentionReportViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
+    val state by viewModel.state.collectAsState()
+    BackHandler(onBack = onBack)
+    RetentionReportScreen(state, onBack = onBack, onRetry = viewModel::retry)
 }
 
 /** Today; its ViewModel lives as long as the route, so coming back from a run loads the plan afresh. */

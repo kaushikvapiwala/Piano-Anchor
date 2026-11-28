@@ -3,6 +3,7 @@ package pianoanchor.feature.settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,6 +39,7 @@ class SettingsScreenTest {
             onStrictness = { calls += "strictness $it" },
             onUpdateCheckOn = { calls += "update $it" },
             onDismissError = { calls += "dismiss" },
+            onRetentionReport = { calls += "retention" },
         )
 
     @Test
@@ -54,6 +56,7 @@ class SettingsScreenTest {
             onNodeWithText("Off").performScrollTo().performClick()
             onNodeWithText("Strict").performScrollTo().performClick()
             onNodeWithText("Check for updates").performScrollTo().performClick()
+            onNodeWithText("How well the plan predicts you").performScrollTo().assertHasClickAction().performClick()
 
             assertEquals(
                 listOf(
@@ -66,6 +69,7 @@ class SettingsScreenTest {
                     "names OFF",
                     "strictness STRICT",
                     "update false",
+                    "retention",
                 ),
                 calls,
             )

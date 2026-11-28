@@ -1301,4 +1301,33 @@ public object Tunables {
      * Source: design board R1 (Piano Coach Mockup, session minutes).
      */
     public const val PLAY_ALONG_MINUTES: Int = 4
+
+    /**
+     * The qualifying reviews the retention report needs before it shows a sentence and chart.
+     *
+     * Why: below about 30 the overall recall share swings by more than 10 points, so the sentence would mislead.
+     *
+     * Source: binomial standard error at p = 0.9, n = 30 (about 5.5 points); owner decision 2026-11-28.
+     */
+    public const val RETENTION_MIN_REVIEWS: Int = 30
+
+    /**
+     * The reviews a retention-report bin needs for its dot to be drawn filled.
+     *
+     * Why: fewer makes a bin's dot little more than noise; a hollow dot says "few data".
+     *
+     * Source: owner decision 2026-11-28.
+     */
+    public const val RETENTION_MIN_BIN_REVIEWS: Int = 5
+
+    /**
+     * The edges, in percent of predicted recall, of the retention report's bins: [0,70), [70,80), [80,90), [90,95),
+     * [95,101) (101 so that 100% falls in the top bin).
+     *
+     * Why: the scheduler aims at [DESIRED_RETENTION] 0.9, so most reviews sit near 85 to 95%: finer bins there, one
+     * wide bin below.
+     *
+     * Source: `docs/algorithms/scheduler.md`; owner decision 2026-11-28.
+     */
+    public val RETENTION_BIN_EDGES_PERCENT: List<Int> = listOf(0, 70, 80, 90, 95, 101)
 }

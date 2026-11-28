@@ -87,6 +87,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Reconnect backoff | How the adapter reopens a dropped BLE MIDI device: waits that double from `BLE_RECONNECT_INITIAL_MS` up to `BLE_RECONNECT_MAX_MS`, giving up after `BLE_RECONNECT_GIVE_UP_MS`. |
 | Release tail | The part of a wait-mode run after the NoteOn that completes the passage: keys up and pedal changes still join the take until nothing sounds, a new key is pressed, the piano drops or `WAIT_MODE_RELEASE_TIMEOUT_MS` passes, so the last notes get their real length. |
 | Results screen | The screen after a completed run (`:feature:practice`): "run N" of the passage, a headline from the band, the Pitch tile (correct steps of all, wrong notes, incomplete chords) and Try again. |
+| Retention report | Settings → "Your plan" → "How well the plan predicts you": the scheduler's predicted recall before each review plotted against what the learner recalled, in five bins, with one sentence (`LearnerModel.retentionSummary`; `docs/algorithms/learner-model.md`). Not the latency calibration. |
 | Retrievability | FSRS: the chance of recalling an item now, 1 right after a review and falling with the days since; `Fsrs.retrievability`. |
 | Rights record | Why a passage may ship (`Rights` in `:core:model`): original or public domain, its origin, the basis and the check date; every passage has one and `docs/generated/rights.md` lists them. |
 | Running status | MIDI shorthand: after one channel status byte, further data-byte groups reuse that status without repeating it. |

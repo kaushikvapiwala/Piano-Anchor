@@ -1,5 +1,6 @@
 package pianoanchor.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,9 +50,11 @@ import pianoanchor.feature.settings.resources.Res
 import pianoanchor.feature.settings.resources.settings_action_dismiss
 import pianoanchor.feature.settings.resources.settings_budget_label
 import pianoanchor.feature.settings.resources.settings_budget_option
+import pianoanchor.feature.settings.resources.settings_chevron
 import pianoanchor.feature.settings.resources.settings_click
 import pianoanchor.feature.settings.resources.settings_daily_budget
 import pianoanchor.feature.settings.resources.settings_error_storage
+import pianoanchor.feature.settings.resources.settings_group_plan
 import pianoanchor.feature.settings.resources.settings_group_playing
 import pianoanchor.feature.settings.resources.settings_group_practice
 import pianoanchor.feature.settings.resources.settings_group_updates
@@ -59,6 +63,7 @@ import pianoanchor.feature.settings.resources.settings_note_names_auto
 import pianoanchor.feature.settings.resources.settings_note_names_off
 import pianoanchor.feature.settings.resources.settings_pedal
 import pianoanchor.feature.settings.resources.settings_pedal_note
+import pianoanchor.feature.settings.resources.settings_retention_report
 import pianoanchor.feature.settings.resources.settings_strictness
 import pianoanchor.feature.settings.resources.settings_strictness_gentle
 import pianoanchor.feature.settings.resources.settings_strictness_gentle_note
@@ -84,7 +89,7 @@ private val MaxContentWidth = 600.dp
 
 /**
  * The settings, landscape: grouped rows for the daily budget, weekly goal, click, pedal, note names, strictness and
- * update check.
+ * update check, and a row to the retention report.
  * Stateless.
  */
 @Composable
@@ -129,6 +134,8 @@ public fun SettingsScreen(
                         state.settings.updateCheckOn,
                         actions.onUpdateCheckOn,
                     )
+                    GroupTitle(Res.string.settings_group_plan)
+                    PlanRow(actions.onRetentionReport)
                 }
             }
         }
@@ -143,6 +150,32 @@ private fun TopBar(onBack: () -> Unit) {
             stringResource(Res.string.settings_title),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun PlanRow(onClick: () -> Unit) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TouchTarget)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.settings_retention_report),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        // Decorative: the row already reads as a button.
+        Text(
+            stringResource(Res.string.settings_chevron),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
