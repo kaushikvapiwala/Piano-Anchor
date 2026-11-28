@@ -40,14 +40,21 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
-2. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
+1. **Per-learner session progress** (found in #325): `SessionProgress` is a Koin single holding pending marks and
+    the last read; after a failed storage write its pending marks could carry over to the next learner on a switch.
+    Scope it to the active learner (clear or rebuild it when the active profile changes), with a test.
+2. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
+3. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
     file, automatic sync on any network. Needs the owner's Google Cloud OAuth clients first (listed in the issue).
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
 
+- **Learner profiles (#325):** an upgraded install keeps all progress under "Me"; Settings → Learners → "Add a
+  learner" runs the name step (and skips pairing with the piano connected), the new learner starts fresh; a cold start
+  with two learners shows "Who's practising?" (last active first); switching mid-week shows each learner's own streak,
+  songs and progress; deleting a learner removes only their progress.
 - **Scales (#300):** Unit 7's even-scale Trys pass with steady notes on the click and fail when rushed or dragged; the
   thumb-under Try needs C up to A; Joy to the World plays with its left-hand chords.
 - **Pedal and legato (#294, #295):** Unit 6's lessons on a real piano: the legato Try passes with joined keys, the
