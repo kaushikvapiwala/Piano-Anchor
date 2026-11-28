@@ -4,17 +4,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,6 +97,7 @@ import pianoanchor.ui.shell.withPedalHint
  * (back to the session) and leaves "Try again" beside it; [onRetry] reads the run again after
  * [ResultsState.Unavailable]; [onLoopBars] starts a spot loop on the bars of
  * [ResultsState.Ready.spot], offered as "Loop bars 5–6" under "Try again" when there are any.
+ * [detailsOpen] shows Details open at first (the goldens use it; a person taps the toggle).
  * With [pedalHint], a small line by the primary button says a pedal tap does the same.
  */
 @Composable
@@ -109,6 +111,7 @@ public fun ResultsScreen(
     onFinishLesson: (() -> Unit)? = null,
     onContinue: (() -> Unit)? = null,
     pedalHint: Boolean = false,
+    detailsOpen: Boolean = false,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.pianoAnchorColors.page) {
         Column(
@@ -146,7 +149,15 @@ public fun ResultsScreen(
                 }
 
                 is ResultsState.Ready -> {
-                    Ready(state, onTryAgain, onLoopBars, onContinue ?: onFinishLesson, onContinue != null, pedalHint)
+                    Ready(
+                        state,
+                        onTryAgain,
+                        onLoopBars,
+                        onContinue ?: onFinishLesson,
+                        onContinue != null,
+                        pedalHint,
+                        detailsOpen,
+                    )
                 }
             }
         }
@@ -235,30 +246,41 @@ private fun PrimaryResultButton(
     PedalHintLine(pedalHint)
 }
 
+/** Room under the heat section for the buttons that float over the bottom right. */
+private val BUTTONS_CLEARANCE = 160.dp
+
 @Composable
-private fun Ready(
+private fun ColumnScope.Ready(
     state: ResultsState.Ready,
     onTryAgain: () -> Unit,
     onLoopBars: (BarRange) -> Unit,
     onPrimary: (() -> Unit)?,
     inSession: Boolean,
     pedalHint: Boolean,
+    detailsOpen: Boolean,
 ) {
-    Words(state)
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    DetailsToggle(expanded) { expanded = !expanded }
-    if (expanded) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val tile = Modifier.weight(1f).fillMaxHeight()
-            val blank = Modifier.weight(1f)
-            PitchTile(state, tile)
-            if (state.timing != null) TimingTileView(state.timing, tile) else Spacer(blank)
-            if (state.length != null) LengthTileView(state.length, tile) else Spacer(blank)
-            if (state.hesitation != null) HesitationTileView(state.hesitation, tile) else Spacer(blank)
+    // The buttons sit bottom right over the content; the content scrolls, with room under the heat for them.
+    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Words(state)
+            var expanded by rememberSaveable { mutableStateOf(detailsOpen) }
+            DetailsToggle(expanded) { expanded = !expanded }
+            if (expanded) {
+                Tiles(state)
+                state.heat?.let {
+                    HeatSection(it)
+                    Spacer(Modifier.height(BUTTONS_CLEARANCE))
+                }
+            }
         }
-    }
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.align(Alignment.BottomEnd),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (onPrimary != null) {
                 val label = if (inSession) Res.string.results_continue else Res.string.results_finish_lesson
                 PrimaryResultButton(stringResource(label), onPrimary, pedalHint)

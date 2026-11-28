@@ -9,10 +9,14 @@ import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
+import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.grading.Tip
+import pianoanchor.engine.guidance.BarHeatEntry
+import pianoanchor.engine.guidance.BarHeatMap
+import pianoanchor.engine.guidance.HeatLevel
 import pianoanchor.ui.shell.PianoAnchorTheme
 
 /**
@@ -42,6 +46,7 @@ class ResultsScreenScreenshotTest {
         state: ResultsState,
         fromLesson: Boolean = false,
         pedalHint: Boolean = false,
+        detailsOpen: Boolean = false,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
@@ -54,6 +59,7 @@ class ResultsScreenScreenshotTest {
                         onRetry = {},
                         onFinishLesson = if (fromLesson) ({}) else null,
                         pedalHint = pedalHint,
+                        detailsOpen = detailsOpen,
                     )
                 }
             }
@@ -132,6 +138,45 @@ class ResultsScreenScreenshotTest {
             "spot_loop",
             clean.copy(band = Band.GOOD, wrongNotes = 2, spot = BarRange(5, 6)),
         )
+
+    private val ode = checkNotNull(Curriculum.passage("builtin:go-tell-aunt-rhody"))
+
+    private val bars = ode.steps.last().onsetTicks / ode.timeSignature.barTicks + 1
+
+    private fun heatState(
+        runs: Int,
+        levels: List<HeatLevel>,
+        worst: Int?,
+    ) = clean.copy(
+        band = Band.GOOD,
+        wrongNotes = 3,
+        words = wrongNotes,
+        heat =
+            ResultsHeat(
+                ode,
+                BarHeatMap(
+                    levels.mapIndexed { bar, level -> BarHeatEntry(bar, level.ordinal * 0.2, level) },
+                    runs,
+                    worst,
+                ),
+            ),
+    )
+
+    private val levels =
+        List(bars) { HeatLevel.NONE }.toMutableList().also {
+            it[2] = HeatLevel.SOME
+            it[4] = HeatLevel.MANY
+        }
+
+    @Test
+    fun heatOverTheLastRuns() = capture("heat", heatState(5, levels, worst = 4), detailsOpen = true)
+
+    @Test
+    fun heatWithNoBarStandingOut() =
+        capture("heat_none", heatState(3, List(bars) { HeatLevel.NONE }, worst = null), detailsOpen = true)
+
+    @Test
+    fun heatOverOneRun() = capture("heat_one_run", heatState(1, levels, worst = 4), detailsOpen = true)
 
     @Test
     fun notFound() = capture("not_found", ResultsState.NotFound)

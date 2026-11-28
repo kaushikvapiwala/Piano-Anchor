@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -26,6 +28,7 @@ import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.WrongNote
 import pianoanchor.core.ports.AttemptRepositoryPort
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.content.Skills
@@ -493,7 +496,11 @@ class ResultsViewModelTest {
                     override fun recent(
                         passageId: String,
                         limit: Int,
-                    ) = error("recent must not be used")
+                    ): Flow<List<Attempt>> {
+                        // Only the bar heat reads recent runs: the newest few, never the whole history.
+                        check(limit == Tunables.BAR_HEAT_RUNS) { "recent must not load the history" }
+                        return flowOf(emptyList())
+                    }
                 }
             val vm =
                 ResultsViewModel(
@@ -676,6 +683,10 @@ class ResultsViewModelTest {
                 ).also { runCurrent() }
             assertEquals(ResultsState.Loading, vm.state.value)
 
+            analysis.runQueued()
+            runCurrent()
+            // The bar heat is analysed there too, after the recent runs are read.
+            assertEquals(ResultsState.Loading, vm.state.value)
             analysis.runQueued()
             runCurrent()
             assertEquals(TimingTile(0, null, calibrated = false), (vm.state.value as ResultsState.Ready).timing)

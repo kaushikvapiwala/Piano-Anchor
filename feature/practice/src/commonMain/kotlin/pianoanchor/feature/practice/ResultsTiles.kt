@@ -1,6 +1,12 @@
 package pianoanchor.feature.practice
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -253,3 +259,16 @@ internal fun slip(
     plural: PluralStringResource,
     count: Int,
 ): String? = if (count > 0) pluralStringResource(plural, count, count.toString()) else null
+
+/** The Pitch, Timing, Note length and Hesitation tiles in one row; a missing tile leaves its column blank. */
+@Composable
+internal fun Tiles(state: ResultsState.Ready) {
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tile = Modifier.weight(1f).fillMaxHeight()
+        val blank = Modifier.weight(1f)
+        PitchTile(state, tile)
+        if (state.timing != null) TimingTileView(state.timing, tile) else Spacer(blank)
+        if (state.length != null) LengthTileView(state.length, tile) else Spacer(blank)
+        if (state.hesitation != null) HesitationTileView(state.hesitation, tile) else Spacer(blank)
+    }
+}

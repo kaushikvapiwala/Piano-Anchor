@@ -2,11 +2,13 @@ package pianoanchor.feature.practice
 
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.grading.Tip
+import pianoanchor.engine.guidance.BarHeatMap
 import pianoanchor.engine.matcher.TempoRung
 
 /** What the results screen shows for one finished run. */
@@ -31,7 +33,8 @@ public sealed interface ResultsState {
      * the screen says first (up to two observations and a tip); [shiftBeats] is how many beats a run that started
      * late was off, to the nearest half beat. A sight-reading exercise has no [runNumber] (null) and a [sight] outcome
      * instead. [lesson] says what the run did for a course concept (null when nothing). [pedalMarks] is true when the
-     * passage has pedal marks, so a pedal tap does not mean "continue" here.
+     * passage has pedal marks, so a pedal tap does not mean "continue" here. [heat] is where the passage's recent runs
+     * slipped (null for a perform take, a sight-reading exercise or when no recent run has an analysis).
      */
     public data class Ready(
         val passageTitle: String,
@@ -54,8 +57,15 @@ public sealed interface ResultsState {
         val sight: SightOutcome? = null,
         val lesson: LessonResult? = null,
         val pedalMarks: Boolean = false,
+        val heat: ResultsHeat? = null,
     ) : ResultsState
 }
+
+/** The bar [heat] of [passage] over its recent runs, drawn on the passage's staff. */
+public data class ResultsHeat(
+    val passage: Passage,
+    val heat: BarHeatMap,
+)
 
 /** What a clean wait-mode run did for a course concept (`docs/course/beginner-course.md`, "Mastery"). */
 public enum class LessonResult {
