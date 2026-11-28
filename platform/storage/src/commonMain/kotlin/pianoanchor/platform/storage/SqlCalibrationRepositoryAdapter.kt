@@ -5,14 +5,18 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import pianoanchor.core.ports.CalibrationRepositoryPort
 import pianoanchor.platform.storage.db.PianoAnchorDatabase
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * [CalibrationRepositoryPort] in the on-device SQLite database. [driver] comes from `createPianoAnchorDatabaseDriver`
- * (schema created, foreign keys on); every query runs on [dispatcher] (`Dispatchers.IO` in the app).
+ * (schema created, foreign keys on); every query runs on [dispatcher] (`Dispatchers.IO` in the app). [now] stamps each
+ * stored offset, which sync compares between phones.
  */
 public class SqlCalibrationRepositoryAdapter(
     driver: SqlDriver,
     private val dispatcher: CoroutineDispatcher,
+    private val now: () -> Instant = { Clock.System.now() },
 ) : CalibrationRepositoryPort {
     private val queries = PianoAnchorDatabase(driver).calibrationQueries
 
@@ -26,6 +30,6 @@ public class SqlCalibrationRepositoryAdapter(
         offsetNanos: Long,
     ): Unit =
         withContext(dispatcher) {
-            storage("setLatencyOffsetNanos") { queries.setOffset(deviceId, offsetNanos) }
+            storage("setLatencyOffsetNanos") { queries.setOffset(deviceId, offsetNanos, now().toEpochMilliseconds()) }
         }
 }

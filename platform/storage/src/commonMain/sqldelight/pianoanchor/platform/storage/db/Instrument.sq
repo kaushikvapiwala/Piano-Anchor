@@ -9,16 +9,17 @@ CREATE TABLE instrument (
     version TEXT,
     first_seen_ms INTEGER NOT NULL,
     last_seen_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL DEFAULT 0,
     CHECK ((mfr_id IS NULL) = (family IS NULL) AND (mfr_id IS NULL) = (model IS NULL)
         AND (mfr_id IS NULL) = (version IS NULL))
 );
 
--- Replaces name and last_seen_ms; first_seen_ms keeps the earlier of the stored and the given value. The identity
+-- Replaces name, last_seen_ms and updated_at_ms (the time of this write, which sync compares); first_seen_ms keeps the earlier of the stored and the given value. The identity
 -- columns are replaced only by a given identity: all-null ones (a missed Identity Reply) keep the stored identity.
 -- The given four are all null or all set, so the coalesce keeps the table's all-or-none CHECK.
 upsert:
-INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(device_id) DO UPDATE SET
     name = excluded.name,
     mfr_id = coalesce(excluded.mfr_id, instrument.mfr_id),
@@ -26,13 +27,14 @@ ON CONFLICT(device_id) DO UPDATE SET
     model = coalesce(excluded.model, instrument.model),
     version = coalesce(excluded.version, instrument.version),
     first_seen_ms = min(instrument.first_seen_ms, excluded.first_seen_ms),
-    last_seen_ms = excluded.last_seen_ms;
+    last_seen_ms = excluded.last_seen_ms,
+    updated_at_ms = excluded.updated_at_ms;
 
 -- Like upsert, but for an unstable device id (a reused id may name another piano): the given identity always replaces
 -- the stored one, all-null included, which clears it.
 upsertReplacingIdentity:
-INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(device_id) DO UPDATE SET
     name = excluded.name,
     mfr_id = excluded.mfr_id,
@@ -40,7 +42,15 @@ ON CONFLICT(device_id) DO UPDATE SET
     model = excluded.model,
     version = excluded.version,
     first_seen_ms = min(instrument.first_seen_ms, excluded.first_seen_ms),
-    last_seen_ms = excluded.last_seen_ms;
+    last_seen_ms = excluded.last_seen_ms,
+    updated_at_ms = excluded.updated_at_ms;
 
 selectByDeviceId:
 SELECT * FROM instrument WHERE device_id = ?;
+
+-- What sync reads and clears before it writes every piano back (with upsertReplacingIdentity).
+selectAll:
+SELECT * FROM instrument ORDER BY device_id;
+
+deleteAll:
+DELETE FROM instrument;

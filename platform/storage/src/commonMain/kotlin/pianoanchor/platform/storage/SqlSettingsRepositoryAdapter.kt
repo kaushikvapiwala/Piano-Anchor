@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The stored text of each setting has its own small reader or writer.
+
 package pianoanchor.platform.storage
 
 import app.cash.sqldelight.coroutines.asFlow
@@ -20,6 +22,8 @@ import pianoanchor.core.model.WEEKLY_GOAL_DAYS_RANGE
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.platform.storage.db.PianoAnchorDatabase
 import pianoanchor.platform.storage.db.SettingsQueries
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 private const val DAILY_BUDGET = "daily_budget"
 private const val WEEKLY_GOAL_DAYS = "weekly_goal_days"
@@ -64,11 +68,13 @@ private const val RELEASE_SEPARATOR = " "
  * switch re-emits [settings]. A missing row reads as the
  * default, and so does a value that can't be read (it is overwritten by the next [update], which writes every row).
  * [driver] comes from `createPianoAnchorDatabaseDriver`; every query runs on [dispatcher] (`Dispatchers.IO` in the
- * app).
+ * app). Each per-learner row keeps the time its value last changed ([now] at that update), which sync compares between
+ * phones; an update that leaves a value as it was leaves its time alone.
  */
 public class SqlSettingsRepositoryAdapter(
     driver: SqlDriver,
     private val dispatcher: CoroutineDispatcher,
+    private val now: () -> Instant = { Clock.System.now() },
 ) : SettingsRepositoryPort {
     private val queries = PianoAnchorDatabase(driver).settingsQueries
 
@@ -89,35 +95,42 @@ public class SqlSettingsRepositoryAdapter(
                 storage("update") {
                     queries.transaction {
                         val updated = change(queries.read())
-                        queries.putLearner(DAILY_BUDGET, updated.dailyBudget.name)
-                        queries.putLearner(WEEKLY_GOAL_DAYS, updated.weeklyGoalDays.toString())
-                        queries.putLearner(CLICK_ON, updated.clickOn.toString())
+                        val nowMs = now().toEpochMilliseconds()
+                        updated.learnerRows().forEach { (key, text) ->
+                            // A new row that holds the default is as old as having no row; any other is new.
+                            queries.putLearner(key, text, if (text == DEFAULT_ROWS[key]) 0L else nowMs, nowMs)
+                        }
                         queries.putDevice(UPDATE_CHECK_ON, updated.updateCheckOn.toString())
-                        queries.putLearner(ONBOARDED, updated.onboarded.toString())
                         queries.putDevice(LAST_UPDATE_CHECK, updated.lastUpdateCheck.stored())
                         queries.putDevice(LATEST_RELEASE, updated.latestRelease.stored())
                         queries.putDevice(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
-                        queries.putLearner(STRICTNESS, updated.strictness.name)
                         queries.putDevice(LAST_PIANO, updated.lastPiano.stored())
-                        queries.putLearner(LESSON_STEPS, updated.lessonSteps.stored())
-                        queries.putLearner(PEDAL_CONTROL_ON, updated.pedalControlOn.toString())
-                        queries.putLearner(NOTE_NAMES, updated.noteNames.name)
-                        queries.putLearner(
-                            PAUSED_WEEKS,
-                            updated.pausedWeeks.sorted().joinToString(PAUSED_WEEK_SEPARATOR),
-                        )
-                        queries.putLearner(SESSION_DAY, updated.sessionDay.stored())
-                        queries.putLearner(
-                            SESSION_FINISHED,
-                            updated.sessionFinished.sorted().joinToString(SESSION_KEY_SEPARATOR),
-                        )
-                        queries.putLearner(SESSION_COMPLETED, updated.sessionCompleted.toString())
                     }
                 }
             }
         }
     }
 }
+
+/** The per-learner rows of [this] as (key, text) pairs: every setting that is stored for the learner, not the phone. */
+private fun Settings.learnerRows(): List<Pair<String, String>> =
+    listOf(
+        DAILY_BUDGET to dailyBudget.name,
+        WEEKLY_GOAL_DAYS to weeklyGoalDays.toString(),
+        CLICK_ON to clickOn.toString(),
+        ONBOARDED to onboarded.toString(),
+        STRICTNESS to strictness.name,
+        LESSON_STEPS to lessonSteps.stored(),
+        PEDAL_CONTROL_ON to pedalControlOn.toString(),
+        NOTE_NAMES to noteNames.name,
+        PAUSED_WEEKS to pausedWeeks.sorted().joinToString(PAUSED_WEEK_SEPARATOR),
+        SESSION_DAY to sessionDay.stored(),
+        SESSION_FINISHED to sessionFinished.sorted().joinToString(SESSION_KEY_SEPARATOR),
+        SESSION_COMPLETED to sessionCompleted.toString(),
+    )
+
+/** The text of each per-learner row of the default settings. */
+private val DEFAULT_ROWS: Map<String, String> = Settings().learnerRows().toMap()
 
 /** The stored settings, read at once. */
 private fun SettingsQueries.read(): Settings =

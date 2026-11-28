@@ -19,6 +19,7 @@ import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.MidiOutputPort
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
+import pianoanchor.core.ports.SnapshotStorePort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
@@ -56,6 +57,7 @@ import pianoanchor.platform.storage.SqlInstrumentRepositoryAdapter
 import pianoanchor.platform.storage.SqlLearnerRepositoryAdapter
 import pianoanchor.platform.storage.SqlProfileRepositoryAdapter
 import pianoanchor.platform.storage.SqlSettingsRepositoryAdapter
+import pianoanchor.platform.storage.SqlSnapshotStoreAdapter
 import pianoanchor.platform.storage.createPianoAnchorDatabaseDriver
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -80,9 +82,15 @@ val appModule =
         }
         single<InstrumentRepositoryPort> { SqlInstrumentRepositoryAdapter(get(), Dispatchers.IO) }
         single<AttemptRepositoryPort> { SqlAttemptRepositoryAdapter(get(), Dispatchers.IO) }
-        single<CalibrationRepositoryPort> { SqlCalibrationRepositoryAdapter(get(), Dispatchers.IO) }
+        single<CalibrationRepositoryPort> {
+            SqlCalibrationRepositoryAdapter(
+                get(),
+                Dispatchers.IO,
+            ) { get<Clock>().now() }
+        }
         single<LearnerRepositoryPort> { SqlLearnerRepositoryAdapter(get(), Dispatchers.IO) }
-        single<SettingsRepositoryPort> { SqlSettingsRepositoryAdapter(get(), Dispatchers.IO) }
+        single<SettingsRepositoryPort> { SqlSettingsRepositoryAdapter(get(), Dispatchers.IO) { get<Clock>().now() } }
+        single<SnapshotStorePort> { SqlSnapshotStoreAdapter(get(), Dispatchers.IO) }
         single<UpdateCheckPort> { GitHubUpdateCheckAdapter(BuildConfig.VERSION_NAME, BuildConfig.UPDATE_REPOSITORY) }
         factory { LearnerModel(Curriculum.graph, get()) }
         factory { NoteLabelsUseCase(get(), get(), get(), get()) }

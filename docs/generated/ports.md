@@ -146,6 +146,29 @@ Driven port: the learner's [Settings], kept across restarts. Anything never set 
 
 Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/SettingsRepositoryPortContractTest.kt`
 
+## `SnapshotStorePort`
+
+Driven port: the learner and per-phone data that sync carries, read out as one [ProgressSnapshot] and written back whole. Throws [StorageUnavailableException] when the store can't be read or written. Contract: `pianoanchor.testing.SnapshotStorePortContractTest`.
+
+| Function | Description |
+|---|---|
+| `suspend fun export(): ProgressSnapshot` | Every learner with their attempts, reviews and practice settings, every piano and calibration and the tombstones of deleted learners, in one consistent read. The snapshot is in [pianoanchor.core.model.SNAPSHOT_FORMAT]. Skill states are not part of it. |
+| `suspend fun replace(snapshot: ProgressSnapshot, states: Map<String, List<SkillState>>)` | Replaces all learner and per-phone data with [snapshot] in one transaction: either all of it is written or, when it fails, none. [states] are the rebuilt skill states by profile id (a profile without an entry has none), stored in the same transaction so no profile has reviews without states. Which learner is active, when each was last active and the per-phone settings (the last piano, the update check) stay as they are; when the active learner is no longer in [snapshot] the oldest remaining one becomes active. |
+
+Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/SnapshotStorePortContractTest.kt`
+
+## `SyncPort`
+
+Driven port: the one remote file that holds the progress snapshot of every learner of the account (a hidden Google Drive app-data file in the app). The port moves bytes and a version tag only: what the bytes mean is the engine's business. Every call throws [SyncUnavailableException] when the remote can't be reached or refuses (offline, signed out, a full Drive, a server error); a failed write never leaves a partial file behind. Contract: `pianoanchor.testing.SyncPortContractTest`.
+
+| Function | Description |
+|---|---|
+| `suspend fun read(): RemoteSnapshot?` | The remote snapshot bytes and their version tag, or null when no file exists. |
+| `suspend fun write(bytes: ByteArray, expectedVersion: String?): Boolean` | Writes [bytes] if the remote is still at [expectedVersion] (null: the file must not exist yet) and returns true. Returns false, writing nothing, when the remote changed since: its version is not [expectedVersion]. |
+| `suspend fun delete()` | Deletes the remote file; nothing happens when there is none. |
+
+Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/SyncPortContractTest.kt`
+
 ## `TonePort`
 
 Driven port: plays simple synthesised tones on the device's speaker. Contract: `pianoanchor.testing.TonePortContractTest`.

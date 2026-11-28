@@ -11,6 +11,7 @@ import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.SettingEntry
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -360,6 +361,36 @@ class DesktopDatabaseDriverTest {
                 // The migrated "Me" is still active; choosing it puts it first.
                 profiles.setActive("me")
                 assertEquals(listOf("Me", "Ben"), profiles.byLastActive.first().map { it.name })
+            }
+        }
+
+    @Test
+    fun migration14To15AddsTheTimesSyncComparesAndAnEmptyTombstoneTable() =
+        runTest {
+            file.parentFile.mkdirs()
+            File("src/commonMain/sqldelight/databases/14.db").copyTo(file)
+            JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+                old.exec("INSERT INTO profile(id, name, created_at_ms, active) VALUES ('me', 'Me', 500, 1)")
+                old.exec("INSERT INTO setting(profile_id, key, text_value) VALUES ('me', 'click_on', 'false')")
+                old.exec(
+                    "INSERT INTO instrument(device_id, name, first_seen_ms, last_seen_ms) " +
+                        "VALUES ('usb-1', 'Piano', 1000, 2000)",
+                )
+                old.exec("INSERT INTO calibration(device_id, latency_offset_nanos) VALUES ('usb-1', 5)")
+                old.exec("PRAGMA user_version = 14")
+            }
+            createPianoAnchorDatabaseDriver(file).use { driver ->
+                val snapshot = SqlSnapshotStoreAdapter(driver, Dispatchers.Unconfined).export()
+                val me = snapshot.profiles.single()
+                assertEquals(Instant.fromEpochMilliseconds(500), me.profile.updatedAt)
+                assertEquals(
+                    listOf(SettingEntry("click_on", "false", Instant.fromEpochMilliseconds(0))),
+                    me.settings,
+                )
+                assertEquals(Instant.fromEpochMilliseconds(2_000), snapshot.instruments.single().updatedAt)
+                assertEquals(Instant.fromEpochMilliseconds(0), snapshot.calibrations.single().updatedAt)
+                assertEquals(5, snapshot.calibrations.single().offsetNanos)
+                assertEquals(emptyList(), snapshot.tombstones)
             }
         }
 }

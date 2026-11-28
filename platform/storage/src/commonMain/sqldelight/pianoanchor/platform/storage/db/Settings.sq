@@ -4,18 +4,24 @@
 -- last_update_check (an ISO date), latest_release (version and page URL, space-separated), dismissed_update
 -- (a version) and last_piano; an empty text means not set.
 -- profile_id is the owning learner's profile.id for a per-learner row (reads and writes use the active profile) and the
--- empty text for a per-phone row.
+-- empty text for a per-phone row. changed_at_ms is when a per-learner value last changed (0: unknown, older than any
+-- change), which sync compares; per-phone rows never use it.
 CREATE TABLE setting (
     profile_id TEXT NOT NULL,
     key TEXT NOT NULL,
     text_value TEXT NOT NULL,
+    changed_at_ms INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (profile_id, key)
 );
 
--- Replaces an earlier value of the same per-learner key of the active profile.
+-- Replaces an earlier value of the same per-learner key of the active profile. A new row is stamped :insertedMs; an
+-- existing one gets :nowMs only when its value changes, so rewriting every setting leaves the others' times alone.
 putLearner:
-INSERT INTO setting(profile_id, key, text_value) VALUES ((SELECT id FROM profile WHERE active = 1), ?, ?)
-ON CONFLICT(profile_id, key) DO UPDATE SET text_value = excluded.text_value;
+INSERT INTO setting(profile_id, key, text_value, changed_at_ms)
+VALUES ((SELECT id FROM profile WHERE active = 1), :key, :value, :insertedMs)
+ON CONFLICT(profile_id, key) DO UPDATE SET
+    changed_at_ms = CASE WHEN setting.text_value <> excluded.text_value THEN :nowMs ELSE setting.changed_at_ms END,
+    text_value = excluded.text_value;
 
 -- Replaces an earlier value of the same per-phone key.
 putDevice:
@@ -26,3 +32,13 @@ ON CONFLICT(profile_id, key) DO UPDATE SET text_value = excluded.text_value;
 selectAll:
 SELECT key, text_value FROM setting
 WHERE profile_id = '' OR profile_id = (SELECT id FROM profile WHERE active = 1);
+
+-- What sync reads and writes of the per-learner rows (SnapshotStorePort); the per-phone rows ('') are not carried.
+selectLearnerRows:
+SELECT profile_id, key, text_value, changed_at_ms FROM setting WHERE profile_id <> '' ORDER BY profile_id, key;
+
+insertLearnerRow:
+INSERT INTO setting(profile_id, key, text_value, changed_at_ms) VALUES (?, ?, ?, ?);
+
+deleteLearnerRows:
+DELETE FROM setting WHERE profile_id <> '';

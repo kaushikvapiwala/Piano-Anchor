@@ -154,3 +154,24 @@ LIMIT 1;
 -- Start and duration of every attempt since a cutoff (minutes per day are summed per local day in code).
 selectDurationsSince:
 SELECT started_at_ms, duration_nanos FROM attempt WHERE started_at_ms >= ? AND profile_id = (SELECT id FROM profile WHERE active = 1);
+
+-- What sync reads and writes (SnapshotStorePort): every learner's attempts by explicit profile id.
+selectByProfile:
+SELECT * FROM attempt WHERE profile_id = ? ORDER BY id;
+
+insertAttemptFor:
+INSERT INTO attempt(
+    id, passage_id, device_id, started_at_ms, duration_nanos, step_count, wrong_notes, incomplete_chords, accuracy, band,
+    tempo_bpm, latency_offset_nanos, hint_level, hint_shown, mode,
+    spot_first_bar, spot_last_bar, profile_id
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAllNotes:
+DELETE FROM attempt_note;
+
+deleteAllEvents:
+DELETE FROM attempt_event;
+
+deleteAllAttempts:
+DELETE FROM attempt;
