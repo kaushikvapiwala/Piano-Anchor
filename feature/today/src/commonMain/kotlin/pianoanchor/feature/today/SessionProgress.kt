@@ -52,6 +52,18 @@ public class SessionProgress(
         flush()
     }
 
+    /**
+     * Called before another learner becomes active: tries once more to store the pending marks (they still belong to
+     * the learner leaving), then forgets whatever is left, so none of them reaches the next learner's settings.
+     */
+    public suspend fun leaveLearner() {
+        flush()
+        flushing.withLock {
+            pending.clear()
+            lastRead = Settings()
+        }
+    }
+
     /** Notes [step] as finished at once, so the next read sees it; [flush] stores it. */
     internal fun recordFinished(
         day: LocalDate,

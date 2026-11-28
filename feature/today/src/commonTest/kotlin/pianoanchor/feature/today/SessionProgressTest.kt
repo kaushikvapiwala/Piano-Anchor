@@ -115,6 +115,35 @@ class SessionProgressTest {
             assertEquals(emptySet(), SessionProgress(settings).finishedOn(day))
             assertFalse(SessionProgress(settings).completedOn(day))
         }
+
+    @Test
+    fun `leaving a learner stores the pending marks it can`() =
+        runTest {
+            val flaky = FlakyWrites(settings)
+            val progress = SessionProgress(flaky)
+            flaky.failWrites = true
+            progress.markFinished(day, step)
+            flaky.failWrites = false
+
+            progress.leaveLearner()
+
+            assertEquals(setOf(step.key()), SessionProgress(settings).finishedOn(day))
+        }
+
+    @Test
+    fun `leaving a learner drops marks that still cannot be stored`() =
+        runTest {
+            val flaky = FlakyWrites(settings)
+            val progress = SessionProgress(flaky)
+            flaky.failWrites = true
+            progress.markFinished(day, step)
+
+            progress.leaveLearner()
+            flaky.failWrites = false
+
+            assertEquals(emptySet(), progress.finishedOn(day))
+            assertEquals(emptySet(), SessionProgress(settings).finishedOn(day))
+        }
 }
 
 /** Settings whose writes can be made to fail while reads still work. */
