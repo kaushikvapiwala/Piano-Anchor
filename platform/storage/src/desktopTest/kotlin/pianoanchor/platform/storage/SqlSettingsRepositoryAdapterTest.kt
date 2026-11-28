@@ -33,9 +33,10 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
         runTest {
             val driver = drivers.open()
             val repository = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined)
-            driver.exec("INSERT INTO setting VALUES ('daily_budget', 'MIN_99'), ('weekly_goal_days', '9')")
+            driver.exec("INSERT INTO setting VALUES ('me', 'daily_budget', 'MIN_99'), ('me', 'weekly_goal_days', '9')")
             driver.exec(
-                "INSERT INTO setting VALUES ('click_on', 'maybe'), ('update_check_on', 'false'), ('onboarded', 'yes')",
+                "INSERT INTO setting VALUES ('me', 'click_on', 'maybe'), ('', 'update_check_on', 'false'), " +
+                    "('me', 'onboarded', 'yes')",
             )
             assertEquals(Settings(updateCheckOn = false), repository.settings.first())
 
@@ -50,8 +51,8 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
         runTest {
             val driver = drivers.open()
             driver.exec(
-                "INSERT INTO setting VALUES ('last_update_check', 'yesterday'), ('latest_release', 'v1 a b'), " +
-                    "('dismissed_update', '')",
+                "INSERT INTO setting VALUES ('', 'last_update_check', 'yesterday'), " +
+                    "('', 'latest_release', 'v1 a b'), ('', 'dismissed_update', '')",
             )
             assertEquals(Settings(), SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first())
             for (unreadable in listOf("v1", "v1 ", " https://x")) {
@@ -64,7 +65,7 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
     fun anUnknownStoredStrictnessFallsBackToStandard() =
         runTest {
             val driver = drivers.open()
-            driver.exec("INSERT INTO setting VALUES ('strictness', 'RELAXED')")
+            driver.exec("INSERT INTO setting VALUES ('me', 'strictness', 'RELAXED')")
 
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 
@@ -92,7 +93,7 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
             val driver = drivers.open()
             for (unreadable in listOf("ble:AA", "\nName", "ble:AA\n")) {
                 driver.exec("DELETE FROM setting WHERE key = 'last_piano'")
-                driver.exec("INSERT INTO setting VALUES ('last_piano', '$unreadable')")
+                driver.exec("INSERT INTO setting VALUES ('', 'last_piano', '$unreadable')")
                 assertNull(SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first().lastPiano)
             }
         }
@@ -175,7 +176,7 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
     fun aStoreWrittenWithoutTheSessionProgressLoadsTheDefaults() =
         runTest {
             val driver = drivers.open()
-            driver.exec("INSERT INTO setting VALUES ('click_on', 'false')")
+            driver.exec("INSERT INTO setting VALUES ('me', 'click_on', 'false')")
 
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 
@@ -187,8 +188,8 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
         runTest {
             val driver = drivers.open()
             driver.exec(
-                "INSERT INTO setting VALUES ('session_day', 'today'), ('session_finished', '\n\nlesson:a\n'), " +
-                    "('session_completed', 'maybe')",
+                "INSERT INTO setting VALUES ('me', 'session_day', 'today'), " +
+                    "('me', 'session_finished', '\n\nlesson:a\n'), ('me', 'session_completed', 'maybe')",
             )
 
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
@@ -200,7 +201,9 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
     fun unreadableLessonStepsAreLeftOut() =
         runTest {
             val driver = drivers.open()
-            driver.exec("INSERT INTO setting VALUES ('lesson_steps', 'middle-c=TRY\nbroken\nhand-shape=NOPE\n=SEE')")
+            driver.exec(
+                "INSERT INTO setting VALUES ('me', 'lesson_steps', 'middle-c=TRY\nbroken\nhand-shape=NOPE\n=SEE')",
+            )
 
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 
@@ -211,7 +214,9 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
     fun aNonNumericWeeklyGoalFallsBackToTheDefault() =
         runTest {
             val driver = drivers.open()
-            driver.exec("INSERT INTO setting VALUES ('weekly_goal_days', 'many'), ('daily_budget', 'MIN_30')")
+            driver.exec(
+                "INSERT INTO setting VALUES ('me', 'weekly_goal_days', 'many'), ('me', 'daily_budget', 'MIN_30')",
+            )
 
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 

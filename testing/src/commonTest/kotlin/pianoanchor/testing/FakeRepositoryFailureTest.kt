@@ -137,4 +137,15 @@ class FakeRepositoryFailureTest {
             assertFailsWith<StorageUnavailableException> { settings.settings.first() }
             assertFailsWith<StorageUnavailableException> { settings.update { it } }
         }
+
+    @Test
+    fun aFailingProfileRepositoryThrowsStorageUnavailableExceptionFromEveryMethod() =
+        runTest {
+            val profiles = FakeProfileRepository().apply { failing = true }
+
+            assertFailsWith<StorageUnavailableException> { profiles.create("Ann") }
+            assertFailsWith<StorageUnavailableException> { profiles.rename("p", "Ann") }
+            assertFailsWith<StorageUnavailableException> { profiles.setActive("p") }
+            assertFailsWith<StorageUnavailableException> { profiles.delete("p") }
+        }
 }

@@ -1,0 +1,72 @@
+-- Schema 12 to 13: learner profiles. Every earlier row belongs to one profile named "Me" (id 'me', the migration
+-- default; the app shows its own "Me" string for a new install), made active and created at the epoch so it sorts first.
+CREATE TABLE profile (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    active INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX profile_one_active ON profile(active) WHERE active = 1;
+
+INSERT INTO profile(id, name, created_at_ms, active) VALUES ('me', 'Me', 0, 1);
+
+-- attempt keeps its table (a rebuild would cascade-delete the events through the foreign key); the new column's
+-- default hands every existing row to 'me'. attempt_event and attempt_note belong through their attempt.
+ALTER TABLE attempt ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'me';
+
+-- review, skill_state and setting gain the profile in their key, so each is rebuilt. Nothing references them.
+CREATE TABLE review_new (
+    profile_id TEXT NOT NULL,
+    skill_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    rating TEXT NOT NULL,
+    attempt_id TEXT NOT NULL,
+    unaided INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (profile_id, skill_id, day)
+);
+INSERT INTO review_new(profile_id, skill_id, day, rating, attempt_id, unaided)
+SELECT 'me', skill_id, day, rating, attempt_id, unaided FROM review;
+DROP TABLE review;
+ALTER TABLE review_new RENAME TO review;
+
+CREATE TABLE skill_state_new (
+    profile_id TEXT NOT NULL,
+    skill_id TEXT NOT NULL,
+    stability REAL NOT NULL,
+    difficulty REAL NOT NULL,
+    introduced_day TEXT NOT NULL,
+    last_review_day TEXT NOT NULL,
+    due_day TEXT NOT NULL,
+    clean_cold_checks INTEGER NOT NULL,
+    learned INTEGER NOT NULL,
+    recalled_cold_checks INTEGER NOT NULL DEFAULT 0,
+    unaided_recalled_checks INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (profile_id, skill_id)
+);
+INSERT INTO skill_state_new(
+    profile_id, skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, learned,
+    recalled_cold_checks, unaided_recalled_checks
+)
+SELECT
+    'me', skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, learned,
+    recalled_cold_checks, unaided_recalled_checks
+FROM skill_state;
+DROP TABLE skill_state;
+ALTER TABLE skill_state_new RENAME TO skill_state;
+
+-- The per-phone keys move to the empty profile id, shared by all learners; every other key is the learner's.
+CREATE TABLE setting_new (
+    profile_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    text_value TEXT NOT NULL,
+    PRIMARY KEY (profile_id, key)
+);
+INSERT INTO setting_new(profile_id, key, text_value)
+SELECT
+    CASE WHEN key IN ('update_check_on', 'last_update_check', 'latest_release', 'dismissed_update', 'last_piano')
+        THEN '' ELSE 'me' END,
+    key, text_value
+FROM setting;
+DROP TABLE setting;
+ALTER TABLE setting_new RENAME TO setting;

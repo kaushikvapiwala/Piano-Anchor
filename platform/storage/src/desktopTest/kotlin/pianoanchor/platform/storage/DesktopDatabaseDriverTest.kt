@@ -3,10 +3,14 @@ package pianoanchor.platform.storage
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.Instrument
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.PassageComplete
+import pianoanchor.core.model.Rating
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -253,6 +257,85 @@ class DesktopDatabaseDriverTest {
             assertEquals(listOf("p1", "p1#bars5-6", "p1"), ids)
         }
     }
+
+    /** The committed version-12 schema file, with every kind of learner-owned row written the way version 12 did. */
+    private fun writeVersion12Database() {
+        file.parentFile.mkdirs()
+        File("src/commonMain/sqldelight/databases/12.db").copyTo(file)
+        JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+            old.exec(
+                "INSERT INTO attempt(id, passage_id, device_id, started_at_ms, duration_nanos, step_count, " +
+                    "wrong_notes, incomplete_chords, accuracy, band) " +
+                    "VALUES ('old-1', 'builtin:cde', 'usb-1', 1234, 5000, 3, 0, 0, 1.0, 'CLEAN')",
+            )
+            old.exec("INSERT INTO attempt_event VALUES ('old-1', 0, 'passage_complete', 0, 2, NULL, NULL)")
+            old.exec("INSERT INTO attempt_note VALUES ('old-1', 0, 60, 80, 0, 1, 1)")
+            old.exec("INSERT INTO review VALUES ('pitch:c4', '2026-11-01', 'HARD', 'old-1', 0)")
+            old.exec("INSERT INTO review VALUES ('pitch:c4', '2026-11-02', 'GOOD', 'old-1', 1)")
+            old.exec(
+                "INSERT INTO skill_state VALUES ('pitch:c4', 3.5, 6.25, '2026-11-01', '2026-11-03', " +
+                    "'2026-11-10', 2, 1, 2, 1)",
+            )
+            old.exec("INSERT INTO setting VALUES ('daily_budget', 'MIN_30'), ('click_on', 'false')")
+            old.exec("INSERT INTO setting VALUES ('update_check_on', 'false'), ('last_piano', 'usb-1\nPiano')")
+            old.exec("INSERT INTO calibration VALUES ('usb-1', 38000000)")
+            old.exec(
+                "INSERT INTO instrument(device_id, name, first_seen_ms, last_seen_ms) VALUES ('usb-1', 'P', 1, 2)",
+            )
+            old.exec("PRAGMA user_version = 12")
+        }
+    }
+
+    @Test
+    fun migrationMovesExistingRowsToTheMeProfile() =
+        runTest {
+            writeVersion12Database()
+            createPianoAnchorDatabaseDriver(file).use { driver ->
+                val profiles =
+                    SqlProfileRepositoryAdapter(
+                        driver,
+                        Dispatchers.Unconfined,
+                        { Instant.fromEpochMilliseconds(5) },
+                        { "new" },
+                    )
+                val me = profiles.profiles.first().single()
+                assertEquals(DEFAULT_PROFILE_NAME, me.name)
+                assertEquals(me, profiles.active.first())
+                assertEquals(Instant.fromEpochMilliseconds(0), me.createdAt)
+
+                val attempt = assertNotNull(SqlAttemptRepositoryAdapter(driver, Dispatchers.Unconfined).get("old-1"))
+                assertEquals(listOf(PassageComplete(0, 2)), attempt.events)
+                assertEquals(1, attempt.playedNotes.size)
+                val learner = SqlLearnerRepositoryAdapter(driver, Dispatchers.Unconfined)
+                assertEquals(listOf(Rating.HARD, Rating.GOOD), learner.reviews("pitch:c4").map { it.rating })
+                assertEquals(2, learner.states().getValue("pitch:c4").cleanColdChecks)
+                val settings = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
+                assertEquals(DailyBudget.MIN_30, settings.dailyBudget)
+                assertEquals(false, settings.clickOn)
+                assertEquals(false, settings.updateCheckOn)
+                assertEquals(MidiDevice("usb-1", "Piano"), settings.lastPiano)
+                assertEquals(1, driver.count("calibration"))
+                assertEquals(1, driver.count("instrument"))
+
+                // Every row is the profile's, and the per-phone settings are nobody's.
+                assertEquals(1, driver.count("attempt", me.id))
+                assertEquals(1, driver.count("attempt_event", me.id))
+                assertEquals(1, driver.count("attempt_note", me.id))
+                assertEquals(2, driver.count("review", me.id))
+                assertEquals(1, driver.count("skill_state", me.id))
+                assertEquals(2, driver.count("setting", me.id))
+                assertEquals(2, driver.count("setting", ""))
+
+                // A second learner starts empty and the migrated one survives its being deleted around.
+                val ben = profiles.create("Ben")
+                profiles.setActive(ben.id)
+                assertNull(SqlAttemptRepositoryAdapter(driver, Dispatchers.Unconfined).get("old-1"))
+                assertEquals(
+                    false,
+                    SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first().updateCheckOn,
+                )
+            }
+        }
 }
 
 // EXPLAIN QUERY PLAN rows are (id, parent, notused, detail).

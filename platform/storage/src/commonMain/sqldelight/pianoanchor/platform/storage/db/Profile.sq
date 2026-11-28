@@ -1,0 +1,61 @@
+-- The learners of this phone (ProfileRepositoryPort). id is a random UUID, created_at_ms orders them (oldest first, the
+-- rowid breaks a tie) and active is 1 for the one learner whose rows the other stores read and write (at most one: the
+-- partial unique index), 0 for the rest; none is active only before the first learner exists.
+CREATE TABLE profile (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    active INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX profile_one_active ON profile(active) WHERE active = 1;
+
+selectAll:
+SELECT id, name, created_at_ms FROM profile ORDER BY created_at_ms, rowid;
+
+selectActive:
+SELECT id, name, created_at_ms FROM profile WHERE active = 1;
+
+count:
+SELECT count(*) FROM profile;
+
+exists:
+SELECT count(*) > 0 FROM profile WHERE id = ?;
+
+insert:
+INSERT INTO profile(id, name, created_at_ms, active) VALUES (?, ?, ?, ?);
+
+rename:
+UPDATE profile SET name = ? WHERE id = ?;
+
+clearActive:
+UPDATE profile SET active = 0 WHERE active = 1;
+
+setActive:
+UPDATE profile SET active = 1 WHERE id = ?;
+
+-- The oldest profile other than :id: the one that becomes active when the active profile is deleted.
+selectOldestExcept:
+SELECT id FROM profile WHERE id <> ? ORDER BY created_at_ms, rowid LIMIT 1;
+
+-- Deleting a profile removes the rows it owns. A profile's per-learner settings go; the per-phone rows ('') stay.
+deleteNotes:
+DELETE FROM attempt_note WHERE attempt_id IN (SELECT id FROM attempt WHERE profile_id = ?);
+
+deleteEvents:
+DELETE FROM attempt_event WHERE attempt_id IN (SELECT id FROM attempt WHERE profile_id = ?);
+
+deleteAttempts:
+DELETE FROM attempt WHERE profile_id = ?;
+
+deleteReviews:
+DELETE FROM review WHERE profile_id = ?;
+
+deleteSkillStates:
+DELETE FROM skill_state WHERE profile_id = ?;
+
+deleteSettings:
+DELETE FROM setting WHERE profile_id = ?;
+
+delete:
+DELETE FROM profile WHERE id = ?;

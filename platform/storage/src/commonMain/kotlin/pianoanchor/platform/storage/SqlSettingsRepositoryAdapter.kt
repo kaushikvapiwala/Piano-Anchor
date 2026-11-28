@@ -59,7 +59,9 @@ private const val SESSION_KEY_SEPARATOR = "\n"
 private const val RELEASE_SEPARATOR = " "
 
 /**
- * [SettingsRepositoryPort] in the on-device SQLite database, one text row per setting. A missing row reads as the
+ * [SettingsRepositoryPort] in the on-device SQLite database, one text row per setting. The per-phone ones (the update
+ * check, the last piano) are stored for the phone, the others for the active learner (`profile.active`), whose
+ * switch re-emits [settings]. A missing row reads as the
  * default, and so does a value that can't be read (it is overwritten by the next [update], which writes every row).
  * [driver] comes from `createPianoAnchorDatabaseDriver`; every query runs on [dispatcher] (`Dispatchers.IO` in the
  * app).
@@ -87,26 +89,29 @@ public class SqlSettingsRepositoryAdapter(
                 storage("update") {
                     queries.transaction {
                         val updated = change(queries.read())
-                        queries.put(DAILY_BUDGET, updated.dailyBudget.name)
-                        queries.put(WEEKLY_GOAL_DAYS, updated.weeklyGoalDays.toString())
-                        queries.put(CLICK_ON, updated.clickOn.toString())
-                        queries.put(UPDATE_CHECK_ON, updated.updateCheckOn.toString())
-                        queries.put(ONBOARDED, updated.onboarded.toString())
-                        queries.put(LAST_UPDATE_CHECK, updated.lastUpdateCheck.stored())
-                        queries.put(LATEST_RELEASE, updated.latestRelease.stored())
-                        queries.put(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
-                        queries.put(STRICTNESS, updated.strictness.name)
-                        queries.put(LAST_PIANO, updated.lastPiano.stored())
-                        queries.put(LESSON_STEPS, updated.lessonSteps.stored())
-                        queries.put(PEDAL_CONTROL_ON, updated.pedalControlOn.toString())
-                        queries.put(NOTE_NAMES, updated.noteNames.name)
-                        queries.put(PAUSED_WEEKS, updated.pausedWeeks.sorted().joinToString(PAUSED_WEEK_SEPARATOR))
-                        queries.put(SESSION_DAY, updated.sessionDay.stored())
-                        queries.put(
+                        queries.putLearner(DAILY_BUDGET, updated.dailyBudget.name)
+                        queries.putLearner(WEEKLY_GOAL_DAYS, updated.weeklyGoalDays.toString())
+                        queries.putLearner(CLICK_ON, updated.clickOn.toString())
+                        queries.putDevice(UPDATE_CHECK_ON, updated.updateCheckOn.toString())
+                        queries.putLearner(ONBOARDED, updated.onboarded.toString())
+                        queries.putDevice(LAST_UPDATE_CHECK, updated.lastUpdateCheck.stored())
+                        queries.putDevice(LATEST_RELEASE, updated.latestRelease.stored())
+                        queries.putDevice(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
+                        queries.putLearner(STRICTNESS, updated.strictness.name)
+                        queries.putDevice(LAST_PIANO, updated.lastPiano.stored())
+                        queries.putLearner(LESSON_STEPS, updated.lessonSteps.stored())
+                        queries.putLearner(PEDAL_CONTROL_ON, updated.pedalControlOn.toString())
+                        queries.putLearner(NOTE_NAMES, updated.noteNames.name)
+                        queries.putLearner(
+                            PAUSED_WEEKS,
+                            updated.pausedWeeks.sorted().joinToString(PAUSED_WEEK_SEPARATOR),
+                        )
+                        queries.putLearner(SESSION_DAY, updated.sessionDay.stored())
+                        queries.putLearner(
                             SESSION_FINISHED,
                             updated.sessionFinished.sorted().joinToString(SESSION_KEY_SEPARATOR),
                         )
-                        queries.put(SESSION_COMPLETED, updated.sessionCompleted.toString())
+                        queries.putLearner(SESSION_COMPLETED, updated.sessionCompleted.toString())
                     }
                 }
             }

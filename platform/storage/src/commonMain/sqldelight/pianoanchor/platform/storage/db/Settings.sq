@@ -1,16 +1,28 @@
--- The learner's settings (SettingsRepositoryPort) as key-value rows with text values; a missing row means the default.
--- Keys: daily_budget (DailyBudget name), weekly_goal_days, click_on, update_check_on and onboarded (true or false),
--- last_update_check (an ISO date), latest_release (version and page URL, space-separated) and dismissed_update
--- (a version); an empty text means not set.
+-- The settings (SettingsRepositoryPort) as key-value rows with text values; a missing row means the default.
+-- Per-learner keys: daily_budget (DailyBudget name), weekly_goal_days, click_on and onboarded (true or false), and
+-- the rest of the practice settings. Per-phone keys (shared by all learners): update_check_on (true or false),
+-- last_update_check (an ISO date), latest_release (version and page URL, space-separated), dismissed_update
+-- (a version) and last_piano; an empty text means not set.
+-- profile_id is the owning learner's profile.id for a per-learner row (reads and writes use the active profile) and the
+-- empty text for a per-phone row.
 CREATE TABLE setting (
-    key TEXT NOT NULL PRIMARY KEY,
-    text_value TEXT NOT NULL
+    profile_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    text_value TEXT NOT NULL,
+    PRIMARY KEY (profile_id, key)
 );
 
--- Replaces an earlier value of the same key.
-put:
-INSERT INTO setting(key, text_value) VALUES (?, ?)
-ON CONFLICT(key) DO UPDATE SET text_value = excluded.text_value;
+-- Replaces an earlier value of the same per-learner key of the active profile.
+putLearner:
+INSERT INTO setting(profile_id, key, text_value) VALUES ((SELECT id FROM profile WHERE active = 1), ?, ?)
+ON CONFLICT(profile_id, key) DO UPDATE SET text_value = excluded.text_value;
 
+-- Replaces an earlier value of the same per-phone key.
+putDevice:
+INSERT INTO setting(profile_id, key, text_value) VALUES ('', ?, ?)
+ON CONFLICT(profile_id, key) DO UPDATE SET text_value = excluded.text_value;
+
+-- The per-phone rows and the active profile's rows. Naming profile makes a switch of the active profile re-run it.
 selectAll:
-SELECT key, text_value FROM setting;
+SELECT key, text_value FROM setting
+WHERE profile_id = '' OR profile_id = (SELECT id FROM profile WHERE active = 1);
