@@ -7,6 +7,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.CalibrationEntry
 import pianoanchor.core.model.ProfileData
 import pianoanchor.core.model.ProgressSnapshot
+import pianoanchor.core.model.Replacement
 import pianoanchor.core.model.SNAPSHOT_FORMAT
 import pianoanchor.core.model.SettingEntry
 import pianoanchor.core.model.SkillState
@@ -18,8 +19,9 @@ import pianoanchor.platform.storage.db.PianoAnchorDatabase
 import kotlin.time.Instant
 
 /**
- * [SnapshotStorePort] in the on-device SQLite database: [export] reads every table sync carries and [replace] writes
- * them all back, each in one transaction, so a failed replace leaves the old data. [replace] leaves which learner is
+ * [SnapshotStorePort] in the on-device SQLite database: [export] reads every table sync carries and [update] reads,
+ * transforms and writes them all back in one transaction, so a failed update leaves the old data and no write slips in
+ * between. [update] leaves which learner is
  * active, when each was last active and the per-phone settings alone. [driver] comes from
  * `createPianoAnchorDatabaseDriver`; every query runs on [dispatcher] (`Dispatchers.IO` in the app). Instants are
  * stored as epoch milliseconds, so anything finer is dropped. Lists come out in the order the port documents: by id,
@@ -36,12 +38,14 @@ public class SqlSnapshotStoreAdapter(
             storage("export") { database.transactionWithResult { read() } }
         }
 
-    override suspend fun replace(
-        snapshot: ProgressSnapshot,
-        states: Map<String, List<SkillState>>,
-    ): Unit =
+    override suspend fun update(change: (ProgressSnapshot) -> Replacement): Unit =
         withContext(dispatcher) {
-            storage("replace") { database.transaction { write(snapshot, states) } }
+            storage("update") {
+                database.transaction {
+                    val replacement = change(read())
+                    write(replacement.snapshot, replacement.states)
+                }
+            }
         }
 
     private fun read(): ProgressSnapshot {

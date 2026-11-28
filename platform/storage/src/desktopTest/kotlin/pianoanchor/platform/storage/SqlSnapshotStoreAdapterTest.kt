@@ -1,11 +1,14 @@
 package pianoanchor.platform.storage
 
+import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.MemoryState
 import pianoanchor.core.model.ProfileData
+import pianoanchor.core.model.Review
 import pianoanchor.core.model.SkillState
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.SnapshotStorePort
@@ -13,6 +16,7 @@ import pianoanchor.testing.ME_PROFILE_ID
 import pianoanchor.testing.SnapshotStorePortContractTest
 import pianoanchor.testing.emptySnapshot
 import pianoanchor.testing.profile
+import pianoanchor.testing.replace
 import pianoanchor.testing.richSnapshot
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -23,7 +27,21 @@ import kotlin.time.Instant
 class SqlSnapshotStoreAdapterTest : SnapshotStorePortContractTest() {
     private val drivers = InMemoryDrivers()
 
-    override fun createSubject(): SnapshotStorePort = SqlSnapshotStoreAdapter(drivers.open(), Dispatchers.Unconfined)
+    private lateinit var driver: SqlDriver
+
+    override fun createSubject(): SnapshotStorePort {
+        driver = drivers.open()
+        return SqlSnapshotStoreAdapter(driver, Dispatchers.Unconfined)
+    }
+
+    override suspend fun saveBehindTheStore(
+        attempt: Attempt,
+        review: Review,
+    ) {
+        SqlAttemptRepositoryAdapter(driver, Dispatchers.Unconfined).save(attempt)
+        SqlLearnerRepositoryAdapter(driver, Dispatchers.Unconfined)
+            .record(review, state.copy(skillId = review.skillId))
+    }
 
     @AfterTest
     fun closeDrivers() = drivers.close()

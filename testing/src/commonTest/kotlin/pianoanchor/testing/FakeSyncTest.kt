@@ -1,6 +1,7 @@
 package pianoanchor.testing
 
 import kotlinx.coroutines.test.runTest
+import pianoanchor.core.model.Replacement
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.SyncFailure
 import pianoanchor.core.model.SyncUnavailableException
@@ -51,7 +52,7 @@ class FakeSnapshotStoreTest {
             val store = FakeSnapshotStore()
             store.failing = true
             assertFailsWith<StorageUnavailableException> { store.export() }
-            assertFailsWith<StorageUnavailableException> { store.replace(emptySnapshot(), emptyMap()) }
+            assertFailsWith<StorageUnavailableException> { store.update { Replacement(emptySnapshot(), emptyMap()) } }
             assertEquals(0, store.replaceCount)
         }
 

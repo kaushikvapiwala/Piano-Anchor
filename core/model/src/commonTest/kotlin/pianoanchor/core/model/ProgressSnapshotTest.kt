@@ -62,4 +62,13 @@ class ProgressSnapshotTest {
         )
         assertEquals(SyncFailure.CLASH, SyncFailure.valueOf("CLASH"))
     }
+
+    @Test
+    fun `a replacement holds the snapshot and the states`() {
+        val empty = ProgressSnapshot(SNAPSHOT_FORMAT, emptyList(), emptyList(), emptyList(), emptyList())
+        val replacement = Replacement(empty, mapOf("p" to emptyList()))
+        assertEquals(empty, replacement.snapshot)
+        assertEquals(setOf("p"), replacement.states.keys)
+        assertEquals(replacement, replacement.copy())
+    }
 }

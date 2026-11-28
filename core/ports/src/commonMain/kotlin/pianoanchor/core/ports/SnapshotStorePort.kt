@@ -1,7 +1,7 @@
 package pianoanchor.core.ports
 
 import pianoanchor.core.model.ProgressSnapshot
-import pianoanchor.core.model.SkillState
+import pianoanchor.core.model.Replacement
 import pianoanchor.core.model.StorageUnavailableException
 
 /**
@@ -18,14 +18,14 @@ public interface SnapshotStorePort {
     public suspend fun export(): ProgressSnapshot
 
     /**
-     * Replaces all learner and per-phone data with [snapshot] in one transaction: either all of it is written or, when
-     * it fails, none. [states] are the rebuilt skill states by profile id (a profile without an entry has none), stored
-     * in the same transaction so no profile has reviews without states. Which learner is active, when each was last
+     * Atomic read-modify-write, like `SettingsRepositoryPort.update`: reads the current data as a snapshot, passes it
+     * to [change] and replaces all learner and per-phone data with the [Replacement] it returns, all in one
+     * transaction, so nothing saved meanwhile is lost: no other write interleaves between the read and the write. When
+     * [change] or the write throws, nothing changes and the exception is rethrown. [Replacement.states] are stored in
+     * the same transaction, so no profile has reviews without states. Which learner is active, when each was last
      * active and the per-phone settings (the last piano, the update check) stay as they are; when the active learner
-     * is no longer in [snapshot] the oldest remaining one becomes active.
+     * is no longer in the new snapshot the oldest remaining one becomes active. [change] runs inside the transaction:
+     * it must be quick and must not call this store.
      */
-    public suspend fun replace(
-        snapshot: ProgressSnapshot,
-        states: Map<String, List<SkillState>>,
-    )
+    public suspend fun update(change: (ProgressSnapshot) -> Replacement)
 }

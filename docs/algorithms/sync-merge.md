@@ -39,14 +39,18 @@ snapshots give equal bytes.
 The merge is commutative and idempotent for any input. It is associative only when each review's attempt travels with
 the review and no learner is revived across three snapshots:
 - A review is judged by the start of its attempt, found in the merged attempts. A review whose attempt is only in a third
-  snapshot is judged differently depending on the grouping. Reviews of attempts never leave their attempts behind in
-  practice (both are written together), and placements, ear sets and quizzes have no attempt on either side.
+  snapshot is judged differently depending on the grouping. A review and its attempt are written together, and
+  placements, ear sets and quizzes have no attempt on either side.
 - A tombstone drops a learner by comparing times. Phone A with the learner at time 1, phone B with a tombstone at 2 and
   phone C with the learner renamed at 3 merge to different results depending on the grouping (a rename after a delete
   revives the learner; the merge keeps whichever it saw last). Deletion is by random UUID and the tombstone is written at
   the moment of the delete, so this takes a rename of a learner on a phone that has not yet synced the delete.
-The property tests (`SnapshotMergeTest`, fixed seeds) check associativity over generated snapshots built within these
-limits, and the other two over unconstrained ones. A different rule for tombstones is an open question for later.
+
+Sync never needs more than that. Every round merges two snapshots at a time and always through the one remote file:
+this phone's data with the remote's. Convergence needs only commutativity (which side is "local" doesn't matter) and
+idempotence (merging what is already merged changes nothing); a three-way grouping never happens. The property tests
+(`SnapshotMergeTest`, fixed seeds) check those two over unconstrained snapshots and associativity over generated
+snapshots built within the limits above. A different rule for tombstones is an open question for later.
 
 ## One round of sync (`SyncUseCase.sync`)
 1. Export this phone's snapshot (`SnapshotStorePort.export`).
@@ -56,12 +60,19 @@ limits, and the other two over unconstrained ones. A different rule for tombston
 3. Merge, and write the merge with the version that was read (`SyncPort.write`). When the remote changed meanwhile the
    write answers false: read again, merge again and retry, at most `SYNC_MAX_CLASH_RETRIES` times (so at most that many
    plus one writes), then `Failed(CLASH)`.
-4. Only after the remote write succeeded, replace this phone's data with the merge (`SnapshotStorePort.replace`), in one
-   transaction together with each learner's skill states, rebuilt by replaying that learner's reviews
-   (`ReviewReplay.statesOf`, the same rule `LearnerModel` applies to every review it records). The replace does not touch
-   which learner is active.
+4. Only after the remote write succeeded, merge the result into this phone's data with `SnapshotStorePort.update`: the
+   store reads what it holds now, `SyncUseCase` merges the written snapshot into it and each learner's skill states are
+   rebuilt by replaying that learner's reviews (`ReviewReplay.statesOf`, the same rule `LearnerModel` applies to every
+   review it records), and the store writes both. The update does not touch which learner is active.
+
+   **Why `update` is atomic.** The first export can be seconds old by now (a network round trip), and the learner may
+   have saved a run and its review meanwhile. Replacing the phone's data with the merge would delete them. So the read,
+   the merge and the write happen in one SQLite transaction (a mutex in the fake), as `SettingsRepositoryPort.update`
+   does for settings: no other write can interleave. Merging into the current data instead of over it is safe because the
+   merge is idempotent and commutative: what the remote write carried is merged in unchanged, what was saved since is
+   kept, and the next round uploads it. If the change or the write throws, nothing is changed.
 5. A `SyncUnavailableException` of the remote (offline, signed out, remote full, server error) ends the round with the
-   matching `Failed`; this phone is untouched. A failed replace after a good write leaves the remote ahead; the next
+   matching `Failed`; this phone is untouched. A failed update after a good write leaves the remote ahead; the next
    round merges it in.
 
 The wire shape of the snapshot is private to the codec (`SnapshotCodec`, private DTOs: ADR 0016 keeps the public model

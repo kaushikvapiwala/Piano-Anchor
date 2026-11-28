@@ -190,6 +190,38 @@ class SyncUseCaseTest {
         }
 
     @Test
+    fun `a run saved during sync survives`() =
+        runTest {
+            val store = FakeSnapshotStore(phoneA)
+            val run = attempt("a-late", startedAt = 3_000)
+            val lateReview = review("late", "a-late", day = 9)
+            remote.beforeWrite = { store.saveRun("p", run, lateReview) }
+            assertEquals(SyncResult.Synced(at(5_000)), sync(store).sync())
+            val local = store.export().profiles.single()
+            assertEquals(listOf("a1", "a-late"), local.attempts.map { it.id }.sortedDescending())
+            assertEquals(setOf("s", "late"), local.reviews.map { it.skillId }.toSet())
+            assertEquals(
+                setOf("s", "late"),
+                store.states
+                    .getValue("p")
+                    .map { it.skillId }
+                    .toSet(),
+            )
+            // The next sync carries it to the remote.
+            remote.beforeWrite = {}
+            sync(store).sync()
+            assertEquals(
+                setOf("a1", "a-late"),
+                remoteSnapshot()
+                    .profiles
+                    .single()
+                    .attempts
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
+
+    @Test
     fun `a storage failure of the store is thrown`() =
         runTest {
             val store = FakeSnapshotStore(phoneA)

@@ -19,6 +19,15 @@ public data class ProgressSnapshot(
     val tombstones: List<Tombstone>,
 )
 
+/**
+ * What a store is to hold after a read-modify-write: the [snapshot] and the rebuilt skill [states] by profile id (a
+ * profile without an entry has none).
+ */
+public data class Replacement(
+    val snapshot: ProgressSnapshot,
+    val states: Map<String, List<SkillState>>,
+)
+
 /** One learner's data in a [ProgressSnapshot]: the [profile], their full [attempts], [reviews] and [settings]. */
 public data class ProfileData(
     val profile: LearnerProfile,

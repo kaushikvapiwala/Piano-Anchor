@@ -1,6 +1,7 @@
 package pianoanchor.engine.sync
 
 import pianoanchor.core.model.ProgressSnapshot
+import pianoanchor.core.model.Replacement
 import pianoanchor.core.model.SNAPSHOT_FORMAT
 import pianoanchor.core.model.SyncFailure
 import pianoanchor.core.model.SyncUnavailableException
@@ -75,7 +76,11 @@ public class SyncUseCase(
         version: String?,
     ): SyncResult? {
         if (!remote.write(SnapshotCodec.encode(merged), version)) return null
-        store.replace(merged, merged.profiles.associate { it.profile.id to replay.statesOf(it.reviews) })
+        // Merged into what is stored now, not stored over it: a run saved since the export survives.
+        store.update { local ->
+            val result = SnapshotMerge.merge(local, merged)
+            Replacement(result, result.profiles.associate { it.profile.id to replay.statesOf(it.reviews) })
+        }
         return SyncResult.Synced(clock.now())
     }
 

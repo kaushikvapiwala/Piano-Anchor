@@ -19,6 +19,7 @@ import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.ProfileData
 import pianoanchor.core.model.ProgressSnapshot
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.Replacement
 import pianoanchor.core.model.Review
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.SNAPSHOT_FORMAT
@@ -31,6 +32,7 @@ import pianoanchor.engine.sync.SnapshotMerge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
@@ -40,6 +42,15 @@ import kotlin.time.Instant
  */
 abstract class SnapshotStorePortContractTest {
     protected abstract fun createSubject(): SnapshotStorePort
+
+    /**
+     * Saves [attempt] and [review] to the learner [ME_PROFILE_ID] of the store [createSubject] last made, the way the
+     * app's own stores do, not through the store under test.
+     */
+    protected abstract suspend fun saveBehindTheStore(
+        attempt: Attempt,
+        review: Review,
+    )
 
     @Test
     fun exportThenReplaceRoundTripsEveryTable() =
@@ -64,6 +75,39 @@ abstract class SnapshotStorePortContractTest {
                 )
             store.replace(smaller, emptyMap())
             assertEquals(smaller, store.export())
+        }
+
+    @Test
+    fun updateSeesWritesMadeAfterAnEarlierExport() =
+        runTest {
+            val store = createSubject()
+            store.replace(richSnapshot())
+            val earlier = store.export()
+            val late = completeRun.copy(id = "late", startedAt = Instant.fromEpochMilliseconds(9_000))
+            val lateReview = Review("late-skill", LocalDate(2026, 12, 1), Rating.GOOD, "late", unaided = true)
+            saveBehindTheStore(late, lateReview)
+            store.update { current ->
+                assertTrue(
+                    current.profiles
+                        .first { it.profile.id == ME_PROFILE_ID }
+                        .attempts
+                        .any { it.id == "late" },
+                )
+                Replacement(SnapshotMerge.merge(current, earlier), emptyMap())
+            }
+            val me = store.export().profiles.first { it.profile.id == ME_PROFILE_ID }
+            assertEquals(listOf("a1", "a2", "late"), me.attempts.map { it.id })
+            assertTrue(lateReview in me.reviews)
+        }
+
+    @Test
+    fun updateIsAtomicOnFailure() =
+        runTest {
+            val store = createSubject()
+            store.replace(richSnapshot())
+            val before = store.export()
+            assertFails { store.update { error("the change failed") } }
+            assertEquals(before, store.export())
         }
 
     @Test
