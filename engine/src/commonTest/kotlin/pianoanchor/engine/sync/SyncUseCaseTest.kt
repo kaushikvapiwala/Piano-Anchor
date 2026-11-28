@@ -6,6 +6,7 @@ import pianoanchor.core.model.Rating
 import pianoanchor.core.model.SNAPSHOT_FORMAT
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.SyncFailure
+import pianoanchor.core.model.SyncUnavailableException
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.learner.ReviewReplay
 import pianoanchor.testing.FakeSnapshotStore
@@ -94,11 +95,25 @@ class SyncUseCaseTest {
     fun `remote write failure leaves local untouched`() =
         runTest {
             val store = FakeSnapshotStore(phoneA)
+            remote.put(SnapshotCodec.encode(phoneB))
+            val before = remote.stored
+            remote.beforeWrite = { throw SyncUnavailableException(SyncFailure.REMOTE_FULL, "the Drive is full") }
+            assertEquals(SyncResult.Failed(SyncFailure.REMOTE_FULL), sync(store).sync())
+            assertEquals(1, remote.writeCalls)
+            assertEquals(0, store.replaceCount)
+            assertEquals(SnapshotMerge.sorted(phoneA), store.export())
+            assertContentEquals(before, remote.stored)
+        }
+
+    @Test
+    fun `an unreachable remote fails with its reason and touches nothing`() =
+        runTest {
+            val store = FakeSnapshotStore(phoneA)
             remote.failWith = SyncFailure.OFFLINE
             assertEquals(SyncResult.Failed(SyncFailure.OFFLINE), sync(store).sync())
+            remote.failWith = SyncFailure.SIGNED_OUT
+            assertEquals(SyncResult.Failed(SyncFailure.SIGNED_OUT), sync(store).sync())
             assertEquals(0, store.replaceCount)
-            remote.failWith = SyncFailure.REMOTE_FULL
-            assertEquals(SyncResult.Failed(SyncFailure.REMOTE_FULL), sync(store).sync())
             assertNull(remote.stored)
             assertEquals(SnapshotMerge.sorted(phoneA), store.export())
         }
