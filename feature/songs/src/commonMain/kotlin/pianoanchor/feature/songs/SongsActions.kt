@@ -10,4 +10,9 @@ public data class SongsActions(
     val onPianos: () -> Unit = {},
     val onSettings: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onOpenTakes: (String) -> Unit = {},
+    val onPlay: (String) -> Unit = {},
+    val onStop: () -> Unit = {},
+    val onCloseTakes: () -> Unit = {},
+    val onRetryTakes: () -> Unit = {},
 )

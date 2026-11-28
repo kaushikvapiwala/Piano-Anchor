@@ -866,7 +866,10 @@ private fun SessionRoute(
     )
 }
 
-/** Songs; its ViewModel lives as long as the route, so coming back from a run loads the pieces afresh. */
+/**
+ * Songs; its ViewModel lives as long as the route, so coming back from a run loads the pieces afresh, and leaving
+ * the screen closes the takes sheet and stops the take that sounds.
+ */
 @Composable
 private fun SongsRoute(
     onPractice: (Destination.Practice) -> Unit,
@@ -877,6 +880,7 @@ private fun SongsRoute(
 ) {
     val viewModel: SongsViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val state by viewModel.state.collectAsState()
+    DisposableEffect(viewModel) { onDispose { viewModel.closeTakes() } }
     BackHandler(onBack = onToday)
     SongsScreen(
         state,
@@ -899,6 +903,11 @@ private fun SongsRoute(
             onPianos = onPianos,
             onSettings = onSettings,
             onRetry = viewModel::refresh,
+            onOpenTakes = viewModel::openTakes,
+            onPlay = viewModel::play,
+            onStop = viewModel::stop,
+            onCloseTakes = viewModel::closeTakes,
+            onRetryTakes = viewModel::retryTakes,
         ),
     )
 }

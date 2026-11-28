@@ -323,6 +323,13 @@ per piece in content order. Cards are at least 56 dp high; the grid scrolls and 
   its title and TalkBack adds "Passed"; when they are all Learned too (quizzed unaided on a later day) it shows "✓★" and
   TalkBack says "Learned". A piece that exercises the suggested next concept shows a "Next" chip beside its title and
   TalkBack adds "Suggested next".
+- **Takes**: a card of a piece with a full run has a "Takes" text button under its progress line (48 dp high; TalkBack
+  "Takes of <piece>"); it opens the takes sheet and not Practice. The modal bottom sheet is titled "<piece> · takes" and
+  lists the Day 1 run pinned first (labelled "Day 1"), then the latest 10 full runs newest first, Day 1 not repeated.
+  A row shows the date ("25 Nov"), "♩ = 72" or "wait mode", the band word (clean, good, keep practising), the note
+  timing lane (the lane shared with Progress) and a Play or Stop text button (48 dp). TalkBack reads the button as
+  "25 November, crotchet 72, good, 14 notes, 2 off the beat. Play." One take sounds at a time; closing the sheet,
+  leaving Songs or opening Practice stops it. A storage error shows "Couldn't load the takes." with Retry.
 - **Locked card**: dimmed, with a lock and "Needs: <skill title>"; not tappable. TalkBack reads "Locked. Needs <skill
   title>."
 - **Storage error**: an `errorContainer` card with Retry. The list reloads when the screen is opened again after a run.

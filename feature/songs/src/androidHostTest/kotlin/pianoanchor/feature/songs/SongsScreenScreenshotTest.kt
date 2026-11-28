@@ -1,5 +1,6 @@
 package pianoanchor.feature.songs
 
+import androidx.compose.material3.Surface
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +82,26 @@ class SongsScreenScreenshotTest {
                 next = Skills.BARS_AND_COUNTING.id,
             ),
         )
+
+    @Test
+    fun cardWithTakesButton() =
+        capture(
+            "takes_button",
+            SongsState(pieces = Pieces.list(Curriculum, history), withTakes = setOf("builtin:ode-to-joy")),
+        )
+
+    @Test
+    fun takesSheet() {
+        val takes = TakesState("builtin:ode-to-joy", "Ode to Joy", takeRows, playing = "b")
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureRoboImage("screenshots/TakesSheet_$theme.png") {
+                PianoAnchorTheme(darkTheme = dark) {
+                    Surface { TakesSheetContent(takes, SongsActions()) }
+                }
+            }
+        }
+    }
 
     @Test
     fun storageError() = capture("storage_error", SongsState(storageFailed = true))
