@@ -142,6 +142,7 @@ internal fun StaffView(
     liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     timed: Boolean = false,
     legend: Boolean = true,
+    heat: StaffHeat? = null,
 ) {
     val colors = MaterialTheme.pianoAnchorColors
     val measurer = rememberTextMeasurer()
@@ -158,12 +159,18 @@ internal fun StaffView(
     val tags = timingTags(liveMarks)
     val tagStyle = TextStyle(colors.timing, TAG_SP.sp, FontWeight.SemiBold)
     val primary = MaterialTheme.colorScheme.primary
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val cache = remember(measurer, notation) { StaffCache() }
     val placed = remember(engraved) { placedNotes(engraved) }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
             val layout = cache.layout(passage, size.width.toDp().value, engraved)
             val painter = StaffPainter(this, colors, measurer, notation, engraved, layout, cache.glyphs)
+            if (heat !=
+                null
+            ) {
+                drawHeat(heat, layout, colors, measurer, tagStyle.copy(color = onSurfaceVariant), painter.spanY)
+            }
             painter.drawStaves(passage.keySignature.sharps, timeNumbers)
             painter.drawRests()
             val pedalBase = if (engraved.pedalStaff == Staff.TREBLE) TREBLE_BOTTOM else BASS_BOTTOM
@@ -233,6 +240,9 @@ private class StaffPainter(
     private val originY = scope.size.height / 2 + (top + bottom) * gap / 4
 
     fun y(position: Number): Float = originY - position.toFloat() * gap / 2
+
+    /** The y of the top line of the top staff and of the bottom line of the bottom staff. */
+    val spanY: ClosedFloatingPointRange<Float> get() = y(top)..y(bottom)
 
     private fun Staff.bottom() = if (this == Staff.TREBLE) TREBLE_BOTTOM else BASS_BOTTOM
 
@@ -454,7 +464,7 @@ internal fun Set<MidiNote>.chordName(): String =
     sortedBy { it.number }.joinToString(stringResource(Res.string.practice_chord_join)) { it.name }
 
 /** Draws [text] centred on [center]. */
-private fun DrawScope.centered(
+internal fun DrawScope.centered(
     text: TextLayoutResult,
     center: Offset,
 ) = drawText(text, topLeft = Offset(center.x - text.size.width / 2f, center.y - text.size.height / 2f))

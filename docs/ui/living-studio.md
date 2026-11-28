@@ -196,6 +196,13 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   play moves your level". No spot loop is offered.
 - **Details**: a toggle below the words, collapsed every time Results open; TalkBack reads "Expanded" or
   "Collapsed". The tiles below show only when it is open.
+- **Bar heat** (behind Details, below the tiles; `docs/algorithms/bar-heat.md`): for a practice run of a piece that is
+  not a sight-reading exercise or a spot loop, a label "Where the slips are · last 5 runs" ("last run" for one), the
+  passage's staff with no cursor or live marks and each bar's background in the timing orange (none, 25% or 50% alpha
+  for none, some, many slips; light and dark), a small "Most slips" tag over the worst bar and under the staff "Bar 5
+  had the most slips." (1-based) or "No bar stood out.". TalkBack reads one text: "Where the slips are, last 5 runs.
+  Bar 5: many slips. Bar 6: some slips. Other bars: none." The section is absent when no run has an analysis or the
+  runs can't be read. The words and Details scroll; the buttons stay at the bottom right.
 - **Caption**: "C-D-E · run 3 · ♩ = 72" for a timed run, "… · wait mode" otherwise.
 - **Tiles** (behind Details): the mock's 4-column grid, filled left to right: **Pitch**, **Timing**, **Note length**, **Hesitation**
   (white, dark `#2A2730`, radius 16, padding 10/12, 1 dp shadow; label, value in Space Grotesk 700 22 sp, detail line).
@@ -214,7 +221,7 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   - TalkBack reads each tile as one sentence: "Pitch: 3 of 3 correct, every note right", "Timing: within 31
     milliseconds on average, late at note 6".
   A timed run with no note at its exact pitch has no Timing or Note length tile (nothing to measure).
-  Spots and "Next, and why" come when their data exists.
+  "Next, and why" comes when its data exists.
 - **Try again**: 44 dp plum pill bottom right; it practises the passage again on the same piano. Back goes to the
   pianos.
 - **Not found**: the error card "Couldn't find this run" with "Back to pianos".

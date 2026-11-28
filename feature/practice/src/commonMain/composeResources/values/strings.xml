@@ -117,6 +117,20 @@
     <string name="results_details">Details</string>
     <string name="results_details_expanded">Expanded</string>
     <string name="results_details_collapsed">Collapsed</string>
+    <plurals name="results_heat_label">
+        <item quantity="one">Where the slips are · last run</item>
+        <item quantity="other">Where the slips are · last %1$d runs</item>
+    </plurals>
+    <string name="results_heat_tag">Most slips</string>
+    <string name="results_heat_worst">Bar %1$s had the most slips.</string>
+    <string name="results_heat_none">No bar stood out.</string>
+    <plurals name="results_heat_description">
+        <item quantity="one">Where the slips are, last run.</item>
+        <item quantity="other">Where the slips are, last %1$d runs.</item>
+    </plurals>
+    <string name="results_heat_bar_many">Bar %1$s: many slips.</string>
+    <string name="results_heat_bar_some">Bar %1$s: some slips.</string>
+    <string name="results_heat_others_none">Other bars: none.</string>
     <string name="results_pitch_label">PITCH</string>
     <string name="results_pitch_value">%1$s / %2$s</string>
     <string name="results_pitch_every_note_right">every note right</string>

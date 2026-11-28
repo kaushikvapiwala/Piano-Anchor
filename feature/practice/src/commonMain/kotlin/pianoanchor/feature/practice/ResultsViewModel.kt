@@ -35,6 +35,7 @@ import pianoanchor.core.model.summary
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.analysis.PerformanceAnalyser
 import pianoanchor.engine.analysis.PerformanceAnalysis
 import pianoanchor.engine.analysis.TempoReference
@@ -49,6 +50,7 @@ import pianoanchor.engine.grading.TimingSummary
 import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.grading.noteNumber
 import pianoanchor.engine.grading.noteValue
+import pianoanchor.engine.guidance.BarHeat
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
@@ -71,6 +73,9 @@ import pianoanchor.engine.sight.SightStaircase
  * led here has closed it) asks for the primary action on [pedalContinues] once the results show, and [pedalHint] says
  * so (not for a passage with pedal marks: lifting the pedal at the end is music). [releasePiano] closes the reader
  * before another screen opens the piano (one reader per input).
+ *
+ * The staff's bar heat ([ResultsState.Ready.heat]) is read from the passage's newest runs
+ * (`AttemptRepositoryPort.recent`); a store that can't be read leaves the results without it.
  *
  * A daily sight-reading exercise has no run number and no spot loop; [ResultsState.Ready.sight] says how it moved the
  * level, from the staircase over the attempts up to and before this one, capped at the level [learner] has opened.
@@ -196,7 +201,34 @@ public class ResultsViewModel(
             sight = sight,
             lesson = lessonResult(attempt),
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
+            heat = passage?.let { barHeat(it, attempt, sight, strictness) },
         )
+    }
+
+    /** The passage's newest runs for the bar heat; null when the store can't be read. */
+    private suspend fun recentRuns(passageId: String): List<Attempt>? =
+        try {
+            attempts.recent(passageId, Tunables.BAR_HEAT_RUNS).first()
+        } catch (_: StorageUnavailableException) {
+            null
+        }
+
+    /**
+     * The bar heat of a practice run of a piece over the passage's newest runs; null for a perform take, a
+     * sight-reading exercise, a spot-loop run, when no run has an analysis, or when the store can't be read: the
+     * results still show without it.
+     */
+    private suspend fun barHeat(
+        passage: Passage,
+        attempt: Attempt,
+        sight: SightOutcome?,
+        strictness: StrictnessProfile,
+    ): ResultsHeat? {
+        val shown = attempt.mode == RunMode.PRACTICE && sight == null && attempt.spot == null
+        val recent = if (shown) recentRuns(attempt.passageId) else null
+        return recent
+            ?.let { runs -> withContext(analysisDispatcher) { BarHeat.of(passage, runs, strictness) } }
+            ?.let { ResultsHeat(passage, it) }
     }
 
     /**

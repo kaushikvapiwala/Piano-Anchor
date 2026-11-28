@@ -1330,4 +1330,32 @@ public object Tunables {
      * Source: `docs/algorithms/scheduler.md`; owner decision 2026-11-28.
      */
     public val RETENTION_BIN_EDGES_PERCENT: List<Int> = listOf(0, 70, 80, 90, 95, 101)
+
+    /**
+     * The newest runs of a passage that the Results bar heat counts.
+     *
+     * Why: enough runs that one bad take doesn't paint a bar, few enough that old slips the learner fixed fade within
+     * a week of practice.
+     *
+     * Source: owner decision 2026-11-28.
+     */
+    public const val BAR_HEAT_RUNS: Int = 5
+
+    /**
+     * The slips per score note from which a bar counts as warm in the bar heat (level SOME).
+     *
+     * Why: about one slip in ten notes is the point where a bar is worth a second look; below it is everyday noise.
+     *
+     * Source: judgement, to revisit with dogfood data (owner, 2026-11-28).
+     */
+    public const val BAR_HEAT_SOME_RATE: Double = 0.1
+
+    /**
+     * The slips per score note from which a bar counts as hot in the bar heat (level MANY).
+     *
+     * Why: nearly one slip in three notes means the bar is not yet under the fingers and is the likely spot to loop.
+     *
+     * Source: judgement, to revisit with dogfood data (owner, 2026-11-28).
+     */
+    public const val BAR_HEAT_MANY_RATE: Double = 0.3
 }

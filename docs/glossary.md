@@ -11,6 +11,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | All Sound Off | MIDI control change 120: every key comes up and every sounding note stops at once, pedal-held ones included. |
 | Attempt | One completed run of a passage, from the first note to `PassageComplete` (`Attempt` in `:core:model`): its counts, accuracy, band and match events, stored by `AttemptRepositoryPort`. Abandoned runs are not saved. |
 | Augmentation dot | The dot after a notehead that lengthens it by half (dotted quarter = 1440 ticks); drawn right of the head, in the space above when the head sits on a line. |
+| Bar heat | How many slips each bar of a passage had over its newest runs (`BAR_HEAT_RUNS`): slips per score note, averaged over the runs, as none, some or many; shown on Results with the worst bar named (`docs/algorithms/bar-heat.md`). |
 | Band | The result of an attempt named for the learner: `CLEAN`, `GOOD` or `KEEP_PRACTISING`, from its accuracy and the `BAND_*_MIN_ACCURACY` tunables. |
 | BLE MIDI | MIDI over Bluetooth Low Energy. A BLE MIDI piano is found by a scan and must be connected from the app (`MidiDiscoveryPort`); pairing in the system settings pairs only Bluetooth audio. |
 | Beam | The thick line joining the stems of consecutive eighths inside one beat (one horizontal beam at the stem ends); a lone eighth has a flag instead (`docs/algorithms/engraving.md`). |
