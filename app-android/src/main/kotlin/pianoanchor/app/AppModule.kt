@@ -161,7 +161,7 @@ val appModule =
                 get(),
             )
         }
-        viewModel { SongsViewModel(get(), get(), get(), get()) }
+        viewModel { SongsViewModel(get(), get(), get(), get(), get()) }
         viewModel { ProgressViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel {
             TodayViewModel(

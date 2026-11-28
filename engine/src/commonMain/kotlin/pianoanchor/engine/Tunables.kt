@@ -1275,6 +1275,15 @@ public object Tunables {
     public const val TAKE_REPLAY_MAX_MS: Long = 120_000
 
     /**
+     * How many of a piece's latest full runs the Songs "Takes" sheet lists (Day 1 is pinned on top of them).
+     *
+     * Why: enough to hear a week or two of progress; a longer list scrolls past what anyone compares.
+     *
+     * Source: owner decision 2026-11-28.
+     */
+    public const val TAKES_LIST_SIZE: Int = 10
+
+    /**
      * The lowest root of a play-along chord, as a MIDI note: a chord's root sounds in the octave from here (C3 to B3).
      *
      * Why: roots from C3 to B3 keep the chords below a right-hand melody around C4 to G5, so the backing never covers

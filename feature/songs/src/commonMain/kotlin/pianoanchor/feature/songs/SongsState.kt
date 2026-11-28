@@ -1,16 +1,20 @@
 package pianoanchor.feature.songs
 
+import kotlinx.datetime.LocalDate
+import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.PieceView
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.progress.LaneDot
 
 /**
  * What the Songs screen shows. [pieces] is null until they have loaded (or when [storageFailed]); [piano] is the
  * connected piano, or null while none is. [passed] are the ids of the course concepts passed (a clean wait-mode run
  * with no hint, or placed), [learned] those of them that came back as a quiz on a later day and were passed again, and
- * [next] the id of the suggested one, null when the course is done or not loaded.
+ * [next] the id of the suggested one, null when the course is done or not loaded. [withTakes] are the ids of the
+ * pieces that have a full run (their card shows "Takes") and [takes] is the open takes sheet, null while closed.
  */
 public data class SongsState(
     val pieces: List<PieceView>? = null,
@@ -19,6 +23,8 @@ public data class SongsState(
     val passed: Set<String> = emptySet(),
     val learned: Set<String> = emptySet(),
     val next: String? = null,
+    val withTakes: Set<String> = emptySet(),
+    val takes: TakesState? = null,
 ) {
     /** Whether [piece] has course concepts and every one of them is passed: its row shows a tick. */
     public fun isPassed(piece: PieceView): Boolean =
@@ -38,6 +44,31 @@ public data class SongsState(
 }
 
 private val courseSkillIds: Set<String> = CourseProgress.skills(Curriculum).mapTo(HashSet()) { it.id }
+
+/**
+ * The takes sheet of piece [pieceId] ([title]). [rows] is null while loading or when [failed] (the store couldn't be
+ * read: the sheet offers Retry); [playing] is the attempt id of the take that sounds, if any.
+ */
+public data class TakesState(
+    val pieceId: String,
+    val title: String,
+    val rows: List<TakeRow>? = null,
+    val failed: Boolean = false,
+    val playing: String? = null,
+)
+
+/**
+ * One take on the sheet: its [attemptId], local [date], [tempoBpm] (null for wait mode), [band], whether it is the
+ * pinned [day1] run and its timing-lane [dots].
+ */
+public data class TakeRow(
+    val attemptId: String,
+    val date: LocalDate,
+    val tempoBpm: Int?,
+    val band: Band,
+    val day1: Boolean,
+    val dots: List<LaneDot>,
+)
 
 /** Where tapping an unlocked piece leads. */
 public sealed interface SongsTarget {

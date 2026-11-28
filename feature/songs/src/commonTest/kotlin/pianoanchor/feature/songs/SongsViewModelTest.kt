@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,9 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.PassageComplete
+import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.Rating
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.PieceStatus
@@ -24,6 +28,7 @@ import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
+import pianoanchor.testing.FakeTone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -41,6 +46,7 @@ class SongsViewModelTest {
     private val attempts = FakeAttemptRepository()
     private val learnerRepository = FakeLearnerRepository()
     private val piano = FakePiano(device = MidiDevice("usb:Roland/FP-30X", "FP-30X"))
+    private val tone = FakeTone()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -49,7 +55,7 @@ class SongsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel() =
-        SongsViewModel(attempts, LearnerModel(Curriculum.graph, learnerRepository), piano, TimeZone.UTC).also {
+        SongsViewModel(attempts, LearnerModel(Curriculum.graph, learnerRepository), piano, tone, TimeZone.UTC).also {
             runCurrent()
         }
 
@@ -274,4 +280,263 @@ class SongsViewModelTest {
             assertFalse(vm.state.value.storageFailed)
             assertNotNull(vm.state.value.pieces)
         }
+
+    private val ode = "builtin:ode-to-joy"
+
+    private suspend fun fullRun(
+        id: String,
+        at: String,
+        complete: Boolean = true,
+        tempoBpm: Int? = null,
+        pitches: List<Int> = listOf(60, 62),
+    ) = attempts.save(
+        Attempt(
+            id = id,
+            passageId = ode,
+            deviceId = "usb-1",
+            startedAt = Instant.parse(at),
+            durationNanos = 1,
+            stepCount = 1,
+            wrongNotes = 0,
+            incompleteChords = 0,
+            accuracy = 1.0,
+            band = Band.GOOD,
+            events = if (complete) listOf(PassageComplete(0, 0)) else emptyList(),
+            tempoBpm = tempoBpm,
+            playedNotes =
+                pitches.mapIndexed { i, pitch ->
+                    PlayedNote(MidiNote(pitch), 70, i * 500 * MS, (i * 500 + 200) * MS, (i * 500 + 200) * MS)
+                },
+        ),
+    )
+
+    private fun SongsViewModel.rows() = checkNotNull(checkNotNull(state.value.takes).rows)
+
+    @Test
+    fun takesButtonOnlyForPiecesWithAFullRun() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            // An unfinished run of another piece is no full run.
+            playClean("b", "builtin:lightly-row", TempoRung.P60)
+            val vm = viewModel()
+
+            assertEquals(setOf(ode), vm.state.value.withTakes)
+        }
+
+    @Test
+    fun sheetListsNewestFirstWithDay1Pinned() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z", tempoBpm = 60)
+            fullRun("b", "2026-11-12T09:00:00Z")
+            fullRun("c", "2026-11-14T09:00:00Z")
+            val vm = viewModel()
+
+            vm.openTakes(ode)
+            assertEquals(
+                "Ode to Joy",
+                vm.state.value.takes
+                    ?.title,
+            )
+            assertNull(
+                vm.state.value.takes
+                    ?.rows,
+            )
+            runCurrent()
+
+            assertEquals(listOf("a", "c", "b"), vm.rows().map { it.attemptId })
+            assertEquals(listOf(true, false, false), vm.rows().map { it.day1 })
+            assertEquals(LocalDate(2026, 11, 10), vm.rows().first().date)
+            assertEquals(60, vm.rows().first().tempoBpm)
+            assertNull(vm.rows().last().tempoBpm)
+            assertEquals(Band.GOOD, vm.rows().first().band)
+            assertEquals(
+                2,
+                vm
+                    .rows()
+                    .first()
+                    .dots.size,
+            )
+        }
+
+    @Test
+    fun day1IsNotRepeated() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            fullRun("b", "2026-11-12T09:00:00Z")
+            val vm = viewModel()
+
+            vm.openTakes(ode)
+            runCurrent()
+
+            assertEquals(listOf("a", "b"), vm.rows().map { it.attemptId })
+        }
+
+    @Test
+    fun theListHoldsTheLatestTenAndDay1() =
+        runTest(dispatcher) {
+            fullRun("day1", "2026-10-01T09:00:00Z")
+            (1..12).forEach { fullRun("r$it", "2026-11-%02dT09:00:00Z".format(it)) }
+            val vm = viewModel()
+
+            vm.openTakes(ode)
+            runCurrent()
+
+            assertEquals(listOf("day1") + (12 downTo 3).map { "r$it" }, vm.rows().map { it.attemptId })
+        }
+
+    @Test
+    fun unfinishedRunsAreLeftOut() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            fullRun("b", "2026-11-12T09:00:00Z", complete = false)
+            val vm = viewModel()
+
+            vm.openTakes(ode)
+            runCurrent()
+
+            assertEquals(listOf("a"), vm.rows().map { it.attemptId })
+        }
+
+    @Test
+    fun anUnknownPieceOpensNoSheet() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+
+            vm.openTakes("builtin:nope")
+            vm.play("nope")
+
+            assertNull(vm.state.value.takes)
+            assertTrue(tone.played.isEmpty())
+        }
+
+    @Test
+    fun playSoundsTheTakeAndStopsTheOtherOne() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z", pitches = listOf(60, 64))
+            fullRun("b", "2026-11-12T09:00:00Z", pitches = listOf(67))
+            val vm = viewModel()
+            vm.openTakes(ode)
+            runCurrent()
+
+            vm.play("a")
+            runCurrent()
+            assertEquals(
+                "a",
+                vm.state.value.takes
+                    ?.playing,
+            )
+            assertEquals(listOf(listOf(60, 64)), tone.played.map { tones -> tones.map { it.note.number } })
+
+            vm.play("b")
+            runCurrent()
+            assertEquals(
+                "b",
+                vm.state.value.takes
+                    ?.playing,
+            )
+            assertEquals(2, tone.played.size)
+            assertTrue(tone.playing)
+
+            // It ends by itself.
+            advanceUntilIdle()
+            assertNull(
+                vm.state.value.takes
+                    ?.playing,
+            )
+            assertFalse(tone.playing)
+        }
+
+    @Test
+    fun stopSilencesTheTake() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            val vm = viewModel()
+            vm.openTakes(ode)
+            runCurrent()
+            vm.play("a")
+            runCurrent()
+
+            vm.stop()
+            runCurrent()
+
+            assertNull(
+                vm.state.value.takes
+                    ?.playing,
+            )
+            assertFalse(tone.playing)
+        }
+
+    @Test
+    fun closingTheSheetStopsPlayback() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            val vm = viewModel()
+            vm.openTakes(ode)
+            runCurrent()
+            vm.play("a")
+            runCurrent()
+            assertTrue(tone.playing)
+
+            vm.closeTakes()
+            runCurrent()
+
+            assertNull(vm.state.value.takes)
+            assertFalse(tone.playing)
+            // A closed sheet has nothing to play.
+            vm.play("a")
+            runCurrent()
+            assertEquals(1, tone.played.size)
+        }
+
+    @Test
+    fun openingPracticeStopsPlayback() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            val vm = viewModel()
+            vm.openTakes(ode)
+            runCurrent()
+            vm.play("a")
+            runCurrent()
+
+            assertIs<SongsTarget.Practice>(vm.target(vm.piece("ode-to-joy")))
+            runCurrent()
+
+            assertNull(vm.state.value.takes)
+            assertFalse(tone.playing)
+        }
+
+    @Test
+    fun storageErrorShowsRetry() =
+        runTest(dispatcher) {
+            fullRun("a", "2026-11-10T09:00:00Z")
+            val vm = viewModel()
+            attempts.failing = true
+
+            vm.openTakes(ode)
+            runCurrent()
+            assertTrue(checkNotNull(vm.state.value.takes).failed)
+            assertNull(
+                vm.state.value.takes
+                    ?.rows,
+            )
+
+            attempts.failing = false
+            vm.retryTakes()
+            runCurrent()
+
+            assertFalse(checkNotNull(vm.state.value.takes).failed)
+            assertEquals(listOf("a"), vm.rows().map { it.attemptId })
+        }
+
+    @Test
+    fun retryWithoutASheetDoesNothing() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+
+            vm.retryTakes()
+
+            assertNull(vm.state.value.takes)
+        }
 }
+
+private const val MS = 1_000_000L

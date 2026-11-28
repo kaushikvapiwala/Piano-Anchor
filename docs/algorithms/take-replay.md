@@ -12,6 +12,12 @@ in the `progress` package).
 - The card shows the piece played most recently whose two takes started on different local days. With no such
   piece it is hidden; there is no empty state.
 
+- The Songs *takes list* of a piece is its first full run (Day 1) pinned on top, then the newest `Tunables.TAKES_LIST_SIZE`
+  (10) runs from the repository, newest first, keeping only full runs (`TakeList.of`; `TakeList.isFullRun` is the
+  rule above). Day 1 is not listed twice, and runs that did not finish the passage are skipped, so the list can hold
+  fewer than 10 recent runs. A piece without a full run has no Takes button. Each take replays and draws its lane as
+  below, and one take sounds at a time.
+
 ## Replay
 `TakeReplay.tones` turns each played note into a tone from its key-down to the end of its sound (so a held pedal is
 heard), with offsets counted from the first note and the velocity kept. A note shorter than a millisecond plays for

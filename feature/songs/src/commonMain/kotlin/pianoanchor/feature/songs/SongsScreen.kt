@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +45,8 @@ import pianoanchor.feature.songs.resources.songs_row_description
 import pianoanchor.feature.songs.resources.songs_row_description_learned
 import pianoanchor.feature.songs.resources.songs_row_description_next
 import pianoanchor.feature.songs.resources.songs_row_description_passed
+import pianoanchor.feature.songs.resources.songs_takes
+import pianoanchor.feature.songs.resources.songs_takes_description
 import pianoanchor.feature.songs.resources.songs_tick
 import pianoanchor.feature.songs.resources.songs_tick_learned
 import pianoanchor.feature.songs.resources.songs_title
@@ -51,6 +54,9 @@ import pianoanchor.ui.shell.AppNavRail
 import pianoanchor.ui.shell.RailDestination
 
 private val RowMinHeight = 56.dp
+
+/** The least height of the Takes button's touch target. */
+private val TouchTarget = 48.dp
 
 /** The narrowest a piece card gets: the grid fits 2 to 3 of them beside the rail. */
 private val MinCardWidth = 260.dp
@@ -70,6 +76,7 @@ public fun SongsScreen(
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
+        state.takes?.let { TakesSheet(it, actions) }
         Row(modifier = Modifier.safeDrawingPadding()) {
             AppNavRail(
                 RailDestination.SONGS,
@@ -103,7 +110,14 @@ public fun SongsScreen(
                         )
                     }
                     items(pieces, key = { it.passage.id }) {
-                        PieceCard(it, state.isPassed(it), state.isLearned(it), state.isNext(it), actions.onOpen)
+                        PieceCard(
+                            it,
+                            state.isPassed(it),
+                            state.isLearned(it),
+                            state.isNext(it),
+                            it.passage.id in state.withTakes,
+                            actions,
+                        )
                     }
                 }
             }
@@ -136,7 +150,8 @@ private fun PieceCard(
     passed: Boolean,
     learned: Boolean,
     next: Boolean,
-    onOpen: (PieceView) -> Unit,
+    hasTakes: Boolean,
+    actions: SongsActions,
 ) {
     val progress = progressLine(piece)
     val description =
@@ -151,7 +166,7 @@ private fun PieceCard(
             progress,
         )
     val modifier =
-        Modifier.clickable(role = Role.Button) { onOpen(piece) }.clearAndSetSemantics {
+        Modifier.clickable(role = Role.Button) { actions.onOpen(piece) }.clearAndSetSemantics {
             contentDescription = description
             role = Role.Button
         }
@@ -161,32 +176,64 @@ private fun PieceCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (passed) {
+        Column {
+            Column(
+                modifier = modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (passed) {
+                        Text(
+                            stringResource(if (learned) Res.string.songs_tick_learned else Res.string.songs_tick),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Text(
-                        stringResource(if (learned) Res.string.songs_tick_learned else Res.string.songs_tick),
+                        piece.passage.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (next) NextChip()
                 }
                 Text(
-                    piece.passage.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f, fill = false),
+                    progress,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (next) NextChip()
             }
-            Text(
-                progress,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (hasTakes) TakesButton(piece, actions)
         }
+    }
+}
+
+/** The "Takes" button of a piece with a full run: opens its takes sheet, not Practice. */
+@Composable
+private fun TakesButton(
+    piece: PieceView,
+    actions: SongsActions,
+) {
+    val description = stringResource(Res.string.songs_takes_description, piece.passage.title)
+    TextButton(
+        onClick = { actions.onOpenTakes(piece.passage.id) },
+        modifier =
+            Modifier
+                .padding(horizontal = 8.dp)
+                .heightIn(min = TouchTarget)
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    onClick {
+                        actions.onOpenTakes(piece.passage.id)
+                        true
+                    }
+                },
+    ) {
+        Text(stringResource(Res.string.songs_takes))
     }
 }
 

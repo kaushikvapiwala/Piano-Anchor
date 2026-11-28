@@ -1,11 +1,9 @@
 package pianoanchor.feature.progress
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +13,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -39,10 +36,8 @@ import pianoanchor.feature.progress.resources.progress_take_today
 import pianoanchor.feature.progress.resources.progress_timing_caption
 import pianoanchor.feature.progress.resources.progress_timing_description
 import pianoanchor.feature.progress.resources.progress_timing_miss
-import pianoanchor.ui.shell.pianoAnchorColors
+import pianoanchor.ui.shell.TakeLaneView
 
-private val LaneHeight = 20.dp
-private val DotRadius = 5.dp
 private val HeadlineSize = 26.sp
 
 /**
@@ -137,7 +132,10 @@ private fun TakeRow(
                 Text(stringResource(if (sounding) Res.string.progress_stop else Res.string.progress_play))
             }
         }
-        Lane(name, lane)
+        TakeLaneView(
+            lane,
+            stringResource(Res.string.progress_lane_description, name, lane.size, lane.count { !it.onBeat }),
+        )
     }
 }
 
@@ -148,32 +146,3 @@ private fun formatDate(date: LocalDate): String =
         date.day,
         stringArrayResource(Res.array.progress_months)[date.month.ordinal],
     )
-
-/** A dot per played note along the take's length: blue on the beat, timing orange off it. */
-@Composable
-private fun Lane(
-    name: String,
-    dots: List<LaneDot>,
-) {
-    val colors = MaterialTheme.pianoAnchorColors
-    val description =
-        stringResource(Res.string.progress_lane_description, name, dots.size, dots.count { !it.onBeat })
-    val track = MaterialTheme.colorScheme.outlineVariant
-    Canvas(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(LaneHeight)
-                .clearAndSetSemantics { contentDescription = description },
-    ) {
-        val radius = DotRadius.toPx()
-        val span = (dots.maxOfOrNull { it.offsetMs } ?: 0L).coerceAtLeast(1L)
-        val width = size.width - 2 * radius
-        val y = size.height / 2
-        drawLine(track, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-        dots.forEach { dot ->
-            val x = radius + width * dot.offsetMs / span
-            drawCircle(if (dot.onBeat) colors.correct else colors.timing, radius, Offset(x, y))
-        }
-    }
-}
