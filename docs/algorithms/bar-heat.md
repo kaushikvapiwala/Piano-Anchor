@@ -10,7 +10,8 @@ passage's staff with each bar tinted (`docs/ui/living-studio.md`, Results screen
 The passage's newest full runs (`AttemptRepositoryPort.recent`, spot-loop runs excluded by the port), at most
 `BAR_HEAT_RUNS`. Every mode and tempo rung counts. Each run is analysed with `WeakSpot.analyse` under the learner's
 current strictness (latency corrected); a run with no analysis (an old wait-mode run without played notes) is skipped.
-No analysed run means no heat.
+No analysed run means no heat. Results shows it only for a practice run (not a perform take) of a piece (not a
+sight-reading exercise) over the whole passage (not a spot loop): `BarHeat.shownFor`.
 
 ## Rate
 

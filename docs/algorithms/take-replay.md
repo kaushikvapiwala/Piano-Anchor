@@ -2,7 +2,7 @@
 
 The Progress tab lets the learner hear their own first full run of a piece next to their latest one. This note
 says how a stored take turns into sound and into a timing lane. Both are pure engine code (`TakeReplay`, `TakeLane`
-in the `progress` package).
+in the `progress` package); `TakePlayer` plays one take at a time for both screens.
 
 ## Which takes
 - A *full run* is an attempt with no spot loop whose events end the passage (a `PassageComplete`).
@@ -22,23 +22,21 @@ in the `progress` package).
 `TakeReplay.tones` turns each played note into a tone from its key-down to the end of its sound (so a held pedal is
 heard), with offsets counted from the first note and the velocity kept. A note shorter than a millisecond plays for
 one, since a tone needs a length. The take is cut at `Tunables.TAKE_REPLAY_MAX_MS`: later notes are dropped and one
-crossing the cap ends there. Playback goes through `TonePort`; one take sounds at a time and leaving the tab stops it.
+crossing the cap ends there. Playback goes through `TonePort`. `TakePlayer` (one per ViewModel, on its scope) starts a take
+under a key, stops the one that sounds, clears the key when a take ends by itself, and leaves a newer take's key alone
+when an older one is cancelled. Progress and the Songs takes sheet both use it; leaving the screen stops it.
 
 ## Timing lane
 `TakeLane.dots` gives one dot per played note along the take. A note of a timed run is off the beat when the
 performance analyser puts it further from its score note than the early/late band of the standard strictness (the
 same judgement as the Results timing tile, after the piano's latency offset is taken out). A wait-mode take has no
-beat, so all its dots are on the beat; a note that matches no score note is on the beat too.
+beat, so all its dots are on the beat; a note that matches no score note is on the beat too. Both `TakeLane.dots` and
+`TimingMiss.typicalMs` also accept the take's analysis, so a screen analyses each take once and feeds both.
 
 ## Timing miss
 `TimingMiss.typicalMs` sums a take up as one number for the Progress headline ("140 → 35 ms"). It runs the same
 analysis as the lane (latency offset removed, standard strictness, the performance analyser), keeps the notes matched
-at their exact pitch, takes each one's distance from where the tempo puts it, and returns the median in whole ms. With
+at their exact pitch, takes each one's distance from where the tempo puts it, and returns the median in whole ms (the Results timing tile's exact-match filter and median). With
 an even count that is the mean of the middle two, rounded half up. A wait-mode take has no tempo to miss and a take
 with no exact-pitch note has nothing to measure, so both give no value, and the headline is hidden when either of the
 two takes gives none.
-
-## Learned this week
-The Progress tab lists skills that became learned during the shown week (from its Monday up to the next one). `LearnerModel.learnedSince` replays each learned
-skill's reviews and takes the day the replayed state first reached learned; a placement does not count, since it is
-a claim and not something the learner just played.

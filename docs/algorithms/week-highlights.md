@@ -16,7 +16,8 @@ run with no stored notes) has no score.
    onboarding were never passed by playing, so they are left out. Earliest first, map order within a day.
 2. **Piece gain**, at most one: for each piece, the best score of its complete full runs started in the week against the
    best before the week (`AttemptRepositoryPort.fullRunsBetween`). A piece with no earlier or no scored run in the
-   week doesn't count; sight-reading exercises never do. The piece with the biggest gain is shown when the gain is at
+   week doesn't count; only curriculum pieces are compared, so sight-reading exercises never are.
+   Octave slips are deliberately not counted, as in the Results pitch tile. The piece with the biggest gain is shown when the gain is at
    least `Tunables.HIGHLIGHT_MIN_GAIN_POINTS`.
 3. **Streak**: offered when the streak, counted as Today counts it (`WeekStatusUseCase`) up to the week's last day
    that has happened, is at least one week, with the weekly goal in days.
