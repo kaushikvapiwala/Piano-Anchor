@@ -40,9 +40,13 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Staff spelling: leading tones and the card staff** (needs-owner: #316; found reviewing #307): flat keys spell every black key as a
-    flat, so a leading-tone sharp (C♯ in D minor) reads as D♭; and the lesson cards' staff still spells sharps in every
-    key. Spell by the key's scale degrees and make the card staff use the engine's spelled step.
+1. **Staff spelling: leading tones and the card staff** (#316; found reviewing #307): a major/minor mode on the key, so a
+    minor key spells its raised 6th and 7th from the scale (C♯ in D minor, not D♭), and the lesson cards' staff uses
+    the engine's spelled step.
+2. **M7.1 Retention report** (#319): Settings → "Your plan" opens a chart of predicted vs observed recall in five bins
+    with one sentence, from 30 qualifying reviews (M7's exit check).
+3. **M7.2 Weak-spot heatmap** (#320): behind Details on Results, the staff's bars tinted by slips over the piece's last
+    5 runs, with the worst bar named.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
