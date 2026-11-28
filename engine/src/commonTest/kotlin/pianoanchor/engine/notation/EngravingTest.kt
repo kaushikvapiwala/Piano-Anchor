@@ -1,5 +1,6 @@
 package pianoanchor.engine.notation
 
+import pianoanchor.core.model.KeyMode
 import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
@@ -488,6 +489,75 @@ class EngravingTest {
         assertNull(chords[2].beamGroup)
         assertEquals(chords[3].beamGroup, chords[4].beamGroup)
         assertNotEquals(chords[0].beamGroup, chords[3].beamGroup)
+    }
+
+    private fun engravePitches(
+        pitches: List<Int>,
+        key: KeySignature,
+    ) = Engraving.engrave(
+        passage(pitches.mapIndexed { i, p -> Step(i * Q, setOf(ScoreNote(MidiNote(p), Q))) }, FOUR_FOUR, key),
+    )
+
+    private fun spellAt(
+        pitch: Int,
+        key: KeySignature,
+    ) = Engraving.spelledStep(MidiNote(pitch), key) % 7 to accidentals(engravePitches(listOf(pitch), key)).single()
+
+    @Test
+    fun dMinorSpellsTheLeadingToneAsCSharp() {
+        assertEquals(0 to Accidental.SHARP, spellAt(61, KeySignature(-1, KeyMode.MINOR)))
+    }
+
+    @Test
+    fun dMinorSpellsTheRaisedSixthAsBNatural() {
+        assertEquals(6 to Accidental.NATURAL, spellAt(71, KeySignature(-1, KeyMode.MINOR)))
+    }
+
+    @Test
+    fun dMinorSpellsOtherBlackKeysBySignature() {
+        assertEquals(2 to Accidental.FLAT, spellAt(63, KeySignature(-1, KeyMode.MINOR)))
+    }
+
+    @Test
+    fun fMajorStillSpells61AsDFlat() {
+        assertEquals(1 to Accidental.FLAT, spellAt(61, KeySignature(-1)))
+    }
+
+    @Test
+    fun aMinorSpellsGSharp() {
+        assertEquals(4 to Accidental.SHARP, spellAt(68, KeySignature(0, KeyMode.MINOR)))
+    }
+
+    @Test
+    fun gMinorSpellsFSharpAndENatural() {
+        val g = KeySignature(-2, KeyMode.MINOR)
+        assertEquals(3 to Accidental.SHARP, spellAt(66, g))
+        assertEquals(2 to Accidental.NATURAL, spellAt(64, g))
+    }
+
+    @Test
+    fun gSharpMinorRaisedSeventhFallsBackToTheSignatureRule() {
+        assertEquals(4 to Accidental.NATURAL, spellAt(67, KeySignature(5, KeyMode.MINOR)))
+    }
+
+    @Test
+    fun dSharpMinorSpellsTheRaisedSixthAsBSharpOnTheOctaveBelow() {
+        val key = KeySignature(6, KeyMode.MINOR)
+        assertEquals(6 to Accidental.SHARP, spellAt(72, key))
+        assertEquals(Engraving.spelledStep(MidiNote(71), key) + 7, Engraving.spelledStep(MidiNote(83), key))
+        assertEquals(5 * 7 + 6, Engraving.spelledStep(MidiNote(72), key))
+    }
+
+    @Test
+    fun keyModeDefaultsToMajor() {
+        assertEquals(KeyMode.MAJOR, KeySignature(-1).mode)
+        assertNotEquals(KeySignature(-1), KeySignature(-1, KeyMode.MINOR))
+    }
+
+    @Test
+    fun dMinorBarMemory() {
+        val key = KeySignature(-1, KeyMode.MINOR)
+        assertEquals(listOf(Accidental.SHARP, Accidental.NATURAL), accidentals(engravePitches(listOf(61, 60), key)))
     }
 
     @Test

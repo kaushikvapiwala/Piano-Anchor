@@ -8,14 +8,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import pianoanchor.core.model.CardScene
+import pianoanchor.core.model.KeySignature
+import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.SceneAction
 import pianoanchor.core.model.SceneCue
 import pianoanchor.core.model.SceneStaff
+import pianoanchor.engine.notation.Engraving
 import kotlin.math.abs
 
 private val STROKE = 2.dp
-private const val SEMITONES = 12
-private const val LETTERS = 7
 private const val STAFF_TOP_SHARE = 0.14f
 private const val STAFF_HEIGHT_SHARE = 0.42f
 private const val STAFF_MARGIN_SHARE = 0.08f
@@ -28,11 +29,11 @@ private const val LEDGER_HALF_UNITS = 2.6f
 private const val HOLLOW_FROM_BEATS = 2
 private const val MIDI_OCTAVE_OF_E4 = 5
 private const val LETTER_OF_E4 = 2
-private val LETTER_OF_PITCH_CLASS = listOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
+private const val LETTERS = 7
 
 /** Half spaces above the treble staff's bottom line E4 (middle C = -2, the bass's top line = -4). */
 internal fun staffPosition(note: Int): Int =
-    note / SEMITONES * LETTERS + LETTER_OF_PITCH_CLASS[note % SEMITONES] - (MIDI_OCTAVE_OF_E4 * LETTERS + LETTER_OF_E4)
+    Engraving.spelledStep(MidiNote(note), KeySignature.C) - (MIDI_OCTAVE_OF_E4 * LETTERS + LETTER_OF_E4)
 
 internal const val TREBLE_LOW = -4
 internal const val TREBLE_HIGH = 12

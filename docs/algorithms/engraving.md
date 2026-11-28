@@ -50,8 +50,21 @@ Drawn after the clef on each staff, before the time signature, in the standard p
 A4 E5 B4, flats at treble B4 E5 A4 D5 G4 C5 F4; the bass staff two octaves lower. The staff reserves 14 dp per sharp or
 flat; C reserves none.
 
-Known limitation: a flat key spells every black key as a flat, so a leading-tone sharp (C-sharp in D minor) is not
-spelled yet.
+## Minor keys
+
+`KeySignature.mode` says whether the signature means its major key or the relative minor (the tonic is 3 semitones
+below the major tonic: D minor for one flat). In a minor key the raised 6th and 7th degrees (tonic plus 9 and plus 11
+semitones) are spelled on the letters of their scale degrees: B natural and C-sharp in D minor, E natural and F-sharp
+in G minor, F-sharp and G-sharp in A minor. A natural against the signature (B in D minor) draws a natural sign. Every
+other pitch follows the beginner convention above, which is also the only rule in major keys: chromatic notes in a
+major key stay sharp in C and sharp keys and flat in flat keys.
+
+Known gap: from G-sharp minor (five sharps) upward the raised 7th would need a double sharp, which the renderer cannot
+draw (its accidentals are sharp, flat and natural). That pitch falls back to the beginner convention. No passage uses
+these keys, and every built-in passage is major.
+
+The lesson cards' staff takes its positions from `Engraving.spelledStep(pitch, KeySignature.C)`, so a card shows black
+keys as sharps with no spelling code of its own.
 
 ## Spacing and colour
 
