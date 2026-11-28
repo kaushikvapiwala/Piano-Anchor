@@ -112,6 +112,13 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         return fullRuns(passageId).maxWithOrNull(compareBy({ it.startedAt }, { it.id }))
     }
 
+    override suspend fun passagesWithFullRun(): Set<String> {
+        failIfFailing("passagesWithFullRun")
+        return attempts.value.values
+            .filter { it.isFullRun }
+            .mapTo(HashSet()) { it.passageId }
+    }
+
     override suspend fun fullRunsBetween(
         passageId: String,
         from: Instant,

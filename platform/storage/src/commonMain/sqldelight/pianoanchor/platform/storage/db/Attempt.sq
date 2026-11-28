@@ -125,6 +125,12 @@ WHERE passage_id = ? AND spot_first_bar IS NULL
 ORDER BY started_at_ms ASC, id ASC
 LIMIT 1;
 
+-- The passages with a full run (no spot) that covered every step; loads no events.
+selectPassagesWithFullRun:
+SELECT DISTINCT passage_id FROM attempt
+WHERE spot_first_bar IS NULL
+  AND EXISTS (SELECT 1 FROM attempt_event e WHERE e.attempt_id = attempt.id AND e.kind = 'passage_complete');
+
 -- Complete full runs of one passage that started in [from, until), oldest first (progress highlights).
 selectFullRunsBetween:
 SELECT * FROM attempt

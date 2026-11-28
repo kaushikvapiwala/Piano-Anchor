@@ -100,6 +100,13 @@ public interface AttemptRepositoryPort {
     public suspend fun latestFullRun(passageId: String): Attempt?
 
     /**
+     * The ids of the passages that have at least one full run (as [firstFullRun]); empty when none has. Loads no
+     * events: the Songs list asks it for every piece at once. Throws [StorageUnavailableException] when the store
+     * can't be read.
+     */
+    public suspend fun passagesWithFullRun(): Set<String>
+
+    /**
      * The full-run attempts ([Attempt.spot] null, every step covered as [firstFullRun]) of [passageId] that started in
      * [from] (inclusive) up to [until] (exclusive), oldest first by [Attempt.startedAt] (ties by id); empty when none.
      * Adapters that store [Attempt.startedAt] coarser compare at that precision. Throws [StorageUnavailableException]
