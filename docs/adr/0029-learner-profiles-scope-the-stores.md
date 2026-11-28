@@ -24,7 +24,10 @@ latency calibration belong to the phone. Sync (M8.2, M8.3) comes later and will 
    behaviour gain.
 5. Schema 12 to 13 gives an existing install one active profile, id `me` and name "Me" (`DEFAULT_PROFILE_NAME`, the
    migration default), created at the epoch so it sorts first, owning every existing row. A fresh install has none
-   until the app creates "Me" at start-up (the onboarding name step replaces that later).
+   until the onboarding's name step creates the first learner (part 2; no learner is created at start-up).
+   Schema 13 to 14 adds `profile.last_active_ms` (the picker's "last active first" order, exposed as
+   `ProfileRepositoryPort.byLastActive`): set when a learner is created or made active, and always one above the
+   highest stamp, so equal or backwards clock readings still order the learners.
 6. Deleting the active profile makes the oldest remaining one active; deleting the last profile is refused.
 
 ## Consequences

@@ -17,4 +17,12 @@ public data class SettingsActions(
     val onUpdateCheckOn: (Boolean) -> Unit = {},
     val onDismissError: () -> Unit = {},
     val onRetentionReport: () -> Unit = {},
+    val onRenameLearner: (String) -> Unit = {},
+    /** Opens the "Who's practising?" picker. */
+    val onSwitchLearner: () -> Unit = {},
+    /** Opens the onboarding for a new learner, whose first step asks the name. */
+    val onAddLearner: () -> Unit = {},
+    val onDeleteLearner: () -> Unit = {},
+    val onConfirmDeleteLearner: () -> Unit = {},
+    val onCancelDeleteLearner: () -> Unit = {},
 )

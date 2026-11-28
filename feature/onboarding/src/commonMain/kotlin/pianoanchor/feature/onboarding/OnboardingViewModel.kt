@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,11 +28,13 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteOn
+import pianoanchor.core.model.PROFILE_NAME_MAX_LENGTH
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Tone
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.MidiOutputPort
+import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -48,7 +51,10 @@ import kotlin.time.Clock
 private val CHORD = listOf(MidiNote(60), MidiNote(64), MidiNote(67))
 
 /**
- * First-launch onboarding (`docs/ui/living-studio.md`): the first note on any listed [input] picks the piano (while
+ * First-launch onboarding (`docs/ui/living-studio.md`): the name step asks the learner's name and [confirmName] creates
+ * the learner in [profiles] and makes them active (before that nothing reads or writes learner data; a learner who
+ * never finished the onboarding resumes it without the name step); the first note on any listed [input] picks the piano
+ * (while
  * [discovery] connects the Bluetooth pianos it finds, and the one picked is stored as `lastPiano` in [settings]);
  * the piano plays C-E-G through [output] and the learner echoes it; the start step offers "Test me", the played
  * placement test (one hosted run per piece, see [testMe], [placementRunFinished], [stopHere] and [continueTest]), or
@@ -56,7 +62,9 @@ private val CHORD = listOf(MidiNote(60), MidiNote(64), MidiNote(67))
  * units before the start unit are placed with [learner] and `onboarded` is stored in [settings]. The day follows
  * [clock] in [zone].
  *
- * An input has one reader at a time: [close] returns once the piano is closed, and the next session starts only after
+ * A piano the phone already knows (`lastPiano` in [settings], and connected now) skips the first note and the echo:
+ * the start step opens on it. An input has one reader at a time: [close] returns once the piano is closed, and the next
+ * session starts only after
  * the reader before it has closed. When the ViewModel is cleared, [cleanup] runs
  * [release], which disconnects the Bluetooth pianos connected for the search that were not chosen.
  */
@@ -67,6 +75,7 @@ public class OnboardingViewModel(
     private val discovery: MidiDiscoveryPort,
     private val learner: LearnerModel,
     private val settings: SettingsRepositoryPort,
+    private val profiles: ProfileRepositoryPort,
     private val clock: Clock,
     private val zone: TimeZone,
     private val cleanup: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -87,8 +96,60 @@ public class OnboardingViewModel(
     private var handedOver = false
 
     init {
-        session = viewModelScope.launch { run(null) }
+        session = viewModelScope.launch { if (hasUnfinishedLearner()) begin() }
     }
+
+    /** True for an active learner who never finished the onboarding: it resumes without asking the name again. */
+    private suspend fun hasUnfinishedLearner(): Boolean =
+        try {
+            profiles.active.first() != null && !settings.settings.first().onboarded
+        } catch (_: StorageUnavailableException) {
+            false
+        }
+
+    /** Types the learner's name (at most `PROFILE_NAME_MAX_LENGTH` characters). */
+    public fun setName(text: String) {
+        mutableState.update { it.copy(name = text.take(PROFILE_NAME_MAX_LENGTH)) }
+    }
+
+    /**
+     * "Next" on the name step: creates the learner and makes them active, then looks for the piano. Ignored while the
+     * name is blank or after the step. A store that can't be written sets [OnboardingState.storageFailed].
+     */
+    public fun confirmName() {
+        val current = state.value
+        if (current.step != OnboardingStep.NAME || !current.canContinueName) return
+        launchSession {
+            try {
+                profiles.setActive(profiles.create(current.name).id)
+                mutableState.update { it.copy(storageFailed = false) }
+                begin()
+            } catch (_: StorageUnavailableException) {
+                mutableState.update { it.copy(storageFailed = true) }
+            }
+        }
+    }
+
+    /** Opens the start step on the piano the phone already knows and sees, else waits for a first note. */
+    private suspend fun begin() {
+        val known = knownPiano()
+        if (known == null) {
+            mutableState.update { it.copy(step = OnboardingStep.CONNECT) }
+            run(null)
+        } else {
+            mutableState.update { it.copy(step = OnboardingStep.START_POINT, device = known) }
+        }
+    }
+
+    /** The remembered piano if it is connected now; the store failing means no known piano. */
+    private suspend fun knownPiano(): MidiDevice? =
+        try {
+            settings.settings.first().lastPiano?.let { last ->
+                input.inputDevices.first().firstOrNull { it.id == last.id }
+            }
+        } catch (_: StorageUnavailableException) {
+            null
+        }
 
     /** Scans for Bluetooth pianos and connects each one found, so its first note can pick it (once at a time). */
     public fun scanBluetooth() {
@@ -269,7 +330,7 @@ public class OnboardingViewModel(
             val piano = device ?: awaitPiano()
             if (echo(piano)) return
             device = null
-            mutableState.value = OnboardingState()
+            mutableState.value = OnboardingState(step = OnboardingStep.CONNECT, name = state.value.name)
         }
     }
 

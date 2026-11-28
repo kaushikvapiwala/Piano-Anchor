@@ -1,10 +1,14 @@
 package pianoanchor.feature.onboarding
 
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.PROFILE_NAME_MAX_LENGTH
 import pianoanchor.engine.Tunables
 
 /** The steps of the first-launch onboarding, in order. */
 public enum class OnboardingStep {
+    /** "What's your name?": the new learner's name; "Next" creates the learner. */
+    NAME,
+
     /** "Press any key on your piano". */
     CONNECT,
 
@@ -51,17 +55,20 @@ public enum class PlacementVerdict {
 }
 
 /**
- * What the onboarding shows. [device] is the piano that sent the first note (null while searching); while searching,
+ * What the onboarding shows. In the [OnboardingStep.NAME] step [name] is what was typed (at most
+ * `PROFILE_NAME_MAX_LENGTH` characters) and [canContinueName] is false while it is blank. [device] is the piano that
+ * sent the first note (null while searching); while searching,
  * [listed] is a connected piano that hasn't sent a note yet (null when none is listed), so the screen can say it is
  * connected and only waits for a key; [pianoListHint] is true once nothing has come for
  * `Tunables.ONBOARDING_CONNECT_HINT_MS`. In the echo step [echo] is where it is, [keysHighlighted] is true when the
  * piano can't play C-E-G itself (no MIDI output) so the screen shows the keys instead, and [misses] counts the attempts
- * that didn't match. [storageFailed] is true when the start point could not be saved; [finished] is true once it was
+ * that didn't match. [storageFailed] is true when the learner or the start point could not be saved; [finished] is true
+ * once it was
  * and the app can open Today. In the start step, [piece] is the piece of the placement test under way (null before
  * "Test me"): while [verdict] is null the app hosts a run of it, then [verdict] says how it went.
  */
 public data class OnboardingState(
-    val step: OnboardingStep = OnboardingStep.CONNECT,
+    val step: OnboardingStep = OnboardingStep.NAME,
     val device: MidiDevice? = null,
     val listed: MidiDevice? = null,
     val pianoListHint: Boolean = false,
@@ -72,7 +79,11 @@ public data class OnboardingState(
     val finished: Boolean = false,
     val piece: PlacementPiece? = null,
     val verdict: PlacementVerdict? = null,
+    val name: String = "",
 ) {
+    /** "Next" on the name step is enabled once the name isn't blank. */
+    val canContinueName: Boolean get() = name.isNotBlank()
+
     /** True once the echo has been missed often enough to offer Skip. */
     val canSkipEcho: Boolean get() = misses >= Tunables.ONBOARDING_MISSES_BEFORE_SKIP
 }

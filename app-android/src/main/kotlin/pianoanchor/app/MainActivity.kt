@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +61,7 @@ import pianoanchor.feature.monitor.MonitorScreen
 import pianoanchor.feature.monitor.MonitorViewModel
 import pianoanchor.feature.onboarding.OnboardingActions
 import pianoanchor.feature.onboarding.OnboardingScreen
+import pianoanchor.feature.onboarding.OnboardingStep
 import pianoanchor.feature.onboarding.OnboardingViewModel
 import pianoanchor.feature.practice.CalibrationScreen
 import pianoanchor.feature.practice.CalibrationViewModel
@@ -80,7 +82,10 @@ import pianoanchor.feature.songs.SongsActions
 import pianoanchor.feature.songs.SongsScreen
 import pianoanchor.feature.songs.SongsTarget
 import pianoanchor.feature.songs.SongsViewModel
+import pianoanchor.feature.today.LaunchTarget
 import pianoanchor.feature.today.LeaveSessionDialog
+import pianoanchor.feature.today.ProfilePickerScreen
+import pianoanchor.feature.today.ProfilePickerViewModel
 import pianoanchor.feature.today.SessionFlowActions
 import pianoanchor.feature.today.SessionFlowScreen
 import pianoanchor.feature.today.SessionFlowViewModel
@@ -135,11 +140,26 @@ private sealed interface Destination {
     /** The Progress tab, opened from the rail; back returns to Today. */
     data object Progress : Destination
 
-    /** The first-launch onboarding, until it is finished. */
-    data object Onboarding : Destination
+    /**
+     * The onboarding, until it is finished: the first launch, a learner who never finished it, or "Add a learner" from
+     * the settings. Back from its name step returns to [cancelTo] (null on a first launch: back closes the app).
+     */
+    data class Onboarding(
+        val cancelTo: Destination? = null,
+    ) : Destination
 
-    /** The piano list opened from the onboarding; back returns to the onboarding. */
-    data object OnboardingPianos : Destination
+    /** The piano list opened from the onboarding; back returns to the onboarding ([onboarding]). */
+    data class OnboardingPianos(
+        val onboarding: Onboarding,
+    ) : Destination
+
+    /**
+     * "Who's practising?": on a cold start with 2 or more learners, after a delete, and from the settings' "Switch
+     * learner" ([from]: back returns there; null: back closes the app).
+     */
+    data class Picker(
+        val from: Destination?,
+    ) : Destination
 
     /** The settings, opened from a rail; back returns to the screen that opened them ([from]). */
     data class Settings(
@@ -215,10 +235,40 @@ private sealed interface Destination {
 
 @Composable
 private fun AppNavigation() {
+    var scope by remember { mutableIntStateOf(0) }
+    // A cold start asks who is practising once (with 2 or more learners); a switch or a finished onboarding doesn't.
+    var askWho by remember { mutableStateOf(true) }
+    // Everything below belongs to one learner: switching rebuilds it, so no ViewModel keeps the last one's data.
+    key(scope) {
+        LearnerScope(askWho) { ask ->
+            askWho = ask
+            scope++
+        }
+    }
+}
+
+/** The app on the active learner's data; [rescope] starts it again on the new active learner (asking who or not). */
+@Composable
+private fun LearnerScope(
+    askWho: Boolean,
+    rescope: (askWho: Boolean) -> Unit,
+) {
     var destination by remember { mutableStateOf<Destination?>(null) }
-    OnboardedEffect { onboarded -> destination = if (onboarded) Destination.Today else Destination.Onboarding }
-    // The session flow's ViewModel outlives the step screens it opens, so it lives as long as the navigation.
-    val flow: SessionFlowViewModel = koinViewModel(viewModelStoreOwner = remember { RouteViewModelStoreOwner() })
+    LaunchTargetEffect(askWho) { target ->
+        destination =
+            when (target) {
+                LaunchTarget.PICKER -> Destination.Picker(from = null)
+                LaunchTarget.ONBOARDING -> Destination.Onboarding()
+                LaunchTarget.TODAY -> Destination.Today
+            }
+    }
+    // The session flow's ViewModel outlives the step screens it opens, so it lives as long as the learner's scope.
+    val flow: SessionFlowViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
+    val coroutines = rememberCoroutineScope()
+    // Leaving the scope closes the session flow's reader of the piano first (one reader per input).
+    val leaveScope: (Boolean) -> Unit = { ask ->
+        coroutines.launch { flow.releasePiano() }.invokeOnCompletion { rescope(ask) }
+    }
     var flowActive by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -245,7 +295,7 @@ private fun AppNavigation() {
     }
     val current = destination ?: return
     CompositionLocalProvider(LocalLeaveGuard provides askLeave) {
-        Navigation(current, flow, home, back, go = { destination = it }) {
+        Navigation(current, flow, home, back, go = { destination = it }, leaveScope) {
             flowActive = true
             leaving = false
         }
@@ -262,11 +312,12 @@ private fun Navigation(
     home: () -> Destination,
     back: () -> Unit,
     go: (Destination) -> Unit,
+    leaveScope: (askWho: Boolean) -> Unit,
     onFlowStarted: () -> Unit,
 ) {
     when (current) {
-        Destination.Onboarding, Destination.OnboardingPianos -> {
-            OnboardingNavigation(current, go = { go(it) }, onFinished = back)
+        is Destination.Onboarding, is Destination.OnboardingPianos, is Destination.Picker -> {
+            WhoNavigation(current, go = { go(it) }, leaveScope)
         }
 
         Destination.Today -> {
@@ -296,10 +347,7 @@ private fun Navigation(
         }
 
         is Destination.Settings -> {
-            SettingsRoute(
-                onBack = { go(current.from) },
-                onRetentionReport = { go(Destination.RetentionReport(current)) },
-            )
+            SettingsDestination(current, go, leaveScope)
         }
 
         is Destination.RetentionReport -> {
@@ -383,6 +431,36 @@ private fun PracticeDestination(
     }
 }
 
+/** The settings; the Learners group opens the picker or the onboarding, or restarts the scope after a delete. */
+@Composable
+private fun SettingsDestination(
+    current: Destination.Settings,
+    go: (Destination) -> Unit,
+    leaveScope: (askWho: Boolean) -> Unit,
+) {
+    SettingsRoute(
+        onBack = { go(current.from) },
+        onRetentionReport = { go(Destination.RetentionReport(current)) },
+        onSwitchLearner = { go(Destination.Picker(from = current)) },
+        onAddLearner = { go(Destination.Onboarding(cancelTo = current)) },
+        onLearnerDeleted = { othersLeft -> leaveScope(othersLeft) },
+    )
+}
+
+/** The picker, and the onboarding with the piano list it opens: the screens that start or restart a learner's scope. */
+@Composable
+private fun WhoNavigation(
+    current: Destination,
+    go: (Destination) -> Unit,
+    leaveScope: (askWho: Boolean) -> Unit,
+) {
+    if (current is Destination.Picker) {
+        PickerRoute(onBack = { current.from?.let(go) }, hasBack = current.from != null) { leaveScope(false) }
+    } else {
+        OnboardingNavigation(current, go = go, onFinished = { leaveScope(false) })
+    }
+}
+
 /** The first-launch onboarding and the piano list it opens ([current] is one of the two); [go] navigates. */
 @Composable
 private fun OnboardingNavigation(
@@ -390,11 +468,16 @@ private fun OnboardingNavigation(
     go: (Destination) -> Unit,
     onFinished: () -> Unit,
 ) {
-    if (current == Destination.Onboarding) {
-        OnboardingRoute(onPianos = { go(Destination.OnboardingPianos) }, onFinished = onFinished)
+    if (current is Destination.Onboarding) {
+        OnboardingRoute(
+            cancelTo = current.cancelTo,
+            onPianos = { go(Destination.OnboardingPianos(current)) },
+            onFinished = onFinished,
+            onCancel = { current.cancelTo?.let(go) },
+        )
     } else {
         MonitorRoute(
-            onBack = { go(Destination.Onboarding) },
+            onBack = { go((current as Destination.OnboardingPianos).onboarding) },
             // No way out of the onboarding but back: it must be finished first.
             onPractice = null,
             onCalibrate = null,
@@ -670,8 +753,10 @@ private fun ResultsRoute(
  */
 @Composable
 private fun OnboardingRoute(
+    cancelTo: Destination?,
     onPianos: () -> Unit,
     onFinished: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val viewModel: OnboardingViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val state by viewModel.state.collectAsState()
@@ -683,11 +768,17 @@ private fun OnboardingRoute(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { viewModel.scanBluetooth() }
     // Scan whatever the answer: without permission the adapter reports it and the search goes on over USB.
-    LaunchedEffect(viewModel) { askBluetooth.launch(BLUETOOTH_PERMISSIONS) }
+    LaunchedEffect(viewModel, state.step) {
+        if (state.step == OnboardingStep.CONNECT) askBluetooth.launch(BLUETOOTH_PERMISSIONS)
+    }
+    // "Add a learner" can be given up on the name step, before anything is created; a first launch has nowhere to go.
+    if (cancelTo != null && state.step == OnboardingStep.NAME) BackHandler(onBack = onCancel)
     LaunchedEffect(state.finished) { if (state.finished) onFinished() }
     OnboardingScreen(
         state,
         OnboardingActions(
+            onNameChange = viewModel::setName,
+            onNameNext = viewModel::confirmName,
             onOpenPianoList = { scope.launch { viewModel.handOverToPianoList() }.invokeOnCompletion { onPianos() } },
             onReplay = viewModel::replay,
             onContinue = viewModel::continueToStartPoint,
@@ -701,7 +792,7 @@ private fun OnboardingRoute(
         state.device?.let { device ->
             key(piece.number) {
                 PracticeRoute(
-                    Destination.Practice(device, piece.passageId, from = Destination.Onboarding, placement = true),
+                    Destination.Practice(device, piece.passageId, from = Destination.Onboarding(), placement = true),
                     onBack = viewModel::stopHere,
                     onFinished = { _, _, band -> viewModel.placementRunFinished(band ?: Band.KEEP_PRACTISING) },
                     onPlayWhole = {},
@@ -717,10 +808,15 @@ private fun OnboardingRoute(
 private fun SettingsRoute(
     onBack: () -> Unit,
     onRetentionReport: () -> Unit,
+    onSwitchLearner: () -> Unit,
+    onAddLearner: () -> Unit,
+    onLearnerDeleted: (othersLeft: Boolean) -> Unit,
 ) {
     val viewModel: SettingsViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val state by viewModel.state.collectAsState()
     BackHandler(onBack = onBack)
+    // After a delete the picker opens when there is a choice (2 or more learners left); else Today.
+    LaunchedEffect(state.learnerDeleted) { if (state.learnerDeleted) onLearnerDeleted(state.learners >= 2) }
     SettingsScreen(
         state,
         SettingsActions(
@@ -734,8 +830,31 @@ private fun SettingsRoute(
             onUpdateCheckOn = viewModel::setUpdateCheckOn,
             onDismissError = viewModel::dismissError,
             onRetentionReport = onRetentionReport,
+            onRenameLearner = viewModel::renameLearner,
+            onSwitchLearner = onSwitchLearner,
+            onAddLearner = onAddLearner,
+            onDeleteLearner = viewModel::requestDeleteLearner,
+            onConfirmDeleteLearner = viewModel::confirmDeleteLearner,
+            onCancelDeleteLearner = viewModel::cancelDeleteLearner,
         ),
     )
+}
+
+/**
+ * "Who's practising?"; its ViewModel lives as long as the route. A tap makes the learner active, then [onChosen]
+ * restarts the app on them. Back returns to the settings that opened it, or (opened at start) closes the app.
+ */
+@Composable
+private fun PickerRoute(
+    onBack: () -> Unit,
+    hasBack: Boolean,
+    onChosen: () -> Unit,
+) {
+    val viewModel: ProfilePickerViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
+    val state by viewModel.state.collectAsState()
+    LaunchedEffect(state.chosen) { if (state.chosen) onChosen() }
+    if (hasBack) BackHandler(onBack = onBack)
+    ProfilePickerScreen(state, onChoose = viewModel::choose)
 }
 
 /** The retention report; its ViewModel lives as long as the route. */

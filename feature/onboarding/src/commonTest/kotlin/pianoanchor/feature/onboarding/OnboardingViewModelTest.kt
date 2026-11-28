@@ -28,6 +28,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.midi.MidiEncoder
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
+import pianoanchor.testing.FakeProfileRepository
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
@@ -74,6 +75,7 @@ class OnboardingViewModelTest {
     private val input = CountingInput(piano)
     private val learnerRepository = FakeLearnerRepository()
     private val settings = FakeSettingsRepository()
+    private val profiles = FakeProfileRepository()
     private val clock = FakeWallClock(Instant.parse("2026-11-18T10:00:00Z"))
 
     @BeforeTest
@@ -89,9 +91,14 @@ class OnboardingViewModelTest {
             piano,
             LearnerModel(Curriculum.graph, learnerRepository),
             settings,
+            profiles,
             clock,
             TimeZone.UTC,
-        ).also { runCurrent() }
+        ).also {
+            runCurrent()
+            it.nameAndStart()
+            runCurrent()
+        }
 
     private fun TestScope.advanceToMs(ms: Long) {
         advanceTimeBy(ms - testScheduler.currentTime)
@@ -350,7 +357,7 @@ class OnboardingViewModelTest {
             piano.unplug()
             runCurrent()
 
-            assertEquals(OnboardingState(), vm.state.value)
+            assertEquals(OnboardingState(OnboardingStep.CONNECT, name = "Ann"), vm.state.value)
             piano.plugIn()
             runCurrent()
             play(C4)
@@ -432,7 +439,7 @@ class OnboardingViewModelTest {
             vm.stopHere()
             vm.continueTest()
             runCurrent()
-            assertEquals(OnboardingState(listed = piano.device), vm.state.value)
+            assertEquals(OnboardingState(OnboardingStep.CONNECT, listed = piano.device, name = "Ann"), vm.state.value)
 
             play(C4)
             advanceToMs(PLAYBACK_MS)
@@ -471,15 +478,19 @@ class OnboardingViewModelTest {
             val blePiano = FakePiano(device = ble)
             blePiano.unplug()
             blePiano.advertised = listOf(ble)
-            OnboardingViewModel(
-                blePiano,
-                blePiano,
-                blePiano,
-                LearnerModel(Curriculum.graph, learnerRepository),
-                settings,
-                clock,
-                TimeZone.UTC,
-            ).scanBluetooth()
+            val vm =
+                OnboardingViewModel(
+                    blePiano,
+                    blePiano,
+                    blePiano,
+                    LearnerModel(Curriculum.graph, learnerRepository),
+                    settings,
+                    profiles,
+                    clock,
+                    TimeZone.UTC,
+                )
+            vm.nameAndStart()
+            vm.scanBluetooth()
             runCurrent()
             assertNull(settings.settings.first().lastPiano)
 
@@ -511,9 +522,11 @@ class OnboardingViewModelTest {
                     blePiano,
                     LearnerModel(Curriculum.graph, learnerRepository),
                     settings,
+                    profiles,
                     clock,
                     TimeZone.UTC,
                 )
+            vm.nameAndStart()
             vm.scanBluetooth()
             runCurrent()
             settings.failing = true

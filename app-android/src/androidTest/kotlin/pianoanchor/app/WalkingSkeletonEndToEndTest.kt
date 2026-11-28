@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -37,6 +38,7 @@ import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.koin.mp.KoinPlatform
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.content.Passages
 import pianoanchor.feature.monitor.resources.monitor_instrument_model
@@ -54,6 +56,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import pianoanchor.feature.monitor.resources.Res as MonitorRes
 import pianoanchor.feature.practice.resources.Res as PracticeRes
 import pianoanchor.ui.shell.resources.Res as ShellRes
+
+/** The learner the test practises as. */
+private const val TEST_LEARNER = "Test"
 
 /** How long a step may take on a cold emulator: listing the device, opening it, a screen change. */
 private const val UI_TIMEOUT_MS = 20_000L
@@ -83,12 +88,17 @@ class WalkingSkeletonEndToEndTest {
     val permissions: GrantPermissionRule =
         GrantPermissionRule.grant(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
-    /** The app opens on the onboarding until it is finished: this test starts from Today, as after it. */
+    /**
+     * The app opens on the onboarding until it is finished: this test starts from Today, as after it. A fresh install
+     * has no learner until onboarding's name step, and settings belong to the active learner, so make one first.
+     */
     @get:Rule(order = 1)
     val onboarded: ExternalResource =
         object : ExternalResource() {
             override fun before() {
                 runBlocking {
+                    val profiles = KoinPlatform.getKoin().get<ProfileRepositoryPort>()
+                    if (profiles.profiles.first().isEmpty()) profiles.create(TEST_LEARNER)
                     KoinPlatform.getKoin().get<SettingsRepositoryPort>().update {
                         it.copy(
                             onboarded = true,

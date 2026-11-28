@@ -17,11 +17,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -31,6 +33,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -44,6 +50,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.NoteNames
+import pianoanchor.core.model.PROFILE_NAME_MAX_LENGTH
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.WEEKLY_GOAL_DAYS_RANGE
 import pianoanchor.feature.settings.resources.Res
@@ -54,10 +61,22 @@ import pianoanchor.feature.settings.resources.settings_chevron
 import pianoanchor.feature.settings.resources.settings_click
 import pianoanchor.feature.settings.resources.settings_daily_budget
 import pianoanchor.feature.settings.resources.settings_error_storage
+import pianoanchor.feature.settings.resources.settings_group_learners
 import pianoanchor.feature.settings.resources.settings_group_plan
 import pianoanchor.feature.settings.resources.settings_group_playing
 import pianoanchor.feature.settings.resources.settings_group_practice
 import pianoanchor.feature.settings.resources.settings_group_updates
+import pianoanchor.feature.settings.resources.settings_learner_active
+import pianoanchor.feature.settings.resources.settings_learner_add
+import pianoanchor.feature.settings.resources.settings_learner_cancel
+import pianoanchor.feature.settings.resources.settings_learner_delete
+import pianoanchor.feature.settings.resources.settings_learner_delete_confirm
+import pianoanchor.feature.settings.resources.settings_learner_delete_text
+import pianoanchor.feature.settings.resources.settings_learner_name_label
+import pianoanchor.feature.settings.resources.settings_learner_rename
+import pianoanchor.feature.settings.resources.settings_learner_rename_title
+import pianoanchor.feature.settings.resources.settings_learner_save
+import pianoanchor.feature.settings.resources.settings_learner_switch
 import pianoanchor.feature.settings.resources.settings_note_names
 import pianoanchor.feature.settings.resources.settings_note_names_auto
 import pianoanchor.feature.settings.resources.settings_note_names_off
@@ -82,7 +101,7 @@ import pianoanchor.feature.settings.resources.settings_weekly_goal_more
 import pianoanchor.feature.settings.resources.settings_weekly_goal_more_glyph
 import pianoanchor.ui.shell.BackButton
 
-private val TouchTarget = 44.dp
+internal val TouchTarget = 44.dp
 
 /** The widest the settings column gets, so rows stay readable on a wide landscape screen. */
 private val MaxContentWidth = 600.dp
@@ -110,6 +129,7 @@ public fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (state.storageFailed) ErrorCard(actions.onDismissError)
+                    LearnersGroup(state, actions)
                     GroupTitle(Res.string.settings_group_practice)
                     BudgetRow(state.settings.dailyBudget, actions.onDailyBudget)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -181,7 +201,7 @@ private fun PlanRow(onClick: () -> Unit) {
 }
 
 @Composable
-private fun GroupTitle(text: StringResource) {
+internal fun GroupTitle(text: StringResource) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.titleMedium,
