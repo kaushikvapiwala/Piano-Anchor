@@ -16,4 +16,5 @@ public data class SettingsActions(
     val onStrictness: (Strictness) -> Unit = {},
     val onUpdateCheckOn: (Boolean) -> Unit = {},
     val onDismissError: () -> Unit = {},
+    val onRetentionReport: () -> Unit = {},
 )

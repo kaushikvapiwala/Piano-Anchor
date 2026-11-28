@@ -85,6 +85,20 @@ The review log is the source of truth and the stored states are a cache. `replay
 each skill's reviews, in day order, through the same rules as `record`, then calls `replaceStates`. It covers the
 graph's skills and any skill that has a cached state. The result equals the states `record` built up.
 
+## Retention report
+`retentionSummary()` checks the scheduler's predictions against what happened. It replays every skill's reviews (the
+graph's skills plus any with a stored state) through the same rules as `replay`. A review **qualifies** when the skill
+already had a state before it, it is not a placement review, and the state before it was not made by placements alone
+(learned with no recalled cold check). For a qualifying review the **predicted recall** is `Fsrs.retrievability` of the
+state before it, at the days since that state's last review (at least 0); it was **recalled** when the rating is not
+AGAIN. Aided and unaided reviews both count, as the scheduler uses both.
+
+The qualifying reviews go into five bins by predicted recall in percent, at `RETENTION_BIN_EDGES_PERCENT`: [0,70),
+[70,80), [80,90), [90,95), [95,101). Each bin holds its review count, the mean predicted recall and the share
+recalled; an empty bin has zeros and is not drawn. The summary also has the same two means over all qualifying
+reviews. It is `enough` from `RETENTION_MIN_REVIEWS` (30) qualifying reviews, and a bin with fewer than
+`RETENTION_MIN_BIN_REVIEWS` (5) is `sparse` (drawn hollow). Nothing is stored and scheduling does not change.
+
 ## Placement
 `place(skills, day)` starts a learner past the early units (the onboarding's placement test). Each skill with no
 state yet gets a review on `day` rated GOOD with attempt id `placement`, so its memory starts as after a first Good, and its

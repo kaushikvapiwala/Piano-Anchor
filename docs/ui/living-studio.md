@@ -240,8 +240,26 @@ Grouped rows under plum group titles, every target at least 44 dp, every change 
   few slips". The whole row selects and reads as a radio button; a change applies to the next run.
 - **Updates**: the "Check for updates" switch with the note "Checks GitHub once a day for a new version. Sends
   nothing about you." The whole row toggles and reads as a switch.
+- **Your plan** (the last group): one row "How well the plan predicts you" with a chevron, at least 44 dp, read as a
+  button; it opens the retention report.
 - **Storage failure**: the usual `errorContainer` card "Couldn't save the settings. Try again." with Dismiss; the
   controls show what is stored.
+
+## Retention report screen
+
+Opened from Settings → "Your plan"; back returns to Settings. Landscape: back arrow and the title "How well the plan
+predicts you", then one centred column, at most 600 dp wide, scrolling.
+
+- **Not enough reviews** (fewer than 30 qualifying): "Not enough reviews yet: 12 of 30." and a note that after 30
+  reviews this shows how close the plan's prediction was. No chart.
+- **Enough**: the sentence "The plan expected 90% recall; you recalled 87%." (rounded), then a square `Canvas` chart:
+  x is predicted recall from 50 to 100% (lower bins clamp to the left edge), y is observed recall from 0 to 100%, a
+  dashed diagonal, and one plum dot per non-empty bin with its review count beside it; a bin with fewer than 5
+  reviews is a hollow ring. Axis labels "Predicted" and "Recalled"; below, "Hollow dots: fewer than 5 reviews."
+  TalkBack reads the chart as one node: "Predicted 85%, recalled 82%, 14 reviews. Predicted 92%, recalled 90%, 22
+  reviews." The sentence reads normally.
+- **Storage failure**: the usual `errorContainer` card "Couldn't load your reviews." with Retry.
+- Colours from the theme tokens, light and dark; no animation.
 
 ## Onboarding screen
 

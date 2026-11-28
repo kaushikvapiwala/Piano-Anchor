@@ -15,6 +15,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:ports"))
+            implementation(project(":engine"))
             implementation(project(":ui:shell"))
             implementation(libs.compose.resources)
             api(libs.androidx.lifecycle.viewmodel)
