@@ -254,39 +254,17 @@ public class LearnerModel(
             .filterTo(HashSet()) { id -> repository.reviews(id).any { it.attemptId == PLACEMENT_ATTEMPT_ID } }
 
     /**
-     * The skills that became learned by a review on a learner day from [from] on (inclusive), in skill-graph order (a
-     * skill the graph doesn't know is left out): those whose replayed reviews first reach learned that day. A skill
-     * placed as already learned (attempt id [PLACEMENT_ATTEMPT_ID]) is not "learned" by playing, so it is left out.
-     * Throws StorageUnavailableException like the repository.
-     */
-    public suspend fun learnedSince(from: LocalDate): List<Skill> {
-        val ids = repository.states().filterValues { it.learned }.keys
-        val learnedNow =
-            ids.filter { id ->
-                var state: SkillState? = null
-                var flip: Review? = null
-                for (review in repository.reviews(id)) {
-                    state = review.applyTo(state)
-                    if (state.learned) {
-                        flip = review
-                        break
-                    }
-                }
-                flip != null && flip.attemptId != PLACEMENT_ATTEMPT_ID && flip.day >= from
-            }
-        return graph.skills.filter { it.id in learnedNow }
-    }
-
-    /**
      * The retention report: for every review that had an earlier state (not a skill's first, not a placement, and not
      * after a state that only placements made), the recall FSRS predicted just before it against whether the learner
      * recalled it (rating not AGAIN), in bins by predicted recall. Throws StorageUnavailableException like the
      * repository.
      */
-    public suspend fun retentionSummary(): RetentionSummary {
-        val ids = (graph.skills.map { it.id } + repository.states().keys).distinct()
-        return summarizeRetention(ids.flatMap { retentionSamples(repository.reviews(it)) })
-    }
+    public suspend fun retentionSummary(): RetentionSummary =
+        summarizeRetention(
+            knownSkillIds().flatMap {
+                retentionSamples(repository.reviews(it))
+            },
+        )
 
     private fun retentionSamples(reviews: List<Review>): List<RetentionSample> {
         val samples = ArrayList<RetentionSample>()
@@ -294,19 +272,21 @@ public class LearnerModel(
         for (review in reviews) {
             val before = state
             if (before != null && review.attemptId != PLACEMENT_ATTEMPT_ID && !before.placed) {
-                val elapsed = before.lastReviewDay.daysUntil(review.day).coerceAtLeast(0)
-                samples += RetentionSample(fsrs.retrievability(before.memory, elapsed), review.rating != Rating.AGAIN)
+                samples += RetentionSample(retrievability(before, review.day), review.rating != Rating.AGAIN)
             }
             state = review.applyTo(before)
         }
         return samples
     }
 
+    /** The ids of the graph's skills and of every skill with a stored state (skills no longer in the graph). */
+    private suspend fun knownSkillIds(): List<String> =
+        (graph.skills.map { it.id } + repository.states().keys).distinct()
+
     /** Rebuilds every cached state by replaying the review log through FSRS. */
     public suspend fun replay() {
-        val ids = (graph.skills.map { it.id } + repository.states().keys).distinct()
         val rebuilt =
-            ids.mapNotNull { id ->
+            knownSkillIds().mapNotNull { id ->
                 repository.reviews(id).fold(null as SkillState?) { state, review -> review.applyTo(state) }
             }
         repository.replaceStates(rebuilt)
