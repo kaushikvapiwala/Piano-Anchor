@@ -7,8 +7,6 @@ import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.PassageComplete
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TakeListTest {
@@ -32,13 +30,6 @@ class TakeListTest {
         playedNotes = emptyList(),
         spot = spot,
     )
-
-    @Test
-    fun aFullRunEndsThePassageWithoutASpot() {
-        assertTrue(TakeList.isFullRun(run("a")))
-        assertFalse(TakeList.isFullRun(run("a", complete = false)))
-        assertFalse(TakeList.isFullRun(run("a", spot = BarRange(1, 2))))
-    }
 
     @Test
     fun dayOneIsPinnedFirstAndNotRepeated() {

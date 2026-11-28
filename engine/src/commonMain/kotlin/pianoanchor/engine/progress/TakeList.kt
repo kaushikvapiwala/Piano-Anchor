@@ -1,14 +1,10 @@
 package pianoanchor.engine.progress
 
 import pianoanchor.core.model.Attempt
-import pianoanchor.core.model.PassageComplete
+import pianoanchor.core.model.isFullRun
 
 /** The takes the Songs "Takes" sheet lists (`docs/algorithms/take-replay.md`). Pure. */
 public object TakeList {
-    /** Whether [attempt] is a full run: no spot loop, and its events end the passage (it covered every step). */
-    public fun isFullRun(attempt: Attempt): Boolean =
-        attempt.spot == null && attempt.events.any { it is PassageComplete }
-
     /**
      * The takes to list: [day1] (the piece's first full run) pinned first, then the full runs among [recent] (newest
      * first, as the repository gives them), without [day1] again when it is one of them. Runs of [recent] that did not
@@ -17,5 +13,5 @@ public object TakeList {
     public fun of(
         day1: Attempt,
         recent: List<Attempt>,
-    ): List<Attempt> = listOf(day1) + recent.filter { it.id != day1.id && isFullRun(it) }
+    ): List<Attempt> = listOf(day1) + recent.filter { it.id != day1.id && it.isFullRun }
 }
