@@ -106,3 +106,23 @@ SELECT profile_id, deleted_at_ms FROM profile_tombstone ORDER BY profile_id;
 
 deleteTombstones:
 DELETE FROM profile_tombstone;
+
+-- Giving a learner a new id (SnapshotStorePort.rekeyProfile): every table that holds profile_id follows. The events
+-- and notes of an attempt hang off the attempt's id, so they move with it.
+rekeyProfileRow:
+UPDATE profile SET id = :toId WHERE id = :fromId;
+
+rekeyAttempts:
+UPDATE attempt SET profile_id = :toId WHERE profile_id = :fromId;
+
+rekeyReviews:
+UPDATE review SET profile_id = :toId WHERE profile_id = :fromId;
+
+rekeySkillStates:
+UPDATE skill_state SET profile_id = :toId WHERE profile_id = :fromId;
+
+rekeySettings:
+UPDATE setting SET profile_id = :toId WHERE profile_id = :fromId;
+
+profileExists:
+SELECT EXISTS(SELECT 1 FROM profile WHERE id = ?);

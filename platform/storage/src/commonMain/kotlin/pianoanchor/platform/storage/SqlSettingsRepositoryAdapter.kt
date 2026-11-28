@@ -42,6 +42,7 @@ private const val PAUSED_WEEKS = "paused_weeks"
 private const val SESSION_DAY = "session_day"
 private const val SESSION_FINISHED = "session_finished"
 private const val SESSION_COMPLETED = "session_completed"
+private const val FIRST_SYNC_DONE = "first_sync_done"
 
 /** A stored text that is "not set" (the rows of absent values hold it, so every update writes every row). */
 private const val UNSET = ""
@@ -64,9 +65,9 @@ private const val RELEASE_SEPARATOR = " "
 
 /**
  * [SettingsRepositoryPort] in the on-device SQLite database, one text row per setting. The per-phone ones (the update
- * check, the last piano) are stored for the phone, the others for the active learner (`profile.active`), whose
- * switch re-emits [settings]. A missing row reads as the
- * default, and so does a value that can't be read (it is overwritten by the next [update], which writes every row).
+ * check, the last piano, whether the first sync happened) are stored for the phone, the others for the active learner
+ * (`profile.active`), whose switch re-emits [settings]. A missing row reads as the default, and so does a
+ * value that can't be read (it is overwritten by the next [update], which writes every row).
  * [driver] comes from `createPianoAnchorDatabaseDriver`; every query runs on [dispatcher] (`Dispatchers.IO` in the
  * app). Each per-learner row keeps the time its value last changed ([now] at that update), which sync compares between
  * phones; an update that leaves a value as it was leaves its time alone.
@@ -105,6 +106,7 @@ public class SqlSettingsRepositoryAdapter(
                         queries.putDevice(LATEST_RELEASE, updated.latestRelease.stored())
                         queries.putDevice(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
                         queries.putDevice(LAST_PIANO, updated.lastPiano.stored())
+                        queries.putDevice(FIRST_SYNC_DONE, updated.firstSyncDone.toString())
                     }
                 }
             }
@@ -175,6 +177,7 @@ private fun Map<String, String>.toSettings(): Settings {
                     SESSION_KEY_SEPARATOR,
                 ).filterTo(HashSet()) { it.isNotBlank() },
         sessionCompleted = read(SESSION_COMPLETED, defaults.sessionCompleted, String::toBooleanStrictOrNull),
+        firstSyncDone = read(FIRST_SYNC_DONE, defaults.firstSyncDone, String::toBooleanStrictOrNull),
     )
 }
 

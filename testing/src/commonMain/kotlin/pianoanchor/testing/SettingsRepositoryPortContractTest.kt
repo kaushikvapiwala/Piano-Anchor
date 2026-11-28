@@ -59,6 +59,15 @@ abstract class SettingsRepositoryPortContractTest {
         }
 
     @Test
+    fun firstSyncDoneIsSavedAndReadBack() =
+        runTest {
+            val repository = createSubject()
+            assertEquals(false, repository.settings.first().firstSyncDone)
+            repository.update { it.copy(firstSyncDone = true) }
+            assertEquals(true, repository.settings.first().firstSyncDone)
+        }
+
+    @Test
     fun strictnessIsSavedAndReadBack() =
         runTest {
             val repository = createSubject()

@@ -32,6 +32,7 @@ import pianoanchor.engine.sync.SnapshotMerge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -98,6 +99,44 @@ abstract class SnapshotStorePortContractTest {
             val me = store.export().profiles.first { it.profile.id == ME_PROFILE_ID }
             assertEquals(listOf("a1", "a2", "late"), me.attempts.map { it.id })
             assertTrue(lateReview in me.reviews)
+        }
+
+    @Test
+    fun rekeyProfileMovesEveryRowAndRemovesTheOldProfile() =
+        runTest {
+            val store = createSubject()
+            store.replace(richSnapshot())
+            val before = store.export()
+            store.rekeyProfile(ME_PROFILE_ID, "from-drive")
+            val moved = before.profiles.first { it.profile.id == ME_PROFILE_ID }
+            val expected =
+                before.copy(
+                    profiles =
+                        before.profiles.map {
+                            if (it === moved) it.copy(profile = it.profile.copy(id = "from-drive")) else it
+                        },
+                )
+            assertEquals(SnapshotMerge.sorted(expected), store.export())
+        }
+
+    @Test
+    fun rekeyProfileOfAnUnknownLearnerChangesNothing() =
+        runTest {
+            val store = createSubject()
+            store.replace(richSnapshot())
+            val before = store.export()
+            store.rekeyProfile("nobody", "from-drive")
+            assertEquals(before, store.export())
+        }
+
+    @Test
+    fun rekeyProfileOntoAnExistingLearnerFailsAndChangesNothing() =
+        runTest {
+            val store = createSubject()
+            store.replace(richSnapshot())
+            val before = store.export()
+            assertFailsWith<IllegalArgumentException> { store.rekeyProfile(ME_PROFILE_ID, "p2") }
+            assertEquals(before, store.export())
         }
 
     @Test
