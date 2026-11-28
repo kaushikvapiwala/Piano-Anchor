@@ -18,13 +18,13 @@ Rules in this document are enforced by `architecture-tests/` (Konsist) and the c
 | Module | Role | Notes |
 |---|---|---|
 | `:core:model` | Domain types (e.g. `MidiNote`, `MidiEvent`, `Attempt`) | Pure Kotlin, 100% coverage |
-| `:core:ports` | Driven ports (e.g. `ClockPort`, `MidiInputPort`, `MidiOutputPort`, `MidiDiscoveryPort`, `MetronomePort`, `InstrumentRepositoryPort`, `AttemptRepositoryPort`, `CalibrationRepositoryPort`, `LearnerRepositoryPort`, `SettingsRepositoryPort`, `UpdateCheckPort`) | Interfaces only, each with KDoc |
+| `:core:ports` | Driven ports (e.g. `ClockPort`, `MidiInputPort`, `MidiOutputPort`, `MidiDiscoveryPort`, `MetronomePort`, `InstrumentRepositoryPort`, `AttemptRepositoryPort`, `CalibrationRepositoryPort`, `LearnerRepositoryPort`, `SettingsRepositoryPort`, `ProfileRepositoryPort`, `UpdateCheckPort`) | Interfaces only, each with KDoc |
 | `:engine` | Coaching logic: the `update` version comparison (`isNewer`), the `midi` byte-stream parser and the playback helper (`playTones`: timed NoteOn/NoteOff over `MidiOutputPort`), the link-delay measurement (`measureLinkLatencyNanos`: Identity Request round trips), the `kit` contribute-a-piano file (`ContributionKitCodec`), the `matcher` (wait mode), `grading`, `guidance` (key-hint level and delay, spot-loop window and passage slicing), `analysis` (played notes from MIDI events, the offline performance analyser), built-in `content` (the `Curriculum` of units, skills and passages, and the `NoteText` parser), `notation` (`Engraving`: a passage into staff symbols: values, stems, beams, rests, accidentals), `playalong` (`Backing`: a passage's chord line into tones for the play-along); `Tunables` holds every threshold | Pure Kotlin, 100% coverage |
 | `:testing` | Fakes (e.g. `FakePiano`, `FakeMetronome`), abstract port contract tests and the analyser test harness (`TakeGenerator`, `ErrorInjector`, `ClassificationScore`) | Used by test source sets only |
 | `:platform:android-midi` | Driven adapters over Android's MIDI service: `AndroidMidiAdapter` (both MIDI ports and Bluetooth LE discovery), `AndroidClockAdapter` | Logic in `commonMain`, 100% coverage on the JVM; `androidMain` glue excluded (see Testing) |
 | `:platform:android-audio` | Driven adapter over Android's audio output: `AndroidMetronomeAdapter` (synthesised clicks on a low-latency `AudioTrack`, placed by `AudioTrack.getTimestamp`) and `AndroidToneAdapter` (`TonePort`: sine tones from `ToneRenderer`, for the ear screen when the piano has no MIDI output) | Logic in `commonMain` behind the `AudioSink` seam, 100% coverage on the JVM; the `AudioTrackSink` glue is excluded and checked by ear on a device |
 | `:platform:android-network` | Driven adapter for the opt-out update check: `GitHubUpdateCheckAdapter` (one anonymous GET of GitHub's latest release, `docs/protocols/update-check.md`); the only module allowed to use networking APIs (architecture test) | Request and JSON handling in `commonMain` behind the `HttpGetter` seam, 100% coverage on the JVM; the `HttpsURLConnection` glue is excluded and checked on a device |
-| `:platform:storage` | Driven adapters over the on-device SQLite database (SQLDelight, ADR 0019): `SqlInstrumentRepositoryAdapter`, `SqlAttemptRepositoryAdapter`, `SqlSettingsRepositoryAdapter` (key-value rows), `createPianoAnchorDatabaseDriver` per platform | Adapters in `commonMain` over `SqlDriver`, tested on the JVM SQLite driver at 100% (generated code excluded); the Android driver factory is excluded |
+| `:platform:storage` | Driven adapters over the on-device SQLite database (SQLDelight, ADR 0019): `SqlInstrumentRepositoryAdapter`, `SqlAttemptRepositoryAdapter`, `SqlSettingsRepositoryAdapter` (key-value rows), `SqlProfileRepositoryAdapter` (learner profiles), `createPianoAnchorDatabaseDriver` per platform | Adapters in `commonMain` over `SqlDriver`, tested on the JVM SQLite driver at 100% (generated code excluded); the Android driver factory is excluded |
 | `:ui:shell` | Shared Compose root, `PianoAnchorTheme` (`docs/ui/living-studio.md`), the shared navigation rail `AppNavRail`, the shared wrong-key hint text `wrongKeyHintText` and string resources | Driving adapter |
 | `:feature:monitor` | Note monitor: `MonitorViewModel`, `MonitorScreen`; records JSONL fixtures (`fixtures/SCHEMA.md`) and saves the contribution kit | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
 | `:feature:practice` | Practice and perform mode: `PracticeViewModel` (matcher, grading, saving the attempt, `RunMode`, the play-along chords through `TonePort` planned from the click's clock reading), `PracticeScreen` with the Canvas `StaffView` and the live `KeyStrip`; the run's results: `ResultsViewModel` and `ResultsScreen` ("Finish lesson" when started from a lesson) | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
@@ -66,6 +66,20 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
 - Failures cross a port as domain exceptions from `core/model`, never platform types: MIDI as
   `MidiDeviceUnavailableException`, Bluetooth as `BluetoothUnavailableException`, storage as
   `StorageUnavailableException` (disk full, corrupt or locked database).
+
+## Learner profiles and scoping
+- Several learners share a phone (ADR 0029). `LearnerProfile` is the domain type, `ProfileRepositoryPort` the port
+  (`profiles` oldest first, `active`, `create`, `rename`, `setActive`, `delete`).
+- Learner-owned data (attempts with their events and notes, reviews, skill states, practice settings) carries a
+  `profile_id`; pianos (`instrument`) and latency calibration are per phone. The per-phone settings (update check,
+  last piano) are stored under the empty profile id of the same `setting` table, so `SettingsRepositoryPort` stays one
+  port with two key spaces.
+- The repository ports take no profile: the SQL of every learner-owned query names the active profile
+  (`profile_id = (SELECT id FROM profile WHERE active = 1)`), read on every call, so nothing caches an id and a switch
+  by `setActive` takes effect at once (and re-runs the settings flow). Screens that must rebuild on a switch
+  collect `ProfileRepositoryPort.active`.
+- The composition root makes sure a profile exists before anything reads: an upgraded install gets "Me" from the
+  schema migration, a fresh one from `PianoAnchorApplication`.
 
 ## Storage error model
 - The repository ports throw `StorageUnavailableException` when the store can't be read or written (`recent`'s flow

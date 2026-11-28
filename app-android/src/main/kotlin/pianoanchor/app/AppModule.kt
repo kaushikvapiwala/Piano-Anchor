@@ -17,6 +17,7 @@ import pianoanchor.core.ports.MetronomePort
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.MidiOutputPort
+import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.core.ports.UpdateCheckPort
@@ -52,6 +53,7 @@ import pianoanchor.platform.storage.SqlAttemptRepositoryAdapter
 import pianoanchor.platform.storage.SqlCalibrationRepositoryAdapter
 import pianoanchor.platform.storage.SqlInstrumentRepositoryAdapter
 import pianoanchor.platform.storage.SqlLearnerRepositoryAdapter
+import pianoanchor.platform.storage.SqlProfileRepositoryAdapter
 import pianoanchor.platform.storage.SqlSettingsRepositoryAdapter
 import pianoanchor.platform.storage.createPianoAnchorDatabaseDriver
 import kotlin.random.Random
@@ -71,6 +73,10 @@ val appModule =
         single<MetronomePort> { AndroidMetronomeAdapter(androidContext(), get()) }
         single<TonePort> { AndroidToneAdapter(androidContext()) }
         single { createPianoAnchorDatabaseDriver(androidContext()) }
+        // The learner stores read the active profile in SQL on every call, so none is given a profile.
+        single<ProfileRepositoryPort> {
+            SqlProfileRepositoryAdapter(get(), Dispatchers.IO, { get<Clock>().now() }) { Uuid.random().toString() }
+        }
         single<InstrumentRepositoryPort> { SqlInstrumentRepositoryAdapter(get(), Dispatchers.IO) }
         single<AttemptRepositoryPort> { SqlAttemptRepositoryAdapter(get(), Dispatchers.IO) }
         single<CalibrationRepositoryPort> { SqlCalibrationRepositoryAdapter(get(), Dispatchers.IO) }

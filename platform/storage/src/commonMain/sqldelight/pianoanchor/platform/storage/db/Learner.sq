@@ -1,18 +1,22 @@
 -- The learner's review log (source of truth) and the cached state per skill (LearnerRepositoryPort). Days are ISO
 -- yyyy-mm-dd text, which sorts as dates do. rating is the Rating enum's name; learned is 0 or 1. No foreign key to
--- attempt: attempts may be pruned, reviews outlive them (but never the first full run of a passage: Day 1 vs today replays it). One review per skill per day, enforced by the key. unaided is
--- 0 or 1: reviews stored before hints faded are 1.
+-- attempt: attempts may be pruned, reviews outlive them (but never the first full run of a passage: Day 1 vs today replays it). One review per skill per day
+-- and learner, enforced by the key. unaided is 0 or 1: reviews stored before hints faded are 1.
+-- profile_id is the learner (profile.id) who owns the row: every query reads only the active profile's rows and every
+-- write goes to the active one. A profile's rows are deleted by hand with the profile (no foreign key, as for attempt).
 CREATE TABLE review (
+    profile_id TEXT NOT NULL,
     skill_id TEXT NOT NULL,
     day TEXT NOT NULL,
     rating TEXT NOT NULL,
     attempt_id TEXT NOT NULL,
     unaided INTEGER NOT NULL DEFAULT 1,
-    PRIMARY KEY (skill_id, day)
+    PRIMARY KEY (profile_id, skill_id, day)
 );
 
 CREATE TABLE skill_state (
-    skill_id TEXT NOT NULL PRIMARY KEY,
+    profile_id TEXT NOT NULL,
+    skill_id TEXT NOT NULL,
     stability REAL NOT NULL,
     difficulty REAL NOT NULL,
     introduced_day TEXT NOT NULL,
@@ -21,26 +25,32 @@ CREATE TABLE skill_state (
     clean_cold_checks INTEGER NOT NULL,
     learned INTEGER NOT NULL,
     recalled_cold_checks INTEGER NOT NULL DEFAULT 0,
-    unaided_recalled_checks INTEGER NOT NULL DEFAULT 0
+    unaided_recalled_checks INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (profile_id, skill_id)
 );
 
 hasReview:
-SELECT count(*) > 0 FROM review WHERE skill_id = ? AND day = ?;
+SELECT count(*) > 0 FROM review
+WHERE skill_id = ? AND day = ? AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 insertReview:
-INSERT INTO review(skill_id, day, rating, attempt_id, unaided) VALUES (?, ?, ?, ?, ?);
+INSERT INTO review(profile_id, skill_id, day, rating, attempt_id, unaided)
+VALUES ((SELECT id FROM profile WHERE active = 1), ?, ?, ?, ?, ?);
 
 selectReviews:
-SELECT skill_id, day, rating, attempt_id, unaided FROM review WHERE skill_id = ? ORDER BY day;
+SELECT skill_id, day, rating, attempt_id, unaided FROM review
+WHERE skill_id = ? AND profile_id = (SELECT id FROM profile WHERE active = 1)
+ORDER BY day;
 
 upsertState:
 INSERT OR REPLACE INTO skill_state(
-    skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, recalled_cold_checks, unaided_recalled_checks, learned
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    profile_id, skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, recalled_cold_checks, unaided_recalled_checks, learned
+) VALUES ((SELECT id FROM profile WHERE active = 1), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectStates:
 SELECT skill_id, stability, difficulty, introduced_day, last_review_day, due_day, clean_cold_checks, recalled_cold_checks, unaided_recalled_checks, learned
-FROM skill_state;
+FROM skill_state
+WHERE profile_id = (SELECT id FROM profile WHERE active = 1);
 
 deleteStates:
-DELETE FROM skill_state;
+DELETE FROM skill_state WHERE profile_id = (SELECT id FROM profile WHERE active = 1);

@@ -41,7 +41,8 @@ Remove an item in the PR that finishes it; add follow-ups here. Dependencies in 
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 1. **M8.1 Learner profiles** (#325): several learners on one phone, a "Who's practising?" picker, per-learner
-    progress and settings; pianos and calibration shared.
+    progress and settings; pianos and calibration shared (part 1 done: storage, port and scoping; the screens
+    are part 2).
 2. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
 3. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
     file, automatic sync on any network. Needs the owner's Google Cloud OAuth clients first (listed in the issue).

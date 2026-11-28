@@ -119,6 +119,21 @@ Driven port: MIDI messages sent to instruments (e.g. SysEx requests). Contract: 
 
 Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/MidiOutputPortContractTest.kt`
 
+## `ProfileRepositoryPort`
+
+Driven port: the learners of this phone and which one is active. The stores of learner data (attempts, reviews and skill states, per-learner settings) read and write only the active learner's rows; their ports take no profile. Names are trimmed before they are checked (1 to `PROFILE_NAME_MAX_LENGTH` characters, not blank). Throws [StorageUnavailableException] when the store can't be read or written. Contract: `pianoanchor.testing.ProfileRepositoryPortContractTest`.
+
+| Function | Description |
+|---|---|
+| `val profiles: Flow<List<LearnerProfile>>` | Every learner, oldest first; emitted on collection and again after every change. |
+| `val active: Flow<LearnerProfile?>` | The active learner; null only before the first one exists. Emitted on collection and after every change. |
+| `suspend fun create(name: String): LearnerProfile` | Adds a learner named [name]. The first learner becomes active; later ones don't (call [setActive]). [IllegalArgumentException] for a bad name. |
+| `suspend fun rename(id: String, name: String)` | Renames the learner [id], keeping the id. [IllegalArgumentException] for a bad name or an unknown id. |
+| `suspend fun setActive(id: String)` | Makes the learner [id] the active one. [IllegalArgumentException] for an unknown id. |
+| `suspend fun delete(id: String)` | Deletes the learner [id] with their attempts, reviews, skill states and settings; other learners' data stays. Deleting the active learner makes the oldest remaining one active. An unknown id changes nothing. [IllegalStateException] for the last learner. |
+
+Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/ProfileRepositoryPortContractTest.kt`
+
 ## `SettingsRepositoryPort`
 
 Driven port: the learner's [Settings], kept across restarts. Anything never set reads as its default. Throws [StorageUnavailableException] when the store can't be read or written (#55). Contract: `pianoanchor.testing.SettingsRepositoryPortContractTest`.
