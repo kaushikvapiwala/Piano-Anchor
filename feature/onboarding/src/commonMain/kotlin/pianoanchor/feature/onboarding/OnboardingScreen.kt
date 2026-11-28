@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
@@ -48,6 +52,12 @@ import pianoanchor.feature.onboarding.resources.onboarding_connect_searching
 import pianoanchor.feature.onboarding.resources.onboarding_connect_sleep
 import pianoanchor.feature.onboarding.resources.onboarding_connect_title
 import pianoanchor.feature.onboarding.resources.onboarding_continue
+import pianoanchor.feature.onboarding.resources.onboarding_name_error
+import pianoanchor.feature.onboarding.resources.onboarding_name_label
+import pianoanchor.feature.onboarding.resources.onboarding_name_next
+import pianoanchor.feature.onboarding.resources.onboarding_name_placeholder
+import pianoanchor.feature.onboarding.resources.onboarding_name_summary
+import pianoanchor.feature.onboarding.resources.onboarding_name_title
 import pianoanchor.feature.onboarding.resources.onboarding_placement_next
 import pianoanchor.feature.onboarding.resources.onboarding_start_beginning
 import pianoanchor.feature.onboarding.resources.onboarding_start_beginning_summary
@@ -60,7 +70,6 @@ import pianoanchor.ui.shell.pianoAnchorColors
 
 internal val TouchTarget = 44.dp
 internal val PillShape = RoundedCornerShape(22.dp)
-private const val STEP_COUNT = 3
 
 /** The panes split the width about 45/55, left to right. */
 private const val LEFT_PANE_WEIGHT = 0.45f
@@ -70,7 +79,8 @@ private val PaneGap = 24.dp
 /**
  * First-launch onboarding (Living Studio, `docs/ui/living-studio.md`): one step at a time in landscape
  * (explanation left, controls right), as [state] says: press a key, echo C-E-G and choose the start point ("Test me"
- * or the beginning). While a piece of the placement test is played, [runSlot] hosts its run under a header with
+ * or the beginning), after a first step that asks the learner's name. While a piece of the placement test is played,
+ * [runSlot] hosts its run under a header with
  * "Stop here" (the app puts a Practice screen there). Stateless: see [OnboardingViewModel].
  */
 @Composable
@@ -97,6 +107,7 @@ public fun OnboardingScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     when (state.step) {
+                        OnboardingStep.NAME -> NameLeft()
                         OnboardingStep.CONNECT -> ConnectLeft(state)
                         OnboardingStep.ECHO -> EchoLeft(state)
                         OnboardingStep.START_POINT -> StartPointLeft(state)
@@ -109,6 +120,7 @@ public fun OnboardingScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 when (state.step) {
+                    OnboardingStep.NAME -> NameRight(state, actions)
                     OnboardingStep.CONNECT -> ConnectRight(state, actions)
                     OnboardingStep.ECHO -> EchoRight(state, actions)
                     OnboardingStep.START_POINT -> StartPointRight(state, actions)
@@ -118,7 +130,7 @@ public fun OnboardingScreen(
     }
 }
 
-/** Three dots, the current one filled, with the "Step n of 3" text that screen readers get. */
+/** One dot per step, the current one filled, with the "Step n of 4" text that screen readers get. */
 @Composable
 private fun StepDots(current: Int) {
     Row(
@@ -128,7 +140,7 @@ private fun StepDots(current: Int) {
     ) {
         val colors = MaterialTheme.colorScheme
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clearAndSetSemantics {}) {
-            repeat(STEP_COUNT) { index ->
+            repeat(OnboardingStep.entries.size) { index ->
                 Box(
                     Modifier
                         .size(8.dp)
@@ -137,7 +149,11 @@ private fun StepDots(current: Int) {
             }
         }
         Text(
-            stringResource(Res.string.onboarding_step, (current + 1).toString(), STEP_COUNT.toString()),
+            stringResource(
+                Res.string.onboarding_step,
+                (current + 1).toString(),
+                OnboardingStep.entries.size.toString(),
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant,
         )
@@ -175,6 +191,41 @@ internal fun ConnectionLine(device: MidiDevice?) {
             style = MaterialTheme.typography.titleMedium,
         )
     }
+}
+
+@Composable
+private fun NameLeft() {
+    Title(Res.string.onboarding_name_title)
+    Text(stringResource(Res.string.onboarding_name_summary))
+}
+
+/**
+ * The name field (at most `PROFILE_NAME_MAX_LENGTH` characters, the ViewModel caps it) and "Next", which waits for a
+ * name.
+ */
+@Composable
+private fun NameRight(
+    state: OnboardingState,
+    actions: OnboardingActions,
+) {
+    OutlinedTextField(
+        value = state.name,
+        onValueChange = actions.onNameChange,
+        label = { Text(stringResource(Res.string.onboarding_name_label)) },
+        placeholder = { Text(stringResource(Res.string.onboarding_name_placeholder)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        keyboardActions = KeyboardActions(onNext = { actions.onNameNext() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (state.storageFailed) {
+        Text(
+            stringResource(Res.string.onboarding_name_error),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    PillButton(stringResource(Res.string.onboarding_name_next), actions.onNameNext, enabled = state.canContinueName)
 }
 
 @Composable
@@ -269,8 +320,9 @@ private fun ChoiceCard(
 internal fun PillButton(
     label: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    Button(onClick = onClick, modifier = Modifier.height(TouchTarget), shape = PillShape) {
+    Button(onClick = onClick, enabled = enabled, modifier = Modifier.height(TouchTarget), shape = PillShape) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }

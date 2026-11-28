@@ -34,10 +34,16 @@ class OnboardingScreenScreenshotTest {
     }
 
     @Test
-    fun connect() = capture("connect", OnboardingState())
+    fun nameBlank() = capture("name_blank", OnboardingState())
 
     @Test
-    fun connectNotFound() = capture("connect_not_found", OnboardingState(pianoListHint = true))
+    fun nameTyped() = capture("name_typed", OnboardingState(name = "Maya"))
+
+    @Test
+    fun connect() = capture("connect", OnboardingState(OnboardingStep.CONNECT))
+
+    @Test
+    fun connectNotFound() = capture("connect_not_found", OnboardingState(OnboardingStep.CONNECT, pianoListHint = true))
 
     @Test
     fun echo() =

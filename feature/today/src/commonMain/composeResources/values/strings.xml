@@ -71,4 +71,6 @@
     <string name="leave_text">Steps you finished stay done. Start again picks up at the first one you didn't.</string>
     <string name="leave_keep">Keep going</string>
     <string name="leave_leave">Leave</string>
+    <string name="picker_title">Who's practising?</string>
+    <string name="picker_error_storage">Couldn't load the learners.</string>
 </resources>

@@ -20,6 +20,7 @@ import pianoanchor.engine.learner.PLACEMENT_ATTEMPT_ID
 import pianoanchor.engine.onboarding.PlacementTest
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
+import pianoanchor.testing.FakeProfileRepository
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
@@ -39,6 +40,7 @@ class OnboardingViewModelPlacementTest {
     private val piano = FakePiano()
     private val learnerRepository = FakeLearnerRepository()
     private val settings = FakeSettingsRepository()
+    private val profiles = FakeProfileRepository()
     private val clock = FakeWallClock(Instant.parse("2026-11-18T10:00:00Z"))
 
     @BeforeTest
@@ -63,9 +65,12 @@ class OnboardingViewModelPlacementTest {
                 piano,
                 LearnerModel(Curriculum.graph, learnerRepository),
                 settings,
+                profiles,
                 clock,
                 TimeZone.UTC,
             )
+        runCurrent()
+        vm.nameAndStart()
         runCurrent()
         play(MidiNote(60))
         advanceTimeBy(PLAYBACK_MS)

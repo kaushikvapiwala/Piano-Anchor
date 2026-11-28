@@ -15,7 +15,7 @@ import kotlin.time.Instant
 
 /**
  * The name of the one profile that schema 13's migration gave an existing install (id `me`, active, owner of every
- * earlier row), and of the first profile a fresh install creates until onboarding asks for a name.
+ * earlier row).
  */
 public const val DEFAULT_PROFILE_NAME: String = "Me"
 
@@ -43,6 +43,13 @@ public class SqlProfileRepositoryAdapter(
             .mapToList(dispatcher)
             .storage("profiles")
 
+    override val byLastActive: Flow<List<LearnerProfile>> =
+        queries
+            .selectByLastActive(::toProfile)
+            .asFlow()
+            .mapToList(dispatcher)
+            .storage("profiles by last active")
+
     override val active: Flow<LearnerProfile?> =
         queries
             .selectActive(::toProfile)
@@ -62,6 +69,7 @@ public class SqlProfileRepositoryAdapter(
                         profile.name,
                         profile.createdAt.toEpochMilliseconds(),
                         if (first) ACTIVE else INACTIVE,
+                        profile.createdAt.toEpochMilliseconds(),
                     )
                     profile
                 }
@@ -90,7 +98,7 @@ public class SqlProfileRepositoryAdapter(
                 queries.transaction {
                     requireKnown(id)
                     queries.clearActive()
-                    queries.setActive(id)
+                    queries.setActive(now().toEpochMilliseconds(), id)
                 }
             }
         }
@@ -110,7 +118,7 @@ public class SqlProfileRepositoryAdapter(
                     queries.deleteSkillStates(id)
                     queries.deleteSettings(id)
                     queries.delete(id)
-                    if (wasActive) queries.setActive(successor)
+                    if (wasActive) queries.setActive(now().toEpochMilliseconds(), successor)
                 }
             }
         }

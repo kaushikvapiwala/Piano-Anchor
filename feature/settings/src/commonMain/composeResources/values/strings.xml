@@ -49,4 +49,16 @@
     </plurals>
     <string name="retention_error">Couldn't load your reviews.</string>
     <string name="retention_retry">Retry</string>
+    <string name="settings_group_learners">Learners</string>
+    <string name="settings_learner_active">Practising as %1$s</string>
+    <string name="settings_learner_rename">Rename</string>
+    <string name="settings_learner_switch">Switch learner</string>
+    <string name="settings_learner_add">Add a learner</string>
+    <string name="settings_learner_delete">Delete this learner</string>
+    <string name="settings_learner_rename_title">Rename learner</string>
+    <string name="settings_learner_name_label">Name</string>
+    <string name="settings_learner_save">Save</string>
+    <string name="settings_learner_cancel">Cancel</string>
+    <string name="settings_learner_delete_text">Delete %1$s? Their progress on this phone is removed.</string>
+    <string name="settings_learner_delete_confirm">Delete</string>
 </resources>

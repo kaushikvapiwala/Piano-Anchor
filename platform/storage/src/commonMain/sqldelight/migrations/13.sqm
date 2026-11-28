@@ -1,0 +1,5 @@
+-- Schema 13 to 14: the "Who's practising?" picker lists the learner who practised last first. Every existing learner
+-- starts at the time they were created (the migrated "Me" at the epoch); creating or activating a learner stamps it.
+ALTER TABLE profile ADD COLUMN last_active_ms INTEGER NOT NULL DEFAULT 0;
+
+UPDATE profile SET last_active_ms = created_at_ms;

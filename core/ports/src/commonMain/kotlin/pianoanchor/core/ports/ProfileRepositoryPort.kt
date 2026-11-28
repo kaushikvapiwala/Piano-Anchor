@@ -15,12 +15,18 @@ public interface ProfileRepositoryPort {
     /** Every learner, oldest first; emitted on collection and again after every change. */
     public val profiles: Flow<List<LearnerProfile>>
 
+    /**
+     * Every learner, the one made active (or created) most recently first: the "Who's practising?" order. Setting the
+     * learner who is already active still moves them first. Emitted like [profiles].
+     */
+    public val byLastActive: Flow<List<LearnerProfile>>
+
     /** The active learner; null only before the first one exists. Emitted on collection and after every change. */
     public val active: Flow<LearnerProfile?>
 
     /**
-     * Adds a learner named [name]. The first learner becomes active; later ones don't (call [setActive]).
-     * [IllegalArgumentException] for a bad name.
+     * Adds a learner named [name], first in [byLastActive]. The first learner becomes active; later ones don't (call
+     * [setActive]). [IllegalArgumentException] for a bad name.
      */
     public suspend fun create(name: String): LearnerProfile
 
@@ -30,13 +36,15 @@ public interface ProfileRepositoryPort {
         name: String,
     )
 
-    /** Makes the learner [id] the active one. [IllegalArgumentException] for an unknown id. */
+    /**
+     * Makes the learner [id] the active one and first in [byLastActive]. [IllegalArgumentException] for an unknown id.
+     */
     public suspend fun setActive(id: String)
 
     /**
      * Deletes the learner [id] with their attempts, reviews, skill states and settings; other learners' data stays.
-     * Deleting the active learner makes the oldest remaining one active. An unknown id changes nothing.
-     * [IllegalStateException] for the last learner.
+     * Deleting the active learner makes the oldest remaining one active (and first in
+     * [byLastActive]). An unknown id changes nothing. [IllegalStateException] for the last learner.
      */
     public suspend fun delete(id: String)
 }

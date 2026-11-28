@@ -12,7 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
 
-// A constant clock: every profile ties on created_at_ms, so the order comes from the row order.
+// A constant clock: every profile ties on created_at_ms, so the order comes from the row order, and the last-active
+// order from the adapter keeping each stamp above the others.
 private val CREATED = Instant.fromEpochMilliseconds(1_000)
 
 class SqlProfileRepositoryAdapterTest : ProfileRepositoryPortContractTest() {

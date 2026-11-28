@@ -32,4 +32,10 @@
     <string name="onboarding_placement_start_here">That's where we'll start</string>
     <string name="onboarding_placement_next">Next piece</string>
     <string name="onboarding_start_error">Couldn't save your start point. Tap again to retry.</string>
+    <string name="onboarding_name_title">What's your name?</string>
+    <string name="onboarding_name_summary">Everyone who plays on this phone keeps their own plan and progress.</string>
+    <string name="onboarding_name_label">Name</string>
+    <string name="onboarding_name_placeholder">Me</string>
+    <string name="onboarding_name_next">Next</string>
+    <string name="onboarding_name_error">Couldn't save your name. Try again.</string>
 </resources>

@@ -41,6 +41,7 @@ import pianoanchor.feature.progress.ProgressViewModel
 import pianoanchor.feature.settings.RetentionReportViewModel
 import pianoanchor.feature.settings.SettingsViewModel
 import pianoanchor.feature.songs.SongsViewModel
+import pianoanchor.feature.today.ProfilePickerViewModel
 import pianoanchor.feature.today.SessionFlowViewModel
 import pianoanchor.feature.today.SessionProgress
 import pianoanchor.feature.today.TodayViewModel
@@ -154,10 +155,12 @@ val appModule =
         viewModel { (attemptId: String, rung: TempoRung, device: MidiDevice) ->
             ResultsViewModel(attemptId, rung, get(), get(), get(), device, get())
         }
-        viewModel { SettingsViewModel(get()) }
+        viewModel { SettingsViewModel(get(), get()) }
+        viewModel { ProfilePickerViewModel(get()) }
         viewModel { RetentionReportViewModel(get()) }
         viewModel {
             OnboardingViewModel(
+                get(),
                 get(),
                 get(),
                 get(),

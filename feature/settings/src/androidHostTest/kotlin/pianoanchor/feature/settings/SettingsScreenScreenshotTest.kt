@@ -7,9 +7,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.DailyBudget
+import pianoanchor.core.model.LearnerProfile
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.Strictness
 import pianoanchor.ui.shell.PianoAnchorTheme
+import kotlin.time.Instant
 
 /**
  * Golden screenshots of the settings in light and dark. `./gradlew :feature:settings:recordRoborazziAndroidHostTest`
@@ -46,6 +48,24 @@ class SettingsScreenScreenshotTest {
                     updateCheckOn = false,
                     strictness = Strictness.STRICT,
                 ),
+            ),
+        )
+
+    @Test
+    fun learners() =
+        capture(
+            "learners",
+            SettingsState(learner = LearnerProfile("ann", "Ann", Instant.fromEpochMilliseconds(0)), learners = 2),
+        )
+
+    @Test
+    fun deleteConfirm() =
+        capture(
+            "delete_confirm",
+            SettingsState(
+                learner = LearnerProfile("ann", "Ann", Instant.fromEpochMilliseconds(0)),
+                learners = 2,
+                confirmingDelete = true,
             ),
         )
 

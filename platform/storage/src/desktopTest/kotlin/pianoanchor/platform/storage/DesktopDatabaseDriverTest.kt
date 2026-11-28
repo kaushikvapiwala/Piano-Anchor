@@ -336,6 +336,32 @@ class DesktopDatabaseDriverTest {
                 )
             }
         }
+
+    @Test
+    fun migration13To14StartsEachLearnerAtTheirCreationTime() =
+        runTest {
+            file.parentFile.mkdirs()
+            File("src/commonMain/sqldelight/databases/13.db").copyTo(file)
+            JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+                old.exec("INSERT INTO profile(id, name, created_at_ms, active) VALUES ('me', 'Me', 0, 1)")
+                old.exec("INSERT INTO profile(id, name, created_at_ms, active) VALUES ('ben', 'Ben', 500, 0)")
+                old.exec("PRAGMA user_version = 13")
+            }
+            createPianoAnchorDatabaseDriver(file).use { driver ->
+                val profiles =
+                    SqlProfileRepositoryAdapter(
+                        driver,
+                        Dispatchers.Unconfined,
+                        { Instant.fromEpochMilliseconds(1_000) },
+                        { "new" },
+                    )
+                assertEquals(listOf("Ben", "Me"), profiles.byLastActive.first().map { it.name })
+                assertEquals(listOf("Me", "Ben"), profiles.profiles.first().map { it.name })
+                // The migrated "Me" is still active; choosing it puts it first.
+                profiles.setActive("me")
+                assertEquals(listOf("Me", "Ben"), profiles.byLastActive.first().map { it.name })
+            }
+        }
 }
 
 // EXPLAIN QUERY PLAN rows are (id, parent, notused, detail).

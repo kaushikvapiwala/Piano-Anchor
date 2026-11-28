@@ -13,6 +13,7 @@ import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.NoteNames
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.Strictness
+import pianoanchor.testing.FakeProfileRepository
 import pianoanchor.testing.FakeSettingsRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -32,7 +33,7 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel() = SettingsViewModel(repository).also { runCurrent() }
+    private fun TestScope.viewModel() = SettingsViewModel(repository, FakeProfileRepository()).also { runCurrent() }
 
     @Test
     fun showsTheDefaultsAtFirst() =

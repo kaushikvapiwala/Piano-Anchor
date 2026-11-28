@@ -1,17 +1,23 @@
 -- The learners of this phone (ProfileRepositoryPort). id is a random UUID, created_at_ms orders them (oldest first, the
 -- rowid breaks a tie) and active is 1 for the one learner whose rows the other stores read and write (at most one: the
--- partial unique index), 0 for the rest; none is active only before the first learner exists.
+-- partial unique index), 0 for the rest; none is active only before the first learner exists. last_active_ms orders the
+-- "Who's practising?" picker: set when a learner is created or made active, and always above every other learner's
+-- (so a phone clock that moves backwards, or two taps in one millisecond, still order them).
 CREATE TABLE profile (
     id TEXT NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
     created_at_ms INTEGER NOT NULL,
-    active INTEGER NOT NULL DEFAULT 0
+    active INTEGER NOT NULL DEFAULT 0,
+    last_active_ms INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX profile_one_active ON profile(active) WHERE active = 1;
 
 selectAll:
 SELECT id, name, created_at_ms FROM profile ORDER BY created_at_ms, rowid;
+
+selectByLastActive:
+SELECT id, name, created_at_ms FROM profile ORDER BY last_active_ms DESC, created_at_ms DESC, rowid DESC;
 
 selectActive:
 SELECT id, name, created_at_ms FROM profile WHERE active = 1;
@@ -23,7 +29,8 @@ exists:
 SELECT count(*) > 0 FROM profile WHERE id = ?;
 
 insert:
-INSERT INTO profile(id, name, created_at_ms, active) VALUES (?, ?, ?, ?);
+INSERT INTO profile(id, name, created_at_ms, active, last_active_ms)
+VALUES (?, ?, ?, ?, max(:nowMs, (SELECT coalesce(max(last_active_ms) + 1, 0) FROM profile)));
 
 rename:
 UPDATE profile SET name = ? WHERE id = ?;
@@ -32,7 +39,7 @@ clearActive:
 UPDATE profile SET active = 0 WHERE active = 1;
 
 setActive:
-UPDATE profile SET active = 1 WHERE id = ?;
+UPDATE profile SET active = 1, last_active_ms = max(:nowMs, (SELECT max(last_active_ms) + 1 FROM profile)) WHERE id = :id;
 
 -- The oldest profile other than :id: the one that becomes active when the active profile is deleted.
 selectOldestExcept:

@@ -166,4 +166,56 @@ abstract class ProfileRepositoryPortContractTest {
             repository.delete(ben.id)
             assertEquals(ann, repository.active.first())
         }
+
+    @Test
+    fun byLastActiveListsTheMostRecentlyActivatedFirst() =
+        runTest {
+            val repository = createSubject()
+            val ann = repository.create("Ann")
+            val ben = repository.create("Ben")
+            val cy = repository.create("Cy")
+            // A new learner counts as touched when created.
+            assertEquals(listOf(cy, ben, ann), repository.byLastActive.first())
+            repository.setActive(ben.id)
+            assertEquals(listOf(ben, cy, ann), repository.byLastActive.first())
+            repository.setActive(ann.id)
+            assertEquals(listOf(ann, ben, cy), repository.byLastActive.first())
+            // profiles stays oldest first.
+            assertEquals(listOf(ann, ben, cy), repository.profiles.first())
+        }
+
+    @Test
+    fun setActiveOnTheAlreadyActiveProfileStillMovesItFirst() =
+        runTest {
+            val repository = createSubject()
+            val ann = repository.create("Ann")
+            val ben = repository.create("Ben")
+            assertEquals(listOf(ben, ann), repository.byLastActive.first())
+            repository.setActive(ann.id)
+            assertEquals(listOf(ann, ben), repository.byLastActive.first())
+        }
+
+    @Test
+    fun renameKeepsTheLastActiveOrder() =
+        runTest {
+            val repository = createSubject()
+            val ann = repository.create("Ann")
+            val ben = repository.create("Ben")
+            repository.rename(ann.id, "Anna")
+            assertEquals(listOf(ben, ann.copy(name = "Anna")), repository.byLastActive.first())
+        }
+
+    @Test
+    fun deletingTheActiveProfileMovesTheNewActiveOneFirst() =
+        runTest {
+            val repository = createSubject()
+            val ann = repository.create("Ann")
+            val ben = repository.create("Ben")
+            val cy = repository.create("Cy")
+            repository.setActive(cy.id)
+            repository.delete(cy.id)
+            assertEquals(listOf(ann, ben), repository.byLastActive.first())
+            repository.delete(ben.id)
+            assertEquals(listOf(ann), repository.byLastActive.first())
+        }
 }

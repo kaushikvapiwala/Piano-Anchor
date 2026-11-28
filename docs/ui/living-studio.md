@@ -237,6 +237,12 @@ Grouped rows under plum group titles, every target at least 44 dp, every change 
 - **Practice**: "Daily practice time" as a three-way segmented control (15, 20, 30 min; each segment is read as
   "20 minutes"), then "Weekly goal" with the value below ("4 days a week") and a minus and plus stepper (read as
   "Fewer days" and "More days"; each disables at its end of 1 to 7).
+- **Learners** (the first group, once a learner exists): a row "Practising as Ann" with a "Rename" text button (a
+  dialog with a name field of at most 30 characters and Save, disabled while blank, and Cancel), then three rows of
+  at least 44 dp: "Switch learner" (opens the picker; disabled with one learner), "Add a learner" (opens the
+  onboarding for a new learner; back from its name step returns here) and "Delete this learner" (disabled for the last
+  learner). Delete asks "Delete Ann? Their progress on this phone is removed." with Delete and Cancel; afterwards the
+  picker opens when 2 or more learners are left, else Today.
 - **Playing**: the "Click in timed runs" switch, the same choice as the practice screen's click glyph.
 - **Pedal to continue** (below the click switch): a switch, on by default, with the note "Tap the sustain pedal to go
   on in lessons, quizzes and results." Stored at once.
@@ -251,6 +257,15 @@ Grouped rows under plum group titles, every target at least 44 dp, every change 
   button; it opens the retention report.
 - **Storage failure**: the usual `errorContainer` card "Couldn't save the settings. Try again." with Dismiss; the
   controls show what is stored.
+
+## Who's practising? (picker)
+
+Shown on every cold start when the phone has 2 or more learners, after a delete that leaves 2 or more, and from
+Settings → "Switch learner". Landscape, one centred column at most 480 dp wide: the heading "Who's practising?" and each
+learner's name as a filled, full-width button at least 64 dp high, the learner who practised last first. A tap makes
+that learner active and opens Today (or the onboarding, if that learner never finished it). Back closes the app on a
+cold start and returns to Settings when opened from there. With one learner there is no picker. A learner list that
+can't be read shows "Couldn't load the learners." above the buttons.
 
 ## Retention report screen
 
@@ -270,23 +285,30 @@ predicts you", then one centred column, at most 600 dp wide, scrolling.
 
 ## Onboarding screen
 
-Shown once, on first launch, until `onboarded` is stored; then the app opens on Today. Landscape, page colour, one step at
+Shown once per learner, on first launch (or from Settings → "Add a learner"), until `onboarded` is stored; then the app opens on Today. Landscape, page colour, one step at
 a time (no accounts, no sign-in line). Every step splits into a left pane (about 45%: the step title, the explanation
-and the picture or key strip, with three step dots and "Step n of 3" under it) and a right pane (about 55%: the controls,
+and the picture or key strip, with four step dots and "Step n of 4" under it) and a right pane (about 55%: the controls,
 that is the connection line and buttons, the "Not found?" hint or the start-point cards). Each pane scrolls on its own.
 
-1. **Press any key on your piano**: the line "Searching for your piano…" becomes "Connected · FP-30X" (polite live
+1. **What's your name?**: the left pane explains that everyone who plays on the phone keeps their own plan and
+   progress; the right pane has a name field (label "Name", placeholder "Me", at most 30 characters) and a "Next"
+   pill button that stays disabled while the name is blank. Next creates the learner and makes them active; nothing of
+   the learner is stored before it. A failed save says "Couldn't save your name. Try again." A learner who never
+   finished the onboarding resumes it without this step. If the phone already knows a piano (the last Bluetooth piano
+   it connected to) and it is connected now, the next two steps are skipped and the start point opens on that piano.
+   From Settings, back on this step gives up and returns to Settings; on a first launch back closes the app.
+2. **Press any key on your piano**: the line "Searching for your piano…" becomes "Connected · FP-30X" (polite live
    region) as soon as a piano is listed (a Bluetooth piano once the scan has connected it), and the first note on any
    listed input picks that piano. A listed piano that drops keeps the line for 5 s, since a Bluetooth link often
    comes back by itself. While the line names a piano, plain text under it says "Press any key to continue." (the
    first note moves on; there is no Continue button). After 30 s without a note, the button "Not found? Open the piano list" opens Pianos,
    with the Bluetooth pianos the search connected still connected; the back button or gesture returns here. Under that
    button a line explains that pianos turn Bluetooth off when idle and need switching off and on again.
-2. **Hear it, then play it back**: a card with five keys (C to G, C, E and G in the primary container colour). The piano
+3. **Hear it, then play it back**: a card with five keys (C to G, C, E and G in the primary container colour). The piano
    plays C4, E4, G4 (500 ms apart, velocity 80), the card says "Play C, E, G" and any octave counts. A piano with no MIDI
    output skips the playing; the keys are then read as "C, play this key". A match says "You just played your first chord
    by ear." with Continue; a miss says "Close! Start again from C." with Replay, and Skip joins it after three misses.
-3. **Where do you want to start?**: two cards, "Test me" (filled; a one-line summary) and "Start from the beginning"
+4. **Where do you want to start?**: two cards, "Test me" (filled; a one-line summary) and "Start from the beginning"
    (Unit 0, nothing assumed). Each card is one 44 dp-high-or-more button. "Test me" plays up to six pieces, one per
    unit (`docs/algorithms/learner-model.md`, "The placement test"). A piece fills the screen: a header "Piece 3 of 6 · Hold
    and play" with a "Stop here" text button on the right, and under it the practice screen (wait mode, no hints, no Hint

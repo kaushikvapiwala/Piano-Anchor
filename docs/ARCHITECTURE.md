@@ -31,11 +31,11 @@ Rules in this document are enforced by `architecture-tests/` (Konsist) and the c
 | `:feature:lesson` | The five-step lesson: `LessonViewModel` (saved step, See demo through `MidiOutputPort` or `TonePort`, Try read from `MidiInputPort` into `TryRun`, Recap from `CourseProgress`), `LessonScreen` (card pane, step dots, right pane, key strip); Use opens practice through the app's navigation | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
 | `:feature:songs` | Songs: `SongsViewModel` (pieces from `Pieces.list` over attempt history, course passes and learned concepts, and the suggested concept, piano), `SongsScreen` (unit cards, every row open, a tick, star or "Next" chip per piece, a "Takes" button), `TakesSheet` (a piece's last full runs with Day 1 pinned, played through `TonePort`; `TakeList` in `:engine`) | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
 | `:feature:progress` | Progress tab: `ProgressViewModel` (week status through `WeekStatusUseCase`, minutes by day, week highlights, "Day 1 vs today" and its playback through `TakePlayer` and `TonePort`), `ProgressScreen` (week card, seven minute bars, highlights card, compare card with a note-timing lane per take); `TakePlayer`, `TakeReplay` and `TakeLane` in `:engine` (the lane composable is `TakeLaneView` and the day-month date text `dayMonthText` in `:ui:shell`, both also used by Songs' takes sheet) | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
-| `:feature:today` | Today, the start screen: `TodayViewModel` (plan, budget, piano chip, practice days, the update banner), `TodayScreen` (rail, three cards, session bar, update banner); cards are composed by `SessionComposer` in `:engine` | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
+| `:feature:today` | Today, the start screen and "Who's practising?" (`ProfilePickerViewModel` over `ProfileRepositoryPort.byLastActive`, `ProfilePickerScreen`, `launchTarget`): `TodayViewModel` (plan, budget, piano chip, practice days, the update banner), `TodayScreen` (rail, three cards, session bar, update banner); cards are composed by `SessionComposer` in `:engine` | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
 | `:feature:onboarding` | First-launch onboarding: `OnboardingViewModel` (connect on the first note, C-E-G echo through `MidiOutputPort`, the placement test, whose pieces the app hosts as Practice runs in the screen's slot), `OnboardingScreen` | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
 | `:feature:ear` | Ear training: `EarViewModel` (items from `EarGenerator`, MIDI or speaker playback, echo answers read from `MidiInputPort`, one `recordEarSet` per finished skill), `EarScreen` (identify buttons, echo key strip, summary) | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
-| `:feature:settings` | Settings: `SettingsViewModel` over `SettingsRepositoryPort`, `SettingsScreen` (daily budget, weekly goal, click, strictness, update check, "Your plan" row) and `RetentionReportViewModel`/`RetentionReportScreen` over `LearnerModel.retentionSummary()`; opened from Today's rail | Driving adapter over ports; Roborazzi screenshots in `fastCheck` |
-| `:app-android` | Android app: composition root (Koin module, permission request, file export) and screen navigation (onboarding until `onboarded`, then Today; monitor → settings; monitor → practice → results, Try again → practice; Today → lesson → practice → results → lesson Recap; one ViewModel store per route) | No business logic |
+| `:feature:settings` | Settings: `SettingsViewModel` over `SettingsRepositoryPort` and `ProfileRepositoryPort`, `SettingsScreen` (learners, daily budget, weekly goal, click, strictness, update check, "Your plan" row) and `RetentionReportViewModel`/`RetentionReportScreen` over `LearnerModel.retentionSummary()`; opened from Today's rail | Driving adapter over ports; Roborazzi screenshots in `fastCheck` |
+| `:app-android` | Android app: composition root (Koin module, permission request, file export) and screen navigation (the picker with 2 or more learners on a cold start, onboarding until `onboarded`, then Today; monitor → settings; monitor → practice → results, Try again → practice; Today → lesson → practice → results → lesson Recap; one ViewModel store per route) | No business logic |
 | `:app-desktop` | Desktop development harness | No business logic |
 | `:architecture-tests` | Konsist rules enforcing this document | Runs in `fastCheck` |
 
@@ -69,7 +69,9 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
 
 ## Learner profiles and scoping
 - Several learners share a phone (ADR 0029). `LearnerProfile` is the domain type, `ProfileRepositoryPort` the port
-  (`profiles` oldest first, `active`, `create`, `rename`, `setActive`, `delete`).
+  (`profiles` oldest first, `byLastActive` for the picker, `active`, `create`, `rename`, `setActive`, `delete`).
+  Creating or activating a learner stamps `profile.last_active_ms` (always above the others', so a backwards phone
+  clock or two taps in one millisecond still order them); schema 14 added the column.
 - Learner-owned data (attempts with their events and notes, reviews, skill states, practice settings) carries a
   `profile_id`; pianos (`instrument`) and latency calibration are per phone. The per-phone settings (update check,
   last piano) are stored under the empty profile id of the same `setting` table, so `SettingsRepositoryPort` stays one
@@ -78,8 +80,15 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
   (`profile_id = (SELECT id FROM profile WHERE active = 1)`), read on every call, so nothing caches an id and a switch
   by `setActive` takes effect at once (and re-runs the settings flow). Screens that must rebuild on a switch
   collect `ProfileRepositoryPort.active`.
-- The composition root makes sure a profile exists before anything reads: an upgraded install gets "Me" from the
-  schema migration, a fresh one from `PianoAnchorApplication`.
+- A profile exists before anything writes learner data: an upgraded install gets "Me" from the schema migration, a
+  fresh one gets its learner from the onboarding's name step (`OnboardingViewModel.confirmName`), which runs before
+  anything else of the onboarding. Start-up navigation reads learner data only when a learner exists (`launchTarget`
+  in `:feature:today`: 2 or more learners on a cold start open the picker, a learner who never finished the onboarding
+  resumes it, else Today).
+- Switching learners (the picker, a delete, a finished onboarding) restarts the app's navigation on the new scope:
+  `MainActivity` keys everything below the start decision by a scope counter, so every route's ViewModel store is
+  cleared and none keeps the last learner's data; the session flow closes its piano reader before the restart (one
+  reader per input).
 
 ## Storage error model
 - The repository ports throw `StorageUnavailableException` when the store can't be read or written (`recent`'s flow

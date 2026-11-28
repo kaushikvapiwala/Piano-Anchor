@@ -25,6 +25,8 @@ class FakeProfileRepository(
     private data class State(
         val profiles: List<LearnerProfile> = emptyList(),
         val activeId: String? = null,
+        /** Ids, the most recently created or activated first. */
+        val recency: List<String> = emptyList(),
     )
 
     private val state = MutableStateFlow(State())
@@ -37,12 +39,21 @@ class FakeProfileRepository(
 
     override val profiles: Flow<List<LearnerProfile>> = state.map { it.profiles }
 
+    override val byLastActive: Flow<List<LearnerProfile>> =
+        state.map { s -> s.recency.map { id -> s.profiles.first { it.id == id } } }
+
     override val active: Flow<LearnerProfile?> = state.map { s -> s.profiles.firstOrNull { it.id == s.activeId } }
 
     override suspend fun create(name: String): LearnerProfile {
         failIfFailing("create")
         val profile = LearnerProfile(newId(), name.toProfileName(), now())
-        state.update { it.copy(profiles = it.profiles + profile, activeId = it.activeId ?: profile.id) }
+        state.update {
+            it.copy(
+                profiles = it.profiles + profile,
+                activeId = it.activeId ?: profile.id,
+                recency = listOf(profile.id) + it.recency,
+            )
+        }
         return profile
     }
 
@@ -59,7 +70,7 @@ class FakeProfileRepository(
     override suspend fun setActive(id: String) {
         failIfFailing("setActive")
         require(state.value.profiles.any { it.id == id }) { "unknown learner $id" }
-        state.update { it.copy(activeId = id) }
+        state.update { it.copy(activeId = id, recency = listOf(id) + (it.recency - id)) }
     }
 
     override suspend fun delete(id: String) {
@@ -68,7 +79,14 @@ class FakeProfileRepository(
         if (current.profiles.none { it.id == id }) return
         check(current.profiles.size > 1) { "the last learner can't be deleted" }
         val remaining = current.profiles.filter { it.id != id }
-        state.value = State(remaining, if (current.activeId == id) remaining.first().id else current.activeId)
+        val successor = remaining.first().id
+        val recency = current.recency - id
+        state.value =
+            if (current.activeId == id) {
+                State(remaining, successor, listOf(successor) + (recency - successor))
+            } else {
+                State(remaining, current.activeId, recency)
+            }
         owned.update { it - id }
     }
 
