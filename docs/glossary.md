@@ -52,6 +52,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Incomplete chord | `ChordIncomplete`: the chord window of a step ran out before all its notes were pressed; the step must be played again. |
 | Learned | A skill that has `LEARNED_MIN_RECALLED_COLD_CHECKS` recalled (Hard or Good) cold checks on distinct days, at least `LEARNED_MIN_CLEAN_COLD_CHECKS` of them clean, and stability of at least `LEARNED_MIN_STABILITY_DAYS`. Sticky: it stays learned after a lapse, and it unlocks the skills that depend on it. |
 | Learner day | A calendar date (`kotlinx.datetime.LocalDate`) in the learner's own time zone; a skill gets at most one review per learner day. Stored as ISO `yyyy-mm-dd` text (ADR 0022). |
+| Mode (major/minor) | Whether a key signature means its major key or its relative minor (`KeyMode`, `KeySignature.mode`, major by default). A minor key spells its raised 6th and 7th from the scale (`docs/algorithms/engraving.md`). |
 | Natural sign | The accidental (U+E261 in Bravura) that cancels a key signature's sharp for the rest of the bar, e.g. an F in G major. |
 | Note text | The compact text line a passage's notes are written in, e.g. `C4q D4q E4h`; parsed by `NoteText`. See `docs/algorithms/note-text.md`. |
 | Review | One FSRS review (`Review` in `:core:model`): a cold check of a skill on a learner day that produced a rating, from one attempt. |

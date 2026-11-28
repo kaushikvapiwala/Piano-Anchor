@@ -66,9 +66,16 @@ private val FLAT_ORDER = listOf(6, 2, 5, 1, 4, 0, 3)
 
 private const val MAX_ACCIDENTALS = 7
 
-/** A key by its sharps (1..7) or flats (-1..-7); 0 = C major / A minor. */
+/** Whether a key's tonic is the major or the relative minor of its signature. */
+public enum class KeyMode { MAJOR, MINOR }
+
+/**
+ * A key by its sharps (1..7) or flats (-1..-7); 0 = C major / A minor. [mode] says which of the two the signature
+ * means: a minor key spells its raised 6th and 7th from the scale. The accidentals do not depend on it.
+ */
 public data class KeySignature(
     val sharps: Int,
+    val mode: KeyMode = KeyMode.MAJOR,
 ) {
     init {
         require(sharps in -MAX_ACCIDENTALS..MAX_ACCIDENTALS) { "key signature must have -7..7 sharps, was $sharps" }

@@ -40,22 +40,19 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Staff spelling: leading tones and the card staff** (#316; found reviewing #307): a major/minor mode on the key, so a
-    minor key spells its raised 6th and 7th from the scale (C♯ in D minor, not D♭), and the lesson cards' staff uses
-    the engine's spelled step.
-2. **M7.1 Retention report** (#319): Settings → "Your plan" opens a chart of predicted vs observed recall in five bins
+1. **M7.1 Retention report** (#319): Settings → "Your plan" opens a chart of predicted vs observed recall in five bins
     with one sentence, from 30 qualifying reviews (M7's exit check).
-3. **M7.2 Weak-spot heatmap** (#320): behind Details on Results, the staff's bars tinted by slips over the piece's last
+2. **M7.2 Weak-spot heatmap** (#320): behind Details on Results, the staff's bars tinted by slips over the piece's last
     5 runs, with the worst bar named.
-4. **M7.3 Progress week** (#322): last week's minutes as outlined bars, "‹ Last week" to browse earlier weeks, and
+3. **M7.3 Progress week** (#322): last week's minutes as outlined bars, "‹ Last week" to browse earlier weeks, and
     the "140 → 35 ms" typical timing miss under Day 1 vs today.
-5. **M7.4 Progress highlights** (#323): the right column becomes this week's highlights (new concept, biggest piece
+4. **M7.4 Progress highlights** (#323): the right column becomes this week's highlights (new concept, biggest piece
     gain, streak) and "Next week: …".
-6. **M7.5 Takes** (#324): a "Takes" button on Songs cards replays the piece's last 10 full runs, Day 1 pinned.
-7. **M8.1 Learner profiles** (#325): several learners on one phone, a "Who's practising?" picker, per-learner
+5. **M7.5 Takes** (#324): a "Takes" button on Songs cards replays the piece's last 10 full runs, Day 1 pinned.
+6. **M8.1 Learner profiles** (#325): several learners on one phone, a "Who's practising?" picker, per-learner
     progress and settings; pianos and calibration shared.
-8. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
-9. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
+7. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
+8. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
     file, automatic sync on any network. Needs the owner's Google Cloud OAuth clients first (listed in the issue).
 
 ## Owner device checks
