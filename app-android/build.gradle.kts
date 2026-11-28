@@ -17,7 +17,20 @@ android {
     // Release signing (docs/RELEASING.md): release.yml decodes the keystore to a temp file and sets these four
     // variables. Without them (local builds) the release APK is built unsigned, which still checks the R8 rules.
     val keystoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+    // Debug signing (docs/RELEASING.md, step 5): Google sign-in only works with a key whose SHA-1 is registered, so
+    // debug builds use the one fixed debug key when -PpianoanchorDebugKeystore=<path to piano-anchor-debug.jks> is
+    // given (ci.yml decodes the ANDROID_DEBUG_KEYSTORE_BASE64 secret and sets it). Without it they use Android's
+    // default debug key and BuildConfig.SIGN_IN_KEY_REGISTERED is false: the app then says sign-in isn't available.
+    val debugKeystore = providers.gradleProperty("pianoanchorDebugKeystore").orNull
     signingConfigs {
+        if (debugKeystore != null) {
+            getByName("debug") {
+                storeFile = file(debugKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keystoreFile != null) {
             create("release") {
                 storeFile = file(keystoreFile)
@@ -28,7 +41,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField("boolean", "SIGN_IN_KEY_REGISTERED", (debugKeystore != null).toString())
+        }
         release {
+            // Only the release key is registered with Google; an unsigned local release build can't sign in.
+            buildConfigField("boolean", "SIGN_IN_KEY_REGISTERED", (keystoreFile != null).toString())
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystoreFile != null) signingConfig = signingConfigs.getByName("release")
@@ -66,6 +84,7 @@ dependencies {
     implementation(project(":platform:android-network"))
     implementation(project(":platform:storage"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
 

@@ -15,6 +15,10 @@ kotlin {
             api(project(":core:ports"))
             implementation(libs.kotlinx.serialization.json)
         }
+        androidMain.dependencies {
+            // Sign-in and authorisation only (docs/adr/0030-google-drive-sync-through-play-services.md).
+            implementation(libs.play.services.auth)
+        }
         commonTest.dependencies {
             implementation(project(":testing"))
         }
