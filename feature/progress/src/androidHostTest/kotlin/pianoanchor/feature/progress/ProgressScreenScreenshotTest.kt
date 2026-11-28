@@ -38,5 +38,11 @@ class ProgressScreenScreenshotTest {
     fun weekWithoutComparison() = capture("no_compare", STATE.copy(compare = null, learnedThisWeek = emptyList()))
 
     @Test
+    fun weekWithoutTimingHeadline() = capture("no_timing", STATE.copy(timingMiss = null))
+
+    @Test
+    fun browsingAnEarlierWeek() = capture("browsing", BROWSING)
+
+    @Test
     fun storageError() = capture("storage_error", ProgressState(storageFailed = true))
 }

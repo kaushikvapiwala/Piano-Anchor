@@ -57,11 +57,24 @@ internal val STATE =
     ProgressState(
         week = WEEK,
         minutesByDay = listOf(12, 0, 7, 0, 0, 0, 0),
+        lastWeekMinutes = listOf(20, 5, 0, 10, 0, 0, 0),
         todayIndex = 2,
+        canGoBack = true,
+        timingMiss = 140 to 35,
         learnedThisWeek =
             listOf(
                 Skill("steps", "Steps and skips", emptySet()),
                 Skill("bars", "Bars and counting", emptySet()),
             ),
         compare = COMPARE,
+    )
+
+/** The week of 9 November, shown while browsing back; no day is today. */
+internal val BROWSING =
+    STATE.copy(
+        week = WEEK.copy(weekStart = LocalDate(2026, 11, 9), daysPlayed = 2),
+        minutesByDay = listOf(20, 5, 0, 10, 0, 0, 0),
+        lastWeekMinutes = listOf(0, 8, 0, 0, 15, 0, 0),
+        todayIndex = -1,
+        isThisWeek = false,
     )

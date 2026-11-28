@@ -18,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -34,10 +36,14 @@ import pianoanchor.feature.progress.resources.progress_stop
 import pianoanchor.feature.progress.resources.progress_stop_description
 import pianoanchor.feature.progress.resources.progress_take_day1
 import pianoanchor.feature.progress.resources.progress_take_today
+import pianoanchor.feature.progress.resources.progress_timing_caption
+import pianoanchor.feature.progress.resources.progress_timing_description
+import pianoanchor.feature.progress.resources.progress_timing_miss
 import pianoanchor.ui.shell.pianoAnchorColors
 
 private val LaneHeight = 20.dp
 private val DotRadius = 5.dp
+private val HeadlineSize = 26.sp
 
 /**
  * "Day 1 vs today": the piece's title, then a row per take with its date, a play (or stop) button and the note-timing
@@ -46,6 +52,7 @@ private val DotRadius = 5.dp
 @Composable
 internal fun CompareCard(
     compare: Compare,
+    timingMiss: Pair<Int, Int>?,
     playing: Take?,
     actions: ProgressActions,
 ) {
@@ -69,7 +76,28 @@ internal fun CompareCard(
                 playing,
                 actions,
             )
+            timingMiss?.let { TimingMissHeadline(it.first, it.second) }
         }
+    }
+}
+
+/** "140 → 35 ms" with its caption: the typical timing miss on Day 1 and today. */
+@Composable
+private fun TimingMissHeadline(
+    day1Ms: Int,
+    todayMs: Int,
+) {
+    val description = stringResource(Res.string.progress_timing_description, day1Ms, todayMs)
+    Column(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
+        Text(
+            stringResource(Res.string.progress_timing_miss, day1Ms, todayMs),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = HeadlineSize, fontWeight = FontWeight.Bold),
+        )
+        Text(
+            stringResource(Res.string.progress_timing_caption),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
