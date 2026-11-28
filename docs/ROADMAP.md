@@ -40,10 +40,13 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M8.1 Learner profiles** (#325): several learners on one phone, a "Who's practising?" picker, per-learner
+1. **M7 cleanup** (found closing M7): a `/simplify` pass over the M7 diff (#330–#333 and the Takes PR), and one
+    "full run" rule (a run that reached `PassageComplete`, not a spot loop): `TakeList.isFullRun`, the SQL adapter's
+    queries and `FakeAttemptRepository` each carry their own copy today. No behaviour change.
+2. **M8.1 Learner profiles** (#325): several learners on one phone, a "Who's practising?" picker, per-learner
     progress and settings; pianos and calibration shared.
-2. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
-3. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
+3. **M8.2 Sync core** (#326) [#325]: the progress snapshot, its merge and `SyncPort`.
+4. **M8.3 Google Drive sync** (#327) [#325, #326]: Play services sign-in (with an ADR), the hidden Drive app-data
     file, automatic sync on any network. Needs the owner's Google Cloud OAuth clients first (listed in the issue).
 
 ## Owner device checks
