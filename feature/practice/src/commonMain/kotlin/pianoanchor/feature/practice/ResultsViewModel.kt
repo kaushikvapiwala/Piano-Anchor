@@ -43,10 +43,8 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.grading.HesitationSummary
 import pianoanchor.engine.grading.LengthSummary
 import pianoanchor.engine.grading.ResultsSummary
-import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.grading.ResultsWordsRule
 import pianoanchor.engine.grading.TimingSummary
-import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.grading.noteNumber
 import pianoanchor.engine.grading.noteValue
 import pianoanchor.engine.guidance.BarHeat
@@ -64,7 +62,8 @@ import pianoanchor.engine.sight.SightStaircase
  * The results of the run saved as [attemptId] in [attempts]: [ResultsState.Loading] until it is read, then
  * [ResultsState.Ready] or [ResultsState.NotFound], or [ResultsState.Unavailable] when the store can't be read. The
  * run number is one more than the passage's runs started before this one. [rung] is the rung the run was played on
- * (Practice passes it, so rungs that share a tempo stay distinct). The run is analysed with the strictness stored
+ * (Practice passes it, so rungs that share a tempo stay distinct); [ladderDone] says the practice screen ended the
+ * tempo ladder with this run. The run is analysed with the strictness stored
  * in [settings] (Standard if unreadable), on [analysisDispatcher], off the main thread, so a long passage doesn't
  * stall the screen as it opens.
  *
@@ -90,6 +89,7 @@ public class ResultsViewModel(
     private val input: MidiInputPort,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val passageOf: (String) -> Passage? = { Curriculum.passage(it) ?: SightReadingGenerator.fromId(it) },
+    private val ladderDone: Boolean = false,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<ResultsState>(ResultsState.Loading)
     public val state: StateFlow<ResultsState> = mutableState.asStateFlow()
@@ -171,7 +171,7 @@ public class ResultsViewModel(
         val analysed = analyse(passage, attempt, strictness)
         val summary = analysed?.first
         val tiles = tilesOf(passage, summary, attempt)
-        val words = wordsOf(summary ?: waitSummary(attempt), attempt, sight != null, rung)
+        val words = ResultsWordsRule.of(summary ?: waitSummary(attempt), attempt.tempoBpm, attempt.band)
         return ResultsState.Ready(
             passageTitle = passage?.title ?: attempt.passageId,
             runNumber = runNumber(attempt, sight),
@@ -195,12 +195,9 @@ public class ResultsViewModel(
             lesson = lessonResult(attempt),
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
             heat = passage?.let { barHeat(it, attempt, strictness) },
-            nextRung = rung.above()?.takeIf { attempt.band == Band.CLEAN && sight == null },
-            slowerRung =
-                rung.below().takeIf {
-                    attempt.band == Band.KEEP_PRACTISING && sight == null &&
-                        rung != TempoRung.WAIT
-                },
+            nextRung = nextRungOf(attempt.band, sight),
+            slowerRung = slowerRungOf(attempt.band, sight),
+            ladderDone = ladderDone,
         )
     }
 
@@ -421,14 +418,3 @@ private fun waitSummary(attempt: Attempt) =
         wrongNotes = attempt.wrongNotes,
         incompleteChords = attempt.incompleteChords,
     )
-
-/** What Results say; a sight-reading run has no tempo to try next, so it gets no tip in that case. */
-private fun wordsOf(
-    summary: ResultsSummary,
-    attempt: Attempt,
-    sight: Boolean,
-    rung: TempoRung,
-): ResultsWords {
-    val words = ResultsWordsRule.of(summary, attempt.tempoBpm, attempt.band, rung)
-    return if (sight && words.tip == Tip.NEXT_TEMPO) words.copy(tip = null) else words
-}

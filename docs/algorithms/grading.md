@@ -91,5 +91,5 @@ applies is collected in this order and the first two are kept:
 
 Wait mode has no tempo, so it can only say wrong notes, paused or clean. One tip follows the first observation:
 started early or late, wait for the count-in; wrong notes, slow down; short, hold the full clicks; long, let go
-sooner; off the beat, listen to the click; paused, play that spot slowly; clean, try the next tempo. Both
+sooner; off the beat, listen to the click; paused, play that spot slowly; clean, no tip (the Next button offers the next tempo). Both
 thresholds are starting values to tune from dogfood. The number tiles sit behind a collapsed "Details".

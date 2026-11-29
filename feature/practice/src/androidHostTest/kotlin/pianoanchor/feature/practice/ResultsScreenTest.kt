@@ -220,7 +220,7 @@ class ResultsScreenTest {
             var state by mutableStateOf<ResultsState>(ready.copy(wrongNotes = 2))
             setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
             for ((observation, text) in sentences) {
-                state = ready.copy(wrongNotes = 2, words = ResultsWords(listOf(observation), Tip.NEXT_TEMPO))
+                state = ready.copy(wrongNotes = 2, words = ResultsWords(listOf(observation), null))
                 onNodeWithText(text).assertExists()
             }
             val tips =
@@ -429,7 +429,6 @@ class ResultsScreenTest {
             onNodeWithText("Next: 70 %").performClick()
 
             assertEquals(listOf(TempoRung.P70), rungs)
-            onNodeWithText("Try the next tempo.").assertDoesNotExist()
         }
 
     @Test
@@ -451,10 +450,24 @@ class ResultsScreenTest {
         }
 
     @Test
+    fun aCleanTopRungRunThatDidNotEndTheLadderDoesNotSayLadderDone() =
+        runComposeUiTest {
+            val state = ready.copy(rung = TempoRung.P100, words = ResultsWords(listOf(Observation.CLEAN), null))
+            setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
+
+            onNodeWithText("Ladder done").assertDoesNotExist()
+            onNodeWithText("Every note right.").assertExists()
+        }
+
+    @Test
     fun theTopRungCleanSaysLadderDone() =
         runComposeUiTest {
             var state by mutableStateOf(
-                ready.copy(rung = TempoRung.P100, words = ResultsWords(listOf(Observation.CLEAN), null)),
+                ready.copy(
+                    rung = TempoRung.P100,
+                    ladderDone = true,
+                    words = ResultsWords(listOf(Observation.CLEAN), null),
+                ),
             )
             setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
 

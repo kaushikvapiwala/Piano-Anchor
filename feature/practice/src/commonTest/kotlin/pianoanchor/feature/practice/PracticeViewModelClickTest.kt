@@ -84,6 +84,7 @@ class PracticeViewModelClickTest {
             TimeZone.UTC,
             settings,
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {

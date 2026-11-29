@@ -97,6 +97,7 @@ class PracticeViewModelGentleTest {
             ),
             rung,
             player = player,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }

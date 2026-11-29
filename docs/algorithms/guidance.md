@@ -69,7 +69,7 @@ After a run, Results can offer to loop the stretch that went worst.
   the whole piece ("Play it" opens the full passage at the original rung) or keep looping (the streak restarts). Any
   loop that is not clean resets the streak.
 - **Auto loop.** A loop that the climb started (below) plays the whole piece again by itself once it is clean: a
-  banner "Bars 5–6 clean. The whole piece again." shows for `LADDER_BANNER_MS`, then the full passage runs at the rung
+  banner "Bars 5–6 clean. The whole piece again." shows for `LADDER_BANNER_MS` while the full passage arms behind it at the rung
   the run left. Back and "Keep looping" (a tap on the banner) stay available. A loop opened from Results or Songs
   keeps the card.
 - **Not a review.** An attempt with `spot` set is never a cold check (`LearnerModel.record` skips it), does not count
@@ -87,7 +87,7 @@ rung and mode and asks `LadderClimb.after` with the run's band, that count (this
 run with slips, its worst bars (`WeakSpot.of`, the helper Results use):
 - **Clean, fewer than `LADDER_CLEAN_RUNS` in a row:** a banner "Clean · 1 of 3" and the same rung arms again.
 - **Clean, enough in a row:** a banner "3 clean! Next: 70 % · 63 BPM" and the next faster rung arms; the count starts
-  again. At 100 % the ladder is done and Results open ("Ladder done").
+  again. At 100 % the ladder is done and Results open ("Ladder done": the practice screen tells Results, so a first clean run at 100 % does not say it).
 - **Not clean, a practice run with bars to loop:** a banner "Slips in bars 5–6. Let's loop them at 60 %." and, after
   `LADDER_BANNER_MS`, the spot loop on those bars one rung slower starts in place (at Wait it stays at Wait). Once
   the loop is clean it plays the whole piece again at the rung it left (see "Auto loop").
@@ -102,4 +102,4 @@ Not climbing, they keep the old flow and end on Results: sight-reading, placemen
 the session's play-along step and any step of the one-tap session (it ends on Results with Continue; Results offer
 "Next: 70 %" inside it). Results' buttons: "Try again" plays the rung just played, "Slower: 60 %" the rung below after
 a KEEP_PRACTISING run (not from Wait), "Loop bars" as before, and "Next: 70 %" after a clean run when a faster rung
-exists. The "next tempo" tip is given only when a faster rung exists.
+exists.

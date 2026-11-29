@@ -37,7 +37,9 @@ private const val COUNT_IN_NUMERALS = 3
  * the slice.
  * A timed run never stops at a mistake: it ends one beat after the last note and the analyser grades the take.
  * [climb] is the banner over the staff after a full run (`docs/algorithms/guidance.md`, "Ladder climb"): "Clean · 1 of
- * 3", "3 clean! Next: 70 %" or the slips line before a spot loop; the next run arms behind it.
+ * 3", "3 clean! Next: 70 %" or the slips line before a spot loop; the next run arms behind it. [paused] is true
+ * after `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` silent takes in a row: nothing arms until a key is played.
+ * [finishedLadderDone] is set with [finishedAttemptId] when the top rung was clean enough times in a row.
  * [linkResumed] is true from the moment a timed run was restarted because the piano's link dropped and came back
  * (messages in the gap were lost) until the next note; the screen says why the run started over.
  *
@@ -76,6 +78,8 @@ public data class PracticeState(
     val spotLoop: SpotLoopState? = null,
     val linkResumed: Boolean = false,
     val climb: ClimbBanner? = null,
+    val paused: Boolean = false,
+    val finishedLadderDone: Boolean = false,
     val hint: WrongKeyHint? = null,
     val hintGlow: Set<MidiNote> = emptySet(),
     val playNow: Boolean = false,
@@ -234,11 +238,14 @@ public enum class RunPhase {
 
 /**
  * The banner over the staff for [step] (an [ClimbStep.Again], [ClimbStep.Up] or [ClimbStep.FixSpot]); [bpm] is the
- * tempo it names (the next rung's, the same rung's or the loop's), null on the Wait rung.
+ * tempo it names (the next rung's, the same rung's or the loop's), null on the Wait rung. With [wholeAgain] (the
+ * loop's bars) the banner
+ * says those bars are clean and the whole piece plays again; a tap keeps looping.
  */
 public data class ClimbBanner(
     val step: ClimbStep,
     val bpm: Int?,
+    val wholeAgain: BarRange? = null,
 )
 
 /** What the live judge made of one score note. */

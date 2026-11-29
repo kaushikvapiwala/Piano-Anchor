@@ -238,9 +238,6 @@ private fun headline(band: Band): StringResource =
         Band.KEEP_PRACTISING -> Res.string.results_headline_keep_practising
     }
 
-/** Room under the heat section for the buttons that float over the bottom right. */
-private val BUTTONS_CLEARANCE = 160.dp
-
 /** What the results buttons do. */
 private class ResultsActions(
     val onTryAgain: () -> Unit,
@@ -269,11 +266,10 @@ private fun ColumnScope.Ready(
             DetailsToggle(expanded) { expanded = !expanded }
             if (expanded) {
                 Tiles(state)
-                state.heat?.let {
-                    HeatSection(it)
-                    Spacer(Modifier.height(BUTTONS_CLEARANCE))
-                }
+                state.heat?.let { HeatSection(it) }
             }
+            // Room for the floating buttons, however many show, so the content can always scroll clear of them.
+            Spacer(Modifier.height(buttonsClearance(state, onPrimary != null)))
         }
         Column(
             modifier = Modifier.align(Alignment.BottomEnd),
@@ -309,11 +305,10 @@ private fun Words(state: ResultsState.Ready) {
         for (observation in state.words.observations) {
             Text(observationText(observation, state), style = MaterialTheme.typography.bodyMedium)
         }
-        // The "next tempo" tip is the Next button now (or nothing at the top rung).
-        state.words.tip?.let(::tipText)?.let { tip ->
+        state.words.tip?.let { tip ->
             Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(
-                    stringResource(tip),
+                    stringResource(tipText(tip)),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -387,7 +382,7 @@ private fun observationText(
         }
     }
 
-private fun tipText(tip: Tip): StringResource? =
+private fun tipText(tip: Tip): StringResource =
     when (tip) {
         Tip.WAIT_FOR_COUNT_IN -> Res.string.results_tip_wait_for_count_in
         Tip.SLOW_DOWN -> Res.string.results_tip_slow_down
@@ -395,7 +390,6 @@ private fun tipText(tip: Tip): StringResource? =
         Tip.LET_GO_SOONER -> Res.string.results_tip_let_go_sooner
         Tip.LISTEN_TO_CLICK -> Res.string.results_tip_listen_to_click
         Tip.PRACTISE_THE_PAUSE -> Res.string.results_tip_practise_the_pause
-        Tip.NEXT_TEMPO -> null
     }
 
 /** The "Details" toggle: a 44 dp-high button that reads "Expanded" or "Collapsed" to TalkBack. */

@@ -242,12 +242,13 @@ internal sealed interface Destination {
 
     /**
      * The results of the run saved as [attemptId], played on [rung], which [practice] started; "Try again" returns
-     * to it.
+     * to it. [ladderDone] is true when the practice screen ended the tempo ladder with this run.
      */
     data class Results(
         val attemptId: String,
         val rung: TempoRung,
         val practice: Practice,
+        val ladderDone: Boolean = false,
     ) : Destination
 }
 
@@ -457,8 +458,14 @@ private fun PracticeDestination(
         PracticeRoute(
             current,
             onBack = { go(current.from) },
-            onFinished = { id, rung, _ ->
-                go(if (current.flowStep && current.backing) home() else Destination.Results(id, rung, current))
+            onFinished = { id, rung, _, ladderDone ->
+                go(
+                    if (current.flowStep && current.backing) {
+                        home()
+                    } else {
+                        Destination.Results(id, rung, current, ladderDone)
+                    },
+                )
             },
             onPlayWhole = { rung -> go(current.copy(rung = rung, spot = null)) },
         )
@@ -535,7 +542,7 @@ private fun rememberRouteViewModelStoreOwner(): ViewModelStoreOwner {
 private fun PracticeRoute(
     practice: Destination.Practice,
     onBack: () -> Unit,
-    onFinished: (attemptId: String, rung: TempoRung, band: Band?) -> Unit,
+    onFinished: (attemptId: String, rung: TempoRung, band: Band?, ladderDone: Boolean) -> Unit,
     onPlayWhole: (TempoRung) -> Unit,
     stopRequested: Boolean = false,
 ) {
@@ -567,7 +574,8 @@ private fun PracticeRoute(
         state.finishedAttemptId?.let { id ->
             val rung = state.rung // the rung the run was played on, read before the screen closes
             val band = state.finishedBand
-            leave { onFinished(id, rung, band) }
+            val ladderDone = state.finishedLadderDone
+            leave { onFinished(id, rung, band, ladderDone) }
         }
     }
     PracticeScreen(
@@ -735,7 +743,7 @@ private fun ResultsRoute(
 ) {
     val viewModel: ResultsViewModel =
         koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner()) {
-            parametersOf(results.attemptId, results.rung, results.practice.device)
+            parametersOf(ResultsStart(results.attemptId, results.rung, results.ladderDone), results.practice.device)
         }
     val state by viewModel.state.collectAsState()
     val pedalHint by viewModel.pedalHint.collectAsState()
@@ -839,7 +847,7 @@ private fun OnboardingRoute(
                 PracticeRoute(
                     Destination.Practice(device, piece.passageId, from = Destination.Onboarding(), placement = true),
                     onBack = viewModel::stopHere,
-                    onFinished = { _, _, band -> viewModel.placementRunFinished(band ?: Band.KEEP_PRACTISING) },
+                    onFinished = { _, _, band, _ -> viewModel.placementRunFinished(band ?: Band.KEEP_PRACTISING) },
                     onPlayWhole = {},
                     stopRequested = stopRequested,
                 )

@@ -403,6 +403,16 @@ public object Tunables {
     public const val TEMPO_AUTO_START_DELAY_MS: Long = 1200
 
     /**
+     * How many silent timed takes (no key played) in a row the screen re-arms for before it pauses.
+     *
+     * Why: a take with nobody at the piano would otherwise count in, click and re-arm for ever, draining the battery
+     * of a phone left on the music rest; two quiet takes show nobody is there.
+     *
+     * Source: owner device use, 2026-11-29.
+     */
+    public const val TEMPO_IDLE_TAKES_BEFORE_PAUSE: Int = 2
+
+    /**
      * How many clean runs in a row on one rung climb the tempo ladder to the next rung.
      *
      * Why: expert practisers repeat a passage correctly several times in a row before raising the tempo; one clean run

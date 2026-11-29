@@ -223,7 +223,7 @@ class ResultsViewModelTest {
             )
             val clean = results("a-2", attempt("a-2", 101))
             assertEquals(
-                ResultsWords(listOf(Observation.CLEAN), Tip.NEXT_TEMPO),
+                ResultsWords(listOf(Observation.CLEAN), null),
                 assertIs<ResultsState.Ready>(clean.state.value).words,
             )
         }

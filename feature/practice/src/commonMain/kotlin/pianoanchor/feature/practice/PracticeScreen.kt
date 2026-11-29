@@ -62,6 +62,7 @@ import pianoanchor.feature.practice.resources.practice_mode_switch_perform_disab
 import pianoanchor.feature.practice.resources.practice_mode_switch_practice
 import pianoanchor.feature.practice.resources.practice_mode_tempo
 import pianoanchor.feature.practice.resources.practice_mode_wait
+import pianoanchor.feature.practice.resources.practice_paused
 import pianoanchor.feature.practice.resources.practice_ready_timed
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.practice_save_failed
@@ -170,7 +171,7 @@ private fun StatusCards(
             modifier = CARD_MODIFIER,
         )
     }
-    state.spotLoop?.takeIf { it.offerFull && !it.auto }?.let { loop ->
+    state.spotLoop?.takeIf { it.offerFull }?.let { loop ->
         SpotCleanCard(loop.bars, onPlayWhole, onKeepLooping, modifier = CARD_MODIFIER)
     }
 }
@@ -420,7 +421,7 @@ private fun RunStatus(
         when (state.phase) {
             RunPhase.READY -> {
                 Text(
-                    stringResource(Res.string.practice_ready_timed),
+                    stringResource(if (state.paused) Res.string.practice_paused else Res.string.practice_ready_timed),
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onSurfaceVariant,
                 )

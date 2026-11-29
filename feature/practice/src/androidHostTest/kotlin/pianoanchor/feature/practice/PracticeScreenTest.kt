@@ -8,12 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -309,10 +311,16 @@ class PracticeScreenTest {
     fun anAutoLoopThatIsCleanBannersTheWholePieceAndATapKeepsLooping() =
         runComposeUiTest {
             var kept = 0
-            val loop = SpotLoopState(BarRange(5, 6), TempoRung.P70, offerFull = true, auto = true)
-            show(PracticeState.start(Passages.CDE).copy(spotLoop = loop), onKeepLooping = { kept++ })
+            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.P60), 48, wholeAgain = BarRange(5, 6))
+            show(
+                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner),
+                onKeepLooping = { kept++ },
+            )
 
-            onNodeWithText("Bars 5–6 clean. The whole piece again.").performClick()
+            onNodeWithText("Bars 5–6 clean. The whole piece again.")
+                .assertHasClickAction()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
             assertEquals(1, kept)
             onNodeWithText("Play it").assertDoesNotExist()
         }
@@ -320,10 +328,19 @@ class PracticeScreenTest {
     @Test
     fun aOneBarAutoLoopNamesTheBar() =
         runComposeUiTest {
-            val loop = SpotLoopState(BarRange(5, 5), TempoRung.P70, offerFull = true, auto = true)
-            show(PracticeState.start(Passages.CDE).copy(spotLoop = loop))
+            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.P60), 48, wholeAgain = BarRange(5, 5))
+            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner))
 
             onNodeWithText("Bar 5 clean. The whole piece again.").assertExists()
+        }
+
+    @Test
+    fun aPausedRunSaysSo() =
+        runComposeUiTest {
+            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, paused = true))
+
+            onNodeWithText("Paused. Play any key to start.").assertExists()
+            onNodeWithText("Get ready…").assertDoesNotExist()
         }
 
     @Test

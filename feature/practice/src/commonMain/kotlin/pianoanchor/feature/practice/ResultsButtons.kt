@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -51,3 +52,17 @@ internal fun OutlinedResultButton(
 internal fun slowerLabel(rung: TempoRung): String =
     rung.percent?.let { stringResource(Res.string.results_slower_tempo, it.toString()) }
         ?: stringResource(Res.string.results_slower_wait)
+
+/** One floating button with the gap after it, and the pedal hint line under the primary one. */
+private val BUTTON_SLOT = 52.dp
+private val PEDAL_LINE_SLOT = 24.dp
+
+/** Room under the content for the buttons that float over the bottom right: one slot per button shown. */
+internal fun buttonsClearance(
+    state: ResultsState.Ready,
+    hasPrimary: Boolean,
+): Dp {
+    // "Try again" is always there; a session step or lesson adds its own primary button above it.
+    val shown = listOf(true, hasPrimary, state.slowerRung != null, state.spot != null, state.nextRung != null)
+    return BUTTON_SLOT * shown.count { it } + PEDAL_LINE_SLOT
+}

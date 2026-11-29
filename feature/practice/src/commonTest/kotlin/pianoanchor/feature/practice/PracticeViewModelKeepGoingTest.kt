@@ -30,8 +30,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /** Timed runs count in by themselves and keep going through a wrong or missed note. CDE at 60 %: a beat is 1250 ms. */
@@ -75,6 +77,7 @@ class PracticeViewModelKeepGoingTest {
             TimeZone.UTC,
             FakeSettingsRepository(),
             NoteLabelsUseCase(FakeSettingsRepository(), attempts, learner, TimeZone.UTC),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -219,17 +222,88 @@ class PracticeViewModelKeepGoingTest {
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
         }
 
+    /** One take with nobody playing: from the count-in's start to the run's end. */
+    private fun TestScope.idleTake() = advance(countInMs + 6_250)
+
     @Test
     fun `an idle timed run is not saved and arms again`() =
         runPractice {
             val vm = practice()
             startRun(vm)
-            advance(countInMs + 6_250)
+            idleTake()
 
             assertNull(attempts.get("attempt-1"))
             assertNull(vm.state.value.finishedAttemptId)
             assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertFalse(vm.state.value.paused)
             advance(autoStartMs)
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+        }
+
+    @Test
+    fun `two idle takes in a row pause the screen until a key is played`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            repeat(Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) {
+                idleTake()
+                advance(autoStartMs)
+            }
+
+            assertTrue(vm.state.value.paused)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertNull(metronome.running.value)
+            advance(10_000)
+            assertEquals(RunPhase.READY, vm.state.value.phase) // nothing arms by itself
+
+            press(c4) // the key starts the run and is not judged
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(emptyMap(), vm.state.value.liveMarks)
+            assertNotNull(metronome.running.value)
+        }
+
+    @Test
+    fun `a key in a take or a rung change starts the idle count again`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            idleTake()
+            advance(autoStartMs)
+            press(c4) // a key during the count-in: sounds, is not judged, but somebody is there
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+
+            vm.selectRung(TempoRung.P60)
+            runCurrent()
+            advance(autoStartMs)
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+            vm.selectMode(RunMode.PERFORM)
+            runCurrent()
+            advance(autoStartMs)
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+        }
+
+    @Test
+    fun `a piano that drops while paused shows disconnected`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            repeat(Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) {
+                idleTake()
+                advance(autoStartMs)
+            }
+            assertTrue(vm.state.value.paused)
+
+            piano.unplug()
+            runCurrent()
+
+            assertEquals(PracticeConnection.DISCONNECTED, vm.state.value.connection)
         }
 }

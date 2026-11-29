@@ -78,6 +78,7 @@ class PracticeViewModelSightTest {
             TempoRung.P100,
             RunMode.PERFORM,
             player = PassagePlayer(piano.device, piano, tone),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }

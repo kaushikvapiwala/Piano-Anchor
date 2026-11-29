@@ -15,11 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -27,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
-import pianoanchor.core.model.BarRange
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
@@ -47,6 +48,7 @@ import pianoanchor.feature.practice.resources.practice_next_key
 import pianoanchor.feature.practice.resources.practice_next_key_done
 import pianoanchor.feature.practice.resources.practice_play_now
 import pianoanchor.feature.practice.resources.practice_skip
+import pianoanchor.feature.practice.resources.practice_spot_keep_looping
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.wrongKeyHintText
 
@@ -89,8 +91,7 @@ internal fun StaffArea(
                 modifier = Modifier.fillMaxWidth().height(staffHeight),
             )
         }
-        state.climb?.let { ClimbBannerView(it) }
-        state.spotLoop?.takeIf { it.auto && it.offerFull }?.let { WholeAgainBanner(it.bars, onKeepLooping) }
+        state.climb?.let { ClimbBannerView(it, onKeepLooping) }
     }
 }
 
@@ -164,21 +165,23 @@ internal fun CountInNumeral(state: PracticeState) {
 @Composable
 internal fun ClimbBannerView(
     climb: ClimbBanner,
-    modifier: Modifier = Modifier,
-) {
-    val text = climbText(climb)
-    BannerBox(text, modifier, description = climbDescription(climb))
-}
-
-/** The banner of an auto spot loop that is clean: the whole piece plays again by itself; a tap keeps looping. */
-@Composable
-internal fun WholeAgainBanner(
-    bars: BarRange,
     onKeepLooping: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val text = barsText(bars, Res.string.practice_climb_whole_bar, Res.string.practice_climb_whole_bars)
-    BannerBox(text, modifier.clickable(onClick = onKeepLooping))
+    val bars = climb.wholeAgain
+    if (bars == null) {
+        BannerBox(climbText(climb), modifier, description = climbDescription(climb))
+    } else {
+        // The loop is clean: the whole piece plays again by itself; a tap keeps looping.
+        val keepLooping = stringResource(Res.string.practice_spot_keep_looping)
+        val text = barsText(bars, Res.string.practice_climb_whole_bar, Res.string.practice_climb_whole_bars)
+        BannerBox(
+            text,
+            modifier
+                .minimumInteractiveComponentSize()
+                .clickable(role = Role.Button, onClickLabel = keepLooping, onClick = onKeepLooping),
+        )
+    }
 }
 
 @Composable

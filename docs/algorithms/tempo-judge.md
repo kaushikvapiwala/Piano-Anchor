@@ -32,7 +32,10 @@ early or late note gets its tag); the cursor runs on and the run ends one beat a
 was played. The analyser then grades the whole take and the attempt is saved with its slips, so the learner's hands
 stay on the keys and the slips show up as findings: a practice run with slips loops its worst bars next
 (`docs/algorithms/guidance.md`, "Ladder climb"). The judge keeps no list of missed notes: only the analyser knows
-them. A take with no key in it at all (nobody was there) is not saved; the run arms again.
+them. A take with no key in it at all (nobody was there) is not saved; the run arms again, and after
+`TEMPO_IDLE_TAKES_BEFORE_PAUSE` such takes in a row the screen pauses ("Paused. Play any key to start.", no click) until
+a key is played; that key starts the run and is not judged. A key in a take, a rung or a mode change starts the count
+again.
 
 ## Why it can differ from the analyser
 The analyser aligns the whole take, tolerates a drifting tempo and hesitations, treats brushed keys as mistouches and

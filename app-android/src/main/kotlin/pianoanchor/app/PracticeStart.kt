@@ -19,3 +19,10 @@ data class PracticeStart(
     val backing: Boolean = false,
     val climbs: Boolean = true,
 )
+
+/** What Results open with (one Koin parameter): the saved run [attemptId], its [rung], and [ladderDone]. */
+data class ResultsStart(
+    val attemptId: String,
+    val rung: TempoRung,
+    val ladderDone: Boolean,
+)

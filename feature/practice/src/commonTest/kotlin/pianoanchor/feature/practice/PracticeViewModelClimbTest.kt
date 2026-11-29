@@ -83,6 +83,7 @@ class PracticeViewModelClimbTest {
             NoteLabelsUseCase(FakeSettingsRepository(), attempts, learner, TimeZone.UTC),
             rung,
             mode,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -265,6 +266,7 @@ class PracticeViewModelClimbTest {
             timedRun(vm, 750)
 
             assertEquals("attempt-3", vm.state.value.finishedAttemptId)
+            assertEquals(true, vm.state.value.finishedLadderDone)
         }
 
     @Test
@@ -279,19 +281,30 @@ class PracticeViewModelClimbTest {
             assertNull(vm.state.value.finishedAttemptId)
             assertNotNull(attempts.get("attempt-1"))
 
-            advance(bannerMs)
-            assertNull(vm.banner())
+            // The loop is already in place, armed behind the banner.
             assertEquals(SpotLoopState(BarRange(1, 1), TempoRung.P60, auto = true), vm.state.value.spotLoop)
             assertEquals(TempoRung.WAIT, vm.state.value.rung)
             assertEquals("${Passages.CDE.id}#bars1-1", vm.state.value.passage.id)
             assertNull(vm.state.value.finishedAttemptId)
 
-            // Two clean loops: the whole piece comes back at the rung it left.
-            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { waitRun() }
-            val loop = assertNotNull(vm.state.value.spotLoop)
-            assertEquals(true, loop.offerFull)
-            advance(bannerMs)
+            // A key ends the banner and counts as the loop's first note.
+            advance(300)
+            press(c4)
+            assertNull(vm.banner())
+            assertEquals(1, vm.state.value.currentStep)
+            advance(300)
+            press(d4)
+            advance(300)
+            press(e4)
+
+            // One more clean loop: the whole piece comes back at the rung it left, behind its banner.
+            waitRun()
             assertNull(vm.state.value.spotLoop)
+            assertEquals(
+                BarRange(1, 1),
+                vm.state.value.climb
+                    ?.wholeAgain,
+            )
             assertEquals(Passages.CDE.id, vm.state.value.passage.id)
             assertEquals(TempoRung.P60, vm.state.value.rung)
             assertNull(vm.state.value.finishedAttemptId)
@@ -300,26 +313,25 @@ class PracticeViewModelClimbTest {
         }
 
     @Test
-    fun `keep looping during the whole-piece banner keeps the loop`() =
+    fun `keep looping during the whole-piece banner goes back to the loop`() =
         runClimbs {
             val vm = practice()
             waitRun(wrong = f4)
-            advance(bannerMs)
             repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { waitRun() }
             assertEquals(
-                true,
-                vm.state.value.spotLoop
-                    ?.offerFull,
+                BarRange(1, 1),
+                vm.state.value.climb
+                    ?.wholeAgain,
             )
 
             vm.keepLooping()
             runCurrent()
-            advance(bannerMs)
 
+            assertNull(vm.banner())
             assertEquals(
-                false,
+                0,
                 vm.state.value.spotLoop
-                    ?.offerFull,
+                    ?.cleanLoops,
             )
             assertEquals("${Passages.CDE.id}#bars1-1", vm.state.value.passage.id)
         }
@@ -332,6 +344,7 @@ class PracticeViewModelClimbTest {
             timedRun(vm, 1_250, listOf(c4))
 
             assertEquals("attempt-1", vm.state.value.finishedAttemptId)
+            assertEquals(false, vm.state.value.finishedLadderDone)
             assertNull(vm.banner())
         }
 }

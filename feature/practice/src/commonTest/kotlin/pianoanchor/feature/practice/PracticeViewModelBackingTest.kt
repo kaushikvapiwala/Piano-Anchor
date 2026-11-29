@@ -102,6 +102,7 @@ class PracticeViewModelBackingTest {
             pieceId = passage.id,
             backingTone = speaker,
             initialBacking = backing,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {

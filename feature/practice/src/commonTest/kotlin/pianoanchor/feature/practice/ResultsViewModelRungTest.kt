@@ -12,7 +12,6 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
-import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
@@ -45,6 +44,7 @@ class ResultsViewModelRungTest {
         band: Band,
         rung: TempoRung,
         passageId: String = Passages.CDE.id,
+        ladderDone: Boolean = false,
     ): ResultsState.Ready {
         val id = "a-${++saved}"
         attempts.save(
@@ -74,6 +74,7 @@ class ResultsViewModelRungTest {
                 piano.device,
                 piano,
                 dispatcher,
+                ladderDone = ladderDone,
             )
         runCurrent()
         return assertIs<ResultsState.Ready>(vm.state.value)
@@ -91,10 +92,15 @@ class ResultsViewModelRungTest {
         runTest(dispatcher) {
             val top = ready(Band.CLEAN, TempoRung.P100)
             assertNull(top.nextRung)
-            assertNull(top.words.tip)
-            assertEquals(Tip.NEXT_TEMPO, ready(Band.CLEAN, TempoRung.P85).words.tip)
             assertNull(ready(Band.GOOD, TempoRung.P70).nextRung)
             assertNull(ready(Band.KEEP_PRACTISING, TempoRung.P70).nextRung)
+        }
+
+    @Test
+    fun `ladder done is what the practice screen said, not derived from the rung`() =
+        runTest(dispatcher) {
+            assertEquals(false, ready(Band.CLEAN, TempoRung.P100).ladderDone)
+            assertEquals(true, ready(Band.CLEAN, TempoRung.P100, ladderDone = true).ladderDone)
         }
 
     @Test
@@ -112,7 +118,6 @@ class ResultsViewModelRungTest {
         runTest(dispatcher) {
             val clean = ready(Band.CLEAN, TempoRung.WAIT, passageId = "sight:1:7")
             assertNull(clean.nextRung)
-            assertNull(clean.words.tip)
             assertNull(ready(Band.KEEP_PRACTISING, TempoRung.P60, passageId = "sight:1:7").slowerRung)
         }
 }

@@ -84,6 +84,7 @@ class PracticeViewModelPlacementTest {
             RunMode.PERFORM,
             player = PassagePlayer(piano.device, piano, tone),
             placement = true,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }

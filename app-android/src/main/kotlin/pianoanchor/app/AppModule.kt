@@ -186,8 +186,17 @@ val appModule =
             ) { Uuid.random().toString() }
         }
         viewModel { (device: MidiDevice) -> CalibrationViewModel(device, get(), get(), get(), get()) }
-        viewModel { (attemptId: String, rung: TempoRung, device: MidiDevice) ->
-            ResultsViewModel(attemptId, rung, get(), get(), get(), device, get())
+        viewModel { (start: ResultsStart, device: MidiDevice) ->
+            ResultsViewModel(
+                start.attemptId,
+                start.rung,
+                get(),
+                get(),
+                get(),
+                device,
+                get(),
+                ladderDone = start.ladderDone,
+            )
         }
         viewModel { SettingsViewModel(get(), get(), get(), get()) }
         viewModel { ProfilePickerViewModel(get()) }

@@ -191,13 +191,13 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   tidy." (good), "Let's go slower and try again." (keep practising). The run number counts the passage's older runs.
 - **In words**: under the header, up to two plain sentences about the run ("You started about 1.5 beats late.",
   "Notes were short.") and one tip in a highlighted line ("Wait for 3, 2, 1, then play on the next click."); a clean
-  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words"). The "next tempo" tip is no line any
-  more: after a clean run an outlined "Next: 70 %" button replaces it, and there is no tip at the top rung.
+  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words"). A clean run has no tip: an outlined
+  "Next: 70 %" button offers the next tempo.
 - **Buttons** (bottom right, plain practice): the primary "Try again" plays the rung just played; an outlined
   "Slower: 60 %" ("Slower: Wait" from 60 %) after a keep-practising run on a timed rung; "Loop bars 5–6" as before; an
   outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step "Continue" is primary and "Try
   again" outlined, with the same "Next". A pedal tap does the primary button. When the top rung was clean the headline
-  reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode).
+  reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode), only when the practice screen ended the ladder; a session step never says it.
 - **Sight-reading**: for a daily sight-reading exercise the caption reads "Sight-reading · level 3" (no run number) and
   one line under the headline says "Level up: 4", "Level down: 2", "Level stays 3" or, for a replay, "Only the first
   play moves your level". No spot loop is offered.

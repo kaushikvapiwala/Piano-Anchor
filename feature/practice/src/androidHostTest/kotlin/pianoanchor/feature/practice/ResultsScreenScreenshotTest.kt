@@ -90,10 +90,32 @@ class ResultsScreenScreenshotTest {
         )
 
     @Test
+    fun fourButtonsWithDetailsOpen() =
+        capture(
+            "four_buttons",
+            clean.copy(
+                band = Band.KEEP_PRACTISING,
+                tempoBpm = 56,
+                rung = TempoRung.P70,
+                slowerRung = TempoRung.P60,
+                nextRung = TempoRung.P85,
+                spot = BarRange(2, 3),
+                wrongNotes = 3,
+                words = wrongNotes,
+            ),
+            detailsOpen = true,
+        )
+
+    @Test
     fun ladderDone() =
         capture(
             "ladder_done",
-            clean.copy(tempoBpm = 80, rung = TempoRung.P100, words = ResultsWords(listOf(Observation.CLEAN), null)),
+            clean.copy(
+                tempoBpm = 80,
+                rung = TempoRung.P100,
+                ladderDone = true,
+                words = ResultsWords(listOf(Observation.CLEAN), null),
+            ),
         )
 
     @Test
