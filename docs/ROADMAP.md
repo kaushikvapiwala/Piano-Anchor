@@ -40,18 +40,15 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M10.1 Known pianos connect by themselves** (spec #342): the app lets go of a piano on Forget and in the
-   background (the open output link kept it held), connects bonded and last pianos on start and on return, with a
-   timeout, a Connecting state and a fix-it hint for a stale bond.
-2. **M10.2 Climb on the spot** (spec #343): three clean runs climb the tempo ladder without leaving the keys, a timed
+1. **M10.2 Climb on the spot** (spec #343): three clean runs climb the tempo ladder without leaving the keys, a timed
    run keeps going through slips and a practice run then loops its worst bars; "Try again" keeps the played rung.
-3. **M10.3 Scrolling staff** (spec #344) [#343]: notes travel to a fixed play line, the count-in counts up "1 2 3 4"
+2. **M10.3 Scrolling staff** (spec #344) [#343]: notes travel to a fixed play line, the count-in counts up "1 2 3 4"
    with the first key glowing, two bars below 60 BPM.
-4. **M10.4 Course path** (spec #345): Today becomes a path of Units 0–7 with ★, ✓, "you are here" carrying the
+3. **M10.4 Course path** (spec #345): Today becomes a path of Units 0–7 with ★, ✓, "you are here" carrying the
    session, and review badges.
-5. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
+4. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
    memory on a later day.
-6. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
+5. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
    with count syllables under the staff.
 
 ## Owner device checks
@@ -137,5 +134,5 @@ pick these; nothing in "Next up" waits for them. Installing a build and capturin
 | M7 | Heatmaps, recordings, calibration report (✅ M7.1 retention report done, ✅ M7.2 heatmap done, ✅ M7.3 Progress week done, ✅ M7.4 highlights done, ✅ M7.5 Takes done) ✅ done | Predicted vs observed retention plotted |
 | M8 | Optional Google Drive sync (✅ done except the owner's device check: M8.1 profiles, several learners on one phone, #325; M8.2 sync core, snapshot, merge and `SyncPort`, #326; M8.3 Google Drive sync through Play services, #327, ADR 0030) | Round-trip sync between two devices |
 | M9 | Kids (ages 6–8+): research pass, age-appropriate content | — |
-| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (⏳ specced: #342–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
+| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; specced: #343–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
 | Later | iOS; more piano brands | — |
