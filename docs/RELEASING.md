@@ -77,3 +77,34 @@ After v0.1.0 the owner uses the released APK for practice. Today's practice-day 
 Report each bug or annoyance as an issue from the "Dogfood finding" template (label `dogfood`); the owner adds
 `blocker` to anything that stops practice or loses data. M3 is done when there are 14 practice days within 16 and no
 open `dogfood` issue is labelled `blocker`.
+
+## 7. Google Drive sync (owner, one time)
+Sync signs in through Google Play services (ADR 0030), so Google has to know the app's package and signing keys. The
+implementer can't do this; until it is done, builds show "Sign-in isn't available in this build".
+
+1. Create the two keys and print their SHA-1. The release key is the one from step 1; the debug key is a second,
+   fixed one so every debug build (CI and yours) signs in with the same identity:
+
+   ```
+   keytool -genkeypair -v -keystore piano-anchor-debug.jks -alias androiddebugkey \
+     -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   keytool -list -v -keystore piano-anchor-release.jks -alias piano-anchor
+   keytool -list -v -keystore piano-anchor-debug.jks -alias androiddebugkey -storepass android
+   ```
+
+   Note the `SHA1:` line of each.
+2. In the Google Cloud console create a project "Piano Anchor" and enable the **Google Drive API**.
+3. Set up the OAuth consent screen: user type External, publishing status Testing, the owner's Google accounts as test
+   users, the scope `https://www.googleapis.com/auth/drive.appdata` (plus `email`), an app name and a privacy note
+   (nothing leaves the phone except the snapshot, in the learner's own Drive). Check whether Google requires
+   verification for `drive.appdata` before inviting anyone else.
+4. Create two **Android** OAuth clients for the package `app.pianoanchor`: "Piano Anchor release" with the release
+   key's SHA-1 and "Piano Anchor debug" with the debug key's SHA-1. (There is no `applicationIdSuffix`: debug and
+   release share the package.)
+5. Add the repository secret `ANDROID_DEBUG_KEYSTORE_BASE64`: `base64 -w0 piano-anchor-debug.jks`. `.github/workflows/ci.yml` decodes it
+   to a temporary file and passes its path to Gradle as `-PpianoanchorDebugKeystore` (store and key password
+   `android`, alias `androiddebugkey`). Without the secret, debug builds use Android's default debug key and sign-in is
+   unavailable. For a local debug build that can sign in, pass the same property:
+   `./gradlew :app-android:installDebug -PpianoanchorDebugKeystore=/path/to/piano-anchor-debug.jks`.
+6. Do the Drive sync device check (`docs/ROADMAP.md`, Owner device checks).
+

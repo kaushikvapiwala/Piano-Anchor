@@ -22,7 +22,7 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 2. Does the codebase already do it? Search first; reuse the existing port, helper or pattern.
 3. Does the Kotlin stdlib, Compose or the Android platform already provide it?
 4. Does a dependency we already have provide it?
-5. Does a maintained, licence-compatible library provide it? Apache-2.0/MIT/BSD/EPL only, never GPL/AGPL/LGPL;
+5. Does a maintained, licence-compatible library provide it? Apache-2.0/MIT/BSD/EPL only, never GPL/AGPL/LGPL (the one named exception is Google Play services in `platform/android-network`, ADR 0030);
    Kotlin Multiplatform for shared modules. SIL OFL 1.1 is allowed for fonts only (ADR 0010). Propose it with a new `docs/adr/` record. No dependency for a few
    lines of code. `core/*` and `engine` stay free of non-kotlinx libraries: libraries live in adapters behind
    ports, and every spec fills "Hexagon placement" to say where each new type goes.
@@ -82,4 +82,4 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - Copy code from GPL projects, piano-vendor apps or commercial learning apps (clean-room; Apache-2.0 repo).
 - Write a piano setting (SysEx address) that isn't documented and verified; probe unknown ones with reads only.
 - Bundle copyrighted music. Pieces must be public domain (with a rights record) or original.
-- Add network calls, analytics or accounts. The one exception is the opt-out update check (ADR 0004, `UpdateCheckPort`). Learner data stays on the device (sync is opt-in, later).
+- Add network calls, analytics or accounts. The exceptions are the opt-out update check (ADR 0004, `UpdateCheckPort`) and, second, the opt-in Google Drive sync (ADR 0030, `SyncPort`, `AccountPort`). Learner data stays on the device unless the learner signs in to sync.

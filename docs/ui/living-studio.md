@@ -243,6 +243,21 @@ Grouped rows under plum group titles, every target at least 44 dp, every change 
   onboarding for a new learner; back from its name step returns here) and "Delete this learner" (disabled for the last
   learner). Delete asks "Delete Ann? Their progress on this phone is removed." with Delete and Cancel; afterwards the
   picker opens when 2 or more learners are left, else Today.
+- **Sync** (below Learners): signed out, a "Sign in with Google" row (at least 44 dp, read as a button) with the note
+  "Keeps every learner's progress in a hidden folder of your Google Drive. Only this app can see it."; disabled with
+  "Sign-in isn't available on this phone or in this build" when Play services or a registered key is missing; a
+  cancelled sign-in changes nothing and a broken one adds "Sign-in didn't work. Try again." Signed in: "Signed in as
+  <email>", under it, in the error colour, "Sync paused: <reason>" only when the learner must act ("Sign in again" with a
+  button of that name, "Your Google Drive is full", "Update the app to sync"; network trouble shows nothing), then
+  "Sign out" and "Delete my data in Drive". Sign out asks "Sign out? Progress stays on this phone and in Drive."; Delete
+  asks "Delete every learner's progress from Google Drive? It stays on this phone. Other phones signed in with this
+  account will upload theirs again at their next sync." and signs out after it; offline it says "Connect to the
+  internet to delete" under the row and nothing changes. There is no "Sync now" and no "Last synced". A learner delete
+  in Learners reads "… on this phone and in Google Drive" while signed in.
+- **"Same learner?" dialog** (after the first sign-in on a phone, when learners here are not in Drive): a title, then
+  per such learner a heading "<name> on this phone is…" over radio rows, one per Drive learner by name and "A new
+  learner", preselected by name (a Drive learner can be chosen by one row; choosing it takes it from the other); Cancel
+  (signs out again, changes nothing) and Continue (merges the matched learners' runs and reviews).
 - **Playing**: the "Click in timed runs" switch, the same choice as the practice screen's click glyph.
 - **Pedal to continue** (below the click switch): a switch, on by default, with the note "Tap the sustain pedal to go
   on in lessons, quizzes and results." Stored at once.
