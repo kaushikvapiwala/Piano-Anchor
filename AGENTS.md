@@ -83,8 +83,9 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - Codex and Claude Code use GitHub main's “Next up” in `docs/ROADMAP.md` as one queue. Follow
   `docs/agent-queue.md` for starting, continuing and handing off the first item.
 - An unattended implementer must acquire the shared GitHub claim before modifying files or an implementation PR.
-  Confirm ownership before publishing. If there is a claim, an unresolved queue change, an unready first item or
-  an unmerged dependency, stop. Advance only when the first item's PR and its queue removal are on main.
+  Confirm ownership before publishing. If another runner holds the claim, the queue is changing, the first item
+  is unready or a dependency has not merged, stop. Advance only when the first item's PR and its queue
+  removal are on main.
 - Read-only review can run alongside the implementer. The Claude runner's local lock covers its own checkout.
 
 ## Never
