@@ -7,10 +7,10 @@ How `:platform:android-midi` finds, connects and keeps Bluetooth LE MIDI pianos 
 
 ## Background
 - BLE MIDI devices advertise the service UUID `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`. The scan filters on it only.
-- MIDI has to be connected from an app: Android's settings do not open a MIDI link. Settings pairing is not always
-  audio only, though: a piano can show up there as "… Audio" while its MIDI side is a separate BLE device ("… MIDI"),
-  but the owner's Pixel also lists the MIDI side among the *bonded* devices, with the BLE MIDI service in its cached
-  `uuids`. Such a bonded piano is what `known()` offers (see "Known pianos").
+- MIDI has to be connected from an app: Android's settings do not open a MIDI link. Settings pairing can still bond
+  the piano's MIDI side (a piano can show up there as "… Audio" next to a separate BLE device "… MIDI"); when it does,
+  Android caches the service list of the bond, and `known()` offers such a piano (see "Known pianos"). The owner device
+  check in `docs/ROADMAP.md` verifies this on the real piano.
 - `MidiManager.openBluetoothDevice` hands the link to Android's own BLE MIDI service, which asks for a high
   connection priority and a large MTU by itself. It never reconnects: when the link drops it closes the device and
   removes it from the device list, and the app has to open it again.

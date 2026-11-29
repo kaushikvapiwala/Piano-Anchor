@@ -3,7 +3,6 @@ package pianoanchor.engine.midi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,10 +99,13 @@ public class PianoAutoConnect(
     public suspend fun stop() {
         // Not cancellable: the host calls it as the app leaves the foreground, where its scope may be cancelled.
         withContext(NonCancellable) {
+            // Cancelled before the lock, so a start that comes in while another stop is still disconnecting does not
+            // mistake the dying loop for a running one.
+            val running = loop
+            loop = null
+            running?.cancel()
             lifecycle.withLock {
-                val running = loop
-                loop = null
-                running?.cancelAndJoin()
+                running?.join()
                 val listed = inputs.inputDevices.first().filter { it.transport == MidiTransport.BLUETOOTH }
                 (tried + listed).forEach { discovery.disconnect(it) }
                 tried.clear()
