@@ -61,6 +61,7 @@ class PracticeStateTest {
         assertEquals(emptySet(), counting.copy(unaided = true).glowKeys)
         assertEquals(emptySet(), counting.copy(sightReading = true).glowKeys)
         assertEquals(emptySet(), counting.copy(mode = RunMode.PERFORM).glowKeys)
+        assertEquals(emptySet(), counting.copy(mode = RunMode.MEMORY).glowKeys)
     }
 
     @Test
@@ -78,5 +79,20 @@ class PracticeStateTest {
         assertEquals(clock, timed.copy(runClock = clock).scroll)
         assertEquals(StaffScroll.Ended(12.5), timed.copy(runClock = StaffScroll.Ended(12.5)).scroll)
         assertEquals(StaffScroll.Wait(0), timed.copy(rung = TempoRung.WAIT, runClock = clock).scroll)
+    }
+
+    @Test
+    fun `a memory run shows verdicts but no Hint button, no Listen button and no Unit 0 glow`() {
+        val memory = start.copy(mode = RunMode.MEMORY, canListen = true, staffHidden = true)
+
+        assertEquals(true, memory.memory)
+        assertEquals(true, memory.showsVerdicts)
+        assertEquals(false, memory.showsHintButton)
+        assertEquals(false, memory.showsListen)
+        assertEquals(emptySet(), memory.glowKeys)
+        assertEquals(true, memory.copy(mode = RunMode.PRACTICE).showsListen)
+        assertEquals(true, memory.copy(mode = RunMode.PRACTICE).showsHintButton)
+        assertEquals(false, memory.copy(mode = RunMode.PERFORM).showsHintButton)
+        assertEquals(false, memory.copy(mode = RunMode.PERFORM).showsVerdicts)
     }
 }

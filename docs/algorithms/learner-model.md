@@ -41,8 +41,9 @@ the rating at Hard when the run was aided (a hint was shown) or in wait mode (no
 a clean cold check, needs a timed run without help. Ratings are not scaled by tempo: only wait mode is capped.
 Ear sets and placement have no hints, so they are unaided.
 
-A `Review` records whether the check was `unaided`: a perform run with no hint (`Attempt.unaided`), an ear set or a
-placement. The learner's strictness changes the band a run gets when it is played; stored bands are never regraded.
+A `Review` records whether the check was `unaided`: a Memory run with no hint (`Attempt.unaided`; a Perform take reads the notes, so it is aided), an ear set, a quiz or a
+placement. A clean Memory run on a later learner day than the pass therefore records an unaided review through the
+usual `record`, which is what stars a piece's skills (`CourseProgress.learned`). The learner's strictness changes the band a run gets when it is played; stored bands are never regraded.
 
 ## State after a review
 - The first review of a skill uses `Fsrs.initial(rating)` and sets `introducedDay`; later ones use

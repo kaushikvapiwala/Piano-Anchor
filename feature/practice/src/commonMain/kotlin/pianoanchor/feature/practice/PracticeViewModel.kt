@@ -109,6 +109,13 @@ import kotlin.time.Instant
  * rung: no hint ever shows, the live verdicts (marks, tags, the key strip's text, wrong-key colours) stay hidden, and
  * the attempt is saved as [RunMode.PERFORM] with `hintShown` false. WAIT always practises.
  *
+ * Memory ([RunMode.MEMORY], offered once the piece has a clean run, on any rung) plays from the staff without its
+ * notes: no band, letters, Hint button, landmark line, first-key glow or demo, and the staff draws a note only once it
+ * is judged correct. After `Tunables.MEMORY_STUCK_MS` with no correct key in a Wait-rung memory run
+ * [PracticeState.stuck] is set; that run is saved with `hintShown` true and a band no better than GOOD, so it is never
+ * unaided or clean. The band shows only on the Wait rung in practice: a timed rung reads the staff, and the Hint
+ * button shows the band for the waiting step.
+ *
  * With a [player] the passage plays once, at its written tempo, before the first run of a passage never played
  * (hear it first; [skipListening] stops it) and again on [listen] while no run is under way. A wrong key in wait mode
  * sets [PracticeState.hint] and the glow keys (`docs/algorithms/wrong-key-hint.md`).
@@ -192,10 +199,10 @@ public class PracticeViewModel(
     private val plain = placement || SightReadingGenerator.parse(passage.id) != null
 
     /**
-     * Whether no hint shows in the run now: a plain run, or the whole-passage wait-mode run of a lesson's Use step
-     * ([unaided]; a timed rung or a spot loop opened from it keeps its hints).
+     * Whether no hint shows in the run now: a plain run, a memory run, or the whole-passage wait-mode run of a lesson's
+     * Use step ([unaided]; a timed rung or a spot loop opened from it keeps its hints).
      */
-    private val noHints: Boolean get() = plain || mutableState.value.unaided
+    private val noHints: Boolean get() = plain || mutableState.value.unaided || mutableState.value.memory
 
     /** Whether this is the play-along step: the passage has chords to play and a speaker to play them on. */
     private val playsAlong = initialBacking && passage.chords.isNotEmpty() && backingTone != null
@@ -247,6 +254,13 @@ public class PracticeViewModel(
     private var hintShown = true
     private var hintTimer: Job? = null
 
+    /** The memory run's "stuck" timer, and whether it fired in this run (the run then counts as not clean). */
+    private val stuckTimer =
+        MemoryStuckTimer(viewModelScope) {
+            hintShown = true
+            mutableState.update { it.copy(stuck = true) }
+        }
+
     /** The click pattern of the timed run in progress, null outside one. */
     private var pattern: ClickPattern? = null
 
@@ -291,11 +305,12 @@ public class PracticeViewModel(
 
     /**
      * Discards any run and switches to [mode], ready to start, like [selectRung]. Perform is ignored while the rung is
-     * WAIT or a spot loop runs, and so is the mode already selected.
+     * WAIT, Memory until the piece has a clean run ([PracticeState.memoryOpen]); a spot loop runs in practice only,
+     * and the mode already selected is ignored.
      */
     public fun selectMode(mode: RunMode) {
         val current = mutableState.value
-        if (spot != null || mode == current.mode || !current.rung.canPerform) return
+        if (spot != null || mode == current.mode || !current.allows(mode)) return
         cleanInARow = 0
         idleTakes = 0
         start(current.rung, mode)
@@ -307,9 +322,10 @@ public class PracticeViewModel(
         banner: ClimbBanner? = null,
     ) {
         val rung = if (plain) TempoRung.WAIT else wanted
-        val mode = if (!rung.canPerform || spot != null || plain) RunMode.PRACTICE else requested
+        val mode = startMode(requested, rung, practiceOnly = spot != null || plain)
         flashTimer?.cancel()
         hintTimer?.cancel()
+        stuckTimer.reset()
         demo?.cancel()
         unsaved = null
         ladderDone = false
@@ -320,6 +336,7 @@ public class PracticeViewModel(
                     rung = rung,
                     mode = mode,
                     doneRungs = it.doneRungs,
+                    memoryOpen = it.memoryOpen,
                     clickOn = it.clickOn,
                     backingOn = it.backingOn,
                     spotLoop = it.spotLoop,
@@ -358,13 +375,7 @@ public class PracticeViewModel(
     private suspend fun hearFirst() {
         if (!hearFirstPending || player == null) return
         hearFirstPending = false
-        val never =
-            try {
-                attempts.lastPlayed(pieceId) == null
-            } catch (_: StorageUnavailableException) {
-                false // can't tell: don't make a returning learner wait
-            }
-        if (!never) return
+        if (!attempts.neverPlayed(pieceId)) return
         val job = startDemo()
         demo = job
         job.join()
@@ -400,7 +411,7 @@ public class PracticeViewModel(
 
     /** Shows the key band on the waiting step, for that step only (the Hint button). */
     public fun showHint() {
-        if (!mutableState.value.showsVerdicts || noHints) return
+        if (mutableState.value.mode != RunMode.PRACTICE || noHints) return
         hintShown = true
         mutableState.update { it.copy(hintVisible = true) }
     }
@@ -420,23 +431,18 @@ public class PracticeViewModel(
             hintLevel = known.first
             hintDelayMillis = known.second
         } else {
-            val history =
-                try {
-                    attempts.recent(pieceId, Tunables.HINT_FADE_HISTORY).first()
-                } catch (_: StorageUnavailableException) {
-                    null
-                }
+            val history = attempts.hintHistory(pieceId)
             val runs = history.orEmpty()
             hintLevel = HintFading.level(runs.asReversed())
             hintDelayMillis = HintDelay.millis(runs)
             if (history != null) hintCache = hintLevel to hintDelayMillis
         }
-        // A perform run gets no hint at all, whatever the level the passage would start at.
-        runHintLevel = if (mutableState.value.showsVerdicts) hintLevel else HintLevel.OFF
+        // A perform or memory run gets no hint at all, and a timed run no band (the learner reads the staff), whatever
+        // the level the passage would start at.
+        runHintLevel = mutableState.value.bandLevel(hintLevel)
         val aided = runHintLevel == HintLevel.FULL
         // A Unit 0 run glows every next key at any level: that is a hint too, unless the run is unaided (no glow).
-        val glows = mutableState.value.let { it.staffHidden && it.showsVerdicts && !it.unaided }
-        hintShown = aided || glows
+        hintShown = aided || mutableState.value.glowsNextKey
         mutableState.update { it.copy(hintLevel = hintLevel, hintVisible = aided) }
     }
 
@@ -454,6 +460,16 @@ public class PracticeViewModel(
                 delay(hintDelayMillis)
                 showHint()
             }
+    }
+
+    /**
+     * A new wait-mode step is waiting in a memory run: after `Tunables.MEMORY_STUCK_MS` with no correct key the screen
+     * offers Practice ([PracticeState.stuck]) and the run counts as not clean and not unaided. Any other mode has no
+     * such timer. A correct key (the next step) starts it again.
+     */
+    private fun startStuckStep() {
+        mutableState.update { it.copy(stuck = false) }
+        stuckTimer.restart(mutableState.value.memory)
     }
 
     /**
@@ -547,6 +563,7 @@ public class PracticeViewModel(
     public suspend fun close() {
         flashTimer?.cancel()
         hintTimer?.cancel()
+        stuckTimer.cancel()
         demo?.cancelAndJoin()
         run?.cancelAndJoin()
     }
@@ -616,10 +633,13 @@ public class PracticeViewModel(
 
     private suspend fun save(graded: Attempt) {
         hintTimer?.cancel()
+        stuckTimer.cancel()
         val attempt =
             graded.copy(
                 hintLevel = hintLevel,
                 hintShown = hintShown,
+                // A memory run that got stuck at some step is not a clean one.
+                band = if (stuckTimer.fired) maxOf(graded.band, Band.GOOD) else graded.band,
                 mode = mutableState.value.mode,
                 passageId = pieceId,
                 spot = spot,
@@ -749,14 +769,11 @@ public class PracticeViewModel(
 
     /** Marks the rungs whose tempo has a clean timed attempt; a store that can't be read leaves them as they are. */
     private suspend fun refreshDoneRungs() {
-        val tempos =
-            try {
-                attempts.cleanTempos(pieceId)
-            } catch (_: StorageUnavailableException) {
-                return
-            }
+        val (tempos, cleanWait) = attempts.cleanRuns(pieceId) ?: return
         val done = TempoRung.entries.filterTo(HashSet()) { rung -> rung.bpm(passage)?.let { it in tempos } == true }
-        mutableState.update { it.copy(doneRungs = done) }
+        // Memory opens once the piece has a clean run, on any rung; it needs a staff to hide and no lesson step.
+        val clean = tempos.isNotEmpty() || cleanWait
+        mutableState.update { it.copy(doneRungs = done, memoryOpen = !plain && !unaided && !it.staffHidden && clean) }
     }
 
     /** An attempt that was [saved] finishes the run; one that wasn't is kept for Retry or Discard. */
@@ -838,6 +855,8 @@ public class PracticeViewModel(
             // The key still lights, in a neutral colour: no verdict, no flash, no last-key text.
             return mutableState.update { it.copy(keysDown = it.keysDown + note) }
         }
+        // A memory run says which key was wrong, never how to find the right one.
+        val pointed = needed.takeUnless { mutableState.value.memory }
         mutableState.update {
             it
                 .copy(
@@ -845,7 +864,7 @@ public class PracticeViewModel(
                     wrongKeys = if (flash.correct) it.wrongKeys - note else it.wrongKeys + note,
                     flash = flash,
                     lastKey = flash,
-                ).withHint(note, flash.correct, needed, advanced)
+                ).withHint(note, flash.correct, pointed, advanced)
                 .let { state -> if (noHints) state.copy(hintGlow = emptySet()) else state }
         }
         flashTimer?.cancel()
@@ -873,6 +892,7 @@ public class PracticeViewModel(
 
         suspend fun play() {
             startHintStep()
+            startStuckStep()
             coroutineScope {
                 val ended = CompletableDeferred<Unit>()
                 launch {
@@ -989,8 +1009,11 @@ public class PracticeViewModel(
             match = step.state
             if (match.complete) {
                 hintTimer?.cancel() // no step left to help with, and a late hint must not count as shown
+                stuckTimer.cancel()
+                mutableState.update { it.copy(stuck = false) }
             } else if (match.stepIndex != stepBefore) {
                 startHintStep()
+                startStuckStep()
             }
             events += step.events
             mutableState.update {
@@ -1230,7 +1253,7 @@ public class PracticeViewModel(
                 startHintStep(answered = cursor in answered)
             }
             mutableState.update {
-                val marked = it.showsVerdicts
+                val marked = it.mode == RunMode.PRACTICE
                 it.copy(
                     phase = if (playing) RunPhase.PLAYING else RunPhase.COUNT_IN,
                     beat = beat,

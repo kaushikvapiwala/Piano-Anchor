@@ -134,8 +134,12 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   three levels. Full shows it at once; Delayed shows it only after the learner's usual pause (counted from the
   previous step, or from the written onset in a timed run); Off shows nothing. The band is per step: the next step
   starts without it again at Delayed and Off.
-- **Mode switch**: a two-segment "Practice | Perform" control right of the tempo ladder. Perform is disabled on Wait
-  (its description reads "Pick a tempo to perform"), and picking Wait switches to Practice; changing mode discards a
+- **Mode switch**: a three-segment "Practice | Perform | Memory" control right of the tempo ladder. Perform is disabled
+  on Wait (its description reads "Pick a tempo to perform"), and picking Wait switches to Practice; Memory is disabled
+  ("Play it with the notes first") until the piece has a clean run, then open on every rung, and its staff shows no
+  notes ahead of the play line, only the ones played correctly (blue), with no band, letters, Hint button or glow; the
+  subtitle reads "Memory · wait mode" or "Memory · 48 BPM", and a stuck Wait run shows "Stuck? Back to Practice to see
+  the notes." with a button under the staff; changing mode discards a
   run in progress. In Perform the band, Hint button, the waiting note's amber, blue and orange note colours, timing tags, the legend and the key
   strip's verdict text are hidden; the scrolling staff, play line, count-in and click stay and pressed keys light in a neutral
   colour. Results label the run "Performed" beside "run N". Today's cold open card reads "Perform cold open" at a
@@ -161,7 +165,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   like a teacher, "1 2 3 4" (the current beat large in the primary colour, the others small; each bar counts from 1).
   TalkBack announces "Count-in, 1" on the very first beat, then "2", "3", … (polite). From the first count-in beat until
   the downbeat the first step's keys glow on the key strip (the wrong-key glow), even where the key band is off, but
-  not in a perform take, a sight-reading exercise or an unaided run, which give no aids. There is no "Play!" cue: the
+  not in a perform or memory take, a sight-reading exercise or an unaided run, which give no aids. There is no "Play!" cue: the
   first note reaches the play line on the downbeat. Then one pulse dot per beat of the bar (the accent beat larger,
   the current beat filled), read as "Beat 2 of 4" and not a live region (it would chatter).
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
@@ -213,7 +217,7 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   "Slower: 60 %" ("Slower: Wait" from 60 %) after a keep-practising run on a timed rung; "Loop bars 5–6" as before; an
   outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step "Continue" is primary and "Try
   again" outlined, with the same "Next". A pedal tap does the primary button. When the top rung was clean the headline
-  reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode), only when the practice screen ended the ladder; a session step never says it.
+  reads "Ladder done" and a line says "Every tempo clean. Try Perform or play it from memory tomorrow." (practice mode), only when the practice screen ended the ladder; a session step never says it.
 - **Sight-reading**: for a daily sight-reading exercise the caption reads "Sight-reading · level 3" (no run number) and
   one line under the headline says "Level up: 4", "Level down: 2", "Level stays 3" or, for a replay, "Only the first
   play moves your level". No spot loop is offered.

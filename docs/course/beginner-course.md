@@ -72,7 +72,8 @@ Rules:
   app can't verify, like "finger 3"); a wrong key sets the count back to 0. The Use piece, opened from the lesson with
   hints off (no amber band, no Unit 0 glow, no Hint button), is played clean once in wait mode: that **passes** the
   concept. The pass enters review, so the concept comes back as a quiz on a later day; passing that quiz unaided makes
-  it **Learned** (a star beside its tick). A failed quiz keeps it passed. Skip still moves on without passing. Tempo
+  it **Learned** (a star beside its tick). A concept that a piece exercises can also be learned by playing that piece
+  from memory (Memory mode, no staff notes) on a later day once its P100 is clean. A failed quiz keeps it passed. Skip still moves on without passing. Tempo
   is not part of passing. Songs' own "Mastered" rule is unchanged.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from
   E", "hold C for 2 clicks"), scheduled by the existing review planner into the warm-up.

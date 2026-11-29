@@ -19,6 +19,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StepCorrect
@@ -108,10 +109,13 @@ class PracticeViewModelHintTest {
         }
     }
 
-    private fun TestScope.practice(store: AttemptRepositoryPort = attempts): PracticeViewModel =
+    private fun TestScope.practice(
+        store: AttemptRepositoryPort = attempts,
+        passage: Passage = Passages.CDE,
+    ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
-            Passages.CDE,
+            passage,
             piano,
             piano,
             store,
@@ -383,6 +387,57 @@ class PracticeViewModelHintTest {
             val saved = assertNotNull(attempts.get("attempt-1"))
             assertEquals(HintLevel.DELAYED, saved.hintLevel)
             assertFalse(saved.hintShown)
+        }
+
+    /** Ticks on until the timed run is past its count-in (at most 40 s). */
+    private fun TestScope.playing(vm: PracticeViewModel) {
+        repeat(800) { if (vm.state.value.phase != RunPhase.PLAYING) tick(50) }
+        assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+    }
+
+    @Test
+    fun aTimedPracticeRunShowsNoBandAtFullAndTheHintButtonShowsItForOneStep() =
+        runHints {
+            val vm = practice()
+            assertTrue(vm.state.value.hintVisible) // the Wait rung shows the band at FULL
+            vm.selectRung(TempoRung.P60)
+            runCurrent()
+            playing(vm)
+
+            assertEquals(HintLevel.FULL, vm.state.value.hintLevel)
+            assertFalse(vm.state.value.hintVisible)
+            vm.showHint()
+            assertTrue(vm.state.value.hintVisible)
+            tick(1_500) // the cursor moves on: the band is for the waiting step only
+            assertTrue(vm.state.value.currentStep >= 1)
+            assertFalse(vm.state.value.hintVisible)
+        }
+
+    @Test
+    fun aTimedPracticeRunAtDelayedShowsNoBandAfterTheDelayEither() =
+        runHints {
+            store(*delayedHistory)
+            val vm = practice()
+            vm.selectRung(TempoRung.P60)
+            runCurrent()
+            playing(vm)
+
+            tick(Tunables.HINT_DELAY_DEFAULT_MS + 500)
+            assertEquals(HintLevel.DELAYED, vm.state.value.hintLevel)
+            assertFalse(vm.state.value.hintVisible)
+        }
+
+    @Test
+    fun aUnitZeroPassageStillGlowsEveryNextKeyOnATimedRung() =
+        runHints {
+            val march = checkNotNull(Curriculum.passage("builtin:middle-c-march"))
+            val vm = practice(passage = march)
+            vm.selectRung(TempoRung.P60)
+            runCurrent()
+            playing(vm)
+
+            assertFalse(vm.state.value.hintVisible)
+            assertEquals(march.steps[vm.state.value.currentStep].pitches, vm.state.value.glowKeys)
         }
 
     @Test

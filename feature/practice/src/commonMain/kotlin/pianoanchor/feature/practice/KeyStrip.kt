@@ -108,8 +108,8 @@ internal fun KeyStrip(
                     it,
                     waiting,
                     timed = state.rung != TempoRung.WAIT,
-                    hinted =
-                        state.hint != null,
+                    hinted = state.hint != null,
+                    memory = state.memory,
                 )
             }
         }
@@ -128,6 +128,7 @@ private fun LastKeyText(
     waiting: Set<MidiNote>,
     timed: Boolean,
     hinted: Boolean,
+    memory: Boolean,
 ) {
     val name = key.note.name
     val ms = key.deviationMs
@@ -138,7 +139,7 @@ private fun LastKeyText(
                     stringResource(Res.string.practice_announce_wrong, name)
             }
 
-            !key.correct && hinted -> {
+            !key.correct && (hinted || memory) -> {
                 return
             }
 
@@ -243,7 +244,7 @@ private fun Key(
                         alpha = GLOW_ALPHA,
                     ).compositeOver(idle)
             } else {
-                litColor(lit, wrong, state.showsVerdicts, idle, colors)
+                litColor(lit, wrong, state.showsVerdicts, state.memory, idle, colors)
             },
         animationSpec = tween(KEY_COLOR_MS),
     )
@@ -315,14 +316,15 @@ private fun BoxScope.KeyContent(
 }
 
 /**
- * The letter of [note] on the strip, or null: none in a perform take (no hint shows there), else the rule's label
+ * The letter of [note] on the strip, or null: none in a perform or memory run (no hint shows there), else the
+ * rule's label
  * for the stage; a wrong-key hint letters the pressed key and the right one while it shows.
  */
 private fun PracticeState.keyLetter(
     note: MidiNote,
     target: Boolean,
 ): KeyName? {
-    if (mode == RunMode.PERFORM) return null
+    if (mode != RunMode.PRACTICE) return null
     val hinted = hint?.let { setOf(it.played, it.expected) }.orEmpty()
     return noteLabels?.label(note.number, if (target) setOf(note.number) else emptySet(), hinted)
 }
@@ -349,19 +351,21 @@ private fun outline(
 
 /**
  * A key's fill: [idle] unless [lit]. A perform take lights pressed keys in a neutral colour (the instrument responds,
- * nothing is judged); otherwise a [wrong] key is the wrong colour and the rest correct.
+ * nothing is judged), and so does a [memory] run for a wrong key (grey, no red: the answer is not given away);
+ * otherwise a [wrong] key is the wrong colour and the rest correct.
  */
 @Composable
 private fun litColor(
     lit: Boolean,
     wrong: Boolean,
     verdicts: Boolean,
+    memory: Boolean,
     idle: Color,
     colors: PianoAnchorColors,
 ): Color =
     when {
         !lit -> idle
-        !verdicts -> MaterialTheme.colorScheme.outline
+        !verdicts || (memory && wrong) -> MaterialTheme.colorScheme.outline
         wrong -> colors.wrongKey
         else -> colors.correct
     }

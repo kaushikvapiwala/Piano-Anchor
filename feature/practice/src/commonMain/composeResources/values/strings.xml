@@ -6,6 +6,13 @@
     <string name="practice_mode_switch_practice">Practice</string>
     <string name="practice_mode_switch_perform">Perform</string>
     <string name="practice_mode_switch_perform_disabled">Pick a tempo to perform</string>
+    <string name="practice_mode_switch_memory">Memory</string>
+    <string name="practice_mode_switch_memory_disabled">Play it with the notes first</string>
+    <string name="practice_mode_memory_wait">Memory · wait mode</string>
+    <string name="practice_mode_memory">Memory · %1$s BPM</string>
+    <string name="practice_stuck">Stuck? Back to Practice to see the notes.</string>
+    <string name="practice_stuck_action">Back to Practice</string>
+    <string name="practice_staff_memory">%1$s, %2$s. Play it from memory.</string>
     <string name="practice_tempo_wait">Wait</string>
     <string name="practice_tempo_percent">%1$s%</string>
     <string name="practice_tempo_done">%1$s, done</string>
@@ -78,6 +85,8 @@
     <string name="results_caption">%1$s · run %2$s · wait mode</string>
     <string name="results_caption_performed">%1$s · run %2$s · Performed · ♩ = %3$s</string>
     <string name="results_caption_tempo">%1$s · run %2$s · ♩ = %3$s</string>
+    <string name="results_caption_memory">%1$s · run %2$s · from memory</string>
+    <string name="results_caption_memory_tempo">%1$s · run %2$s · from memory · ♩ = %3$s</string>
     <string name="results_sight_caption">Sight-reading · level %1$s</string>
     <string name="results_sight_up">Level up: %1$s</string>
     <string name="results_sight_down">Level down: %1$s</string>
@@ -196,7 +205,7 @@
     <string name="results_slower_tempo">Slower: %1$s %</string>
     <string name="results_slower_wait">Slower: Wait</string>
     <string name="results_headline_ladder_done">Ladder done</string>
-    <string name="results_ladder_done_line">Every tempo clean. Try Perform.</string>
+    <string name="results_ladder_done_line">Every tempo clean. Try Perform or play it from memory tomorrow.</string>
     <string name="results_not_found">Couldn't find this run</string>
     <string name="results_unavailable">Couldn't load this run.</string>
     <string name="calibration_title">Fine-tune timing</string>

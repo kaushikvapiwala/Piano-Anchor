@@ -249,6 +249,52 @@ class PracticeScreenScreenshotTest {
             nowNanos = 8 * beat + beat + beat / 8,
         )
 
+    private val memoryTimed = timed.copy(mode = RunMode.MEMORY, hintVisible = false, memoryOpen = true)
+
+    @Test
+    fun memoryMidRunShowsOnlyTheNotesAlreadyPlayed() =
+        capture(
+            "memory_playing",
+            memoryTimed.copy(
+                phase = RunPhase.PLAYING,
+                beat = 2,
+                currentStep = 1,
+                steps = start.steps.map { it.copy(status = StepStatus.UPCOMING) },
+                liveMarks = mapOf(ScoreNoteRef(0, MidiNote(60)) to LiveMark.Correct),
+                keysDown = setOf(MidiNote(60)),
+                lastKey = KeyFlash(MidiNote(60), correct = true),
+                runClock = clock,
+            ),
+            nowNanos = 8 * beat + beat + beat / 8,
+        )
+
+    @Test
+    fun memoryInWaitModeAfterOneNoteWithAWrongKeyGrey() =
+        capture(
+            "memory_wait",
+            start.copy(
+                mode = RunMode.MEMORY,
+                memoryOpen = true,
+                hintVisible = false,
+                steps =
+                    start.steps.mapIndexed { i, step ->
+                        step.copy(status = listOf(StepStatus.DONE, StepStatus.WAITING, StepStatus.UPCOMING)[i])
+                    },
+                currentStep = 1,
+                keysDown = setOf(f4),
+                wrongKeys = setOf(f4),
+                flash = KeyFlash(f4, correct = false),
+                lastKey = KeyFlash(f4, correct = false),
+            ),
+        )
+
+    @Test
+    fun memoryStuckOffersPractice() =
+        capture(
+            "memory_stuck",
+            start.copy(mode = RunMode.MEMORY, memoryOpen = true, hintVisible = false, stuck = true),
+        )
+
     private val loop = start.copy(spotLoop = SpotLoopState(BarRange(5, 6), fullRung = TempoRung.P85))
 
     @Test

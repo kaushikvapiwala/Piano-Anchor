@@ -1,6 +1,7 @@
 <resources>
     <string name="songs_title">Songs</string>
     <string name="songs_new">New</string>
+    <string name="songs_memory">Play it from memory</string>
     <string name="songs_mastered">✓ Mastered</string>
     <string name="songs_progress">rung %1$s of %2$s</string>
     <string name="songs_row_description">%1$s. %2$s</string>

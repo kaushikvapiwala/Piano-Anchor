@@ -256,10 +256,13 @@ abstract class AttemptRepositoryPortContractTest {
             val repository = createSubject()
             val perform = attempt("a-1", startedAtSeconds = 1_000, mode = RunMode.PERFORM, hintShown = false)
             val practice = attempt("a-2", startedAtSeconds = 2_000)
+            val memory = attempt("a-3", startedAtSeconds = 3_000, mode = RunMode.MEMORY, hintShown = false)
             repository.save(perform)
             repository.save(practice)
+            repository.save(memory)
             assertEquals(perform, repository.get("a-1"))
             assertEquals(practice, repository.get("a-2"))
+            assertEquals(memory, repository.get("a-3"))
         }
 
     @Test

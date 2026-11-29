@@ -8,6 +8,7 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.TICKS_PER_QUARTER
+import pianoanchor.engine.guidance.HintFading
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.matcher.ClimbStep
@@ -57,6 +58,11 @@ import pianoanchor.engine.matcher.countInBars
  * The scrolling staff ([scroll]): a timed run publishes its clock anchors as [runClock] once it arms and, when it
  * ends, where it stopped (until the next run arms); [countInBeat] and [countInBeats] count the count-in up, and
  * [countInElapsedBeat] is the beat since its first click, 1-based, 0 outside it (`docs/ui/living-studio.md`).
+ *
+ * Memory mode ([memory], `docs/algorithms/guidance.md`): the staff shows no notes ahead of the play line, a note judged
+ * correct appears where it belongs, and nothing gives the answer away (no band, letters, Hint button, first-key glow,
+ * landmark line or demo). [memoryOpen] is whether the switch offers it: the piece has a clean run. [stuck] is true
+ * when a Wait-rung memory run found no correct key for `Tunables.MEMORY_STUCK_MS`: the screen offers Practice.
  */
 public data class PracticeState(
     val passage: Passage,
@@ -98,6 +104,8 @@ public data class PracticeState(
     val backingOn: Boolean = false,
     val runClock: StaffScroll? = null,
     val countInElapsedBeat: Int = 0,
+    val memoryOpen: Boolean = false,
+    val stuck: Boolean = false,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -108,8 +116,26 @@ public data class PracticeState(
     /** Whether the passage has a chord line: the screen then offers the "Chords + click" chip. */
     val hasChords: Boolean get() = passage.chords.isNotEmpty()
 
-    /** Whether the screen shows live verdicts (colours, timing tags, the last key's text) and the Hint button. */
-    val showsVerdicts: Boolean get() = mode == RunMode.PRACTICE
+    /** Whether the screen shows live verdicts (colours, timing tags, the last key's text): all but a perform take. */
+    val showsVerdicts: Boolean get() = mode != RunMode.PERFORM
+
+    /** Whether the mode switch can go to [target] now: Perform needs a timed rung, Memory a clean run of the piece. */
+    public fun allows(target: RunMode): Boolean =
+        when (target) {
+            RunMode.PRACTICE -> true
+            RunMode.PERFORM -> rung.canPerform
+            RunMode.MEMORY -> memoryOpen
+        }
+
+    /** The level the key band shows at in this run: practice follows [level] on the Wait rung only, else off. */
+    public fun bandLevel(level: HintLevel): HintLevel =
+        if (mode == RunMode.PRACTICE) HintFading.bandLevel(level, rung) else HintLevel.OFF
+
+    /** Whether this is a memory run: the staff hides the notes ahead and every aid is off. */
+    val memory: Boolean get() = mode == RunMode.MEMORY
+
+    /** Whether the Hint button shows: only a practice run on a passage with a staff to read, not a lesson's. */
+    val showsHintButton: Boolean get() = mode == RunMode.PRACTICE && !sightReading && !unaided
 
     /** The keys of the waiting step, empty when no step waits. */
     val waitingNotes: Set<MidiNote>
@@ -122,8 +148,8 @@ public data class PracticeState(
 
     /**
      * Keys that glow in the accent: those a wrong key points to, in Unit 0 every next key at any hint level, and the
-     * first step's keys during the count-in (at any hint level, but not in a sight-reading, unaided or perform run,
-     * which give no aids).
+     * first step's keys during the count-in (at any hint level, but not in a sight-reading, unaided, perform or memory
+     * run, which give no aids).
      */
     val glowKeys: Set<MidiNote>
         get() {
@@ -136,11 +162,11 @@ public data class PracticeState(
             return (if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow) + first
         }
 
-    /** Whether the run gives aids: not a perform take, a sight-reading exercise or an unaided run. */
-    private val givesAids: Boolean get() = showsVerdicts && !sightReading && !unaided
+    /** Whether the run gives aids: a practice run that is not a sight-reading exercise or an unaided run. */
+    private val givesAids: Boolean get() = mode == RunMode.PRACTICE && !sightReading && !unaided
 
-    /** Unit 0 glows every next key, unless the run is [unaided] (a lesson's Use step) or shows no verdicts. */
-    private val glowsNextKey: Boolean get() = staffHidden && showsVerdicts && !unaided
+    /** Unit 0 glows every next key, unless the run is [unaided] (a lesson's Use step) or shows no aids. */
+    public val glowsNextKey: Boolean get() = staffHidden && mode == RunMode.PRACTICE && !unaided
 
     /** Whether a run is reading the piano: wait mode when not listening, a timed run once the cursor moves. */
     private val underway: Boolean get() = !listening && (rung == TempoRung.WAIT || phase == RunPhase.PLAYING)
@@ -193,7 +219,7 @@ public data class PracticeState(
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
         get() =
-            canListen && !listening && !played && phase == RunPhase.READY && currentStep == 0 &&
+            canListen && !memory && !listening && !played && phase == RunPhase.READY && currentStep == 0 &&
                 !saveFailed && finishedAttemptId == null && connection == PracticeConnection.CONNECTED
 
     public companion object {

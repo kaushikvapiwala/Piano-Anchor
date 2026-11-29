@@ -46,6 +46,8 @@ import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.results_caption
+import pianoanchor.feature.practice.resources.results_caption_memory
+import pianoanchor.feature.practice.resources.results_caption_memory_tempo
 import pianoanchor.feature.practice.resources.results_caption_performed
 import pianoanchor.feature.practice.resources.results_caption_tempo
 import pianoanchor.feature.practice.resources.results_continue
@@ -207,7 +209,18 @@ private fun caption(state: ResultsState.Ready): String =
     if (state.sight != null) {
         stringResource(Res.string.results_sight_caption, state.sight.level.toString())
     } else if (state.tempoBpm == null) {
-        stringResource(Res.string.results_caption, state.passageTitle, checkNotNull(state.runNumber).toString())
+        stringResource(
+            if (state.mode == RunMode.MEMORY) Res.string.results_caption_memory else Res.string.results_caption,
+            state.passageTitle,
+            checkNotNull(state.runNumber).toString(),
+        )
+    } else if (state.mode == RunMode.MEMORY) {
+        stringResource(
+            Res.string.results_caption_memory_tempo,
+            state.passageTitle,
+            checkNotNull(state.runNumber).toString(),
+            state.tempoBpm.toString(),
+        )
     } else if (state.mode == RunMode.PERFORM) {
         stringResource(
             Res.string.results_caption_performed,

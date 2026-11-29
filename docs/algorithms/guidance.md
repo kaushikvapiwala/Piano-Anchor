@@ -36,15 +36,36 @@ button was tapped during the run. Attempts stored before this existed read back 
 were. Later milestones use `hintShown` to tell aided runs from unaided ones.
 
 ## Run modes
-A run is played in one of two modes, stored as `Attempt.mode` (`RunMode`). Practice is the behaviour above: live
+A run is played in one of three modes, stored as `Attempt.mode` (`RunMode`). Practice is the behaviour above: live
 verdicts plus the faded hints. Perform is one take at a timed rung, like playing from a music stand: no key band at any
 level, no Hint button, no live verdicts (note colours, timing tags and the key strip's verdict text stay hidden, and
 TalkBack announces none); the staff, cursor, count-in, click and the keys lighting neutrally when pressed remain.
-Results show everything afterwards. A perform run always stores `hintShown` false, so an attempt that is `PERFORM` and
-not `hintShown` is unaided (`Attempt.unaided`), which later milestones read without a new port. It still stores the hint
+Results show everything afterwards. A perform run always stores `hintShown` false. It still stores the hint
 level the passage would have started at and counts in the fading history like any run. Wait mode has no perform mode: it
 always practises. The mode isn't remembered per passage; Practice opens by default, except that the cold open performs
-when its rung is timed.
+when its rung is timed. A perform take still reads the notes, so it does not count as recall.
+
+### Band per rung
+The amber key band shows only on the Wait rung (at the level `HintFading` gives). From 60 % up the learner reads the
+staff, so a timed practice run shows no band whatever the level says; the Hint button still shows it for the waiting
+step only, and that run is then aided. A Unit 0 passage has no staff to read, so it keeps its glow of the next key at
+every rung, and the count-in's first-key glow stays.
+
+### Memory mode
+Memory is the third mode, offered on every rung once the piece has a clean run (before that its segment is disabled:
+"Play it with the notes first"). The staff keeps its clef, key, time signature, bar lines, play line and scroll, but
+draws no notehead, rest or beam ahead of the play line. A note the judge calls correct appears where it belongs, in blue
+(a note off its time keeps the orange); a wrong key lights grey. There are no letters on the keys, no band, no Hint
+button, no first-key glow, no listen demo and no landmark line after a wrong key, and TalkBack names no note. On the
+Wait rung the app waits for the right note without showing it; after `MEMORY_STUCK_MS` with no correct key a quiet line
+offers "Back to Practice", and that run is saved with `hintShown` true and a band no better than GOOD, so it counts as
+neither clean nor unaided. Results say "from memory", and a clean run climbs the ladder on the spot as in practice.
+A Memory run with no hint is the only unaided run (`Attempt.unaided`). A spot loop, a sight-reading exercise, a Unit 0
+passage and a lesson's Use step have no Memory mode.
+
+A piece whose P100 is clean and whose course skills are not all learned is memory-ready: on a later learner day Today's
+Song card for it plays from memory at Wait ("Play from memory: <title>"), Songs says "Play it from memory" on its card,
+and Results' "Ladder done" line points to it.
 
 Numbers live in `engine/src/commonMain/kotlin/pianoanchor/engine/Tunables.kt` (the `HINT_*` and `SPOT_LOOP_*` constants).
 

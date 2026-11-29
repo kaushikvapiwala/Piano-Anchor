@@ -122,6 +122,17 @@ class SongsViewModelTest {
         }
 
     @Test
+    fun aPieceCleanAtFullTempoWithUnstarredSkillsIsMemoryReady() =
+        runTest(dispatcher) {
+            playClean("a", "builtin:ode-to-joy", TempoRung.P100)
+            playClean("b", "builtin:au-clair-de-la-lune", TempoRung.P60)
+            val vm = viewModel()
+
+            assertTrue(vm.piece("ode-to-joy").memoryReady)
+            assertFalse(vm.piece("au-clair-de-la-lune").memoryReady)
+        }
+
+    @Test
     fun aTapOpensPracticeWithPassageAndRung() =
         runTest(dispatcher) {
             playClean("a", "builtin:ode-to-joy", TempoRung.P70)

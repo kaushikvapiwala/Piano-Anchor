@@ -83,8 +83,9 @@ internal fun StaffArea(
                 scroll = state.scroll,
                 bpm = state.rung.bpm(state.passage) ?: state.passage.tempoBpm,
                 liveMarks = state.liveMarks,
-                legend = state.showsVerdicts,
+                legend = state.showsVerdicts && !state.memory,
                 timed = state.rung != TempoRung.WAIT,
+                memory = state.memory,
                 nowNanos = nowNanos,
                 modifier = Modifier.fillMaxWidth().height(staffHeight),
             )

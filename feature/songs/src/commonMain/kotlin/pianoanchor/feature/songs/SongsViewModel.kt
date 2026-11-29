@@ -147,8 +147,8 @@ public class SongsViewModel(
         try {
             // Every passage: a concept passes on a clean unaided wait-mode run of any of its passages, pieces or not.
             val history = attempts.passageHistories(Curriculum.passages)
-            val pieces = Pieces.list(Curriculum, history)
             val marks = CourseMarksLoader.load(history, learner.placedSkills(), learner, zone)
+            val pieces = Pieces.list(Curriculum, history, marks.learned)
             val withTakes = attempts.passagesWithFullRun()
             mutableState.update {
                 it.copy(

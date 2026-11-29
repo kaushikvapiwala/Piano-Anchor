@@ -472,11 +472,11 @@ class ResultsScreenTest {
             setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
 
             onNodeWithText("Ladder done").assertExists()
-            onNodeWithText("Every tempo clean. Try Perform.").assertExists()
+            onNodeWithText("Every tempo clean. Try Perform or play it from memory tomorrow.").assertExists()
             onNodeWithText("Every note right.").assertDoesNotExist()
 
             state = state.copy(mode = RunMode.PERFORM)
             onNodeWithText("Ladder done").assertExists()
-            onNodeWithText("Every tempo clean. Try Perform.").assertDoesNotExist()
+            onNodeWithText("Every tempo clean. Try Perform or play it from memory tomorrow.").assertDoesNotExist()
         }
 }

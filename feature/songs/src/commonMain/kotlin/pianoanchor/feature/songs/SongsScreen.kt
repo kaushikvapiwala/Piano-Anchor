@@ -38,6 +38,7 @@ import pianoanchor.feature.songs.resources.Res
 import pianoanchor.feature.songs.resources.songs_action_retry
 import pianoanchor.feature.songs.resources.songs_error_storage
 import pianoanchor.feature.songs.resources.songs_mastered
+import pianoanchor.feature.songs.resources.songs_memory
 import pianoanchor.feature.songs.resources.songs_new
 import pianoanchor.feature.songs.resources.songs_next
 import pianoanchor.feature.songs.resources.songs_progress
@@ -154,6 +155,7 @@ private fun PieceCard(
     actions: SongsActions,
 ) {
     val progress = progressLine(piece)
+    val memory = stringResource(Res.string.songs_memory)
     val description =
         stringResource(
             when {
@@ -164,7 +166,7 @@ private fun PieceCard(
             },
             piece.passage.title,
             progress,
-        )
+        ) + if (piece.memoryReady) ". $memory" else ""
     val modifier =
         Modifier.clickable(role = Role.Button) { actions.onOpen(piece) }.clearAndSetSemantics {
             contentDescription = description
@@ -205,10 +207,21 @@ private fun PieceCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (piece.memoryReady) MemoryLine()
             }
             if (hasTakes) TakesButton(piece, actions)
         }
     }
+}
+
+/** "Play it from memory": the line of a piece that is ready to be played without the notes. */
+@Composable
+private fun MemoryLine() {
+    Text(
+        stringResource(Res.string.songs_memory),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 /** The "Takes" button of a piece with a full run: opens its takes sheet, not Practice. */

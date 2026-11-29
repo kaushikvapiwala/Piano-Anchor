@@ -58,7 +58,9 @@ private const val FADE_WIDTH_DP = 24f
  * [StaffScroll]); in a timed run the position is read from [nowNanos] each frame, by default Compose's frame clock
  * (the same monotonic clock the run's anchors come from). [bpm] sets the scale. Live marks and their tags stay on the
  * notes as they pass; only what is on screen is drawn. TalkBack reads the same description as the static staff, the
- * play line's step ("Next: D4 at the play line.") on a [timed] rung.
+ * play line's step ("Next: D4 at the play line.") on a [timed] rung. In a [memory] run only notes already judged are
+ * drawn (a note of a done step, or one with a live mark): no notehead, stem, beam or rest ahead of the play line, and
+ * TalkBack names no note.
  */
 @Composable
 internal fun ScrollingStaff(
@@ -70,6 +72,7 @@ internal fun ScrollingStaff(
     liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     legend: Boolean = true,
     timed: Boolean = false,
+    memory: Boolean = false,
     nowNanos: (() -> Long)? = null,
 ) {
     val colors = MaterialTheme.pianoAnchorColors
@@ -80,7 +83,7 @@ internal fun ScrollingStaff(
     val notation = notationFontFamily
     val time = passage.timeSignature
     val timeNumbers = rememberTimeNumbers(measurer, colors.upcomingNote, time)
-    val description = staffDescription(steps, time, passage.keySignature, engraved, timed)
+    val description = staffDescription(steps, time, passage.keySignature, engraved, timed, memory)
     val tags = rememberTags(liveMarks, measurer, colors.timing)
     val glyphs = remember(measurer, notation) { HashMap<Triple<String, Color, Float>, TextLayoutResult>() }
     val placed = remember(engraved) { placedNotes(engraved) }
@@ -93,6 +96,7 @@ internal fun ScrollingStaff(
             val drawn = remember(layout) { floatArrayOf(Float.NaN) }
             val slide = rememberWaitSlide(scroll, layout, drawn)
             val beatTicks = ticksPerBeat(passage)
+            val revealed = revealedSteps(memory, steps, liveMarks)
             Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
                 val scrollDp = layout.scrollDp(scroll, slide.value, beatTicks, nowNanos ?: { frame.longValue })
                 drawn[0] = scrollDp // where the next wait slide starts from (not state: drawing reads, never writes)
@@ -104,9 +108,9 @@ internal fun ScrollingStaff(
                     barLines(painter.layout, painter.spanY, colors.staffLine)
                     val pedalY = painter.y(engraved.pedalBase()) + PEDAL_BELOW.toPx()
                     drawPedalMarks(painter.layout, colors.staffLine, pedalY)
-                    painter.drawRests(visible)
+                    painter.drawRests(if (memory) visible.start..scrollDp + layout.lineX else visible)
                     steps.forEachIndexed { i, step ->
-                        if (layout.noteX[i] !in visible) return@forEachIndexed
+                        if (layout.noteX[i] !in visible || !revealed(i)) return@forEachIndexed
                         val x = layout.noteX[i].dp.toPx()
                         step.notes.forEach { note ->
                             val ref = ScoreNoteRef(i, note)
@@ -120,7 +124,7 @@ internal fun ScrollingStaff(
                             }
                         }
                     }
-                    painter.drawStemsAndBeams(steps, liveMarks, visible)
+                    painter.drawStemsAndBeams(steps, liveMarks, visible, revealed)
                 }
                 drawPinned(painter, pinnedPx, background, passage.keySignature.sharps, timeNumbers)
                 playLine(layout.lineX.dp.toPx(), painter.spanY, primary)
@@ -128,6 +132,20 @@ internal fun ScrollingStaff(
             if (legend) Legend(colors, Modifier.align(Alignment.TopEnd))
         }
     }
+}
+
+/**
+ * Whether step i is drawn: always, except in a [memory] run, where a step shows only once it was played correctly (its
+ * status is DONE, or one of its notes has a live mark).
+ */
+internal fun revealedSteps(
+    memory: Boolean,
+    steps: List<StepView>,
+    liveMarks: Map<ScoreNoteRef, LiveMark>,
+): (Int) -> Boolean {
+    if (!memory) return { true }
+    val marked = liveMarks.keys.mapTo(HashSet()) { it.stepIndex }
+    return { i -> steps[i].status == StepStatus.DONE || i in marked }
 }
 
 /** The timing tags of [liveMarks] ("+92 ms"), measured once per set of marks. */

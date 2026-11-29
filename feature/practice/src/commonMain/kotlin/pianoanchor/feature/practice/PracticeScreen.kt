@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -53,7 +54,11 @@ import pianoanchor.feature.practice.resources.practice_end_run
 import pianoanchor.feature.practice.resources.practice_hint
 import pianoanchor.feature.practice.resources.practice_hint_glyph
 import pianoanchor.feature.practice.resources.practice_link_resumed
+import pianoanchor.feature.practice.resources.practice_mode_memory
+import pianoanchor.feature.practice.resources.practice_mode_memory_wait
 import pianoanchor.feature.practice.resources.practice_mode_perform
+import pianoanchor.feature.practice.resources.practice_mode_switch_memory
+import pianoanchor.feature.practice.resources.practice_mode_switch_memory_disabled
 import pianoanchor.feature.practice.resources.practice_mode_switch_perform
 import pianoanchor.feature.practice.resources.practice_mode_switch_perform_disabled
 import pianoanchor.feature.practice.resources.practice_mode_switch_practice
@@ -61,6 +66,8 @@ import pianoanchor.feature.practice.resources.practice_mode_tempo
 import pianoanchor.feature.practice.resources.practice_mode_wait
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.practice_save_failed
+import pianoanchor.feature.practice.resources.practice_stuck
+import pianoanchor.feature.practice.resources.practice_stuck_action
 import pianoanchor.feature.practice.resources.practice_tempo_done
 import pianoanchor.feature.practice.resources.practice_tempo_percent
 import pianoanchor.feature.practice.resources.practice_tempo_wait
@@ -123,6 +130,7 @@ public fun PracticeScreen(
                 )
                 StaffArea(state, onKeepLooping, nowNanos)
                 HintRow(state, onListen, onSkipListening, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
+                if (state.stuck) StuckLine(onSelectMode, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
                 if (state.linkResumed) LinkResumedLine(Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                 if (state.rung != TempoRung.WAIT) {
                     RunStatus(state, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
@@ -173,6 +181,25 @@ private fun StatusCards(
     }
 }
 
+/** The quiet line of a stuck memory run: "Stuck? Back to Practice to see the notes." with the button that goes. */
+@Composable
+private fun StuckLine(
+    onSelectMode: (RunMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(Res.string.practice_stuck),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = { onSelectMode(RunMode.PRACTICE) }) {
+            Text(stringResource(Res.string.practice_stuck_action))
+        }
+    }
+}
+
 /** Says why a timed run started over by itself: the piano's link dropped and came back. */
 @Composable
 private fun LinkResumedLine(modifier: Modifier = Modifier) {
@@ -205,6 +232,12 @@ private fun TopBar(
             Text(
                 if (state.spotLoop != null) {
                     spotSubtitle(state.spotLoop)
+                } else if (state.memory) {
+                    if (bpm == null) {
+                        stringResource(Res.string.practice_mode_memory_wait)
+                    } else {
+                        stringResource(Res.string.practice_mode_memory, bpm.toString())
+                    }
                 } else if (bpm == null) {
                     stringResource(Res.string.practice_mode_wait)
                 } else if (state.mode == RunMode.PERFORM) {
@@ -227,7 +260,7 @@ private fun TopBar(
             }
         }
         if (state.spotLoop == null && !state.sightReading) ModeSwitch(state, onSelectMode)
-        if (state.showsVerdicts && !state.sightReading && !state.unaided) HintButton(onHint)
+        if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(
             onClick = onBack,
@@ -241,8 +274,8 @@ private fun TopBar(
 }
 
 /**
- * The two-segment "Practice | Perform" switch. Perform is disabled on the WAIT rung, where its description says
- * "Pick a tempo to perform".
+ * The three-segment "Practice | Perform | Memory" switch. Perform is disabled on the WAIT rung, where its description
+ * says "Pick a tempo to perform"; Memory until the piece has a clean run ("Play it with the notes first").
  */
 @Composable
 private fun ModeSwitch(
@@ -254,9 +287,13 @@ private fun ModeSwitch(
     val perform = stringResource(Res.string.practice_mode_switch_perform)
     val performDescription =
         if (canPerform) perform else stringResource(Res.string.practice_mode_switch_perform_disabled)
+    val memory = stringResource(Res.string.practice_mode_switch_memory)
+    val memoryDescription =
+        if (state.memoryOpen) memory else stringResource(Res.string.practice_mode_switch_memory_disabled)
     Row {
         ModeSegment(practice, practice, RunMode.PRACTICE, state.mode, enabled = true, onSelectMode)
         ModeSegment(perform, performDescription, RunMode.PERFORM, state.mode, canPerform, onSelectMode)
+        ModeSegment(memory, memoryDescription, RunMode.MEMORY, state.mode, state.memoryOpen, onSelectMode)
     }
 }
 
@@ -273,10 +310,10 @@ private fun ModeSegment(
     val colors = MaterialTheme.colorScheme
     val selected = mode == current
     val shape =
-        if (mode == RunMode.PRACTICE) {
-            RoundedCornerShape(topStart = 15.dp, bottomStart = 15.dp)
-        } else {
-            RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
+        when (mode) {
+            RunMode.PRACTICE -> RoundedCornerShape(topStart = 15.dp, bottomStart = 15.dp)
+            RunMode.PERFORM -> RoundedCornerShape(0.dp)
+            RunMode.MEMORY -> RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
         }
     val textColor =
         when {
