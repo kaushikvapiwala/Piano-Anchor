@@ -61,7 +61,10 @@ output sender per device for the Identity Request and the link-delay measurement
 later `send()` noticed the device was gone. After "Forget" (or the onboarding's release of pianos not chosen) the app
 therefore still held the piano: it stayed connected to the phone, stopped advertising, and the next scan found
 nothing until the piano was restarted. Now each sender is recorded with its device id, and `disconnect(device)`, or a
-keeper that gives up, closes them. Open input readers are closed by their owners, as before (one reader per input).
+keeper that gives up, closes them. It also closes the input port of every open `events()` flow of that device and
+ends the flow, exactly as a drop past `BLE_DROP_GRACE_MS` does, so the screens show their usual disconnected or
+reconnecting state; a reader that should carry on (Today's pedal, the monitor's session) opens the piano again when
+it is listed again after the app returns to the foreground. Without this the readers kept the GATT link up.
 
 ## Known pianos
 `known()` lists the pianos Android already knows and `connect` can open without a scan: devices bonded to the phone
@@ -79,9 +82,10 @@ stopped by `onStop`, through one helper that Today, Pianos and the lifecycle hoo
   refuses only waits. Then it tries `Settings.lastPiano`, then each of `known()`, each `connect` bounded by
   `BLE_OPEN_TIMEOUT_MS`. After a whole round fails it waits `AUTO_CONNECT_RETRY_INITIAL_MS` (3 s), doubling up to
   `AUTO_CONNECT_RETRY_MAX_MS` (30 s), and tries again for as long as it is started. A piano that is listed meanwhile
-  ends the loop. A success is stored as `lastPiano`.
+  ends the wait. A success is stored as `lastPiano`. The loop then keeps watching the piano list: when no piano is
+  listed any more it goes back to trying, with the backoff starting over, for as long as it is started.
 - **Failing.** After `AUTO_CONNECT_HINT_ATTEMPTS` (3) failed opens of one piano the state is `Failing`: Pianos says
-  "Can't reach <name>. If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the
+  "Can't reach <name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the
   piano off and on." with a button to Android's Bluetooth settings, and Today's chip reads "Can't reach <name>". The
   attempts go on.
 - **Background.** When the app goes to the background (`onStop`) the helper stops and disconnects every Bluetooth

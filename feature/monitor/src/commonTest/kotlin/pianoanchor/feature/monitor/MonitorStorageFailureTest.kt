@@ -60,7 +60,7 @@ class MonitorStorageFailureTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, FakeSettingsRepository(), clock),
+            PianoAutoConnect(piano, piano, FakeSettingsRepository()),
             repository,
             FakeSettingsRepository(),
             clock,

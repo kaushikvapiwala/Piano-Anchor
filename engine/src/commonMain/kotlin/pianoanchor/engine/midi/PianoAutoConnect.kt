@@ -18,7 +18,6 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.StorageUnavailableException
-import pianoanchor.core.ports.ClockPort
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
@@ -63,14 +62,14 @@ public sealed interface AutoConnectState {
  * not a failed attempt. Without the Bluetooth permissions it ends with [AutoConnectState.NeedsPermission] and tries
  * nothing, so a missing permission never costs an attempt or opens a prompt by itself.
  *
- * Call [start] and [stop] from one thread (the main thread). [clock] is part of the shared wiring of the MIDI helpers;
- * the waits run on the coroutine clock of the scope given to [start].
+ * Once a piano is listed it keeps watching: when none is listed any more (the link dropped for good, or it was let
+ * go) it goes back to trying, with the backoff starting over. Call [start] and [stop] from one thread (the main
+ * thread); the waits run on the coroutine clock of the scope given to [start].
  */
 public class PianoAutoConnect(
     private val discovery: MidiDiscoveryPort,
     private val inputs: MidiInputPort,
     private val settings: SettingsRepositoryPort,
-    @Suppress("UnusedPrivateProperty") private val clock: ClockPort,
 ) {
     private val mutableState = MutableStateFlow<AutoConnectState>(AutoConnectState.Idle)
 
@@ -120,19 +119,24 @@ public class PianoAutoConnect(
         var finished = false
         while (!finished) {
             val listed = inputs.inputDevices.first().firstOrNull()
-            listed?.let(::connected)
-            finished = listed != null || round(failures) == Round.STOP
-            if (!finished) {
-                // A piano that gets listed meanwhile (USB, another screen) ends the wait.
-                val appeared = withTimeoutOrNull(waitMs) { inputs.inputDevices.first { it.isNotEmpty() }.first() }
-                appeared?.let(::connected)
-                finished = appeared != null
-                waitMs = minOf(waitMs * 2, Tunables.AUTO_CONNECT_RETRY_MAX_MS)
+            if (listed != null) {
+                connected(listed)
+                inputs.inputDevices.first { it.isEmpty() } // keep watching: a piano that goes away is tried again
+                failures.clear()
+                waitMs = Tunables.AUTO_CONNECT_RETRY_INITIAL_MS
+            } else {
+                val result = round(failures)
+                finished = result == Round.STOP
+                if (result == Round.RETRY) {
+                    // A piano that gets listed meanwhile (USB, another screen) ends the wait.
+                    val appeared = withTimeoutOrNull(waitMs) { inputs.inputDevices.first { it.isNotEmpty() } }
+                    if (appeared == null) waitMs = minOf(waitMs * 2, Tunables.AUTO_CONNECT_RETRY_MAX_MS)
+                }
             }
         }
     }
 
-    /** One pass over the candidates; [Round.STOP] when it ended the loop (connected, or the permission is missing). */
+    /** One pass over the candidates; [Round.STOP] when the permission is missing, [Round.CONNECTED] on success. */
     private suspend fun round(failures: MutableMap<String, Int>): Round {
         blockedReason()?.let { return blocked(it) }
         val last = lastPiano()?.takeIf { it.transport == MidiTransport.BLUETOOTH }
@@ -150,7 +154,7 @@ public class PianoAutoConnect(
             e.reason
         }
 
-    /** Connects [device]: STOP on success or a missing permission, RETRY if Bluetooth is off, null if it failed. */
+    /** Connects [device]: CONNECTED on success, STOP without permission, RETRY if Bluetooth is off, null on failure. */
     private suspend fun attempt(
         device: MidiDevice,
         failures: MutableMap<String, Int>,
@@ -163,7 +167,7 @@ public class PianoAutoConnect(
             discovery.connect(device)
             remember(device)
             connected(device)
-            Round.STOP
+            Round.CONNECTED
         } catch (_: MidiDeviceUnavailableException) {
             val attempts = before + 1
             failures[device.id] = attempts
@@ -207,5 +211,5 @@ public class PianoAutoConnect(
         }
     }
 
-    private enum class Round { STOP, RETRY }
+    private enum class Round { STOP, RETRY, CONNECTED }
 }

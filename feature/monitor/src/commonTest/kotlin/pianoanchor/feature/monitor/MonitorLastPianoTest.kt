@@ -45,7 +45,7 @@ class MonitorLastPianoTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, settings, clock),
+            PianoAutoConnect(piano, piano, settings),
             FakeInstrumentRepository(),
             settings,
             clock,

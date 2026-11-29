@@ -161,7 +161,7 @@ class MonitorScreenTest {
                 }
             }
             onNodeWithText(
-                "Can't reach Stale Piano. If it was paired with another phone or reset, " +
+                "Can't reach Stale Piano. Is it switched on? If it was paired with another phone or reset, " +
                     "remove it in Bluetooth settings, then turn the piano off and on.",
             ).assertExists()
             onNodeWithText("Bluetooth settings").performClick()

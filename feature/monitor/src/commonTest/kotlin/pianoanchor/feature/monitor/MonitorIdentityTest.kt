@@ -59,7 +59,7 @@ class MonitorIdentityTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, FakeSettingsRepository(), clock),
+            PianoAutoConnect(piano, piano, FakeSettingsRepository()),
             instruments,
             FakeSettingsRepository(),
             clock,

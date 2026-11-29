@@ -44,7 +44,7 @@ class MonitorSleepHintTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, FakeSettingsRepository(), clock),
+            PianoAutoConnect(piano, piano, FakeSettingsRepository()),
             FakeInstrumentRepository(),
             FakeSettingsRepository(),
             clock,

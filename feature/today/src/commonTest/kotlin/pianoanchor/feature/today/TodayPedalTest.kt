@@ -50,6 +50,23 @@ class TodayPedalTest : TodayViewModelFixture() {
         }
 
     @Test
+    fun `the pedal reader resumes after the piano is listed again`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            val starts = collectStarts(vm)
+            piano.unplug() // the app let the piano go in the background: its input flow ends
+            runCurrent()
+            assertFalse(vm.state.value.pedalHint)
+            piano.plugIn() // back in the foreground, the piano is connected and listed again
+            runCurrent()
+
+            tapPedal()
+
+            assertEquals(listOf(Unit), starts)
+            vm.releasePiano()
+        }
+
+    @Test
     fun `the pedal does nothing with the setting off`() =
         runTest(dispatcher) {
             settings.update { it.copy(pedalControlOn = false) }

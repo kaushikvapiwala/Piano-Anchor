@@ -64,7 +64,7 @@ class MonitorViewModelTest {
     private val instruments = FakeInstrumentRepository()
     private val settings = FakeSettingsRepository()
     private val wallClock = FakeWallClock(Instant.parse("2026-11-12T10:00:00Z"))
-    private val autoConnect = PianoAutoConnect(piano, piano, settings, clock)
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     private fun viewModel(input: MidiInputPort = piano) =
         MonitorViewModel(input, piano, piano, autoConnect, instruments, settings, clock, wallClock, APP_VERSION)

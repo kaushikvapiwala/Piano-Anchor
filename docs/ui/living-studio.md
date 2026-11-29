@@ -466,7 +466,7 @@ when it is not listed, has a "Forget" text button (TalkBack: "Forget FP-30X"): i
 automatic connect and stops Today reconnecting it.
 
 When the automatic connect has failed three times on a paired piano, a card at the top of the devices says "Can't reach
-<name>. If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on."
+<name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on."
 with a "Bluetooth settings" button. A scan the platform could not run (not Bluetooth being off) gives the error card
 "Couldn't search right now. Try again in a few seconds."
 

@@ -23,7 +23,6 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeCalibrationRepository
-import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -52,7 +51,7 @@ abstract class TodayViewModelFixture {
     protected val clock = FakeWallClock(now)
     protected val updateCheck = FakeUpdateCheck()
     protected val progress = SessionProgress(settings)
-    protected val autoConnect = PianoAutoConnect(piano, piano, settings, FakeClock())
+    protected val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)

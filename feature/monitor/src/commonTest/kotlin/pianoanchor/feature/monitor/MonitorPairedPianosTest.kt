@@ -36,7 +36,7 @@ class MonitorPairedPianosTest {
     private val clock = FakeClock(1_000_000_000)
     private val piano = FakePiano(clock)
     private val settings = FakeSettingsRepository()
-    private val autoConnect = PianoAutoConnect(piano, piano, settings, clock)
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
     private val paired = MidiDevice("ble:AA:BB:CC:DD:EE:02", "Paired Piano", MidiTransport.BLUETOOTH)
     private val remembered = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Old Piano", MidiTransport.BLUETOOTH)
 

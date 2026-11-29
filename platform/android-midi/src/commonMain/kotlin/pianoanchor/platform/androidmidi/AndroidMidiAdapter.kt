@@ -45,7 +45,17 @@ public class AndroidMidiAdapter internal constructor(
     private val listed: Flow<List<ListedDevice>> = system.devices.map(::identify)
     private val discovered = ConcurrentHashMap<String, String>() // Bluetooth address by device id, from scans
     private val senders = OpenSenders()
-    private val bluetooth = BluetoothConnections(system, listed, scope, release = senders::closeOf)
+    private val activeChannels = ConcurrentHashMap<String, Channel<MidiEvent>>() // open input's channel by device id
+    private val bluetooth =
+        BluetoothConnections(
+            system,
+            listed,
+            scope,
+            release = { id ->
+                senders.closeOf(id)
+                activeChannels[id]?.close() // ends that device's events() flow, as a drop past the grace does
+            },
+        )
     private val dropGrace = DropGrace(system.devices, bluetooth.kept, scope)
     private val openInputs: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -72,6 +82,7 @@ public class AndroidMidiAdapter internal constructor(
                 var resumed = false
                 while (true) {
                     val channel = Channel<MidiEvent>(Channel.UNLIMITED)
+                    activeChannels[device.id] = channel
                     stamper.newLink()
                     val handle =
                         system.openInput(
@@ -95,6 +106,7 @@ public class AndroidMidiAdapter internal constructor(
                     resumed = true
                 }
             } finally {
+                activeChannels.remove(device.id)
                 openInputs.remove(device.id)
             }
         }

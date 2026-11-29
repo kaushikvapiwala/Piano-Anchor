@@ -27,7 +27,6 @@ import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.sight.SightReadingGenerator
-import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.Test
@@ -282,7 +281,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                         piano.connect(device)
                     }
                 }
-            val vm = autoConnecting(PianoAutoConnect(gated, piano, settings, FakeClock()))
+            val vm = autoConnecting(PianoAutoConnect(gated, piano, settings))
             assertEquals(AutoConnectState.Connecting(remembered), vm.state.value.autoConnect)
             assertNull(vm.state.value.piano)
 
@@ -347,7 +346,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     ble,
-                    PianoAutoConnect(ble, ble, settings, FakeClock()),
+                    PianoAutoConnect(ble, ble, settings),
                     calibration,
                     clock,
                     TimeZone.UTC,
@@ -364,7 +363,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     other,
-                    PianoAutoConnect(other, other, settings, FakeClock()),
+                    PianoAutoConnect(other, other, settings),
                     calibration,
                     clock,
                     TimeZone.UTC,

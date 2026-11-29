@@ -80,7 +80,7 @@ val appModule =
         single<MidiOutputPort> { get<AndroidMidiAdapter>() }
         single<MidiDiscoveryPort> { get<AndroidMidiAdapter>() }
         // One helper for Today, Pianos and the lifecycle hook; it outlives every screen.
-        single { PianoAutoConnect(get(), get(), get(), get()) }
+        single { PianoAutoConnect(get(), get(), get()) }
         single { AutoConnectHost(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
         single<ClockPort> { AndroidClockAdapter() }
         single<Clock> { Clock.System }

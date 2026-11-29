@@ -4,7 +4,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -49,6 +51,36 @@ class AndroidMidiAdapterReleaseTest {
             assertEquals(1, system.outputsOpened.get())
             assertEquals(1, system.outputsClosed.get())
             assertEquals(1, system.bluetoothClosed.get())
+        }
+
+    @Test
+    fun `disconnect ends open events flows of that device`() =
+        runTest {
+            val ble = connectedBleAdapter()
+            var completed = false
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                ble.events(BLE_PIANO).collect {}
+                completed = true
+            }
+            assertFalse(completed)
+            val start = currentTime
+            ble.disconnect(BLE_PIANO)
+            assertTrue(completed)
+            assertEquals(start, currentTime)
+            assertEquals(1, system.inputsClosed.get())
+        }
+
+    @Test
+    fun `disconnect leaves the input of another device open`() =
+        runTest {
+            val ble = connectedBleAdapter()
+            var completed = false
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                ble.events(piano).collect {}
+                completed = true
+            }
+            ble.disconnect(BLE_PIANO)
+            assertFalse(completed)
         }
 
     @Test

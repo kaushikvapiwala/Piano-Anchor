@@ -10,7 +10,6 @@ import pianoanchor.core.model.BluetoothUnavailableException.Reason
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.engine.Tunables
-import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import kotlin.test.Test
@@ -24,7 +23,7 @@ class PianoAutoConnectTest {
     private val otherBonded = MidiDevice("ble:AA:BB:CC:DD:EE:03", "Other Piano", MidiTransport.BLUETOOTH)
     private val piano = FakePiano()
     private val settings = FakeSettingsRepository()
-    private val autoConnect = PianoAutoConnect(piano, piano, settings, FakeClock())
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     /** No wired piano listed, as when the learner arrives with only a Bluetooth piano. */
     private fun unplugged() = piano.unplug()
@@ -198,6 +197,22 @@ class PianoAutoConnectTest {
             assertEquals(1, piano.connectCalls.size)
             started()
             assertEquals(2, piano.connectCalls.size)
+        }
+
+    @Test
+    fun `piano unlisted after Connected tries again`() =
+        runTest {
+            unplugged()
+            piano.bonded = listOf(bonded)
+            started()
+            assertEquals(AutoConnectState.Connected(bonded), autoConnect.state.value)
+            assertEquals(1, piano.connectCalls.size)
+
+            piano.disconnect(bonded) // the link is gone and nothing lists a piano any more
+            runCurrent()
+
+            assertEquals(2, piano.connectCalls.size)
+            assertEquals(AutoConnectState.Connected(bonded), autoConnect.state.value)
         }
 
     @Test
