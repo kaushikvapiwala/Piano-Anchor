@@ -31,6 +31,16 @@
     <string name="today_done_title">Done for today</string>
     <string name="today_done_detail">Nice work. Come back tomorrow, or practise some more.</string>
     <string name="today_action_practise_more">Practise more</string>
+    <string name="today_path_unit">Unit %1$s · %2$s</string>
+    <string name="today_path_complete">Course complete</string>
+    <string name="today_path_review_badge">Review</string>
+    <string name="today_path_here_chip">You are here</string>
+    <string name="today_path_more_songs">More songs →</string>
+    <string name="today_path_node_learned">Unit %1$s, %2$s, learned</string>
+    <string name="today_path_node_passed">Unit %1$s, %2$s, passed</string>
+    <string name="today_path_node_here">Unit %1$s, %2$s, you are here</string>
+    <string name="today_path_node_upcoming">Unit %1$s, %2$s, not started</string>
+    <string name="today_path_node_review">Unit %1$s, %2$s, review due</string>
     <string name="today_trim_title">Choose today's steps</string>
     <string name="today_trim_start">Start %1$s steps · %2$s min</string>
     <string name="today_trim_minutes">%1$s min</string>

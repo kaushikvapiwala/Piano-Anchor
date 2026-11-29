@@ -12,6 +12,7 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.DailyBudget
+import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.Rating
@@ -22,6 +23,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.NodeState
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
@@ -424,6 +426,43 @@ class TodayViewModelTest : TodayViewModelFixture() {
             vm.refresh()
             runCurrent()
             assertEquals(Greeting.EVENING, vm.state.value.greeting)
+        }
+
+    @Test
+    fun theCoursePathStartsAtTheFirstConceptForANewLearner() =
+        runTest(dispatcher) {
+            val path = checkNotNull(viewModel().state.value.path)
+
+            assertEquals(Curriculum.units.dropLast(1).map { it.id }, path.map { it.id })
+            val nodes = path.flatMap { it.nodes }
+            assertEquals(NodeState.HERE, nodes.first().state)
+            assertTrue(nodes.drop(1).all { it.state == NodeState.UPCOMING && !it.review && !it.inProgress })
+        }
+
+    @Test
+    fun thePathMarksTheSkillsDueTodayAndTheLessonsLeftMidWay() =
+        runTest(dispatcher) {
+            givenStates(skillState(Skills.MIDDLE_C.id, dueDay = today))
+            settings.update { it.copy(lessonSteps = mapOf(Skills.HAND_SHAPE.id to LessonStep.TRY)) }
+            val nodes = checkNotNull(viewModel().state.value.path).flatMap { it.nodes }
+
+            assertTrue(nodes.first { it.skill.id == Skills.MIDDLE_C.id }.review)
+            assertTrue(nodes.first { it.skill.id == Skills.HAND_SHAPE.id }.inProgress)
+            assertFalse(nodes.first { it.skill.id == Skills.HAND_SHAPE.id }.review)
+        }
+
+    @Test
+    fun aStoreThatFailsLeavesNoPathUntilRefreshWorks() =
+        runTest(dispatcher) {
+            attempts.failing = true
+            val vm = viewModel()
+            assertNull(vm.state.value.path)
+            assertTrue(vm.state.value.storageFailed)
+
+            attempts.failing = false
+            vm.refresh()
+            runCurrent()
+            assertNotNull(vm.state.value.path)
         }
 
     @Test

@@ -38,6 +38,8 @@ import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.lesson.CourseMarksLoader
+import pianoanchor.engine.lesson.CoursePath
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.SessionComposer
@@ -241,6 +243,14 @@ public class TodayViewModel(
                     sightDoneToday = sightAttempts.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
                     placed = learner.placedSkills(),
                 )
+            val marks = CourseMarksLoader.load(attempts, learner, zone)
+            val path =
+                CoursePath.build(
+                    Curriculum,
+                    marks,
+                    plan.due.mapTo(HashSet()) { it.skillId },
+                    stored.lessonSteps.keys,
+                )
             val day = learnerDay(now, zone)
             val finished = progress.finishedOn(day)
             mutableState.update {
@@ -252,10 +262,11 @@ public class TodayViewModel(
                     week = report.status,
                     practicedDays = days.count { day -> day in windowStart..today },
                     storageFailed = false,
+                    path = path,
                 )
             }
         } catch (_: StorageUnavailableException) {
-            mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true) }
+            mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true, path = null) }
         }
     }
 

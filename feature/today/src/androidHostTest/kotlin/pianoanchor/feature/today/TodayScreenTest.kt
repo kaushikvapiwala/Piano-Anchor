@@ -20,6 +20,10 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.Release
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
+import pianoanchor.engine.lesson.CourseMarks
+import pianoanchor.engine.lesson.CoursePath
+import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.PathUnit
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
@@ -101,15 +105,29 @@ class TodayScreenTest {
     private val ear = Card.Ear(listOf(Skills.MIDDLE_C), 3)
     private val session = Session(listOf(lesson, song, ear), 0, 5, 6, 3, emptyList())
 
+    private val course = CourseProgress.skills(Curriculum)
+
+    private fun pathOf(
+        passed: Int = 0,
+        review: Set<String> = emptySet(),
+    ) = CoursePath.build(
+        Curriculum,
+        CourseMarks(course.take(passed).mapTo(HashSet()) { it.id }, emptySet(), course.getOrNull(passed)),
+        review,
+        emptySet(),
+    )
+
     private fun state(
         week: WeekStatus? = null,
         doneToday: Boolean = false,
+        path: List<PathUnit>? = pathOf(),
     ) = TodayState(
         session = session,
         steps = SessionRunner.steps(session),
         doneToday = doneToday,
         week = week,
         update = Release("0.2.0", "https://example.org/release"),
+        path = path,
     )
 
     private fun week(
@@ -143,6 +161,68 @@ class TodayScreenTest {
             onNodeWithText("Start session").performClick()
 
             assertEquals(listOf<Set<Int>>(emptySet()), starts)
+        }
+
+    @Test
+    fun aNodeOpensItsLessonWithTheSkillId() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            setContent {
+                PianoAnchorTheme { TodayScreen(state(), TodayActions(onOpenLesson = { opened += it })) }
+            }
+
+            onNodeWithContentDescription("Unit 0, ${Skills.HAND_SHAPE.title}, you are here").performClick()
+            onNodeWithContentDescription(
+                "Unit 0, ${Skills.MIDDLE_C.title}, not started",
+            ).performScrollTo().performClick()
+
+            assertEquals(listOf(Skills.HAND_SHAPE.id, Skills.MIDDLE_C.id), opened)
+        }
+
+    @Test
+    fun nodesDescribeTheirStateAndAReviewDueBadge() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme { TodayScreen(state(path = pathOf(2, setOf(course[0].id))), TodayActions()) }
+            }
+
+            onNodeWithContentDescription("Unit 0, ${course[0].title}, review due").assertExists()
+            onNodeWithContentDescription("Unit 0, ${course[1].title}, passed").assertExists()
+            onNodeWithContentDescription("Unit 0, ${course[2].title}, you are here").assertExists()
+        }
+
+    @Test
+    fun theYouAreHereChipBringsTheNodeBackIntoView() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { TodayScreen(state(path = pathOf(20)), TodayActions()) } }
+
+            onNodeWithText("You are here").assertDoesNotExist()
+            onNodeWithContentDescription("Unit 0, ${course[0].title}, passed").performScrollTo()
+            onNodeWithText("You are here").assertIsDisplayed().performClick()
+            waitForIdle()
+            onNodeWithText("You are here").assertDoesNotExist()
+        }
+
+    @Test
+    fun theLastBannerLinksToMoreSongs() =
+        runComposeUiTest {
+            var opened = 0
+            setContent { PianoAnchorTheme { TodayScreen(state(), TodayActions(onSongs = { opened++ })) } }
+
+            onNodeWithText("More songs →").performScrollTo().performClick()
+
+            assertEquals(1, opened)
+        }
+
+    @Test
+    fun aCompletedCourseSaysSoAndKeepsTheHeroOnTheLastNode() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme { TodayScreen(state(path = pathOf(course.size), doneToday = true), TodayActions()) }
+            }
+
+            onNodeWithText("Course complete").assertExists()
+            onNodeWithText("Done for today").assertExists()
         }
 
     @Test
@@ -190,7 +270,7 @@ class TodayScreenTest {
 
             onNodeWithText("Start 0 steps · 0 min").assertIsNotEnabled()
             onNodeWithText("Back to the whole session").performClick()
-            onNodeWithText("Start session").assertIsDisplayed()
+            onNodeWithText("Start session").performScrollTo().assertIsDisplayed()
         }
 
     @Test

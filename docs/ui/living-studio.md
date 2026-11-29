@@ -499,11 +499,24 @@ with a "Bluetooth settings" button. A scan the platform could not run (not Bluet
 The start screen, landscape, in three panes read left to right: a navigation rail (Today selected, Songs, Pianos,
 Settings gear; shared by Today and Songs as `AppNavRail`; every item has a text label), the plan (a scrolling column
 that takes the rest of the width) and a side pane about 280 dp wide (it scrolls too). The plan holds the storage
-error card (always first), the greeting and the session hero; the side pane holds the piano chip, the week card,
+error card (always first), the greeting and the course path; the side pane holds the piano chip, the week card,
 "Practised 9 of the last 16 days" and the update banner. The old per-card layout is gone (ADR 0028).
 
-- **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
-  "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
+- **Course path**: the beginner course as a row that scrolls left to right. A unit banner (unit number and title,
+  Space Grotesk 700 16 sp) sits above the first node of each unit; there is one node per course concept (the "More
+  songs" unit is left out), 56 dp circles on a gentle wave (alternating 36 dp up and down, 104 dp apart) joined by a
+  4 dp line that is solid plum up to "you are here" and dotted divider colour after. States: learned (plum fill, ★),
+  passed (correct-blue fill, ✓), you are here (page fill, 4 dp plum ring, 72 dp), upcoming (tile fill, divider ring);
+  nothing is locked. A node due for recall today carries a small "Review" badge; a half ring marks a lesson left
+  mid-way. A tap opens the concept's lesson (Pianos when no piano is connected). TalkBack reads "Unit 2, Left hand C
+  position, learned", "…, you are here" or "…, review due". The path opens with the "you are here" node at 40 % of the
+  pane's width and scrolls freely; while that node is off-screen a "You are here" chip at the pane's edge scrolls back
+  to it. When every concept is passed no node is "you are here", the last banner adds "Course complete" and the
+  session bubble sits above the last node. A "More songs →" link after the last node opens the Songs tab, where every
+  piece stays. Nothing animates but the chip's scroll.
+
+- **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and, on the same
+  line, "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
 - **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; it follows
   the app's automatic connect, which starts whenever the app comes to the foreground (no scan UI, no dialog):
   "Connecting…" while it connects the remembered or a paired piano; "No piano" when there is nothing to try yet or
@@ -511,9 +524,9 @@ error card (always first), the greeting and the session hero; the side pane hold
   explains the fix); "Allow Bluetooth" when the Bluetooth permission was never granted (the tap asks for it, the
   same request as Pianos; no prompt opens by itself). "No piano" and the others open Pianos.
 - TalkBack reads the plan first, then the side pane.
-- **Session hero**: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
+- **Session hero**, the bubble above the "you are here" node: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
   minutes; the caption "5 steps, about 25 minutes" is what TalkBack reads), the **Start session** button and a text
-  button **Choose steps**. Start runs every step still to do today; with no piano connected it opens Pianos. With the
+  button **Choose steps** side by side. Start runs every step still to do today; with no piano connected it opens Pianos. With the
   pedal control on and a piano connected the button carries "Tap the pedal to continue" and a pedal tap starts.
 - **Trim view** (Choose steps): the same card lists the steps, each with a switch (48 dp target, described as
   "Learn: Middle C, 9 minutes"), its title and minutes, a button "Start 4 steps · 21 min" (disabled at 0 steps) and
@@ -635,39 +648,6 @@ again; it goes when a scan starts or a piano is listed.
 
 The piano connected last through onboarding or Pianos is remembered. Its row on Pianos (when it is listed) has a
 "Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano and stops Today reconnecting it.
-
-## Today screen
-
-The start screen, landscape, in three panes read left to right: a navigation rail (Today selected, Songs, Pianos,
-Settings gear; shared by Today and Songs as `AppNavRail`; every item has a text label), the plan (a scrolling column
-that takes the rest of the width) and a side pane about 280 dp wide (it scrolls too). The plan holds the storage
-error card (always first), the greeting, the cards and the session bar; the side pane holds the piano chip, the
-weekly goal dots, "Practised 9 of the last 16 days" and the update banner.
-
-- **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
-  "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
-- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; "No piano"
-  opens Pianos; "Connecting…" while the app reconnects the remembered piano in the background when Today opens, with
-  no scan and no dialog; if that fails the chip reads "No piano", with no error card and no retry until Today opens
-  again. Below it, the weekly goal dots (one per goal day, plum for each day practised since Monday).
-- TalkBack reads the plan first, then the side pane.
-- **Cold open** card: dark (`#2A2730`, light text, light button) with "Start cold open", the skill, its minutes and
-  "n more to review". **New lesson**: surface with a border titled with the first unpassed concept, its passage and minutes, "Begin" and the "why now" line; it opens the lesson (absent once every concept is passed). **Song**: "♩ = 72 · rung 3
-  of 5" (wait mode reads "Wait mode · rung 1 of 5") and "Continue". Each opens Practice on the card's passage and
-  rung (the lesson card opens the lesson); with no piano connected a card opens Pianos.
-- **Quizzes** card (first, when due skills have a quiz): surface with a 2 dp border in the primary colour, "Quick
-  quizzes · 3", "About 1 min, checked by your piano" and "Start quizzes"; it opens the quiz screen.
-- **Sight-reading** card (after the Song, while the level is open and today's exercise is unplayed): label
-  "Sight-reading", the exercise title, "One unseen exercise · 4 min" and "Start sight-reading". It opens Practice in
-  wait mode with no Hint button, tempo chips or perform switch. The card does not count against "All caught up".
-- **Ear** card: surface with a 2 dp border in the ear accent (above), the label "EAR · 3 MIN" in amber,
-  the first skill's title, "3 skills today" and an amber "Start ear" button. It opens the Ear screen with its skills.
-- **Session bar**: Review, Lesson, Song, Sight-reading (tertiary colour) and (amber) Ear segments with widths proportional to their minutes (a zero
-  segment is left out), decorative; the caption under it, "Today's 20 minutes: review 4, lesson 6, song 5, sight-reading 2, ear 3", is
-  what TalkBack reads.
-- **All caught up**: "All caught up. Play a song or come back tomorrow." above the Song card, if any.
-- **Storage error**: an `errorContainer` card with Retry.
-- Nothing animates (the mock's breathing dot is static).
 
 ## Progress tab
 Landscape, with the rail (Today, Songs, Progress, Pianos, Settings; each item 48 dp high with a text label). Two

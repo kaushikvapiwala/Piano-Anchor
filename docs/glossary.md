@@ -151,3 +151,5 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Thumb-under | Passing the thumb under the hand to the next key after finger 3 (or 4) plays, so a line can climb past finger 5. The app cannot see fingers; an even scale stands in for a smooth thumb-under. |
 | Finger crossing | Going the other way: a finger (usually 3) passes over the thumb to the next key, as when a scale comes down. |
 | Pedal mark | A span of the sustain pedal in a passage (`PedalSpan`, `Passage.pedal`), drawn as a line under the staff with a notch at each change. Marks are drawn, never judged. |
+| Course path | The beginner course drawn on Today as a row of units and concept nodes (learned, passed, "you are here", upcoming). Nothing is locked: the path suggests an order and never enforces it. `CoursePath` builds it from the course marks. |
+| You are here | The path node of the next concept to learn (the first one not passed). It carries today's session bubble, and a chip scrolls back to it. |

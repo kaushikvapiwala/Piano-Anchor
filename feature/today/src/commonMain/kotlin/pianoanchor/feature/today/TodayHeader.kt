@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -46,16 +47,21 @@ internal fun Header(state: TodayState) {
             Greeting.AFTERNOON -> Res.string.today_greeting_afternoon
             Greeting.EVENING -> Res.string.today_greeting_evening
         }
-    Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(greeting), style = MaterialTheme.typography.headlineMedium)
+    Row(
+        modifier = Modifier.padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(stringResource(greeting), style = MaterialTheme.typography.headlineSmall)
         if (state.session != null) {
             val calling =
                 state.coldOpen?.let { stringResource(Res.string.today_calling, it.skill.title) }
                     ?: stringResource(Res.string.today_ready)
             Text(
                 calling,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 2.dp),
             )
         }
     }

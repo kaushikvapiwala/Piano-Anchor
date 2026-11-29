@@ -40,11 +40,9 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M10.4 Course path** (spec #345): Today becomes a path of Units 0–7 with ★, ✓, "you are here" carrying the
-   session, and review badges.
-2. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
+1. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
    memory on a later day.
-3. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
+2. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
    with count syllables under the staff.
 
 ## Owner device checks
@@ -133,5 +131,5 @@ pick these; nothing in "Next up" waits for them. Installing a build and capturin
 | M7 | Heatmaps, recordings, calibration report (✅ M7.1 retention report done, ✅ M7.2 heatmap done, ✅ M7.3 Progress week done, ✅ M7.4 highlights done, ✅ M7.5 Takes done) ✅ done | Predicted vs observed retention plotted |
 | M8 | Optional Google Drive sync (✅ done except the owner's device check: M8.1 profiles, several learners on one phone, #325; M8.2 sync core, snapshot, merge and `SyncPort`, #326; M8.3 Google Drive sync through Play services, #327, ADR 0030) | Round-trip sync between two devices |
 | M9 | Kids (ages 6–8+): research pass, age-appropriate content | — |
-| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; M10.2 climb on the spot done, #343; M10.3 scrolling staff done, #344; specced: #345–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
+| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; M10.2 climb on the spot done, #343; M10.3 scrolling staff done, #344; M10.4 course path done, #345; specced: #346–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
 | Later | iOS; more piano brands | — |

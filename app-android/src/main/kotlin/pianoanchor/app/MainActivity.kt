@@ -362,6 +362,7 @@ private fun Navigation(
                     onFlowStarted()
                     go(Destination.Session(stepDone = false))
                 },
+                toLesson = { device, skillId -> go(Destination.Lesson(device, skillId)) },
                 toSongs = { go(Destination.Songs) },
                 toProgress = { go(Destination.Progress) },
                 toPianos = { go(Destination.Monitor(from = current)) },
@@ -924,6 +925,7 @@ private fun RetentionReportRoute(onBack: () -> Unit) {
 private fun TodayRoute(
     flow: SessionFlowViewModel,
     toSession: () -> Unit,
+    toLesson: (MidiDevice, String) -> Unit,
     toSongs: () -> Unit,
     toProgress: () -> Unit,
     toPianos: () -> Unit,
@@ -959,12 +961,18 @@ private fun TodayRoute(
             }
         }
     }
+    // A path node opens its lesson; with no piano it opens Pianos, as Start does.
+    val openLesson = { skillId: String ->
+        val device = state.piano?.device
+        if (device == null) onPianos() else release { toLesson(device, skillId) }
+    }
     // A tap of the sustain pedal starts the session, as its button does.
     LaunchedEffect(viewModel) { viewModel.pedalStarts.collect { startSession(emptySet()) } }
     TodayScreen(
         state,
         TodayActions(
             onStartSession = startSession,
+            onOpenLesson = openLesson,
             onSongs = onSongs,
             onProgress = onProgress,
             onPianos = onPianos,

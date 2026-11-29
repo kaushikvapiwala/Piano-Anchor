@@ -42,8 +42,9 @@ internal val CardShape = RoundedCornerShape(20.dp)
 private val SidePaneWidth = 280.dp
 
 /**
- * Today, landscape: a rail (Today, Songs, Progress, Pianos, Settings), the plan (greeting and the session hero) in a
- * scrolling column, and a side pane with the piano chip, the week card, the practice-day line and the update banner.
+ * Today, landscape: a rail (Today, Songs, Progress, Pianos, Settings), the plan (greeting and the course path, whose
+ * "you are here" bubble holds the session hero) in a scrolling column, and a side pane with the piano chip, the week
+ * card, the practice-day line and the update banner.
  * An error card tops the plan. Both panes scroll. Stateless but for the trim view's switches; nothing animates, so
  * screenshots stay still.
  */
@@ -70,13 +71,19 @@ public fun TodayScreen(
             ) {
                 if (state.storageFailed) ErrorCard(actions.onRetry)
                 Header(state)
-                if (state.session != null) {
-                    if (state.caughtUp) {
-                        Text(stringResource(Res.string.today_caught_up), style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (state.steps.isNotEmpty() || state.doneToday) SessionHero(state, actions.onStartSession)
+                if (state.session != null && state.caughtUp) {
+                    Text(stringResource(Res.string.today_caught_up), style = MaterialTheme.typography.bodyLarge)
                 }
-                Spacer(Modifier.height(16.dp))
+                state.path?.let { path ->
+                    val showHero = state.session != null && (state.steps.isNotEmpty() || state.doneToday)
+                    CoursePathPane(
+                        path,
+                        onOpenLesson = actions.onOpenLesson,
+                        onMoreSongs = actions.onSongs,
+                        hero = if (showHero) ({ SessionHero(state, actions.onStartSession) }) else null,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
             }
             Column(
                 modifier =

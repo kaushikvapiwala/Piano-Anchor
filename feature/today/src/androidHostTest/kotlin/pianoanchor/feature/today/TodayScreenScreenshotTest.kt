@@ -14,6 +14,10 @@ import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
+import pianoanchor.engine.lesson.CourseMarks
+import pianoanchor.engine.lesson.CoursePath
+import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.PathUnit
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
@@ -55,6 +59,7 @@ class TodayScreenScreenshotTest {
         pedalControl: Boolean = false,
         doneToday: Boolean = false,
         greeting: Greeting = Greeting.MORNING,
+        path: List<PathUnit>? = pathOf(0),
     ) = TodayState(
         session = session,
         steps = SessionRunner.steps(session),
@@ -64,6 +69,26 @@ class TodayScreenScreenshotTest {
         week = week,
         practicedDays = 9,
         pedalControl = pedalControl,
+        path = path,
+    )
+
+    private val course = CourseProgress.skills(Curriculum)
+
+    /** The path of a learner who passed the first [passed] concepts and learned the first [learned] of those. */
+    private fun pathOf(
+        passed: Int,
+        learned: Int = 0,
+        review: Set<String> = emptySet(),
+        inProgress: Set<String> = emptySet(),
+    ) = CoursePath.build(
+        Curriculum,
+        CourseMarks(
+            course.take(passed).mapTo(HashSet()) { it.id },
+            course.take(learned).mapTo(HashSet()) { it.id },
+            course.getOrNull(passed),
+        ),
+        review,
+        inProgress,
     )
 
     private fun week(
@@ -139,6 +164,30 @@ class TodayScreenScreenshotTest {
 
     @Test
     fun doneForToday() = capture("done_today", state(songOnly, doneToday = true, week = week(4)))
+
+    @Test
+    fun pathMidCourseWithReviews() =
+        capture(
+            "path_mid_course",
+            state(
+                threeSteps,
+                path =
+                    pathOf(
+                        14,
+                        learned = 9,
+                        review = setOf(course[3].id, course[10].id),
+                        inProgress = setOf(course[14].id),
+                    ),
+            ),
+        )
+
+    @Test
+    fun pathDoneForToday() =
+        capture("path_done_today", state(songOnly, doneToday = true, path = pathOf(7, learned = 3)))
+
+    @Test
+    fun pathCourseComplete() =
+        capture("path_complete", state(songOnly, doneToday = true, path = pathOf(course.size, learned = course.size)))
 
     @Test
     fun pausedWeek() = capture("paused_week", state(threeSteps, week = week(0, paused = true, pausesLeft = 1)))

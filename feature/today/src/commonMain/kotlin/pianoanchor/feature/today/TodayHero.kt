@@ -55,13 +55,15 @@ private val SwitchTarget = 48.dp
 private val ColdOpenBackground = Color(0xFF2A2730)
 
 /**
- * The Today hero: the day's steps as one card (a segmented bar and **Start session**), or the trim view that switches
- * steps off. After the recap it says the day is done. Stateless but for the trim view's switches.
+ * The Today hero, the bubble of the path's "you are here" node: the day's steps as one card (a segmented bar,
+ * **Start session** and **Choose steps**), or the trim view that switches steps off. After the recap it says the day is
+ * done. Stateless but for the trim view's switches.
  */
 @Composable
 internal fun SessionHero(
     state: TodayState,
     onStartSession: (Set<Int>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var trimming by remember { mutableStateOf(false) }
     var off by remember { mutableStateOf<Set<SessionStep>>(emptySet()) }
@@ -77,47 +79,57 @@ internal fun SessionHero(
             },
             onStart = { onStartSession(off.mapTo(HashSet()) { state.cardIndex(it) }) },
             onBack = { trimming = false },
+            modifier = modifier,
         )
     } else {
-        val title =
+        HeroCard(state, onStartSession, onTrim = { trimming = true }, modifier)
+    }
+}
+
+@Composable
+private fun HeroCard(
+    state: TodayState,
+    onStartSession: (Set<Int>) -> Unit,
+    onTrim: () -> Unit,
+    modifier: Modifier,
+) {
+    val steps = state.steps
+    val title =
+        if (state.doneToday) {
+            stringResource(Res.string.today_done_title)
+        } else {
+            stringResource(Res.string.today_hero_title, steps.sumOf { it.minutes })
+        }
+    val action =
+        stringResource(
+            if (state.doneToday) Res.string.today_action_practise_more else Res.string.today_action_start_session,
+        )
+    OutlinedCard(
+        shape = CardShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
             if (state.doneToday) {
-                stringResource(Res.string.today_done_title)
+                Text(stringResource(Res.string.today_done_detail), style = MaterialTheme.typography.bodyMedium)
             } else {
-                stringResource(Res.string.today_hero_title, steps.sumOf { it.minutes })
+                StepsBar(steps)
             }
-        OutlinedCard(
-            shape = CardShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                if (state.doneToday) {
-                    Text(stringResource(Res.string.today_done_detail), style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    StepsBar(steps)
-                }
-                val action =
-                    stringResource(
-                        if (state.doneToday) {
-                            Res.string.today_action_practise_more
-                        } else {
-                            Res.string.today_action_start_session
-                        },
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onStartSession(emptySet()) },
                     modifier = Modifier.heightIn(min = TouchTarget).withPedalHint(action, state.pedalHint),
                 ) {
                     Text(action)
                 }
-                PedalHintLine(state.pedalHint)
                 if (!state.doneToday) {
-                    TextButton(onClick = { trimming = true }, modifier = Modifier.heightIn(min = TouchTarget)) {
+                    TextButton(onClick = onTrim, modifier = Modifier.heightIn(min = TouchTarget)) {
                         Text(stringResource(Res.string.today_action_choose_steps))
                     }
                 }
             }
+            PedalHintLine(state.pedalHint)
         }
     }
 }
@@ -163,12 +175,13 @@ private fun TrimView(
     onToggle: (SessionStep, Boolean) -> Unit,
     onStart: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val chosen = steps.filter { it !in off }
     OutlinedCard(
         shape = CardShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(Res.string.today_trim_title), style = MaterialTheme.typography.titleLarge)
