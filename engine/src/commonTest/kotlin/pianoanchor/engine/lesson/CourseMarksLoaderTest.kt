@@ -22,6 +22,14 @@ class CourseMarksLoaderTest {
     private val repository = FakeLearnerRepository()
     private val learner = LearnerModel(Curriculum.graph, repository)
 
+    private suspend fun load() =
+        CourseMarksLoader.load(
+            attempts.passageHistories(Curriculum.passages),
+            learner.placedSkills(),
+            learner,
+            TimeZone.UTC,
+        )
+
     private suspend fun playCleanWait(passageId: String) =
         attempts.save(
             Attempt(
@@ -44,7 +52,7 @@ class CourseMarksLoaderTest {
     @Test
     fun aNewLearnerHasNothingPassedAndTheFirstConceptNext() =
         runTest {
-            val marks = CourseMarksLoader.load(attempts, learner, TimeZone.UTC)
+            val marks = load()
 
             assertEquals(emptySet(), marks.passed)
             assertEquals(emptySet(), marks.learned)
@@ -61,7 +69,7 @@ class CourseMarksLoaderTest {
             val history = attempts.passageHistories(Curriculum.passages)
             val placed = learner.placedSkills()
             val passed = CourseProgress.passed(Curriculum, history, placed)
-            val marks = CourseMarksLoader.load(attempts, learner, TimeZone.UTC)
+            val marks = load()
 
             assertEquals(passed, marks.passed)
             assertEquals(CourseProgress.next(Curriculum, passed), marks.next)
@@ -71,8 +79,10 @@ class CourseMarksLoaderTest {
     @Test
     fun anUnreadableStoreThrows() =
         runTest {
-            attempts.failing = true
+            // A passed skill makes the loader read its reviews.
+            learner.place(setOf(Skills.HAND_SHAPE.id), LocalDate(2026, 11, 15))
+            repository.failing = true
 
-            assertFailsWith<StorageUnavailableException> { CourseMarksLoader.load(attempts, learner, TimeZone.UTC) }
+            assertFailsWith<StorageUnavailableException> { load() }
         }
 }

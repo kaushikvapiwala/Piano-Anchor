@@ -1,10 +1,8 @@
 package pianoanchor.feature.today
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,19 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,41 +47,28 @@ import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.today_path_complete
 import pianoanchor.feature.today.resources.today_path_here_chip
 import pianoanchor.feature.today.resources.today_path_more_songs
-import pianoanchor.feature.today.resources.today_path_node_here
-import pianoanchor.feature.today.resources.today_path_node_learned
-import pianoanchor.feature.today.resources.today_path_node_passed
-import pianoanchor.feature.today.resources.today_path_node_review
-import pianoanchor.feature.today.resources.today_path_node_upcoming
-import pianoanchor.feature.today.resources.today_path_review_badge
 import pianoanchor.feature.today.resources.today_path_unit
 import pianoanchor.ui.shell.displayFontFamily
-import pianoanchor.ui.shell.pianoAnchorColors
 import kotlin.math.roundToInt
 
-private val NodeSize = 56.dp
-private val HereSize = 72.dp
+internal val NodeSize = 56.dp
+internal val HereSize = 72.dp
 private val WaveOffset = 36.dp
 private val SlotWidth = 104.dp
 private val NodeAreaHeight = HereSize + WaveOffset * 2
-private val LineWidth = 4.dp
-private val HereRing = 4.dp
-private val UpcomingRing = 2.dp
+internal val LineWidth = 4.dp
 private val BannerMinHeight = 28.dp
 private val StartPadding = 16.dp
 private val EndSlotWidth = 160.dp
-private val BubbleGap = 8.dp
+internal val BubbleGap = 8.dp
 private val BubbleWidth = 320.dp
-private val HereDot = 16.dp
-private val BadgeShape = RoundedCornerShape(8.dp)
 private val BannerTextSize = 16.sp
 private val BannerStyle = TextStyle(fontFamily = null, fontWeight = FontWeight.Bold, fontSize = BannerTextSize)
 private const val HERE_AT_FRACTION = 0.4f
-private const val HALF_RING_START = 90f
-private const val HALF_RING_SWEEP = 180f
 private const val DASH_LENGTH_DP = 8f
 
 /** One node in the flat row of the path: its place in the whole path and in its unit. */
-private data class Slot(
+internal data class Slot(
     val node: PathNode,
     val unitNumber: Int,
     val unit: PathUnit,
@@ -115,6 +90,22 @@ internal fun CoursePathPane(
     onMoreSongs: () -> Unit,
     modifier: Modifier = Modifier,
     hero: (@Composable () -> Unit)? = null,
+) {
+    if (path.isEmpty()) {
+        // Nothing to draw: the session hero stands alone.
+        Box(modifier) { hero?.invoke() }
+    } else {
+        CoursePathRow(path, onOpenLesson, onMoreSongs, modifier, hero)
+    }
+}
+
+@Composable
+private fun CoursePathRow(
+    path: List<PathUnit>,
+    onOpenLesson: (String) -> Unit,
+    onMoreSongs: () -> Unit,
+    modifier: Modifier,
+    hero: (@Composable () -> Unit)?,
 ) {
     val slots =
         path
@@ -142,7 +133,9 @@ internal fun CoursePathPane(
             }
         }
         Column(modifier = Modifier.horizontalScroll(scroll)) {
-            val total = StartPadding + SlotWidth * slots.size + EndSlotWidth
+            // The end slot is wide enough for a bubble anchored on the last node to get its full width.
+            val endWidth = maxOf(EndSlotWidth, BubbleWidth - SlotWidth)
+            val total = StartPadding + SlotWidth * slots.size + endWidth
             Row(modifier = Modifier.width(total).heightIn(min = BannerMinHeight).padding(start = StartPadding)) {
                 for (slot in slots) {
                     Box(Modifier.width(SlotWidth)) {
@@ -160,20 +153,14 @@ internal fun CoursePathPane(
                 for (slot in slots) {
                     NodeSlot(slot, slots, hereIndex, onOpenLesson)
                 }
-                Box(Modifier.width(EndSlotWidth).height(NodeAreaHeight), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(endWidth).height(NodeAreaHeight), contentAlignment = Alignment.Center) {
                     TextButton(onClick = onMoreSongs, modifier = Modifier.heightIn(min = TouchTarget)) {
                         Text(stringResource(Res.string.today_path_more_songs))
                     }
                 }
             }
         }
-        offScreen?.let { side ->
-            AssistChip(
-                onClick = { scope.launch { scroll.animateScrollTo(target) } },
-                label = { Text(stringResource(Res.string.today_path_here_chip)) },
-                modifier = Modifier.align(side).padding(horizontal = 8.dp).heightIn(min = TouchTarget),
-            )
-        }
+        offScreen?.let { side -> HereChip(side, onClick = { scope.launch { scroll.animateScrollTo(target) } }) }
     }
 }
 
@@ -244,122 +231,13 @@ private fun dashOf(density: Float) = floatArrayOf(DASH_LENGTH_DP * density, DASH
 private fun waveOf(index: Int): Dp = if (index % 2 == 0) -WaveOffset else WaveOffset
 
 @Composable
-private fun NodeView(
-    slot: Slot,
-    onOpenLesson: (String) -> Unit,
-    modifier: Modifier,
+private fun BoxScope.HereChip(
+    side: Alignment,
+    onClick: () -> Unit,
 ) {
-    val node = slot.node
-    val plum = MaterialTheme.colorScheme.primary
-    val size = if (node.state == NodeState.HERE) HereSize else NodeSize
-    val description = nodeDescription(slot)
-    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
-        Box(
-            modifier =
-                Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .then(nodeLook(node.state))
-                    .then(if (node.inProgress) halfRing(MaterialTheme.pianoAnchorColors.waiting) else Modifier)
-                    .clickable(role = Role.Button, onClick = { onOpenLesson(node.skill.id) })
-                    .clearAndSetSemantics {
-                        contentDescription = description
-                        role = Role.Button
-                        onClick {
-                            onOpenLesson(node.skill.id)
-                            true
-                        }
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            when (node.state) {
-                NodeState.LEARNED -> NodeMark("★", MaterialTheme.colorScheme.onPrimary)
-                NodeState.PASSED -> NodeMark("✓", MaterialTheme.colorScheme.surface)
-                NodeState.HERE -> Box(Modifier.size(HereDot).background(plum, CircleShape))
-                NodeState.UPCOMING -> Unit
-            }
-        }
-        if (node.review) ReviewBadge(Modifier.align(Alignment.TopEnd))
-    }
-}
-
-/** TalkBack's text: "Unit 2, Left hand C position, learned"; a review due says so instead of the state. */
-@Composable
-private fun nodeDescription(slot: Slot): String {
-    val node = slot.node
-    return stringResource(
-        when {
-            node.review -> Res.string.today_path_node_review
-            node.state == NodeState.LEARNED -> Res.string.today_path_node_learned
-            node.state == NodeState.PASSED -> Res.string.today_path_node_passed
-            node.state == NodeState.HERE -> Res.string.today_path_node_here
-            else -> Res.string.today_path_node_upcoming
-        },
-        slot.unitNumber,
-        node.skill.title,
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(Res.string.today_path_here_chip)) },
+        modifier = Modifier.align(side).padding(horizontal = 8.dp).heightIn(min = TouchTarget),
     )
-}
-
-@Composable
-private fun nodeLook(state: NodeState): Modifier {
-    val colors = MaterialTheme.pianoAnchorColors
-    val plum = MaterialTheme.colorScheme.primary
-    return when (state) {
-        NodeState.LEARNED -> {
-            Modifier.background(plum, CircleShape)
-        }
-
-        NodeState.PASSED -> {
-            Modifier.background(colors.correct, CircleShape)
-        }
-
-        NodeState.HERE -> {
-            Modifier.background(colors.page, CircleShape).border(HereRing, plum, CircleShape)
-        }
-
-        NodeState.UPCOMING -> {
-            Modifier
-                .background(colors.tile, CircleShape)
-                .border(UpcomingRing, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-        }
-    }
-}
-
-/** A half ring just inside the node: a lesson left mid-way. */
-private fun halfRing(color: Color): Modifier =
-    Modifier.drawBehind {
-        val inset = UpcomingRing.toPx() * 2
-        drawArc(
-            color = color,
-            startAngle = HALF_RING_START,
-            sweepAngle = HALF_RING_SWEEP,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(size.width - inset * 2, size.height - inset * 2),
-            style = Stroke(LineWidth.toPx()),
-        )
-    }
-
-/** "Review": silent, the node's description says it. */
-@Composable
-private fun ReviewBadge(modifier: Modifier) {
-    Text(
-        stringResource(Res.string.today_path_review_badge),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onTertiary,
-        modifier =
-            modifier
-                .offset(x = BubbleGap, y = -BubbleGap / 2)
-                .background(MaterialTheme.colorScheme.tertiary, BadgeShape)
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-                .clearAndSetSemantics {},
-    )
-}
-
-@Composable
-private fun NodeMark(
-    mark: String,
-    color: Color,
-) {
-    Text(mark, style = MaterialTheme.typography.titleLarge, color = color)
 }

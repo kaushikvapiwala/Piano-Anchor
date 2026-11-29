@@ -230,6 +230,7 @@ public class TodayViewModel(
             val days = report.playedDays
             val sightAttempts = attempts.summariesWithPassagePrefix(SightReadingGenerator.ID_PREFIX)
             val learned = learner.learnedSkills()
+            val placed = learner.placedSkills()
             val session =
                 SessionComposer.compose(
                     plan,
@@ -241,9 +242,9 @@ public class TodayViewModel(
                     quizzesDone = learner.quizzesOn(learnerDay(now, zone)),
                     sightLevel = SightStaircase.level(sightAttempts, SightLevels.open(learned)),
                     sightDoneToday = sightAttempts.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
-                    placed = learner.placedSkills(),
+                    placed = placed,
                 )
-            val marks = CourseMarksLoader.load(attempts, learner, zone)
+            val marks = CourseMarksLoader.load(history, placed, learner, zone)
             val path =
                 CoursePath.build(
                     Curriculum,

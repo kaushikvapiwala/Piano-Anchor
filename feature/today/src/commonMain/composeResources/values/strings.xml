@@ -35,6 +35,8 @@
     <string name="today_path_complete">Course complete</string>
     <string name="today_path_review_badge">Review</string>
     <string name="today_path_here_chip">You are here</string>
+    <string name="today_path_mark_learned">★</string>
+    <string name="today_path_mark_passed">✓</string>
     <string name="today_path_more_songs">More songs →</string>
     <string name="today_path_node_learned">Unit %1$s, %2$s, learned</string>
     <string name="today_path_node_passed">Unit %1$s, %2$s, passed</string>

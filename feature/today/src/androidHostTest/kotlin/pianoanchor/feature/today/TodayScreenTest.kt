@@ -226,6 +226,27 @@ class TodayScreenTest {
         }
 
     @Test
+    fun aBubbleOnTheLastNodeKeepsItsButtonsOnOneRow() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme { TodayScreen(state(path = pathOf(course.size - 1)), TodayActions()) }
+            }
+
+            val start = onNodeWithText("Start session").performScrollTo().fetchSemanticsNode().boundsInRoot
+            val choose = onNodeWithText("Choose steps").fetchSemanticsNode().boundsInRoot
+            assertEquals(start.top, choose.top)
+            onNodeWithText("Choose steps").assertIsDisplayed()
+        }
+
+    @Test
+    fun anEmptyPathStillShowsTheHeroAlone() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { TodayScreen(state(path = emptyList()), TodayActions()) } }
+
+            onNodeWithText("Start session").assertIsDisplayed()
+        }
+
+    @Test
     fun theTrimViewUpdatesTheStartButtonAndSkipsTheSwitchedOffStep() =
         runComposeUiTest {
             val starts = mutableListOf<Set<Int>>()
