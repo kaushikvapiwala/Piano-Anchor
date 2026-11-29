@@ -36,9 +36,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Timed runs that count in by themselves and start again on a wrong or missed note. CDE at 60 %: a beat is 1250 ms. */
+/** Timed runs count in by themselves and keep going through a wrong or missed note. CDE at 60 %: a beat is 1250 ms. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PracticeViewModelRestartTest {
+class PracticeViewModelKeepGoingTest {
     private val dispatcher = StandardTestDispatcher()
     private val clock = FakeClock(5_000_000_000)
     private val piano = FakePiano(clock).apply { inputOnly = true }
@@ -53,7 +53,6 @@ class PracticeViewModelRestartTest {
     private val beatMs = 1_250L
     private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
     private val autoStartMs = Tunables.TEMPO_AUTO_START_DELAY_MS
-    private val pauseMs = Tunables.TEMPO_RESTART_PAUSE_MS
     private var ids = 0
     private val opened = mutableListOf<PracticeViewModel>()
 
@@ -78,6 +77,7 @@ class PracticeViewModelRestartTest {
             TimeZone.UTC,
             FakeSettingsRepository(),
             NoteLabelsUseCase(FakeSettingsRepository(), attempts, learner, TimeZone.UTC),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -96,7 +96,7 @@ class PracticeViewModelRestartTest {
 
     private fun TestScope.advance(ms: Long) {
         repeat((ms / 50).toInt()) {
-            clock.advanceNanos(50 * this@PracticeViewModelRestartTest.ms)
+            clock.advanceNanos(50 * this@PracticeViewModelKeepGoingTest.ms)
             advanceTimeBy(50)
             runCurrent()
         }
@@ -113,22 +113,6 @@ class PracticeViewModelRestartTest {
         vm.selectRung(TempoRung.P60)
         runCurrent()
         advance(autoStartMs)
-    }
-
-    /** The count-in ends and F is played where C is due: the run stops. */
-    private fun TestScope.wrongFirstNote() {
-        advance(countInMs)
-        press(f4)
-    }
-
-    private fun TestScope.cleanRun() {
-        advance(countInMs)
-        press(c4)
-        advance(beatMs)
-        press(d4)
-        advance(beatMs)
-        press(e4)
-        advance(3_750)
     }
 
     @Test
@@ -155,12 +139,11 @@ class PracticeViewModelRestartTest {
             press(f4)
 
             assertEquals(emptyMap(), vm.state.value.liveMarks)
-            assertNull(vm.state.value.restartReason)
             assertEquals(RunPhase.READY, vm.state.value.phase)
         }
 
     @Test
-    fun `wrong note stops and restarts from the top`() =
+    fun `a wrong note does not stop the run`() =
         runPractice {
             val vm = practice()
             startRun(vm)
@@ -169,21 +152,17 @@ class PracticeViewModelRestartTest {
             advance(beatMs)
             press(f4)
 
-            assertEquals(RestartReason(RestartKind.WRONG, f4), vm.state.value.restartReason)
-            assertEquals(RunPhase.READY, vm.state.value.phase)
-            assertNull(metronome.running.value)
-            assertNull(attempts.get("attempt-1"))
-
-            advance(pauseMs)
-            assertNull(vm.state.value.restartReason)
-            advance(autoStartMs)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            assertEquals(KeyFlash(f4, correct = false), vm.state.value.lastKey)
             assertNotNull(metronome.running.value)
-            assertNull(attempts.get("attempt-1"))
+            advance(beatMs)
+            press(e4)
+            advance(3_750)
+            assertNotNull(attempts.get("attempt-1"))
         }
 
     @Test
-    fun `missed note restarts`() =
+    fun `a missed note does not stop the run`() =
         runPractice {
             val vm = practice()
             startRun(vm)
@@ -191,14 +170,16 @@ class PracticeViewModelRestartTest {
             press(c4)
             advance(beatMs + beatMs / 2 + 100) // D's window closed unplayed
 
-            assertEquals(RestartReason(RestartKind.MISSED, d4), vm.state.value.restartReason)
-            assertNull(attempts.get("attempt-1"))
-            advance(pauseMs + autoStartMs)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            advance(beatMs)
+            press(e4)
+            advance(3_750)
+            val attempt = assertNotNull(attempts.get("attempt-1"))
+            assertEquals(listOf(c4, e4), attempt.playedNotes.map { it.pitch })
         }
 
     @Test
-    fun `late note does not restart`() =
+    fun `late note does not stop the run`() =
         runPractice {
             val vm = practice()
             startRun(vm)
@@ -207,114 +188,24 @@ class PracticeViewModelRestartTest {
             advance(beatMs + 150)
             press(d4)
 
-            assertNull(vm.state.value.restartReason)
             assertEquals(RunPhase.PLAYING, vm.state.value.phase)
             assertNotNull(vm.state.value.liveMarks[pianoanchor.core.model.ScoreNoteRef(1, d4)])
         }
 
     @Test
-    fun `clean run opens results and resets the streak`() =
-        runPractice {
-            val vm = practice()
-            startRun(vm)
-            wrongFirstNote()
-            advance(pauseMs + autoStartMs)
-            cleanRun()
-
-            assertEquals("attempt-1", vm.state.value.finishedAttemptId)
-            assertNull(vm.state.value.restartReason)
-        }
-
-    @Test
-    fun `three restarts offer a slower rung`() =
-        runPractice {
-            val vm = practice()
-            startRun(vm)
-            repeat(2) {
-                wrongFirstNote()
-                assertFalse(vm.state.value.offerSlower)
-                advance(pauseMs + autoStartMs)
-            }
-            wrongFirstNote()
-            assertTrue(vm.state.value.offerSlower)
-            advance(pauseMs + autoStartMs + countInMs)
-            assertEquals(RunPhase.READY, vm.state.value.phase) // no re-arm
-            assertNull(metronome.running.value)
-
-            vm.slowerRung()
-            runCurrent()
-            assertEquals(TempoRung.WAIT, vm.state.value.rung)
-            assertFalse(vm.state.value.offerSlower)
-            assertNull(vm.state.value.restartReason)
-        }
-
-    @Test
-    fun `keep trying arms again and starts the streak over`() =
-        runPractice {
-            val vm = practice()
-            startRun(vm)
-            repeat(2) {
-                wrongFirstNote()
-                advance(pauseMs + autoStartMs)
-            }
-            wrongFirstNote()
-            assertTrue(vm.state.value.offerSlower)
-
-            vm.keepTrying()
-            runCurrent()
-            assertFalse(vm.state.value.offerSlower)
-            assertNull(vm.state.value.restartReason)
-            advance(autoStartMs)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
-
-            wrongFirstNote() // the streak began again: one restart, no card
-            assertFalse(vm.state.value.offerSlower)
-        }
-
-    @Test
-    fun `slower and keep trying do nothing without the card`() =
-        runPractice {
-            val vm = practice()
-            startRun(vm)
-            vm.slowerRung()
-            vm.keepTrying()
-            runCurrent()
-
-            assertEquals(TempoRung.P60, vm.state.value.rung)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
-        }
-
-    @Test
-    fun `a rung change resets the restart streak`() =
-        runPractice {
-            val vm = practice()
-            startRun(vm)
-            repeat(2) {
-                wrongFirstNote()
-                advance(pauseMs + autoStartMs)
-            }
-            vm.selectRung(TempoRung.P70)
-            runCurrent()
-            advance(autoStartMs)
-            wrongFirstNote() // beat is shorter now, still before the first window or on it: wrong either way
-
-            assertFalse(vm.state.value.offerSlower)
-        }
-
-    @Test
-    fun `perform mode restarts too`() =
+    fun `perform mode keeps going too`() =
         runPractice {
             val vm = practice()
             vm.selectRung(TempoRung.P60)
             vm.selectMode(RunMode.PERFORM)
             runCurrent()
             advance(autoStartMs)
-            wrongFirstNote()
+            advance(countInMs)
+            press(f4)
 
-            assertEquals(RestartReason(RestartKind.WRONG, f4), vm.state.value.restartReason)
-            advance(pauseMs + autoStartMs)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
-            assertNull(attempts.get("attempt-1"))
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            advance(6_250)
+            assertEquals(RunMode.PERFORM, assertNotNull(attempts.get("attempt-1")).mode)
         }
 
     @Test
@@ -331,19 +222,88 @@ class PracticeViewModelRestartTest {
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
         }
 
+    /** One take with nobody playing: from the count-in's start to the run's end. */
+    private fun TestScope.idleTake() = advance(countInMs + 6_250)
+
     @Test
-    fun `an idle timed run stops at the offer card`() =
+    fun `an idle timed run is not saved and arms again`() =
         runPractice {
             val vm = practice()
             startRun(vm)
-            // No key at all: every take misses its first note and restarts, until the card replaces the re-arm.
-            repeat(Tunables.TEMPO_RESTARTS_BEFORE_OFFER) {
-                advance(countInMs + beatMs)
-                advance(pauseMs + autoStartMs)
+            idleTake()
+
+            assertNull(attempts.get("attempt-1"))
+            assertNull(vm.state.value.finishedAttemptId)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertFalse(vm.state.value.paused)
+            advance(autoStartMs)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+        }
+
+    @Test
+    fun `two idle takes in a row pause the screen until a key is played`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            repeat(Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) {
+                idleTake()
+                advance(autoStartMs)
             }
 
-            assertTrue(vm.state.value.offerSlower)
+            assertTrue(vm.state.value.paused)
             assertEquals(RunPhase.READY, vm.state.value.phase)
             assertNull(metronome.running.value)
+            advance(10_000)
+            assertEquals(RunPhase.READY, vm.state.value.phase) // nothing arms by itself
+
+            press(c4) // the key starts the run and is not judged
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(emptyMap(), vm.state.value.liveMarks)
+            assertNotNull(metronome.running.value)
+        }
+
+    @Test
+    fun `a key in a take or a rung change starts the idle count again`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            idleTake()
+            advance(autoStartMs)
+            press(c4) // a key during the count-in: sounds, is not judged, but somebody is there
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+
+            vm.selectRung(TempoRung.P60)
+            runCurrent()
+            advance(autoStartMs)
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+            vm.selectMode(RunMode.PERFORM)
+            runCurrent()
+            advance(autoStartMs)
+            idleTake()
+            advance(autoStartMs)
+            assertFalse(vm.state.value.paused)
+        }
+
+    @Test
+    fun `a piano that drops while paused shows disconnected`() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            repeat(Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) {
+                idleTake()
+                advance(autoStartMs)
+            }
+            assertTrue(vm.state.value.paused)
+
+            piano.unplug()
+            runCurrent()
+
+            assertEquals(PracticeConnection.DISCONNECTED, vm.state.value.connection)
         }
 }

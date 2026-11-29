@@ -23,6 +23,10 @@ class FakePianoDiscoveryContractTest : MidiDiscoveryPortContractTest() {
 
             override suspend fun drop(device: MidiDevice) = piano.drop(device, scope)
 
+            override suspend fun makeKnown(device: MidiDevice) {
+                piano.bonded += device
+            }
+
             override fun bluetoothOff() {
                 piano.bluetoothProblem = Reason.BLUETOOTH_OFF
             }

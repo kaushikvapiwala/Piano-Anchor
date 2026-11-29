@@ -7,6 +7,11 @@
     <string name="monitor_scan">Scan for Bluetooth piano</string>
     <string name="monitor_scanning">Scanning for Bluetooth pianos…</string>
     <string name="monitor_scanned">Bluetooth pianos found</string>
+    <string name="monitor_paired">Paired with this phone</string>
+    <string name="monitor_connecting">Connecting…</string>
+    <string name="monitor_status_connecting">Connecting to %1$s…</string>
+    <string name="monitor_cant_reach">Can't reach %1$s. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on.</string>
+    <string name="monitor_action_bluetooth_settings">Bluetooth settings</string>
     <string name="monitor_connect">Connect</string>
     <string name="monitor_connect_device">Connect %1$s</string>
     <string name="monitor_forget">Forget</string>
@@ -28,6 +33,7 @@
     <string name="monitor_log_gap">Reconnected</string>
     <string name="monitor_error_bluetooth_permission">Piano Anchor needs the Nearby devices permission to find Bluetooth pianos.</string>
     <string name="monitor_error_bluetooth_off">Bluetooth is off.</string>
+    <string name="monitor_error_scan_failed">Couldn't search right now. Try again in a few seconds.</string>
     <string name="monitor_error_device_unavailable">That piano is not available. Check that it is on and connected.</string>
     <string name="monitor_error_recording_limit">Recording stopped: it reached the time limit.</string>
     <string name="monitor_error_storage">Couldn't save this piano. It will be forgotten when the app closes.</string>

@@ -36,6 +36,7 @@ import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.kit.ContributionKit
 import pianoanchor.engine.kit.ContributionKitCodec
+import pianoanchor.engine.midi.PianoAutoConnect
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -48,12 +49,15 @@ private const val SYSEX_FRAME_BYTES = 2
  * [MonitorError.STORAGE], and MIDI keeps flowing. [clock] times messages; [wallClock] gives the recording start time
  * and when a piano was seen; a Bluetooth piano connected here is stored as `lastPiano` in [settings] until
  * forgotten; [appVersion] goes into the contribution kit.
+ * [autoConnect] is the app's automatic connect: its state shows in [MonitorState.autoConnect] and Forget stops it, so
+ * it does not take the forgotten piano again.
  */
 @Suppress("TooManyFunctions") // One small function per user action, as in the other ViewModels.
 public class MonitorViewModel(
     private val input: MidiInputPort,
     output: MidiOutputPort,
     private val discovery: MidiDiscoveryPort,
+    private val autoConnect: PianoAutoConnect,
     instruments: InstrumentRepositoryPort,
     private val settings: SettingsRepositoryPort,
     private val clock: ClockPort,
@@ -75,7 +79,11 @@ public class MonitorViewModel(
         viewModelScope.launch {
             input.inputDevices.collect { devices ->
                 mutableState.update { it.copy(devices = devices, sleepHint = it.sleepHint && devices.isEmpty()) }
+                refreshKnown()
             }
+        }
+        viewModelScope.launch {
+            autoConnect.state.collect { connect -> mutableState.update { it.copy(autoConnect = connect) } }
         }
         viewModelScope.launch {
             try {
@@ -126,6 +134,7 @@ public class MonitorViewModel(
         if (scan?.isActive == true) return
         scan =
             viewModelScope.launch {
+                refreshKnown() // the permission may have just been granted
                 mutableState.update {
                     it.copy(
                         scanning = true,
@@ -158,9 +167,27 @@ public class MonitorViewModel(
             }
     }
 
-    /** Connects a [device] found by [scanBluetooth], then selects it. */
+    /**
+     * Connects a [device] found by [scanBluetooth] or paired with the phone ([MonitorState.paired]), then selects it.
+     * It is selected at once with [Connection.CONNECTING] while the connect runs; if that fails, the piano that was
+     * selected before is selected again.
+     */
     public fun connect(device: MidiDevice) {
         viewModelScope.launch {
+            val previous = state.value.selected?.takeIf { released == null }
+            session?.cancel()
+            session = null
+            released = null
+            mutableState.update {
+                it.copy(
+                    selected = device,
+                    connection = Connection.CONNECTING,
+                    log = emptyList(),
+                    recording = false,
+                    error = null,
+                    instrument = null,
+                )
+            }
             val error =
                 try {
                     discovery.connect(device)
@@ -170,7 +197,11 @@ public class MonitorViewModel(
                 } catch (_: MidiDeviceUnavailableException) {
                     MonitorError.DEVICE_UNAVAILABLE
                 }
-            if (error != null) return@launch mutableState.update { it.copy(error = error) }
+            if (error != null) {
+                mutableState.update { it.copy(selected = null, connection = Connection.NONE, error = error) }
+                previous?.let(::select)
+                return@launch
+            }
             remember(device)
             mutableState.update { it.copy(scanned = it.scanned - device) }
             select(device)
@@ -192,6 +223,8 @@ public class MonitorViewModel(
                 released = null
                 mutableState.update { it.copy(selected = null, connection = Connection.NONE, instrument = null) }
             }
+            // After the session ends, as this lets Bluetooth pianos go; otherwise the loop takes the piano again.
+            autoConnect.stop()
             discovery.disconnect(device)
             try {
                 settings.update { it.copy(lastPiano = null) }
@@ -199,6 +232,12 @@ public class MonitorViewModel(
                 // Still remembered: Pianos keeps offering "Forget".
             }
         }
+    }
+
+    /** Reads the pianos the platform knows and keeps the ones not listed. */
+    private suspend fun refreshKnown() {
+        val known = discovery.known()
+        mutableState.update { it.copy(known = known) }
     }
 
     private suspend fun remember(device: MidiDevice) {
@@ -333,7 +372,8 @@ private fun MonitorState.withLine(line: LogLine) = copy(log = (listOf(line) + lo
 /** Milliseconds from [start] to this monotonic time, both in nanoseconds. */
 private fun Long.millisAfter(start: Long) = (this - start) / NANOS_PER_MILLI
 
-private val BLUETOOTH_ERRORS = setOf(MonitorError.BLUETOOTH_PERMISSION, MonitorError.BLUETOOTH_OFF)
+private val BLUETOOTH_ERRORS =
+    setOf(MonitorError.BLUETOOTH_PERMISSION, MonitorError.BLUETOOTH_OFF, MonitorError.SCAN_FAILED)
 
 private fun MidiDevice.isListedIn(devices: List<MidiDevice>) = devices.any { it.id == id }
 
@@ -343,6 +383,7 @@ private fun BluetoothUnavailableException.toMonitorError() =
     when (reason) {
         BluetoothUnavailableException.Reason.PERMISSION_DENIED -> MonitorError.BLUETOOTH_PERMISSION
         BluetoothUnavailableException.Reason.BLUETOOTH_OFF -> MonitorError.BLUETOOTH_OFF
+        BluetoothUnavailableException.Reason.SCAN_FAILED -> MonitorError.SCAN_FAILED
     }
 
 /** The log text of [this], e.g. "C4 ↓ 100", "C4 ↑ 64", "CC64 127", "SysEx 6 bytes" (whole message length). */

@@ -23,6 +23,7 @@ import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.grading.Tip
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 
@@ -219,7 +220,7 @@ class ResultsScreenTest {
             var state by mutableStateOf<ResultsState>(ready.copy(wrongNotes = 2))
             setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
             for ((observation, text) in sentences) {
-                state = ready.copy(wrongNotes = 2, words = ResultsWords(listOf(observation), Tip.NEXT_TEMPO))
+                state = ready.copy(wrongNotes = 2, words = ResultsWords(listOf(observation), null))
                 onNodeWithText(text).assertExists()
             }
             val tips =
@@ -229,7 +230,6 @@ class ResultsScreenTest {
                     Tip.LET_GO_SOONER to "Let go when the next click comes.",
                     Tip.LISTEN_TO_CLICK to "Listen for the click and land with it.",
                     Tip.PRACTISE_THE_PAUSE to "Play that spot slowly a few times.",
-                    Tip.NEXT_TEMPO to "Try the next tempo.",
                 )
             for ((tip, text) in tips) {
                 state = ready.copy(words = ResultsWords(listOf(Observation.CLEAN), tip))
@@ -398,5 +398,85 @@ class ResultsScreenTest {
             onNodeWithText("Back to pianos").performClick()
 
             assertEquals(listOf("retry", "back"), calls)
+        }
+
+    @Test
+    fun noRungButtonsWithoutARungToOffer() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { ResultsScreen(ready, onBack = {}, onTryAgain = {}, onRetry = {}) } }
+
+            onNodeWithText("Try again").assertExists()
+            onNodeWithText("Next: 70 %", substring = true).assertDoesNotExist()
+            onNodeWithText("Slower: ", substring = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun nextPlaysTheFasterRungAndTheInertTipIsGone() =
+        runComposeUiTest {
+            val rungs = mutableListOf<TempoRung>()
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(
+                        ready.copy(rung = TempoRung.P60, nextRung = TempoRung.P70),
+                        onBack = {},
+                        onTryAgain = {},
+                        onRetry = {},
+                        onNext = { rungs += it },
+                    )
+                }
+            }
+
+            onNodeWithText("Next: 70 %").performClick()
+
+            assertEquals(listOf(TempoRung.P70), rungs)
+        }
+
+    @Test
+    fun slowerPlaysTheSlowerRung() =
+        runComposeUiTest {
+            val rungs = mutableListOf<TempoRung>()
+            var state by mutableStateOf(ready.copy(band = Band.KEEP_PRACTISING, slowerRung = TempoRung.P60))
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}, onSlower = { rungs += it })
+                }
+            }
+
+            onNodeWithText("Slower: 60 %").performClick()
+            state = ready.copy(band = Band.KEEP_PRACTISING, slowerRung = TempoRung.WAIT)
+            onNodeWithText("Slower: Wait").performClick()
+
+            assertEquals(listOf(TempoRung.P60, TempoRung.WAIT), rungs)
+        }
+
+    @Test
+    fun aCleanTopRungRunThatDidNotEndTheLadderDoesNotSayLadderDone() =
+        runComposeUiTest {
+            val state = ready.copy(rung = TempoRung.P100, words = ResultsWords(listOf(Observation.CLEAN), null))
+            setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
+
+            onNodeWithText("Ladder done").assertDoesNotExist()
+            onNodeWithText("Every note right.").assertExists()
+        }
+
+    @Test
+    fun theTopRungCleanSaysLadderDone() =
+        runComposeUiTest {
+            var state by mutableStateOf(
+                ready.copy(
+                    rung = TempoRung.P100,
+                    ladderDone = true,
+                    words = ResultsWords(listOf(Observation.CLEAN), null),
+                ),
+            )
+            setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
+
+            onNodeWithText("Ladder done").assertExists()
+            onNodeWithText("Every tempo clean. Try Perform.").assertExists()
+            onNodeWithText("Every note right.").assertDoesNotExist()
+
+            state = state.copy(mode = RunMode.PERFORM)
+            onNodeWithText("Ladder done").assertExists()
+            onNodeWithText("Every tempo clean. Try Perform.").assertDoesNotExist()
         }
 }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.BluetoothUnavailableException.Reason
 import pianoanchor.core.model.ExcludeFromCoverage
+import pianoanchor.core.ports.SettingsRepositoryPort
 import kotlin.coroutines.resume
 
 private const val GLUE = "thin android.media.midi glue; verified by the 1.4m owner test on a Pixel"
@@ -44,12 +45,20 @@ private const val TAG = "PianoAnchorMidi"
 private const val BLE_MIDI_SERVICE_UUID = "03B80E5A-EDE8-4B33-A751-6CE34EC4C700"
 
 /**
- * Creates the adapter over the system MIDI service of [context]. It lives as long as the app: Bluetooth LE devices it
- * connected are reopened after a drop in a scope of its own.
+ * Creates the adapter over the system MIDI service of [context]; [settings] tells it the piano connected last, which
+ * `known()` offers. It lives as long as the app: Bluetooth LE devices it connected are reopened after a drop in a
+ * scope of its own.
  */
 @ExcludeFromCoverage(GLUE)
-public fun AndroidMidiAdapter(context: Context): AndroidMidiAdapter =
-    AndroidMidiAdapter(MidiManagerSystem(context), CoroutineScope(SupervisorJob() + Dispatchers.Default))
+public fun AndroidMidiAdapter(
+    context: Context,
+    settings: SettingsRepositoryPort,
+): AndroidMidiAdapter =
+    AndroidMidiAdapter(
+        MidiManagerSystem(context),
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        lastPiano = settings::lastPianoOrNull,
+    )
 
 /**
  * [MidiSystem] over `MidiManager`. Lists byte-stream (MIDI 1.0) devices only. One device callback, registered for
@@ -196,7 +205,14 @@ internal class MidiManagerSystem(
 
                     override fun onScanFailed(errorCode: Int) {
                         Log.w(TAG, "Bluetooth LE scan failed: error $errorCode (ScanCallback.SCAN_FAILED_*)")
-                        close(BluetoothUnavailableException(Reason.BLUETOOTH_OFF))
+                        // Only "no BLE scanning on this device" reads as Bluetooth off; the rest is worth a retry.
+                        val reason =
+                            if (errorCode == ScanCallback.SCAN_FAILED_FEATURE_UNSUPPORTED) {
+                                Reason.BLUETOOTH_OFF
+                            } else {
+                                Reason.SCAN_FAILED
+                            }
+                        close(BluetoothUnavailableException(reason))
                     }
                 }
             val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid.fromString(BLE_MIDI_SERVICE_UUID)).build()
@@ -220,6 +236,28 @@ internal class MidiManagerSystem(
                 )
             }
         }
+
+    // Bonded devices need only BLUETOOTH_CONNECT; a revoked permission or a Bluetooth switched off just now ends in
+    // an empty list. `uuids` is the service list Android cached when it bonded (or last refreshed) the device.
+    @SuppressLint("MissingPermission")
+    override fun bondedBluetooth(): List<BluetoothAdvertisement> {
+        val adapter = bluetooth
+        if (adapter == null || context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return emptyList()
+        }
+        return try {
+            adapter.bondedDevices
+                .orEmpty()
+                .filter(
+                    ::isBondedMidiDevice,
+                ).map { BluetoothAdvertisement(it.address, it.name) }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "listing bonded devices refused", e)
+            emptyList()
+        }
+    }
 
     // Called only when bluetoothProblem() is null (permissions granted).
     @SuppressLint("MissingPermission")
@@ -312,6 +350,13 @@ internal class MidiManagerSystem(
             manager.devices.toList()
         }
 }
+
+/** A bonded Bluetooth LE (or dual-mode) device whose cached services include the BLE MIDI service. */
+@SuppressLint("MissingPermission")
+@ExcludeFromCoverage(GLUE)
+private fun isBondedMidiDevice(device: BluetoothDevice): Boolean =
+    (device.type == BluetoothDevice.DEVICE_TYPE_LE || device.type == BluetoothDevice.DEVICE_TYPE_DUAL) &&
+        device.uuids.orEmpty().any { it.uuid.toString().equals(BLE_MIDI_SERVICE_UUID, ignoreCase = true) }
 
 @ExcludeFromCoverage(GLUE)
 private fun toSystemDevice(info: MidiDeviceInfo): SystemDevice {

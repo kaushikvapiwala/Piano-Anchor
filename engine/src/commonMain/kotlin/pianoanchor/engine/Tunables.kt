@@ -90,16 +90,45 @@ public object Tunables {
     public const val BLE_LISTED_TIMEOUT_MS: Long = 5_000
 
     /**
-     * How long, in milliseconds, Today waits for the remembered Bluetooth piano to connect in the background before
-     * it gives up for this start and shows "No piano".
+     * How long, in milliseconds, the adapter waits for Android to open a Bluetooth LE MIDI device before the connect
+     * fails with `MidiDeviceUnavailableException`.
      *
-     * Why: opening a Bluetooth device by a stored address has no timeout of its own and holds the adapter's connect
-     * lock, so a piano that is switched off or out of range would keep the chip on "Connecting…" and block Pianos'
-     * Connect and Forget; a BLE link normally comes up in a few seconds, so 15 s allows a slow one.
+     * Why: Android's own GATT connect times out only after about 30 s; 10 s is long enough for a piano that has just
+     * been woken and short enough that a switched-off one does not stall Connect or the auto-connect retry loop.
      *
-     * Source: initial guess, three times [BLE_LISTED_TIMEOUT_MS]; revisit after the T8 test.
+     * Source: initial guess; tune on the owner's device.
      */
-    public const val RECONNECT_LAST_PIANO_TIMEOUT_MS: Long = 15_000
+    public const val BLE_OPEN_TIMEOUT_MS: Long = 10_000
+
+    /**
+     * Wait before the first retry, in milliseconds, after a whole round of auto-connect attempts failed; each further
+     * round waits twice as long, up to [AUTO_CONNECT_RETRY_MAX_MS].
+     *
+     * Why: a piano that is switched on after the app opens is found within a few seconds.
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; initial guess.
+     */
+    public const val AUTO_CONNECT_RETRY_INITIAL_MS: Long = 3_000
+
+    /**
+     * Longest wait between auto-connect rounds, in milliseconds.
+     *
+     * Why: bounds radio and battery use while the piano is off; matches [BLE_RECONNECT_MAX_MS].
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; initial guess.
+     */
+    public const val AUTO_CONNECT_RETRY_MAX_MS: Long = 30_000
+
+    /**
+     * How many failed opens of one paired piano make auto-connect report it as failing, so the screens offer the
+     * "remove it in Bluetooth settings" hint.
+     *
+     * Why: three failed opens of a piano that is switched on point to a stale bond (paired with another phone, or the
+     * piano was reset), not to a passing radio problem.
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; starting value.
+     */
+    public const val AUTO_CONNECT_HINT_ATTEMPTS: Int = 3
 
     /**
      * How many lines the note monitor keeps in its live log (newest first); older lines are dropped.
@@ -374,24 +403,34 @@ public object Tunables {
     public const val TEMPO_AUTO_START_DELAY_MS: Long = 1200
 
     /**
-     * How long, in milliseconds, the reason line ("Wrong note: F4. Again from the top.") stays on screen after a
-     * mistake stops a timed run, before the run arms again.
+     * How many silent timed takes (no key played) in a row the screen re-arms for before it pauses.
      *
-     * Why: one short sentence, read at a glance.
+     * Why: a take with nobody at the piano would otherwise count in, click and re-arm for ever, draining the battery
+     * of a phone left on the music rest; two quiet takes show nobody is there.
      *
-     * Source: owner decision 2026-11-25.
+     * Source: owner device use, 2026-11-29.
      */
-    public const val TEMPO_RESTART_PAUSE_MS: Long = 1500
+    public const val TEMPO_IDLE_TAKES_BEFORE_PAUSE: Int = 2
 
     /**
-     * How many restarts in a row on one rung make the next pause offer a slower rung instead of arming again.
+     * How many clean runs in a row on one rung climb the tempo ladder to the next rung.
      *
-     * Why: three failures in a row is the point where repetition stops helping and frustration starts; slowing down is
-     * the standard practice advice.
+     * Why: expert practisers repeat a passage correctly several times in a row before raising the tempo; one clean run
+     * can be luck, three is a habit, and teaching guidance gives three to five.
      *
-     * Source: owner decision 2026-11-25.
+     * Source: owner decision 2026-11-29 after research (Duke, Simmons & Cash 2009, "It's not how much; it's how").
      */
-    public const val TEMPO_RESTARTS_BEFORE_OFFER: Int = 3
+    public const val LADDER_CLEAN_RUNS: Int = 3
+
+    /**
+     * How long, in milliseconds, the climb banner ("3 clean! Next: 70 % · 63 BPM", "Clean · 1 of 3", the slips line)
+     * stays over the staff before the next run arms or the spot loop starts.
+     *
+     * Why: long enough to read one line and reset the hands, short enough to keep the learner's flow.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val LADDER_BANNER_MS: Long = 3_000
 
     /**
      * How many metronome clicks the latency calibration plays, warm-up included.

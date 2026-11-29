@@ -61,6 +61,7 @@ class PracticeViewModelLabelsTest {
             TimeZone.UTC,
             settings,
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-1"
         }

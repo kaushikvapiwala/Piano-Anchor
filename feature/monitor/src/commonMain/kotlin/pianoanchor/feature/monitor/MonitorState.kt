@@ -2,13 +2,17 @@ package pianoanchor.feature.monitor
 
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.engine.midi.AutoConnectState
 
 /**
  * What the note monitor shows. [devices] are listed inputs (USB and connected Bluetooth); [scanned] are Bluetooth
  * pianos found by the last scan that are not listed yet; [log] holds the newest `Tunables.MONITOR_LOG_LINES` lines,
  * newest first; [recordedCount] counts the messages in the current recording. [instrument] is the stored record of
  * the selected piano once it has been identified (or did not answer) after connecting. [lastPiano] is the piano Today
- * reconnects on start (it can be forgotten), or null.
+ * reconnects on start (it can be forgotten), or null. [known] are the pianos the platform already knows (paired with
+ * the phone) that are not listed; [paired] is what the screen offers under "Paired with this phone": those plus
+ * [lastPiano], without anything listed. [autoConnect] is what the app's automatic connect is doing: when it is
+ * `Failing` the screen explains how to fix a stale pairing.
  */
 public data class MonitorState(
     val devices: List<MidiDevice> = emptyList(),
@@ -22,17 +26,26 @@ public data class MonitorState(
     val error: MonitorError? = null,
     val instrument: Instrument? = null,
     val lastPiano: MidiDevice? = null,
+    val known: List<MidiDevice> = emptyList(),
+    val autoConnect: AutoConnectState = AutoConnectState.Idle,
     /**
      * True after a Bluetooth scan ended with no new piano while no piano is listed; cleared when a scan starts or a
      * piano appears.
      */
     val sleepHint: Boolean = false,
-)
+) {
+    /** Pianos to offer as "Paired with this phone": [known] and the [lastPiano], without any that is listed. */
+    val paired: List<MidiDevice>
+        get() = (known + listOfNotNull(lastPiano)).distinctBy { it.id }.filter { p -> devices.none { it.id == p.id } }
+}
 
 /** The link to the selected device. */
 public enum class Connection {
     /** No device is open. */
     NONE,
+
+    /** The selected device is being connected (Bluetooth); it is open once the connect succeeds, else [NONE]. */
+    CONNECTING,
 
     /** Messages from the selected device arrive. */
     CONNECTED,
@@ -52,6 +65,9 @@ public enum class MonitorError {
 
     /** Bluetooth is off: the screen offers to turn it on. */
     BLUETOOTH_OFF,
+
+    /** The platform could not run the scan right now (not Bluetooth being off): try again in a few seconds. */
+    SCAN_FAILED,
 
     /** The chosen device is not (or no longer) available. */
     DEVICE_UNAVAILABLE,

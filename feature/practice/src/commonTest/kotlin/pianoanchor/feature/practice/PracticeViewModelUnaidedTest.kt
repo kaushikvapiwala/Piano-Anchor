@@ -89,6 +89,7 @@ class PracticeViewModelUnaidedTest {
             spot = spot,
             pieceId = passage.id,
             unaided = unaided,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }

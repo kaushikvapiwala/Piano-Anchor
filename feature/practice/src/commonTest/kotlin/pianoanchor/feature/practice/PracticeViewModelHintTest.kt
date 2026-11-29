@@ -128,6 +128,7 @@ class PracticeViewModelHintTest {
                 LearnerModel(Curriculum.graph, FakeLearnerRepository()),
                 TimeZone.UTC,
             ),
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -160,6 +161,7 @@ class PracticeViewModelHintTest {
             RunMode.PRACTICE,
             BarRange(1, 1),
             pieceId = Passages.CDE.id,
+            analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
         }.also {

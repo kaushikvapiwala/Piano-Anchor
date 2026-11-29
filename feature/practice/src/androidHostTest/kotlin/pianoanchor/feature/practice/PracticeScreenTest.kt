@@ -8,12 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -39,6 +41,7 @@ import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
+import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 import pianoanchor.ui.shell.pianoAnchorColors
@@ -105,8 +108,7 @@ class PracticeScreenTest {
         state: PracticeState,
         onSelectRung: (TempoRung) -> Unit = {},
         onToggleClick: () -> Unit = {},
-        onSlower: () -> Unit = {},
-        onKeepTrying: () -> Unit = {},
+        onKeepLooping: () -> Unit = {},
     ) = setContent {
         PianoAnchorTheme {
             PracticeScreen(
@@ -116,8 +118,7 @@ class PracticeScreenTest {
                 onToggleClick,
                 {},
                 {},
-                onSlower = onSlower,
-                onKeepTrying = onKeepTrying,
+                onKeepLooping = onKeepLooping,
             )
         }
     }
@@ -270,43 +271,76 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun aStoppedRunSaysWhyAndDropsGetReady() =
+    fun theClimbBannersReadAsSentences() =
+        runComposeUiTest {
+            val timed = PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60)
+            var state by mutableStateOf(timed)
+            setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
+            val banners =
+                listOf(
+                    ClimbBanner(ClimbStep.Again(TempoRung.P60, 1), 48) to "Clean · 1 of 3",
+                    ClimbBanner(ClimbStep.Up(TempoRung.P70), 56) to "3 clean! Next: 70 % · 56 BPM",
+                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.P60), 48) to
+                        "Slips in bars 5–6. Let's loop them at 60 %.",
+                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.P60), 48) to
+                        "Slip in bar 5. Let's loop it at 60 %.",
+                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.WAIT), null) to
+                        "Slips in bars 5–6. Let's loop them in wait mode.",
+                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.WAIT), null) to
+                        "Slip in bar 5. Let's loop it in wait mode.",
+                )
+            for ((banner, text) in banners) {
+                state = timed.copy(climb = banner)
+                onNodeWithText(text).assertExists()
+            }
+        }
+
+    @Test
+    fun theUpBannerIsSpokenInWords() =
         runComposeUiTest {
             show(
                 PracticeState
                     .start(Passages.CDE)
-                    .copy(rung = TempoRung.P60, restartReason = RestartReason(RestartKind.WRONG, MidiNote(65))),
+                    .copy(rung = TempoRung.P60, climb = ClimbBanner(ClimbStep.Up(TempoRung.P70), 56)),
             )
-            onNodeWithText("Wrong note: F4. Again from the top.").assertExists()
+
+            onNodeWithContentDescription("3 clean. Next: 70 percent, 56 BPM").assertExists()
+        }
+
+    @Test
+    fun anAutoLoopThatIsCleanBannersTheWholePieceAndATapKeepsLooping() =
+        runComposeUiTest {
+            var kept = 0
+            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.P60), 48, wholeAgain = BarRange(5, 6))
+            show(
+                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner),
+                onKeepLooping = { kept++ },
+            )
+
+            onNodeWithText("Bars 5–6 clean. The whole piece again.")
+                .assertHasClickAction()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
+            assertEquals(1, kept)
+            onNodeWithText("Play it").assertDoesNotExist()
+        }
+
+    @Test
+    fun aOneBarAutoLoopNamesTheBar() =
+        runComposeUiTest {
+            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.P60), 48, wholeAgain = BarRange(5, 5))
+            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner))
+
+            onNodeWithText("Bar 5 clean. The whole piece again.").assertExists()
+        }
+
+    @Test
+    fun aPausedRunSaysSo() =
+        runComposeUiTest {
+            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, paused = true))
+
+            onNodeWithText("Paused. Play any key to start.").assertExists()
             onNodeWithText("Get ready…").assertDoesNotExist()
-        }
-
-    @Test
-    fun aMissedNoteIsNamedToo() =
-        runComposeUiTest {
-            show(
-                PracticeState
-                    .start(Passages.CDE)
-                    .copy(rung = TempoRung.P60, restartReason = RestartReason(RestartKind.MISSED, MidiNote(62))),
-            )
-            onNodeWithText("Missed D4. Again from the top.").assertExists()
-        }
-
-    @Test
-    fun theTooHardCardOffersSlowerAndKeepTrying() =
-        runComposeUiTest {
-            var slower = 0
-            var keep = 0
-            show(
-                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, offerSlower = true),
-                onSlower = { slower++ },
-                onKeepTrying = { keep++ },
-            )
-            onNodeWithText("This tempo is tough right now.").assertExists()
-            onNodeWithText("Slower").performClick()
-            onNodeWithText("Keep trying").performClick()
-            assertEquals(1, slower)
-            assertEquals(1, keep)
         }
 
     @Test

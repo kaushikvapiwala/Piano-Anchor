@@ -19,13 +19,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
-import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
@@ -34,15 +32,14 @@ import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.CalibrationRepositoryPort
-import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.UpdateCheckPort
-import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.SessionComposer
 import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.session.WeekPause
@@ -63,8 +60,9 @@ private const val NANOS_PER_MILLI = 1_000_000.0
 /**
  * Today: composes the day's session from [learner]'s plan and the budget in [settings], with each passage's history
  * from [attempts], and follows the connected piano (the first of [input]'s devices, with its latency offset from
- * [calibration]). Counts the practice days for the weekly goal and the 16-day exit-check line from local attempts
- * and ear reviews.
+ * [calibration]) and what [autoConnect] is doing about connecting one (the host starts and stops it with the app's
+ * foreground; Today only shows it). Counts the practice days for the weekly goal and the 16-day exit-check line from
+ * local attempts and ear reviews.
  * The day and the greeting follow [clock] in [zone]. A store that can't be read leaves [TodayState.storageFailed]
  * until [refresh].
  *
@@ -82,7 +80,7 @@ public class TodayViewModel(
     private val settings: SettingsRepositoryPort,
     private val attempts: AttemptRepositoryPort,
     private val input: MidiInputPort,
-    private val discovery: MidiDiscoveryPort,
+    private val autoConnect: PianoAutoConnect,
     private val calibration: CalibrationRepositoryPort,
     private val clock: Clock,
     private val zone: TimeZone,
@@ -115,7 +113,9 @@ public class TodayViewModel(
         viewModelScope.launch { watchPedalSetting() }
         refresh()
         viewModelScope.launch { checkForUpdate() }
-        viewModelScope.launch { reconnectLastPiano() }
+        viewModelScope.launch {
+            autoConnect.state.collect { connect -> mutableState.update { it.copy(autoConnect = connect) } }
+        }
     }
 
     /** Loads the plan and counts again, e.g. after a run was saved or a failed read. */
@@ -256,29 +256,6 @@ public class TodayViewModel(
             }
         } catch (_: StorageUnavailableException) {
             mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true) }
-        }
-    }
-
-    /**
-     * Once per start: connects the piano stored in [settings] when [input] does not list it, showing
-     * [TodayState.connecting] meanwhile. A failure leaves the chip at "No piano" without an error or a retry.
-     */
-    private suspend fun reconnectLastPiano() {
-        try {
-            val last = settings.settings.first().lastPiano ?: return
-            if (input.inputDevices.first().any { it.id == last.id }) return
-            mutableState.update { it.copy(connecting = true) }
-            try {
-                withTimeoutOrNull(Tunables.RECONNECT_LAST_PIANO_TIMEOUT_MS) { discovery.connect(last) }
-            } catch (_: BluetoothUnavailableException) {
-                // Bluetooth is off or not permitted: the chip keeps saying "No piano"; Pianos explains why.
-            } catch (_: MidiDeviceUnavailableException) {
-                // The piano is off or out of range. (A connect that takes longer than the timeout is the same.)
-            } finally {
-                mutableState.update { it.copy(connecting = false) }
-            }
-        } catch (_: StorageUnavailableException) {
-            // Nothing is remembered that can be read: the chip keeps saying "No piano".
         }
     }
 

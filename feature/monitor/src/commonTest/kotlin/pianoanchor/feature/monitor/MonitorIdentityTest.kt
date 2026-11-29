@@ -17,6 +17,7 @@ import pianoanchor.engine.fixture.FixtureCodec
 import pianoanchor.engine.identity.IdentityCodec
 import pianoanchor.engine.kit.ContributionKit
 import pianoanchor.engine.kit.ContributionKitCodec
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -58,6 +59,7 @@ class MonitorIdentityTest {
             piano,
             piano,
             piano,
+            PianoAutoConnect(piano, piano, FakeSettingsRepository()),
             instruments,
             FakeSettingsRepository(),
             clock,

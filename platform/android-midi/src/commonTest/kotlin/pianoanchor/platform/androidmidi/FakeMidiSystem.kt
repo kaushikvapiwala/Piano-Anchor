@@ -76,6 +76,9 @@ internal class FakeMidiSystem(
     /** When false, [openBluetooth] succeeds but the device never shows up in [devices] (link lost in between). */
     var listsOpenedBluetooth = true
 
+    /** What [bondedBluetooth] lists; these open without advertising, as a bonded piano that is already linked. */
+    var bonded = emptyList<BluetoothAdvertisement>()
+
     /** Every byte range handed to an open sender, in order (copies). */
     val sent: List<ByteArray> get() = sentBytes.toList()
 
@@ -125,7 +128,7 @@ internal class FakeMidiSystem(
     /** Lists an advertising device as a new Bluetooth system device (new system id, as Android does each time). */
     override suspend fun openBluetooth(address: String): AutoCloseable? {
         bluetoothOpenGate?.await()
-        val advertisement = advertising.value.firstOrNull { it.address == address }
+        val advertisement = (advertising.value + bonded).firstOrNull { it.address == address }
         if (!opensSucceed || advertisement == null) return null
         bluetoothOpened.incrementAndGet()
         val device =
@@ -144,6 +147,8 @@ internal class FakeMidiSystem(
             if (closingUnlists) list.update { devices -> devices - device }
         }
     }
+
+    override fun bondedBluetooth(): List<BluetoothAdvertisement> = if (bluetoothState == null) bonded else emptyList()
 
     /** Adds an advertisement (repeats allowed); every running scan sees all current ones again. */
     fun advertise(advertisement: BluetoothAdvertisement) = advertising.update { it + advertisement }

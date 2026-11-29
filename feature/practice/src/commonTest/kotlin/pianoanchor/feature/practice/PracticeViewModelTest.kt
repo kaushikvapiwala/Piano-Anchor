@@ -99,6 +99,7 @@ class PracticeViewModelTest {
             TimeZone.UTC,
             settings,
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
+            climbs = false,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }
@@ -588,6 +589,7 @@ class PracticeViewModelTest {
                     TimeZone.UTC,
                     settings,
                     NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
+                    climbs = false,
                 ) {
                     "next"
                 }

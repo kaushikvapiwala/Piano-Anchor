@@ -50,6 +50,9 @@ abstract class MidiDiscoveryPortContractTest {
         /** The connected [device]'s link drops once; it keeps advertising, so a reopen succeeds. */
         suspend fun drop(device: MidiDevice)
 
+        /** The platform knows [device] (bonded to the phone): `known()` lists it, though it does not advertise. */
+        suspend fun makeKnown(device: MidiDevice)
+
         /** Bluetooth is switched off from now on. */
         fun bluetoothOff()
 
@@ -231,6 +234,36 @@ abstract class MidiDiscoveryPortContractTest {
             h.advertise(wired)
             assertFailsWith<MidiDeviceUnavailableException> { h.discovery.connect(wired) }
             assertFalse(wired in h.input.inputDevices.first())
+        }
+
+    @Test
+    fun knownExcludesListedDevices() =
+        runTest {
+            val h = harness()
+            h.makeKnown(h.device)
+            h.makeKnown(h.other)
+            assertEquals(listOf(h.device, h.other), h.discovery.known())
+            h.discovery.connect(h.device)
+            assertEquals(listOf(h.other), h.discovery.known())
+        }
+
+    @Test
+    fun connectOfAKnownDeviceListsIt() =
+        runTest {
+            val h = harness()
+            h.makeKnown(h.device)
+            h.discovery.connect(h.discovery.known().single())
+            assertTrue(h.device in h.input.inputDevices.first())
+            assertTrue(h.device in h.output.outputDevices.first())
+        }
+
+    @Test
+    fun knownIsEmptyWhenBluetoothCannotBeUsed() =
+        runTest {
+            val h = harness()
+            h.makeKnown(h.device)
+            h.denyPermission()
+            assertEquals(emptyList(), h.discovery.known())
         }
 
     /** A harness whose [DiscoveryHarness.device] has been found by a scan and connected. */

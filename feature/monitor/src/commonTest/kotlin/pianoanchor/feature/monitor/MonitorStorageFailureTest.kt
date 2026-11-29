@@ -14,6 +14,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.engine.identity.IdentityCodec
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -59,6 +60,7 @@ class MonitorStorageFailureTest {
             piano,
             piano,
             piano,
+            PianoAutoConnect(piano, piano, FakeSettingsRepository()),
             repository,
             FakeSettingsRepository(),
             clock,

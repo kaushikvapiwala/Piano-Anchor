@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.BluetoothUnavailableException
@@ -31,23 +30,34 @@ private const val BYTE_MASK = 0xFF
 /**
  * Driven adapter for both MIDI ports and Bluetooth LE discovery over Android's MIDI service: USB devices, Bluetooth
  * devices the system has already opened and Bluetooth LE devices connected through [connect], which it reopens in
- * [scope] after a drop. Create it on Android with `AndroidMidiAdapter(context)`.
+ * [scope] after a drop. [lastPiano] gives the piano the app connected before, which [known] offers even when Android's
+ * bond list does not show it. Create it on Android with `AndroidMidiAdapter(context, settings)`.
  * Contract: `MidiInputPortContractTest`, `MidiOutputPortContractTest`, `MidiDiscoveryPortContractTest`; details in
  * `docs/protocols/android-midi.md` and `docs/protocols/ble-midi.md`.
  */
 public class AndroidMidiAdapter internal constructor(
     private val system: MidiSystem,
     scope: CoroutineScope,
+    private val lastPiano: suspend () -> MidiDevice? = { null },
 ) : MidiInputPort,
     MidiOutputPort,
     MidiDiscoveryPort {
     private val listed: Flow<List<ListedDevice>> = system.devices.map(::identify)
     private val discovered = ConcurrentHashMap<String, String>() // Bluetooth address by device id, from scans
-    private val bluetooth = BluetoothConnections(system, listed, scope)
+    private val senders = OpenSenders()
+    private val activeChannels = ConcurrentHashMap<String, Channel<MidiEvent>>() // open input's channel by device id
+    private val bluetooth =
+        BluetoothConnections(
+            system,
+            listed,
+            scope,
+            release = { id ->
+                senders.closeOf(id)
+                activeChannels[id]?.close() // ends that device's events() flow, as a drop past the grace does
+            },
+        )
     private val dropGrace = DropGrace(system.devices, bluetooth.kept, scope)
     private val openInputs: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private val sendersLock = Mutex()
-    private val senders = mutableMapOf<Int, SystemSender>() // by SystemDevice.systemId, guarded by sendersLock
 
     /** Also keeps a dropped Bluetooth device listed for `Tunables.BLE_DROP_GRACE_MS` while it is reopened. */
     override val inputDevices: Flow<List<MidiDevice>> =
@@ -72,6 +82,7 @@ public class AndroidMidiAdapter internal constructor(
                 var resumed = false
                 while (true) {
                     val channel = Channel<MidiEvent>(Channel.UNLIMITED)
+                    activeChannels[device.id] = channel
                     stamper.newLink()
                     val handle =
                         system.openInput(
@@ -95,6 +106,7 @@ public class AndroidMidiAdapter internal constructor(
                     resumed = true
                 }
             } finally {
+                activeChannels.remove(device.id)
                 openInputs.remove(device.id)
             }
         }
@@ -129,8 +141,8 @@ public class AndroidMidiAdapter internal constructor(
         require((bytes[0].toInt() and BYTE_MASK) >= STATUS_MIN) { "MIDI message must start with a status byte" }
         val current = listed.first()
         val target = current.find(device) { it.inputPorts > 0 }
-        sendersLock.withLock {
-            closeSendersOfGoneDevices(current)
+        senders.lock.withLock {
+            senders.closeGone(current.map { it.system.systemId }.toSet())
             val (systemId, sender) = senderFor(device, target)
             try {
                 sender.send(bytes, 0, bytes.size)
@@ -143,7 +155,7 @@ public class AndroidMidiAdapter internal constructor(
         }
     }
 
-    /** The open sender for [target] (opened now if needed) with its system id; call with [sendersLock] held. */
+    /** The open sender for [target] (opened now if needed) with its system id; call with `senders.lock` held. */
     private suspend fun senderFor(
         device: MidiDevice,
         target: SystemDevice?,
@@ -151,7 +163,7 @@ public class AndroidMidiAdapter internal constructor(
         if (target == null) throw MidiDeviceUnavailableException(device.id)
         val sender =
             senders[target.systemId]
-                ?: system.openOutput(target)?.also { senders[target.systemId] = it }
+                ?: system.openOutput(target)?.also { senders.put(target.systemId, device.id, it) }
                 ?: throw MidiDeviceUnavailableException(device.id)
         return target.systemId to sender
     }
@@ -166,8 +178,7 @@ public class AndroidMidiAdapter internal constructor(
                 system.scanBluetooth().collect { advertisement ->
                     val id = bluetoothId(advertisement.address)
                     if (id in alreadyListed || id in found) return@collect
-                    found[id] =
-                        MidiDevice(id, advertisement.name.present() ?: FALLBACK_DEVICE_NAME, MidiTransport.BLUETOOTH)
+                    found[id] = advertisement.toDevice()
                     discovered[id] = advertisement.address
                     emit(found.values.toList())
                 }
@@ -184,6 +195,14 @@ public class AndroidMidiAdapter internal constructor(
 
     override suspend fun disconnect(device: MidiDevice): Unit = bluetooth.disconnect(device.id)
 
+    override suspend fun known(): List<MidiDevice> {
+        if (system.bluetoothProblem() != null) return emptyList()
+        val bonded = system.bondedBluetooth().map { it.toDevice() }
+        val last = lastPiano()?.takeIf { it.transport == MidiTransport.BLUETOOTH }
+        val listedIds = listed.first().map { it.device.id }.toSet()
+        return (bonded + listOfNotNull(last)).distinctBy { it.id }.filter { it.id !in listedIds }
+    }
+
     private fun requireBluetooth() {
         system.bluetoothProblem()?.let { throw BluetoothUnavailableException(it) }
     }
@@ -194,16 +213,6 @@ public class AndroidMidiAdapter internal constructor(
         device: MidiDevice,
         hasPort: (SystemDevice) -> Boolean,
     ): SystemDevice? = firstOrNull { it.device.id == device.id && hasPort(it.system) }?.system
-
-    /** Senders stay open until their device leaves the list; checked on each send, the only time they are used. */
-    private fun closeSendersOfGoneDevices(current: List<ListedDevice>) {
-        val present = current.map { it.system.systemId }.toSet()
-        val gone = senders.filterKeys { it !in present }
-        gone.forEach { (systemId, sender) ->
-            senders.remove(systemId)
-            sender.close()
-        }
-    }
 }
 
 /** What [AndroidMidiAdapter] sees of one device while it waits for a reopen: its listing, and whether it is kept. */

@@ -34,7 +34,7 @@ private val DATA_RANGE = 0..127
 
 /**
  * In-memory piano for tests; implements both MIDI ports for one wired [device] (listed from the start) and
- * discovery of the devices in [advertised], which are listed once connected.
+ * discovery of the devices in [advertised] and [bonded], which are listed once connected.
  * Incoming bytes go through the real `MidiParser` and are stamped with [clock].
  */
 class FakePiano(
@@ -60,11 +60,17 @@ class FakePiano(
             advertisedDevices.value = value
         }
 
+    /** Pianos [known] offers (when not listed) and [connect] can open without a scan, as bonded Bluetooth pianos. */
+    var bonded: List<MidiDevice> = emptyList()
+
     /** Every device passed to [connect], in order, whether it succeeded or not. */
     val connectCalls = mutableListOf<MidiDevice>()
 
     /** When set, [scan] and [connect] fail with [BluetoothUnavailableException] for this reason. */
     var bluetoothProblem: BluetoothUnavailableException.Reason? = null
+
+    /** When set, [connect] fails with [BluetoothUnavailableException] for this reason while [scan] still works. */
+    var connectProblem: BluetoothUnavailableException.Reason? = null
 
     /** Every byte array passed to [send], in order (copies). */
     val sent: List<ByteArray> get() = sentCopies.map { it.copyOf() }
@@ -134,8 +140,11 @@ class FakePiano(
     override suspend fun connect(device: MidiDevice) {
         connectCalls += device
         requireBluetooth()
+        connectProblem?.let { throw BluetoothUnavailableException(it) }
         val openable =
-            device.id in scanned || (device.id.startsWith("ble:") && advertisedDevices.value.any { it.id == device.id })
+            device.id in scanned ||
+                (device.id.startsWith("ble:") && advertisedDevices.value.any { it.id == device.id }) ||
+                bonded.any { it.id == device.id }
         if (!openable) throw MidiDeviceUnavailableException(device.id)
         reconnects.remove(device.id)?.cancel()
         connected += device.id
@@ -147,6 +156,15 @@ class FakePiano(
         reconnects.remove(device.id)?.cancel()
         if (connected.remove(device.id)) unlist(device)
     }
+
+    override suspend fun known(): List<MidiDevice> =
+        if (bluetoothProblem !=
+            null
+        ) {
+            emptyList()
+        } else {
+            bonded.filter { known -> devices.value.none { it.id == known.id } }
+        }
 
     /**
      * The link of connected [device] drops: it leaves both device lists and its open `events` flows complete.

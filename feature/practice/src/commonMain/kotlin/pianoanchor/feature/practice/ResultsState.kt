@@ -7,7 +7,6 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
-import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.guidance.BarHeatMap
 import pianoanchor.engine.matcher.TempoRung
 
@@ -34,7 +33,12 @@ public sealed interface ResultsState {
      * late was off, to the nearest half beat. A sight-reading exercise has no [runNumber] (null) and a [sight] outcome
      * instead. [lesson] says what the run did for a course concept (null when nothing). [pedalMarks] is true when the
      * passage has pedal marks, so a pedal tap does not mean "continue" here. [heat] is where the passage's recent runs
-     * slipped (null for a perform take, a sight-reading exercise or when no recent run has an analysis).
+     * slipped (null for a perform take, a sight-reading exercise or when no recent run has an analysis). [nextRung] is
+     * the faster rung "Next" plays, set only when the run was clean and a faster rung exists; [slowerRung] the rung
+     * "Slower" plays, set when the run needs more practice and is not on Wait (`docs/algorithms/guidance.md`, "Ladder
+     * climb"). Both stay null for a sight-reading exercise, which has no tempo rungs. [ladderDone] is true when
+     * the practice
+     * screen ended the ladder (the top rung clean enough times in a row): the headline says "Ladder done".
      */
     public data class Ready(
         val passageTitle: String,
@@ -52,12 +56,15 @@ public sealed interface ResultsState {
         val mode: RunMode = RunMode.PRACTICE,
         val spot: BarRange? = null,
         val rung: TempoRung = TempoRung.WAIT,
-        val words: ResultsWords = ResultsWords(listOf(Observation.CLEAN), Tip.NEXT_TEMPO),
+        val words: ResultsWords = ResultsWords(listOf(Observation.CLEAN), null),
         val shiftBeats: Double = 0.0,
         val sight: SightOutcome? = null,
         val lesson: LessonResult? = null,
         val pedalMarks: Boolean = false,
         val heat: ResultsHeat? = null,
+        val nextRung: TempoRung? = null,
+        val slowerRung: TempoRung? = null,
+        val ladderDone: Boolean = false,
     ) : ResultsState
 }
 

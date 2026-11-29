@@ -6,6 +6,10 @@
     <string name="today_ready">Ready when you are.</string>
     <string name="today_piano_connecting">Connecting…</string>
     <string name="today_piano_connecting_description">Connecting to your piano. Opens Pianos.</string>
+    <string name="today_piano_cant_reach">Can't reach %1$s</string>
+    <string name="today_piano_cant_reach_description">Can't reach %1$s. Opens Pianos.</string>
+    <string name="today_piano_allow_bluetooth">Allow Bluetooth</string>
+    <string name="today_piano_allow_bluetooth_description">Allow Bluetooth to find your piano.</string>
     <string name="today_piano_none">No piano</string>
     <string name="today_piano_none_description">No piano. Opens Pianos.</string>
     <string name="today_transport_usb">USB</string>

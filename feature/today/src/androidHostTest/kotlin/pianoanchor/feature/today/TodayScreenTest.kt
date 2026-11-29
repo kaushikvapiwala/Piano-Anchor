@@ -16,10 +16,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.Release
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionRunner
@@ -32,13 +34,55 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [CHIP_TEST_SDK], qualifiers = "w915dp-h412dp-land-xxhdpi")
 class TodayScreenTest {
+    private val casio = MidiDevice("ble:AA:BB", "Casio")
+
     @Test
     fun theConnectingChipSaysConnectingAndOffersPianos() =
         runComposeUiTest {
-            setContent { PianoAnchorTheme { TodayScreen(TodayState(connecting = true), TodayActions()) } }
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.Connecting(casio)),
+                        TodayActions(),
+                    )
+                }
+            }
 
             onNodeWithText("Connecting…").assertExists()
             onNodeWithContentDescription("Connecting to your piano. Opens Pianos.").assertExists()
+        }
+
+    @Test
+    fun theFailingChipNamesThePianoAndOffersPianos() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(TodayState(autoConnect = AutoConnectState.Failing(casio, 3)), TodayActions())
+                }
+            }
+
+            onNodeWithText("Can't reach Casio").assertExists()
+            onNodeWithContentDescription("Can't reach Casio. Opens Pianos.").assertExists()
+        }
+
+    @Test
+    fun theAllowBluetoothChipAsksForThePermissionInsteadOfOpeningPianos() =
+        runComposeUiTest {
+            var asked = 0
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.NeedsPermission),
+                        TodayActions(onAllowBluetooth = { asked++ }, onPianos = { opened++ }),
+                    )
+                }
+            }
+
+            onNodeWithText("Allow Bluetooth").performClick()
+            assertEquals(1, asked)
+            assertEquals(0, opened)
+            onNodeWithContentDescription("Allow Bluetooth to find your piano.").assertExists()
         }
 
     @Test

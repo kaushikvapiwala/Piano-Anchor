@@ -9,6 +9,7 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
+import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 
 private const val COUNT_IN_NUMERALS = 3
@@ -34,9 +35,11 @@ private const val COUNT_IN_NUMERALS = 3
  * ([showsVerdicts] is false) and lights pressed keys neutrally.
  * [spotLoop] is set while the screen loops a spot of the passage (`docs/algorithms/guidance.md`): [passage] is then
  * the slice.
- * [restartReason] says why a timed run just stopped and starts again from the top (a wrong or missed note); it shows
- * until the run arms again. After enough restarts in a row [offerSlower] shows the "too hard" card (Slower,
- * Keep trying) instead of arming again.
+ * A timed run never stops at a mistake: it ends one beat after the last note and the analyser grades the take.
+ * [climb] is the banner over the staff after a full run (`docs/algorithms/guidance.md`, "Ladder climb"): "Clean · 1 of
+ * 3", "3 clean! Next: 70 %" or the slips line before a spot loop; the next run arms behind it. [paused] is true
+ * after `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` silent takes in a row: nothing arms until a key is played.
+ * [finishedLadderDone] is set with [finishedAttemptId] when the top rung was clean enough times in a row.
  * [linkResumed] is true from the moment a timed run was restarted because the piano's link dropped and came back
  * (messages in the gap were lost) until the next note; the screen says why the run started over.
  *
@@ -74,8 +77,9 @@ public data class PracticeState(
     val mode: RunMode = RunMode.PRACTICE,
     val spotLoop: SpotLoopState? = null,
     val linkResumed: Boolean = false,
-    val restartReason: RestartReason? = null,
-    val offerSlower: Boolean = false,
+    val climb: ClimbBanner? = null,
+    val paused: Boolean = false,
+    val finishedLadderDone: Boolean = false,
     val hint: WrongKeyHint? = null,
     val hintGlow: Set<MidiNote> = emptySet(),
     val playNow: Boolean = false,
@@ -168,7 +172,9 @@ public data class PracticeState(
 /**
  * A spot loop of [bars]: [cleanLoops] CLEAN loops in a row so far, the [lastLoop] result (null before the first loop
  * ends) and, once the target is reached, [offerFull] (the card that offers the whole piece). [fullRung] is the rung
- * the run that started the loop was on: "Play it" plays the full passage there.
+ * the run that started the loop was on: "Play it" plays the full passage there. An [auto] loop is one the screen
+ * started itself after a practice run with slips: on reaching the target it plays the whole piece again by itself
+ * (a banner, then the run) instead of offering the card.
  */
 public data class SpotLoopState(
     val bars: BarRange,
@@ -176,6 +182,7 @@ public data class SpotLoopState(
     val cleanLoops: Int = 0,
     val lastLoop: LoopResult? = null,
     val offerFull: Boolean = false,
+    val auto: Boolean = false,
 )
 
 /** How a finished spot loop went: [clean], else its [wrongNotes] and [incompleteChords]. */
@@ -216,7 +223,7 @@ public data class KeyFlash(
 
 /** Where a timed run is. Wait mode stays [READY]. */
 public enum class RunPhase {
-    /** Arming: the run counts in by itself shortly (also the pause after a mistake). */
+    /** Arming: the run counts in by itself shortly. */
     READY,
 
     /** The one-bar count-in; [PracticeState.beat] counts it. */
@@ -229,20 +236,17 @@ public enum class RunPhase {
     FINISHED,
 }
 
-/** Why a timed run stopped: a [kind] of mistake at [note] (the key played wrong, or the expected key missed). */
-public data class RestartReason(
-    val kind: RestartKind,
-    val note: MidiNote,
+/**
+ * The banner over the staff for [step] (an [ClimbStep.Again], [ClimbStep.Up] or [ClimbStep.FixSpot]); [bpm] is the
+ * tempo it names (the next rung's, the same rung's or the loop's), null on the Wait rung. With [wholeAgain] (the
+ * loop's bars) the banner
+ * says those bars are clean and the whole piece plays again; a tap keeps looping.
+ */
+public data class ClimbBanner(
+    val step: ClimbStep,
+    val bpm: Int?,
+    val wholeAgain: BarRange? = null,
 )
-
-/** The mistakes that stop a timed run. */
-public enum class RestartKind {
-    /** A key the step did not ask for. */
-    WRONG,
-
-    /** An expected key whose time passed unplayed. */
-    MISSED,
-}
 
 /** What the live judge made of one score note. */
 public sealed interface LiveMark {

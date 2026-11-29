@@ -106,7 +106,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   verdict is a polite live region announcing "Correct". A wrong key in wait mode announces the hint line instead of
   "Wrong, F4" (which stays for a timed run, and for a wrong key that has no hint, with the old "F4 · waiting for E4"
   text).
-- **Finishing**: nothing new shows after the last note. Results open once the last notes stop sounding (keys up, pedal
+- **Finishing**: nothing new shows after the last note. Unless the climb carries on (see "Climb banner"), Results open once the last notes stop sounding (keys up, pedal
   up), at most 3 s after it (`WAIT_MODE_RELEASE_TIMEOUT_MS`); a new key press ends the wait at once.
 - **Disconnected**: the error card "Piano disconnected" with "Back to pianos"; the run is discarded.
 - **Save failed**: the error card "Couldn't save this run." with "Retry" (saves the same run again) and "Discard"
@@ -131,7 +131,8 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   under "Try again" when a window of bars had findings. The loop run reads "Spot loop · bars 5–6 · clean 0 of 2" as
   its subtitle, has no mode switch, and restarts at once after each loop with a short result line under the staff
   ("Clean", "2 wrong notes"). After two clean loops in a row a card says "Bars 5–6 are clean. Play the whole piece?"
-  with "Play it" and "Keep looping". Back leaves at any time.
+  with "Play it" and "Keep looping"; a loop the screen started after a run with slips plays the whole piece by
+  itself behind the banner above instead. Back leaves at any time.
 - **Hint button**: a 44 dp lightbulb in the top bar, left of the click switch. A tap shows the band on the waiting step
   for that step only; TalkBack reads "Show hint".
 - **Click switch**: a 44 dp note glyph left of "End run", struck through while off; TalkBack reads "Click on" or
@@ -139,7 +140,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Chords + click chip** (passages with a chord line only): a filter chip on its own line under the top bar, right-aligned, selected while
   the chords play with the click. Off by default in normal practice and on in the session's play-along step; tapping
   it turns the chords off (click only, as before) or on from the next count-in. The chords are quieter than the piano
-  and start on the first beat after the count-in bar; a restart plays them again from the top. TalkBack reads the
+  and start on the first beat after the count-in bar; a restart of the run plays them again from the top. TalkBack reads the
   label and its selected state.
 - **Status line** (36 dp, between staff and keys, timed rungs only): "Get ready…" while the run arms itself (link delay measured, then
   `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then one pulse dot per beat of the bar (the accent beat larger, the current beat filled), and during the count-in the
@@ -147,12 +148,12 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   the staff: "3", "2", "1" (a count-in of two beats shows "2", "1"; earlier beats are the pulse dots only), then
   "Play!" for the first beat of the run. Each is announced by TalkBack. The pulse is read as "Beat 2 of 4" and is not a live region (it would
   chatter). The cursor moves in quarter-beat steps, not smoothly, so screenshots stay still.
-- **Restart on a mistake** (timed runs, perform included, spot loops): the first wrong or missed note stops the run and
-  discards the take. A line under the staff (polite live region) says "Wrong note: F4. Again from the top." or
-  "Missed D4. Again from the top." for `TEMPO_RESTART_PAUSE_MS`, then the run arms again on the same rung and mode.
-  Early and late notes never restart. After `TEMPO_RESTARTS_BEFORE_OFFER` restarts in a row a card "This tempo is
-  tough right now." replaces the re-arm, with "Slower" (rung below, Wait from the lowest timed rung) and "Keep trying".
-  The streak resets on a clean finish, a rung or mode change, or leaving.
+- **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
+  a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
+  "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them
+  at 60 %." before a spot loop. It stays `LADDER_BANNER_MS`; a key ends it early. The clean spot loop's banner "Bars 5–6
+  clean. The whole piece again." is tappable ("Keep looping"). A wrong or missed note never stops a run: wrong keys
+  flash grey, the run ends one beat after the last note and Results or the next run follow.
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
   with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the cursor step is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
@@ -190,7 +191,13 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   tidy." (good), "Let's go slower and try again." (keep practising). The run number counts the passage's older runs.
 - **In words**: under the header, up to two plain sentences about the run ("You started about 1.5 beats late.",
   "Notes were short.") and one tip in a highlighted line ("Wait for 3, 2, 1, then play on the next click."); a clean
-  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words").
+  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words"). A clean run has no tip: an outlined
+  "Next: 70 %" button offers the next tempo.
+- **Buttons** (bottom right, plain practice): the primary "Try again" plays the rung just played; an outlined
+  "Slower: 60 %" ("Slower: Wait" from 60 %) after a keep-practising run on a timed rung; "Loop bars 5–6" as before; an
+  outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step "Continue" is primary and "Try
+  again" outlined, with the same "Next". A pedal tap does the primary button. When the top rung was clean the headline
+  reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode), only when the practice screen ended the ladder; a session step never says it.
 - **Sight-reading**: for a daily sight-reading exercise the caption reads "Sight-reading · level 3" (no run number) and
   one line under the headline says "Level up: 4", "Level down: 2", "Level stays 3" or, for a replay, "Only the first
   play moves your level". No spot loop is offered.
@@ -456,8 +463,20 @@ right pane (the rest) is the note log. Each pane scrolls on its own. When a Blue
 and none listed, a line under "No piano found" says pianos turn Bluetooth off when idle and need switching off and on
 again; it goes when a scan starts or a piano is listed.
 
-The piano connected last through onboarding or Pianos is remembered. Its row on Pianos (when it is listed) has a
-"Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano and stops Today reconnecting it.
+Under the devices, a section "Paired with this phone" lists the known pianos that are not listed (bonded to the phone,
+or the remembered one), each with a "Connect" text button (TalkBack: "Connect FP-30X"). While its connect runs the row
+reads "Connecting…" in place of the button and the status line says "Connecting to FP-30X…"; a failed connect shows the
+"not available" card. Scanned pianos that are already known appear only under "Paired with this phone".
+
+The piano connected last through onboarding or Pianos is remembered. Its row on Pianos, in "Paired with this phone"
+when it is not listed, has a "Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano, stops the
+automatic connect and stops Today reconnecting it.
+
+When the automatic connect has failed three times on a paired piano, a card at the top of the devices says "Can't reach
+<name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on."
+with a "Bluetooth settings" button. A scan the platform could not run (not Bluetooth being off) gives the error card
+"Couldn't search right now. Try again in a few seconds."
+
 
 ## Today screen
 
@@ -469,10 +488,12 @@ error card (always first), the greeting and the session hero; the side pane hold
 
 - **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
   "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
-- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; "No piano"
-  opens Pianos; "Connecting…" while the app reconnects the remembered piano in the background when Today opens, with
-  no scan and no dialog; if that fails the chip reads "No piano", with no error card and no retry until Today opens
-  again.
+- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; it follows
+  the app's automatic connect, which starts whenever the app comes to the foreground (no scan UI, no dialog):
+  "Connecting…" while it connects the remembered or a paired piano; "No piano" when there is nothing to try yet or
+  Bluetooth is off (it retries quietly); "Can't reach <name>" after three failed opens (taps open Pianos, which
+  explains the fix); "Allow Bluetooth" when the Bluetooth permission was never granted (the tap asks for it, the
+  same request as Pianos; no prompt opens by itself). "No piano" and the others open Pianos.
 - TalkBack reads the plan first, then the side pane.
 - **Session hero**: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
   minutes; the caption "5 steps, about 25 minutes" is what TalkBack reads), the **Start session** button and a text

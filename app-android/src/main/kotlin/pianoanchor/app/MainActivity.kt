@@ -118,13 +118,24 @@ class MainActivity :
         get<ActivityConsentLauncher>().attach(this)
         setContent { PianoAnchorTheme { AppNavigation() } }
     }
+
+    // The Bluetooth piano is held only while the app is in the foreground (docs/protocols/ble-midi.md).
+    override fun onStart() {
+        super.onStart()
+        get<AutoConnectHost>().onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        get<AutoConnectHost>().onBackground()
+    }
 }
 
 /**
  * Where the app is: the first-launch onboarding, Today, the pianos (the note monitor), the settings, a lesson,
  * practising or calibrating, or the results.
  */
-private sealed interface Destination {
+internal sealed interface Destination {
     /** The start screen. */
     data object Today : Destination
 
@@ -231,14 +242,25 @@ private sealed interface Destination {
 
     /**
      * The results of the run saved as [attemptId], played on [rung], which [practice] started; "Try again" returns
-     * to it.
+     * to it. [ladderDone] is true when the practice screen ended the tempo ladder with this run.
      */
     data class Results(
         val attemptId: String,
         val rung: TempoRung,
         val practice: Practice,
+        val ladderDone: Boolean = false,
     ) : Destination
 }
+
+/**
+ * The practice that "Try again", "Slower" and "Next" open from these results: the passage on the piano of the run, on
+ * [rung] (the rung just played unless the learner picked another) and in the run's [mode], whole (never the spot
+ * loop that may have started the screen). Not the entry rung: a rung reached on the practice screen's ladder counts.
+ */
+internal fun Destination.Results.practiceOn(
+    rung: TempoRung = this.rung,
+    mode: RunMode = practice.mode,
+): Destination.Practice = practice.copy(rung = rung, mode = mode, spot = null)
 
 @Composable
 private fun AppNavigation() {
@@ -436,8 +458,14 @@ private fun PracticeDestination(
         PracticeRoute(
             current,
             onBack = { go(current.from) },
-            onFinished = { id, rung, _ ->
-                go(if (current.flowStep && current.backing) home() else Destination.Results(id, rung, current))
+            onFinished = { id, rung, _, ladderDone ->
+                go(
+                    if (current.flowStep && current.backing) {
+                        home()
+                    } else {
+                        Destination.Results(id, rung, current, ladderDone)
+                    },
+                )
             },
             onPlayWhole = { rung -> go(current.copy(rung = rung, spot = null)) },
         )
@@ -514,7 +542,7 @@ private fun rememberRouteViewModelStoreOwner(): ViewModelStoreOwner {
 private fun PracticeRoute(
     practice: Destination.Practice,
     onBack: () -> Unit,
-    onFinished: (attemptId: String, rung: TempoRung, band: Band?) -> Unit,
+    onFinished: (attemptId: String, rung: TempoRung, band: Band?, ladderDone: Boolean) -> Unit,
     onPlayWhole: (TempoRung) -> Unit,
     stopRequested: Boolean = false,
 ) {
@@ -530,6 +558,7 @@ private fun PracticeRoute(
                     practice.placement,
                     practice.fromLesson != null,
                     practice.backing,
+                    climbs = !practice.flowStep,
                 ),
             )
         }
@@ -545,7 +574,8 @@ private fun PracticeRoute(
         state.finishedAttemptId?.let { id ->
             val rung = state.rung // the rung the run was played on, read before the screen closes
             val band = state.finishedBand
-            leave { onFinished(id, rung, band) }
+            val ladderDone = state.finishedLadderDone
+            leave { onFinished(id, rung, band, ladderDone) }
         }
     }
     PracticeScreen(
@@ -559,8 +589,6 @@ private fun PracticeRoute(
         onSelectMode = viewModel::selectMode,
         onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
         onKeepLooping = viewModel::keepLooping,
-        onSlower = viewModel::slowerRung,
-        onKeepTrying = viewModel::keepTrying,
         onToggleBacking = viewModel::toggleBacking,
         onListen = viewModel::listen,
         onSkipListening = viewModel::skipListening,
@@ -715,7 +743,7 @@ private fun ResultsRoute(
 ) {
     val viewModel: ResultsViewModel =
         koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner()) {
-            parametersOf(results.attemptId, results.rung, results.practice.device)
+            parametersOf(ResultsStart(results.attemptId, results.rung, results.ladderDone), results.practice.device)
         }
     val state by viewModel.state.collectAsState()
     val pedalHint by viewModel.pedalHint.collectAsState()
@@ -734,7 +762,10 @@ private fun ResultsRoute(
         val toFrom = { leave(results.practice.from) }
         if (inSession) askLeave(toFrom) else toFrom()
     }
-    val onTryAgain = { leave(results.practice) }
+    // The run's own mode: a perform take is tried again as one.
+    val playedMode = (state as? ResultsState.Ready)?.mode ?: results.practice.mode
+    val onTryAgain = { leave(results.practiceOn(mode = playedMode)) }
+    val onRung = { rung: TempoRung -> leave(results.practiceOn(rung, playedMode)) }
     val lesson = results.practice.fromLesson
     val onFinishLesson =
         lesson?.let { skillId -> { leave(Destination.Lesson(results.practice.device, skillId, LessonStep.RECAP)) } }
@@ -748,6 +779,8 @@ private fun ResultsRoute(
         onBack = onBack,
         onTryAgain = onTryAgain,
         onRetry = viewModel::retry,
+        onNext = onRung,
+        onSlower = onRung,
         onFinishLesson = onFinishLesson,
         onContinue = onContinue,
         pedalHint = pedalHint,
@@ -779,10 +812,14 @@ private fun OnboardingRoute(
     val scope = rememberCoroutineScope()
     // "Stop here" goes through the hosted run, which closes the piano before it reports (one reader per input).
     var stopRequested by remember(state.piece?.number) { mutableStateOf(false) }
+    val autoConnect: AutoConnectHost = koinInject()
     val askBluetooth =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.scanBluetooth() }
+        ) {
+            autoConnect.onForeground()
+            viewModel.scanBluetooth()
+        }
     // Scan whatever the answer: without permission the adapter reports it and the search goes on over USB.
     LaunchedEffect(viewModel, state.step) {
         if (state.step == OnboardingStep.CONNECT) askBluetooth.launch(BLUETOOTH_PERMISSIONS)
@@ -810,7 +847,7 @@ private fun OnboardingRoute(
                 PracticeRoute(
                     Destination.Practice(device, piece.passageId, from = Destination.Onboarding(), placement = true),
                     onBack = viewModel::stopHere,
-                    onFinished = { _, _, band -> viewModel.placementRunFinished(band ?: Band.KEEP_PRACTISING) },
+                    onFinished = { _, _, band, _ -> viewModel.placementRunFinished(band ?: Band.KEEP_PRACTISING) },
                     onPlayWhole = {},
                     stopRequested = stopRequested,
                 )
@@ -896,6 +933,12 @@ private fun TodayRoute(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The chip's "Allow Bluetooth": the same request Pianos uses; auto-connect starts again once it is answered.
+    val autoConnect: AutoConnectHost = koinInject()
+    val askBluetooth =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { autoConnect.onForeground() }
     // Today reads the piano for the pedal: leave only once it is closed, so the next screen can open it (one reader).
     val release: (() -> Unit) -> Unit = { then ->
         if (viewModel.beginLeaving()) scope.launch { viewModel.releasePiano() }.invokeOnCompletion { then() }
@@ -925,6 +968,7 @@ private fun TodayRoute(
             onSongs = onSongs,
             onProgress = onProgress,
             onPianos = onPianos,
+            onAllowBluetooth = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
             onSettings = onSettings,
             onRetry = viewModel::refresh,
             onSeeRelease = { release -> openInBrowser(context, release.pageUrl) },
@@ -1102,10 +1146,14 @@ private fun MonitorRoute(
     // Today's cards open Practice on this piano: close the monitor's reader first (one reader per input).
     BackHandler { scope.handOverPiano(viewModel, onBack) }
     // Scan whatever the answer: without permission the adapter reports it and the screen offers the settings.
+    val autoConnect: AutoConnectHost = koinInject()
     val askBluetooth =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.scanBluetooth() }
+        ) {
+            autoConnect.onForeground() // auto-connect waits for the permission; a grant starts it again
+            viewModel.scanBluetooth()
+        }
     val export = rememberSaveLauncher(FIXTURE_MIME_TYPE) { viewModel.exportJsonl() }
     val saveKit = rememberSaveLauncher(KIT_MIME_TYPE) { viewModel.exportKit() }
     MonitorScreen(
@@ -1125,6 +1173,7 @@ private fun MonitorRoute(
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appDetails))
                 },
                 onEnableBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+                onOpenBluetoothSettings = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
                 onDismissError = viewModel::dismissError,
                 onBack = { scope.handOverPiano(viewModel, onBack) },
                 // An input has one reader: the next screen opens the piano once the monitor has closed it.

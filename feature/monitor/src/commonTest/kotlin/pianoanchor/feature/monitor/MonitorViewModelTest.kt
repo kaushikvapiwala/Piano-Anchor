@@ -27,6 +27,7 @@ import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.fixture.FixtureCodec
 import pianoanchor.engine.midi.MidiParser
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -63,9 +64,10 @@ class MonitorViewModelTest {
     private val instruments = FakeInstrumentRepository()
     private val settings = FakeSettingsRepository()
     private val wallClock = FakeWallClock(Instant.parse("2026-11-12T10:00:00Z"))
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     private fun viewModel(input: MidiInputPort = piano) =
-        MonitorViewModel(input, piano, piano, instruments, settings, clock, wallClock, APP_VERSION)
+        MonitorViewModel(input, piano, piano, autoConnect, instruments, settings, clock, wallClock, APP_VERSION)
 
     private fun TestScope.monitor(): MonitorViewModel = viewModel().also { runCurrent() }
 

@@ -18,6 +18,7 @@ public data class MonitorActions(
     val onSaveKit: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onEnableBluetooth: () -> Unit = {},
+    val onOpenBluetoothSettings: () -> Unit = {},
     val onDismissError: () -> Unit = {},
     val onBack: (() -> Unit)? = null,
     val onPractice: ((MidiDevice) -> Unit)? = {},

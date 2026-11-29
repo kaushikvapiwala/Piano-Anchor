@@ -29,7 +29,6 @@ public enum class Tip {
     LET_GO_SOONER,
     LISTEN_TO_CLICK,
     PRACTISE_THE_PAUSE,
-    NEXT_TEMPO,
 }
 
 /** The first one or two [observations] in priority order, and the [tip] for the first (null: none to give). */
@@ -92,7 +91,7 @@ public object ResultsWordsRule {
             else -> Observation.NOTES_SHORT
         }
 
-    private fun tipFor(first: Observation): Tip =
+    private fun tipFor(first: Observation): Tip? =
         when (first) {
             Observation.STARTED_LATE, Observation.STARTED_EARLY -> Tip.WAIT_FOR_COUNT_IN
             Observation.WRONG_NOTES -> Tip.SLOW_DOWN
@@ -100,6 +99,6 @@ public object ResultsWordsRule {
             Observation.NOTES_LONG -> Tip.LET_GO_SOONER
             Observation.OFF_BEAT -> Tip.LISTEN_TO_CLICK
             Observation.PAUSED -> Tip.PRACTISE_THE_PAUSE
-            Observation.CLEAN -> Tip.NEXT_TEMPO
+            Observation.CLEAN -> null
         }
 }

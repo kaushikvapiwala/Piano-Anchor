@@ -105,6 +105,7 @@ class PracticeViewModelSpotTest {
             RunMode.PERFORM,
             spot,
             pieceId = pieceId,
+            climbs = false,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -168,7 +169,7 @@ class PracticeViewModelSpotTest {
         }
 
     @Test
-    fun `a timed loop counts in by itself and restarts on a mistake`() =
+    fun `a timed loop counts in by itself and keeps going through a mistake`() =
         runLoops {
             val vm = loop(TempoRung.P85)
             try {
@@ -177,10 +178,11 @@ class PracticeViewModelSpotTest {
                 advance(5_000) // past the count-in, into the first note's window
                 tap(wrongKey.number)
 
-                assertEquals(RestartReason(RestartKind.WRONG, wrongKey), vm.state.value.restartReason)
+                assertEquals(KeyFlash(wrongKey, correct = false), vm.state.value.lastKey)
                 assertNull(attempts.get("attempt-1"))
-                advance(Tunables.TEMPO_RESTART_PAUSE_MS + Tunables.TEMPO_AUTO_START_DELAY_MS)
-                assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+                advance(20_000) // the loop runs out: graded, saved, and the next loop arms
+                assertNotNull(attempts.get("attempt-1"))
+                assertNull(vm.state.value.finishedAttemptId)
             } finally {
                 vm.close()
             }

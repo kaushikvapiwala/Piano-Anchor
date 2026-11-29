@@ -27,6 +27,10 @@ class AndroidMidiAdapterDiscoveryContractTest : MidiDiscoveryPortContractTest() 
 
             override suspend fun drop(device: MidiDevice) = system.dropBluetooth(device.id.removePrefix("ble:"))
 
+            override suspend fun makeKnown(device: MidiDevice) {
+                system.bonded += BluetoothAdvertisement(device.id.removePrefix("ble:"), device.name)
+            }
+
             override fun bluetoothOff() {
                 system.bluetoothState = Reason.BLUETOOTH_OFF
             }

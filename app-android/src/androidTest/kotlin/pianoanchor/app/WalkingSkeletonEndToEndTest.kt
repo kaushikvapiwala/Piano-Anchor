@@ -40,15 +40,14 @@ import org.koin.mp.KoinPlatform
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Passages
 import pianoanchor.feature.monitor.resources.monitor_instrument_model
 import pianoanchor.feature.monitor.resources.monitor_practice
 import pianoanchor.feature.monitor.resources.monitor_select_device
 import pianoanchor.feature.monitor.resources.monitor_status_connected
+import pianoanchor.feature.practice.resources.practice_climb_again
 import pianoanchor.feature.practice.resources.practice_last_key_correct
-import pianoanchor.feature.practice.resources.results_caption
-import pianoanchor.feature.practice.resources.results_headline_clean
-import pianoanchor.feature.practice.resources.results_try_again
 import pianoanchor.ui.shell.resources.nav_pianos
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -79,8 +78,9 @@ private const val OPEN_RETRY_MS = 500L
 
 /**
  * The Phase 1 walking skeleton end to end, through the real Android MIDI stack, Koin wiring and SQLite: the monitor
- * finds and identifies [VirtualPianoService], practice follows C-D-E sent to its control port, and Results counts the
- * runs. Drives the app only through its UI; the orchestrator's `clearPackageData` starts it with an empty database.
+ * finds and identifies [VirtualPianoService], practice follows C-D-E sent to its control port, and the climb banner
+ * counts the clean runs. Drives the app only through its UI; the orchestrator's `clearPackageData` starts it with an
+ * empty database.
  */
 @RunWith(AndroidJUnit4::class)
 class WalkingSkeletonEndToEndTest {
@@ -157,10 +157,12 @@ class WalkingSkeletonEndToEndTest {
         )
 
         playCde { compose.onNodeWithText(text(MonitorRes.string.monitor_practice)).performClick() }
-        assertCleanResults(run = 1)
+        assertCleanRun(cleanInARow = 1)
 
-        playCde { compose.onNodeWithText(text(PracticeRes.string.results_try_again)).performClick() }
-        assertCleanResults(run = 2)
+        // The ladder climbs on the practice screen: the next run is already armed behind the banner, and its first
+        // key (still judged correct, as the notes below check) ends the banner.
+        playCde(openPractice = null)
+        assertCleanRun(cleanInARow = 2)
     }
 
     @Test
@@ -170,18 +172,23 @@ class WalkingSkeletonEndToEndTest {
         assertTrue(flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
     }
 
-    /** [openPractice], waits until practice reads the piano (so no note is lost), then plays C-D-E. */
-    private fun playCde(openPractice: () -> Unit) {
-        val opens = piano.appReadOpens
-        openPractice()
-        compose.waitUntil(UI_TIMEOUT_MS) { piano.appReadOpens > opens }
+    /**
+     * [openPractice], waits until practice reads the piano (so no note is lost), then plays C-D-E. With no
+     * [openPractice] the screen is already armed for the next run: the first note is sent until it shows.
+     */
+    private fun playCde(openPractice: (() -> Unit)?) {
+        if (openPractice != null) {
+            val opens = piano.appReadOpens
+            openPractice()
+            compose.waitUntil(UI_TIMEOUT_MS) { piano.appReadOpens > opens }
+        }
         val notes = Passages.CDE.steps.flatMap { it.pitches }
         playFirst(notes.first())
         notes.drop(1).dropLast(1).forEach { note ->
             piano.play(note)
             awaitText(correct(note))
         }
-        piano.play(notes.last()) // the last note finishes the run: Results follows
+        piano.play(notes.last()) // the last note finishes the run: the climb banner follows
     }
 
     /** Plays [note] until the screen shows it correct: the app may connect its receiver just after opening the port. */
@@ -200,11 +207,12 @@ class WalkingSkeletonEndToEndTest {
 
     private fun correct(note: MidiNote) = text(PracticeRes.string.practice_last_key_correct, note.name)
 
-    private fun assertCleanResults(run: Int) {
-        awaitText(text(PracticeRes.string.results_headline_clean))
-        compose
-            .onNodeWithText(text(PracticeRes.string.results_caption, Passages.CDE.title, run.toString()))
-            .assertIsDisplayed()
+    /** Waits for the "Clean · n of 3" banner a clean run leaves, which is shown over the staff. */
+    private fun assertCleanRun(cleanInARow: Int) {
+        val banner =
+            text(PracticeRes.string.practice_climb_again, cleanInARow.toString(), Tunables.LADDER_CLEAN_RUNS.toString())
+        awaitText(banner)
+        compose.onNodeWithText(banner).assertIsDisplayed()
     }
 
     /** Waits for [text]; on timeout the failure carries the screen's semantics tree, as CI has no screenshot. */

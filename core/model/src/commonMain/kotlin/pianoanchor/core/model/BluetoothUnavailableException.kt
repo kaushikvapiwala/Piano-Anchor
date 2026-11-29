@@ -11,5 +11,8 @@ public class BluetoothUnavailableException(
 
         /** Bluetooth is switched off, or the device has no Bluetooth LE. */
         BLUETOOTH_OFF,
+
+        /** The platform refused or aborted the scan for another reason (e.g. too many scans too fast); retry later. */
+        SCAN_FAILED,
     }
 }

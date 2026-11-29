@@ -70,6 +70,7 @@ class PracticeViewModelLinkTest {
                 LearnerModel(Curriculum.graph, FakeLearnerRepository()),
                 TimeZone.UTC,
             ),
+            climbs = false,
         ) {
             "attempt-${++ids}"
         }.also { runCurrent() }
