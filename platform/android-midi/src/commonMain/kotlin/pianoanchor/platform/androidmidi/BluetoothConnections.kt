@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -16,6 +17,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.engine.Tunables
 import java.util.concurrent.ConcurrentHashMap
@@ -66,16 +68,23 @@ internal class BluetoothConnections(
                     keptIds.update { it - id }
                     return false
                 }
-            lock.withLock {
-                if (disconnectsOf(id).get() != seen) {
-                    handle.close() // disconnected while it was opening: the late device must not stay held
-                    return false
+            // Not cancellable: a caller cancelled while waiting for the lock would otherwise leave the handle open with
+            // no keeper to close it.
+            withContext(NonCancellable) {
+                lock.withLock {
+                    if (disconnectsOf(id).get() != seen) {
+                        handle.close() // disconnected while it was opening: the late device must not stay held
+                        false
+                    } else {
+                        // Undispatched, so the job is inside its try block (which owns the handle) before anyone can
+                        // cancel it.
+                        keepers[id] =
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { keepConnected(id, address, handle) }
+                        keptIds.update { it + id }
+                        true
+                    }
                 }
-                // Undispatched, so the job is inside its try block (which owns the handle) before anyone can cancel it.
-                keepers[id] = scope.launch(start = CoroutineStart.UNDISPATCHED) { keepConnected(id, address, handle) }
-                keptIds.update { it + id }
             }
-            true
         }
 
     private fun disconnectsOf(id: String) = disconnects.getOrPut(id) { AtomicInteger() }
@@ -152,7 +161,11 @@ internal class BluetoothConnections(
         id: String,
         address: String,
     ): AutoCloseable? {
-        val handle = withTimeoutOrNull(Tunables.BLE_OPEN_TIMEOUT_MS) { system.openBluetooth(address) } ?: return null
+        // Kept in a variable, not returned from the block: a timeout that fires just as the open answers would
+        // otherwise drop the handle unclosed.
+        var opened: AutoCloseable? = null
+        withTimeoutOrNull(Tunables.BLE_OPEN_TIMEOUT_MS) { opened = system.openBluetooth(address) }
+        val handle = opened ?: return null
         val shown =
             try {
                 withTimeoutOrNull(Tunables.BLE_LISTED_TIMEOUT_MS) { listed.first { it.lists(id) } } != null

@@ -216,7 +216,6 @@ public class MonitorViewModel(
     public fun forget() {
         val device = state.value.lastPiano ?: return
         viewModelScope.launch {
-            autoConnect.stop() // otherwise the loop takes the piano again as soon as it is let go
             if (state.value.selected?.id == device.id) {
                 // End the session first: a monitor that outlives its device would show "dropped, reconnecting".
                 session?.cancelAndJoin()
@@ -224,6 +223,8 @@ public class MonitorViewModel(
                 released = null
                 mutableState.update { it.copy(selected = null, connection = Connection.NONE, instrument = null) }
             }
+            // After the session ends, as this lets Bluetooth pianos go; otherwise the loop takes the piano again.
+            autoConnect.stop()
             discovery.disconnect(device)
             try {
                 settings.update { it.copy(lastPiano = null) }
