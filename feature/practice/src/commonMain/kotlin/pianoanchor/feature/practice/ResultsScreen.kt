@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +41,7 @@ import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.Tip
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
 import pianoanchor.feature.practice.resources.practice_retry
@@ -57,8 +56,11 @@ import pianoanchor.feature.practice.resources.results_finish_lesson
 import pianoanchor.feature.practice.resources.results_headline_clean
 import pianoanchor.feature.practice.resources.results_headline_good
 import pianoanchor.feature.practice.resources.results_headline_keep_practising
+import pianoanchor.feature.practice.resources.results_headline_ladder_done
+import pianoanchor.feature.practice.resources.results_ladder_done_line
 import pianoanchor.feature.practice.resources.results_lesson_clean_with_hints
 import pianoanchor.feature.practice.resources.results_lesson_passed
+import pianoanchor.feature.practice.resources.results_next_tempo
 import pianoanchor.feature.practice.resources.results_not_found
 import pianoanchor.feature.practice.resources.results_obs_clean
 import pianoanchor.feature.practice.resources.results_obs_notes_long
@@ -77,17 +79,14 @@ import pianoanchor.feature.practice.resources.results_sight_up
 import pianoanchor.feature.practice.resources.results_tip_hold_full_clicks
 import pianoanchor.feature.practice.resources.results_tip_let_go_sooner
 import pianoanchor.feature.practice.resources.results_tip_listen_to_click
-import pianoanchor.feature.practice.resources.results_tip_next_tempo
 import pianoanchor.feature.practice.resources.results_tip_practise_the_pause
 import pianoanchor.feature.practice.resources.results_tip_slow_down
 import pianoanchor.feature.practice.resources.results_tip_wait_for_count_in
 import pianoanchor.feature.practice.resources.results_try_again
 import pianoanchor.feature.practice.resources.results_unavailable
 import pianoanchor.ui.shell.BackButton
-import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
-import pianoanchor.ui.shell.withPedalHint
 
 /**
  * The results screen (Living Studio mock, `docs/ui/living-studio.md`): the run's caption and headline, the Pitch
@@ -96,7 +95,9 @@ import pianoanchor.ui.shell.withPedalHint
  * the lesson's recap); [onContinue], set only for a step of the one-tap session, makes "Continue" the primary button
  * (back to the session) and leaves "Try again" beside it; [onRetry] reads the run again after
  * [ResultsState.Unavailable]; [onLoopBars] starts a spot loop on the bars of
- * [ResultsState.Ready.spot], offered as "Loop bars 5–6" under "Try again" when there are any.
+ * [ResultsState.Ready.spot], offered as "Loop bars 5–6" under "Try again" when there are any. [onSlower] plays
+ * [ResultsState.Ready.slowerRung] ("Slower: 60 %") and [onNext] [ResultsState.Ready.nextRung] ("Next: 70 %"), each an
+ * outlined button shown only when its rung is set.
  * [detailsOpen] shows Details open at first (the goldens use it; a person taps the toggle).
  * With [pedalHint], a small line by the primary button says a pedal tap does the same.
  */
@@ -108,6 +109,8 @@ public fun ResultsScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onLoopBars: (BarRange) -> Unit = {},
+    onNext: (TempoRung) -> Unit = {},
+    onSlower: (TempoRung) -> Unit = {},
     onFinishLesson: (() -> Unit)? = null,
     onContinue: (() -> Unit)? = null,
     pedalHint: Boolean = false,
@@ -151,8 +154,7 @@ public fun ResultsScreen(
                 is ResultsState.Ready -> {
                     Ready(
                         state,
-                        onTryAgain,
-                        onLoopBars,
+                        ResultsActions(onTryAgain, onLoopBars, onNext, onSlower),
                         onContinue ?: onFinishLesson,
                         onContinue != null,
                         pedalHint,
@@ -174,7 +176,7 @@ private fun Header(state: ResultsState.Ready) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            stringResource(headline(state.band)),
+            stringResource(headline(state)),
             fontFamily = displayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
@@ -222,6 +224,13 @@ private fun caption(state: ResultsState.Ready): String =
         )
     }
 
+private fun headline(state: ResultsState.Ready): StringResource =
+    if (state.ladderDone) {
+        Res.string.results_headline_ladder_done
+    } else {
+        headline(state.band)
+    }
+
 private fun headline(band: Band): StringResource =
     when (band) {
         Band.CLEAN -> Res.string.results_headline_clean
@@ -229,31 +238,21 @@ private fun headline(band: Band): StringResource =
         Band.KEEP_PRACTISING -> Res.string.results_headline_keep_practising
     }
 
-/** The primary button of the results; with [pedalHint] a small line under it says a pedal tap does the same. */
-@Composable
-private fun PrimaryResultButton(
-    label: String,
-    onClick: () -> Unit,
-    pedalHint: Boolean,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.height(44.dp).withPedalHint(label, pedalHint),
-        shape = RoundedCornerShape(22.dp),
-    ) {
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-    PedalHintLine(pedalHint)
-}
-
 /** Room under the heat section for the buttons that float over the bottom right. */
 private val BUTTONS_CLEARANCE = 160.dp
+
+/** What the results buttons do. */
+private class ResultsActions(
+    val onTryAgain: () -> Unit,
+    val onLoopBars: (BarRange) -> Unit,
+    val onNext: (TempoRung) -> Unit,
+    val onSlower: (TempoRung) -> Unit,
+)
 
 @Composable
 private fun ColumnScope.Ready(
     state: ResultsState.Ready,
-    onTryAgain: () -> Unit,
-    onLoopBars: (BarRange) -> Unit,
+    actions: ResultsActions,
     onPrimary: (() -> Unit)?,
     inSession: Boolean,
     pedalHint: Boolean,
@@ -286,27 +285,17 @@ private fun ColumnScope.Ready(
                 PrimaryResultButton(stringResource(label), onPrimary, pedalHint)
             }
             if (onPrimary == null) {
-                PrimaryResultButton(stringResource(Res.string.results_try_again), onTryAgain, pedalHint)
+                PrimaryResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain, pedalHint)
             } else {
-                OutlinedButton(
-                    onClick = onTryAgain,
-                    modifier = Modifier.height(44.dp),
-                    shape = RoundedCornerShape(22.dp),
-                ) {
-                    Text(
-                        stringResource(Res.string.results_try_again),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                OutlinedResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain)
             }
-            state.spot?.let { spot ->
-                OutlinedButton(
-                    onClick = { onLoopBars(spot) },
-                    modifier = Modifier.height(44.dp),
-                    shape = RoundedCornerShape(22.dp),
-                ) {
-                    Text(loopBarsLabel(spot), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            state.slowerRung?.let { rung ->
+                OutlinedResultButton(slowerLabel(rung)) { actions.onSlower(rung) }
+            }
+            state.spot?.let { spot -> OutlinedResultButton(loopBarsLabel(spot)) { actions.onLoopBars(spot) } }
+            state.nextRung?.let { rung ->
+                OutlinedResultButton(stringResource(Res.string.results_next_tempo, rung.percent.toString())) {
+                    actions.onNext(rung)
                 }
             }
         }
@@ -320,16 +309,20 @@ private fun Words(state: ResultsState.Ready) {
         for (observation in state.words.observations) {
             Text(observationText(observation, state), style = MaterialTheme.typography.bodyMedium)
         }
-        state.words.tip?.let { tip ->
+        // The "next tempo" tip is the Next button now (or nothing at the top rung).
+        state.words.tip?.let(::tipText)?.let { tip ->
             Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(
-                    stringResource(tipText(tip)),
+                    stringResource(tip),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
+        }
+        if (state.ladderDone && state.mode == RunMode.PRACTICE) {
+            Text(stringResource(Res.string.results_ladder_done_line), style = MaterialTheme.typography.bodyMedium)
         }
         state.lesson?.let { lesson ->
             Text(
@@ -394,7 +387,7 @@ private fun observationText(
         }
     }
 
-private fun tipText(tip: Tip): StringResource =
+private fun tipText(tip: Tip): StringResource? =
     when (tip) {
         Tip.WAIT_FOR_COUNT_IN -> Res.string.results_tip_wait_for_count_in
         Tip.SLOW_DOWN -> Res.string.results_tip_slow_down
@@ -402,7 +395,7 @@ private fun tipText(tip: Tip): StringResource =
         Tip.LET_GO_SOONER -> Res.string.results_tip_let_go_sooner
         Tip.LISTEN_TO_CLICK -> Res.string.results_tip_listen_to_click
         Tip.PRACTISE_THE_PAUSE -> Res.string.results_tip_practise_the_pause
-        Tip.NEXT_TEMPO -> Res.string.results_tip_next_tempo
+        Tip.NEXT_TEMPO -> null
     }
 
 /** The "Details" toggle: a 44 dp-high button that reads "Expanded" or "Collapsed" to TalkBack. */

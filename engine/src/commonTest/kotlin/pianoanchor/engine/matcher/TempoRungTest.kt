@@ -51,6 +51,15 @@ class TempoRungTest {
     }
 
     @Test
+    fun aboveIsTheNextFasterRungAndTheTopHasNone() {
+        assertEquals(TempoRung.P60, TempoRung.WAIT.above())
+        assertEquals(TempoRung.P70, TempoRung.P60.above())
+        assertEquals(TempoRung.P85, TempoRung.P70.above())
+        assertEquals(TempoRung.P100, TempoRung.P85.above())
+        assertNull(TempoRung.P100.above())
+    }
+
+    @Test
     fun onlyWaitCannotPerform() {
         assertFalse(TempoRung.WAIT.canPerform)
         assertEquals(

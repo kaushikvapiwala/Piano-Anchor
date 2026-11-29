@@ -34,7 +34,10 @@ public sealed interface ResultsState {
      * late was off, to the nearest half beat. A sight-reading exercise has no [runNumber] (null) and a [sight] outcome
      * instead. [lesson] says what the run did for a course concept (null when nothing). [pedalMarks] is true when the
      * passage has pedal marks, so a pedal tap does not mean "continue" here. [heat] is where the passage's recent runs
-     * slipped (null for a perform take, a sight-reading exercise or when no recent run has an analysis).
+     * slipped (null for a perform take, a sight-reading exercise or when no recent run has an analysis). [nextRung] is
+     * the faster rung "Next" plays, set only when the run was clean and a faster rung exists; [slowerRung] the rung
+     * "Slower" plays, set when the run needs more practice and is not on Wait (`docs/algorithms/guidance.md`, "Ladder
+     * climb"). Both stay null for a sight-reading exercise, which has no tempo rungs.
      */
     public data class Ready(
         val passageTitle: String,
@@ -58,7 +61,12 @@ public sealed interface ResultsState {
         val lesson: LessonResult? = null,
         val pedalMarks: Boolean = false,
         val heat: ResultsHeat? = null,
-    ) : ResultsState
+        val nextRung: TempoRung? = null,
+        val slowerRung: TempoRung? = null,
+    ) : ResultsState {
+        /** Whether the top rung was clean: the headline says "Ladder done" and the tips point beyond the ladder. */
+        val ladderDone: Boolean get() = band == Band.CLEAN && sight == null && rung.above() == null
+    }
 }
 
 /** The bar [heat] of [passage] over its recent runs, drawn on the passage's staff. */

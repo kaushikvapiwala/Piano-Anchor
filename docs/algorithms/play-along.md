@@ -30,8 +30,9 @@ clock once: the click starts a short lead later, with one bar of count-in, and t
 beat 1, the same moment the judge's tick 0 falls. The chords go to the speaker (`TonePort`), never through the piano
 input, so the matcher and the grader see exactly what they saw before.
 
-The backing is tied to the run, not to the screen. A wrong or missed note restarts the run from the top: the chords are
-cancelled with it and started again with the new count-in. The end of the run, leaving the screen, and turning the chip
+The backing is tied to the run, not to the screen. A wrong or missed note no longer stops a run, so the chords play on
+through it; whatever restarts the run (a rung or mode change, a link that came back) cancels them and they start again
+with the new count-in. The end of the run, leaving the screen, and turning the chip
 off all cancel them. Turning the chip on in mid-run waits for the next count-in, since chords can only start on the
 first beat.
 

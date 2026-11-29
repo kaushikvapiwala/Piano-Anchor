@@ -64,7 +64,6 @@ class PracticeViewModelBackingTest {
     private val leadMs = Tunables.TEMPO_COUNT_IN_LEAD_MS
     private val countInMs = leadMs + 4 * beatMs
     private val autoStartMs = Tunables.TEMPO_AUTO_START_DELAY_MS
-    private val pauseMs = Tunables.TEMPO_RESTART_PAUSE_MS
     private var ids = 0
     private val opened = mutableListOf<PracticeViewModel>()
 
@@ -246,17 +245,33 @@ class PracticeViewModelBackingTest {
         }
 
     @Test
-    fun `a wrong note restarts the chords with the new count-in`() =
+    fun `a wrong note does not stop the chords`() =
         runPractice {
             val vm = practice()
             arm(vm)
             advance(countInMs)
             assertTrue(tone.playing)
 
-            press(f4) // C is due: the run stops and starts again from the top
+            press(f4) // C is due: the run keeps going, and so do the chords
+
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            assertTrue(tone.playing)
+            assertEquals(1, tone.played.size)
+        }
+
+    @Test
+    fun `a restart plays the chords again with the new count-in`() =
+        runPractice {
+            val vm = practice()
+            arm(vm)
+            advance(countInMs)
+            assertTrue(tone.playing)
+
+            vm.restart()
+            runCurrent()
             assertFalse(tone.playing)
 
-            advance(pauseMs + autoStartMs)
+            advance(autoStartMs)
             assertEquals(1, tone.played.size)
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
             advance(countInMs - 50)

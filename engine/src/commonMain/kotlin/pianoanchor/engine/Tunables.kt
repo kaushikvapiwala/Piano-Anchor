@@ -403,24 +403,24 @@ public object Tunables {
     public const val TEMPO_AUTO_START_DELAY_MS: Long = 1200
 
     /**
-     * How long, in milliseconds, the reason line ("Wrong note: F4. Again from the top.") stays on screen after a
-     * mistake stops a timed run, before the run arms again.
+     * How many clean runs in a row on one rung climb the tempo ladder to the next rung.
      *
-     * Why: one short sentence, read at a glance.
+     * Why: expert practisers repeat a passage correctly several times in a row before raising the tempo; one clean run
+     * can be luck, three is a habit, and teaching guidance gives three to five.
      *
-     * Source: owner decision 2026-11-25.
+     * Source: owner decision 2026-11-29 after research (Duke, Simmons & Cash 2009, "It's not how much; it's how").
      */
-    public const val TEMPO_RESTART_PAUSE_MS: Long = 1500
+    public const val LADDER_CLEAN_RUNS: Int = 3
 
     /**
-     * How many restarts in a row on one rung make the next pause offer a slower rung instead of arming again.
+     * How long, in milliseconds, the climb banner ("3 clean! Next: 70 % · 63 BPM", "Clean · 1 of 3", the slips line)
+     * stays over the staff before the next run arms or the spot loop starts.
      *
-     * Why: three failures in a row is the point where repetition stops helping and frustration starts; slowing down is
-     * the standard practice advice.
+     * Why: long enough to read one line and reset the hands, short enough to keep the learner's flow.
      *
-     * Source: owner decision 2026-11-25.
+     * Source: owner decision 2026-11-29.
      */
-    public const val TEMPO_RESTARTS_BEFORE_OFFER: Int = 3
+    public const val LADDER_BANNER_MS: Long = 3_000
 
     /**
      * How many metronome clicks the latency calibration plays, warm-up included.

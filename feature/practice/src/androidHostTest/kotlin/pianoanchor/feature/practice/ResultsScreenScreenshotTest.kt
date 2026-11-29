@@ -17,6 +17,7 @@ import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.guidance.BarHeatEntry
 import pianoanchor.engine.guidance.BarHeatMap
 import pianoanchor.engine.guidance.HeatLevel
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 
 /**
@@ -68,6 +69,32 @@ class ResultsScreenScreenshotTest {
 
     @Test
     fun everyNoteRight() = capture("clean", clean)
+
+    @Test
+    fun cleanWithNextTempo() =
+        capture("next_tempo", clean.copy(tempoBpm = 48, rung = TempoRung.P60, nextRung = TempoRung.P70))
+
+    @Test
+    fun slipsWithSlowerAndLoop() =
+        capture(
+            "slower",
+            clean.copy(
+                band = Band.KEEP_PRACTISING,
+                tempoBpm = 56,
+                rung = TempoRung.P70,
+                slowerRung = TempoRung.P60,
+                spot = BarRange(2, 3),
+                wrongNotes = 3,
+                words = wrongNotes,
+            ),
+        )
+
+    @Test
+    fun ladderDone() =
+        capture(
+            "ladder_done",
+            clean.copy(tempoBpm = 80, rung = TempoRung.P100, words = ResultsWords(listOf(Observation.CLEAN), null)),
+        )
 
     @Test
     fun sightReadingLevelUp() =

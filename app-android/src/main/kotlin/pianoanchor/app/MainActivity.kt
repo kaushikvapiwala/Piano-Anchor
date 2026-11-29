@@ -135,7 +135,7 @@ class MainActivity :
  * Where the app is: the first-launch onboarding, Today, the pianos (the note monitor), the settings, a lesson,
  * practising or calibrating, or the results.
  */
-private sealed interface Destination {
+internal sealed interface Destination {
     /** The start screen. */
     data object Today : Destination
 
@@ -250,6 +250,16 @@ private sealed interface Destination {
         val practice: Practice,
     ) : Destination
 }
+
+/**
+ * The practice that "Try again", "Slower" and "Next" open from these results: the passage on the piano of the run, on
+ * [rung] (the rung just played unless the learner picked another) and in the run's [mode], whole (never the spot
+ * loop that may have started the screen). Not the entry rung: a rung reached on the practice screen's ladder counts.
+ */
+internal fun Destination.Results.practiceOn(
+    rung: TempoRung = this.rung,
+    mode: RunMode = practice.mode,
+): Destination.Practice = practice.copy(rung = rung, mode = mode, spot = null)
 
 @Composable
 private fun AppNavigation() {
@@ -541,6 +551,7 @@ private fun PracticeRoute(
                     practice.placement,
                     practice.fromLesson != null,
                     practice.backing,
+                    climbs = !practice.flowStep,
                 ),
             )
         }
@@ -570,8 +581,6 @@ private fun PracticeRoute(
         onSelectMode = viewModel::selectMode,
         onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
         onKeepLooping = viewModel::keepLooping,
-        onSlower = viewModel::slowerRung,
-        onKeepTrying = viewModel::keepTrying,
         onToggleBacking = viewModel::toggleBacking,
         onListen = viewModel::listen,
         onSkipListening = viewModel::skipListening,
@@ -745,7 +754,10 @@ private fun ResultsRoute(
         val toFrom = { leave(results.practice.from) }
         if (inSession) askLeave(toFrom) else toFrom()
     }
-    val onTryAgain = { leave(results.practice) }
+    // The run's own mode: a perform take is tried again as one.
+    val playedMode = (state as? ResultsState.Ready)?.mode ?: results.practice.mode
+    val onTryAgain = { leave(results.practiceOn(mode = playedMode)) }
+    val onRung = { rung: TempoRung -> leave(results.practiceOn(rung, playedMode)) }
     val lesson = results.practice.fromLesson
     val onFinishLesson =
         lesson?.let { skillId -> { leave(Destination.Lesson(results.practice.device, skillId, LessonStep.RECAP)) } }
@@ -759,6 +771,8 @@ private fun ResultsRoute(
         onBack = onBack,
         onTryAgain = onTryAgain,
         onRetry = viewModel::retry,
+        onNext = onRung,
+        onSlower = onRung,
         onFinishLesson = onFinishLesson,
         onContinue = onContinue,
         pedalHint = pedalHint,

@@ -30,7 +30,7 @@ import pianoanchor.feature.practice.resources.results_pitch_wrong_notes
 
 /** [one] for a single bar (formatted with its number), else [many] (first and last bar); [extra] follows either. */
 @Composable
-private fun barsText(
+internal fun barsText(
     bars: BarRange,
     one: StringResource,
     many: StringResource,

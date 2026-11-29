@@ -148,6 +148,7 @@ val appModule =
                 start.unaided,
                 get<TonePort>(),
                 start.backing,
+                start.climbs,
             ) {
                 Uuid.random().toString()
             }

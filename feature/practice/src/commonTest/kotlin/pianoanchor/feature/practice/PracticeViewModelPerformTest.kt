@@ -89,6 +89,7 @@ class PracticeViewModelPerformTest {
             ),
             initialRung,
             initialMode,
+            climbs = false,
         ) {
             "attempt-${++ids}"
         }.also {

@@ -95,6 +95,7 @@ class PracticeViewModelCalibrationTest {
             settings,
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
             initialRung = initialRung,
+            climbs = false,
         ) {
             "attempt-1"
         }.also {

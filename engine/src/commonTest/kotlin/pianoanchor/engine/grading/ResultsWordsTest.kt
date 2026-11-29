@@ -9,9 +9,11 @@ import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.analysis.PerformanceAnalyser
 import pianoanchor.engine.analysis.TempoReference
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.passageOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 private const val MS = 1_000_000L
@@ -66,7 +68,7 @@ class ResultsWordsTest {
         val analysis = PerformanceAnalyser.analyse(cde, notes, TempoReference.Target(48, startNanos = 0))
         val summary = ResultsSummary.of(cde, attempt, analysis)
 
-        val words = ResultsWordsRule.of(summary, 48, Band.GOOD)
+        val words = ResultsWordsRule.of(summary, 48, Band.GOOD, TempoRung.P60)
 
         assertEquals(listOf(Observation.STARTED_LATE, Observation.NOTES_SHORT), words.observations)
         assertEquals(Tip.WAIT_FOR_COUNT_IN, words.tip)
@@ -82,7 +84,13 @@ class ResultsWordsTest {
 
     @Test
     fun anEarlyShiftSaysStartedEarly() {
-        val words = ResultsWordsRule.of(summary(timing = TimingSummary(900, true, null, -900)), 60, Band.GOOD)
+        val words =
+            ResultsWordsRule.of(
+                summary(timing = TimingSummary(900, true, null, -900)),
+                60,
+                Band.GOOD,
+                TempoRung.P60,
+            )
 
         assertEquals(listOf(Observation.STARTED_EARLY), words.observations)
         assertEquals(Tip.WAIT_FOR_COUNT_IN, words.tip)
@@ -90,17 +98,17 @@ class ResultsWordsTest {
 
     @Test
     fun wrongNotesOnlyGivesSlowDown() {
-        val words = ResultsWordsRule.of(summary(wrong = 1), 60, Band.GOOD)
+        val words = ResultsWordsRule.of(summary(wrong = 1), 60, Band.GOOD, TempoRung.P60)
 
         assertEquals(listOf(Observation.WRONG_NOTES), words.observations)
         assertEquals(Tip.SLOW_DOWN, words.tip)
         assertEquals(
             listOf(Observation.WRONG_NOTES),
-            ResultsWordsRule.of(summary(missed = 1), 60, Band.GOOD).observations,
+            ResultsWordsRule.of(summary(missed = 1), 60, Band.GOOD, TempoRung.P60).observations,
         )
         assertEquals(
             listOf(Observation.WRONG_NOTES),
-            ResultsWordsRule.of(summary(incomplete = 1), 60, Band.GOOD).observations,
+            ResultsWordsRule.of(summary(incomplete = 1), 60, Band.GOOD, TempoRung.P60).observations,
         )
     }
 
@@ -111,6 +119,7 @@ class ResultsWordsTest {
                 summary(wrong = 1, length = LengthSummary(50, shortFinding(ErrorKind.TOO_SHORT)), pauses = 1),
                 60,
                 Band.GOOD,
+                TempoRung.P60,
             )
 
         assertEquals(listOf(Observation.WRONG_NOTES, Observation.NOTES_SHORT), words.observations)
@@ -120,40 +129,55 @@ class ResultsWordsTest {
     @Test
     fun longNotesGiveLetGoSooner() {
         val words =
-            ResultsWordsRule.of(summary(length = LengthSummary(50, shortFinding(ErrorKind.TOO_LONG))), 60, Band.GOOD)
+            ResultsWordsRule.of(
+                summary(length = LengthSummary(50, shortFinding(ErrorKind.TOO_LONG))),
+                60,
+                Band.GOOD,
+                TempoRung.P60,
+            )
 
         assertEquals(listOf(Observation.NOTES_LONG), words.observations)
         assertEquals(Tip.LET_GO_SOONER, words.tip)
-        val short = ResultsWordsRule.of(summary(length = LengthSummary(50, null)), 60, Band.GOOD)
+        val short = ResultsWordsRule.of(summary(length = LengthSummary(50, null)), 60, Band.GOOD, TempoRung.P60)
         assertEquals(Tip.HOLD_FULL_CLICKS, short.tip)
     }
 
     @Test
     fun offBeatAndPausedFollowAndOffBeatNeedsNoShift() {
         val off = TimingSummary(80, true, shortFinding(ErrorKind.LATE), 30)
-        val words = ResultsWordsRule.of(summary(timing = off, pauses = 1), 60, Band.GOOD)
+        val words = ResultsWordsRule.of(summary(timing = off, pauses = 1), 60, Band.GOOD, TempoRung.P60)
 
         assertEquals(listOf(Observation.OFF_BEAT, Observation.PAUSED), words.observations)
         assertEquals(Tip.LISTEN_TO_CLICK, words.tip)
-        assertEquals(Tip.PRACTISE_THE_PAUSE, ResultsWordsRule.of(summary(pauses = 1), 60, Band.GOOD).tip)
+        assertEquals(Tip.PRACTISE_THE_PAUSE, ResultsWordsRule.of(summary(pauses = 1), 60, Band.GOOD, TempoRung.P60).tip)
     }
 
     @Test
     fun offBeatIsSuppressedWhenTheRunStartedLateOrEarly() {
         val shifted = TimingSummary(1700, true, shortFinding(ErrorKind.LATE), 1700)
 
-        val words = ResultsWordsRule.of(summary(timing = shifted, pauses = 1), 48, Band.GOOD)
+        val words = ResultsWordsRule.of(summary(timing = shifted, pauses = 1), 48, Band.GOOD, TempoRung.P60)
 
         assertEquals(listOf(Observation.STARTED_LATE, Observation.PAUSED), words.observations)
     }
 
     @Test
     fun aCleanBandIsShownAlone() {
-        val words = ResultsWordsRule.of(summary(wrong = 1), 60, Band.CLEAN)
+        val words = ResultsWordsRule.of(summary(wrong = 1), 60, Band.CLEAN, TempoRung.P60)
 
         assertEquals(listOf(Observation.CLEAN), words.observations)
         assertEquals(Tip.NEXT_TEMPO, words.tip)
-        assertEquals(listOf(Observation.CLEAN), ResultsWordsRule.of(summary(), 60, Band.GOOD).observations)
+        assertEquals(
+            listOf(Observation.CLEAN),
+            ResultsWordsRule.of(summary(), 60, Band.GOOD, TempoRung.P60).observations,
+        )
+    }
+
+    @Test
+    fun theNextTempoTipNeedsAFasterRung() {
+        assertEquals(Tip.NEXT_TEMPO, ResultsWordsRule.of(summary(), null, Band.CLEAN, TempoRung.WAIT).tip)
+        assertEquals(Tip.NEXT_TEMPO, ResultsWordsRule.of(summary(), 85, Band.CLEAN, TempoRung.P85).tip)
+        assertNull(ResultsWordsRule.of(summary(), 100, Band.CLEAN, TempoRung.P100).tip)
     }
 
     @Test
@@ -161,12 +185,18 @@ class ResultsWordsTest {
         val timing = TimingSummary(2000, true, null, 2000)
         val length = LengthSummary(0, null)
 
-        val words = ResultsWordsRule.of(summary(timing = timing, length = length, pauses = 1), null, Band.GOOD)
+        val words =
+            ResultsWordsRule.of(
+                summary(timing = timing, length = length, pauses = 1),
+                null,
+                Band.GOOD,
+                TempoRung.WAIT,
+            )
 
         assertEquals(listOf(Observation.PAUSED), words.observations)
         assertEquals(
             listOf(Observation.WRONG_NOTES, Observation.PAUSED),
-            ResultsWordsRule.of(summary(wrong = 2, pauses = 1), null, Band.GOOD).observations,
+            ResultsWordsRule.of(summary(wrong = 2, pauses = 1), null, Band.GOOD, TempoRung.WAIT).observations,
         )
     }
 
@@ -174,6 +204,6 @@ class ResultsWordsTest {
     fun aRunWithNoTimingOrLengthOrHesitationSaysClean() {
         val bare = ResultsSummary(3, 3, null, null, null)
 
-        assertEquals(listOf(Observation.CLEAN), ResultsWordsRule.of(bare, 60, Band.GOOD).observations)
+        assertEquals(listOf(Observation.CLEAN), ResultsWordsRule.of(bare, 60, Band.GOOD, TempoRung.P60).observations)
     }
 }

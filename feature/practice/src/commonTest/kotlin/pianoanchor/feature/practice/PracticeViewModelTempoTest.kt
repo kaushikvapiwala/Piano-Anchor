@@ -85,6 +85,7 @@ class PracticeViewModelTempoTest {
             TimeZone.UTC,
             settings,
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
+            climbs = false,
         ) {
             "attempt-${++ids}"
         }.also {
@@ -210,7 +211,6 @@ class PracticeViewModelTempoTest {
             press(c4) // two beats into the count-in: sounds, is not judged
 
             assertEquals(emptyMap(), vm.state.value.liveMarks)
-            assertEquals(null, vm.state.value.restartReason)
             advance(countInMs - 2 * beatMs)
             press(c4) // on the first beat: Correct for step 0
             assertEquals(mapOf(ScoreNoteRef(0, c4) to LiveMark.Correct), vm.state.value.liveMarks)
@@ -263,7 +263,7 @@ class PracticeViewModelTempoTest {
             )
             assertEquals(KeyFlash(f4, correct = false), vm.state.value.lastKey)
             assertEquals(setOf(f4), vm.state.value.wrongKeys)
-            assertEquals(RestartReason(RestartKind.WRONG, f4), vm.state.value.restartReason)
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
         }
 
     /** The live mark of D, played [lateMs] late, with [strictness] stored; the band is 156 ms on Standard. */

@@ -16,6 +16,7 @@ import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
+import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 
@@ -139,15 +140,12 @@ class PracticeScreenScreenshotTest {
     fun timedRungReady() = capture("timed_ready", timed)
 
     @Test
-    fun timedRunStoppedByAWrongNote() =
-        capture("restart_reason", timed.copy(restartReason = RestartReason(RestartKind.WRONG, f4)))
+    fun climbBannerAfterACleanRun() =
+        capture("climb_up", timed.copy(climb = ClimbBanner(ClimbStep.Up(TempoRung.P85), 68)))
 
     @Test
-    fun timedRunTooHardOffersASlowerRung() =
-        capture(
-            "too_hard",
-            timed.copy(restartReason = RestartReason(RestartKind.MISSED, MidiNote(62)), offerSlower = true),
-        )
+    fun climbBannerAfterOneCleanRun() =
+        capture("climb_again", timed.copy(climb = ClimbBanner(ClimbStep.Again(TempoRung.P70, 1), 56)))
 
     @Test
     fun countInShowsTheNumeralTwo() = capture("count_in", timed.copy(phase = RunPhase.COUNT_IN, beat = 3))

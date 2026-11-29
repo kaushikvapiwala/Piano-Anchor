@@ -168,16 +168,10 @@ public class ResultsViewModel(
         val passage = passageOf(attempt.passageId)
         val sight = sightOutcome(attempt)
         val strictness = storedStrictness()
-        val analysed =
-            // A loop's notes and steps are the slice's, not the piece's: no analysis against the whole piece.
-            passage?.takeIf { attempt.spot == null }?.let {
-                withContext(analysisDispatcher) {
-                    val analysis = WeakSpot.analyse(it, attempt, strictness)
-                    ResultsSummary.of(it, attempt, analysis) to WeakSpot.find(it, attempt, analysis?.findings.orEmpty())
-                }
-            }
+        val analysed = analyse(passage, attempt, strictness)
         val summary = analysed?.first
-        val words = wordsOf(summary ?: waitSummary(attempt), attempt, sight != null)
+        val tiles = tilesOf(passage, summary, attempt)
+        val words = wordsOf(summary ?: waitSummary(attempt), attempt, sight != null, rung)
         return ResultsState.Ready(
             passageTitle = passage?.title ?: attempt.passageId,
             runNumber = runNumber(attempt, sight),
@@ -189,9 +183,9 @@ public class ResultsViewModel(
             incompleteChords = summary?.incompleteChords ?: attempt.incompleteChords,
             missedNotes = summary?.missedNotes ?: 0,
             tempoBpm = attempt.tempoBpm,
-            timing = summary?.timing?.let { timingTile(passage, it, calibrated = attempt.latencyOffsetNanos != null) },
-            length = summary?.length?.let { lengthTile(passage, it) },
-            hesitation = summary?.hesitation?.let { hesitationTile(it) },
+            timing = tiles.timing,
+            length = tiles.length,
+            hesitation = tiles.hesitation,
             mode = attempt.mode,
             spot = analysed?.second,
             rung = rung,
@@ -201,8 +195,65 @@ public class ResultsViewModel(
             lesson = lessonResult(attempt),
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
             heat = passage?.let { barHeat(it, attempt, strictness) },
+            nextRung = rung.above()?.takeIf { attempt.band == Band.CLEAN && sight == null },
+            slowerRung =
+                rung.below().takeIf {
+                    attempt.band == Band.KEEP_PRACTISING && sight == null &&
+                        rung != TempoRung.WAIT
+                },
         )
     }
+
+    /** The Timing, Note length and Hesitation tiles of [summary] (none for an unknown passage or a loop). */
+    private fun tilesOf(
+        passage: Passage?,
+        summary: ResultsSummary?,
+        attempt: Attempt,
+    ): Tiles =
+        if (passage == null || summary == null) {
+            Tiles(null, null, null)
+        } else {
+            Tiles(
+                timing =
+                    summary.timing?.let {
+                        timingTile(
+                            passage,
+                            it,
+                            calibrated = attempt.latencyOffsetNanos != null,
+                        )
+                    },
+                length = summary.length?.let { lengthTile(passage, it) },
+                hesitation = summary.hesitation?.let { hesitationTile(it) },
+            )
+        }
+
+    /**
+     * The run's summary and the bars to loop, off the main thread; null for an unknown passage and for a loop, whose
+     * notes and steps are the slice's, not the piece's (no analysis against the whole piece).
+     */
+    private suspend fun analyse(
+        passage: Passage?,
+        attempt: Attempt,
+        strictness: StrictnessProfile,
+    ): Pair<ResultsSummary, BarRange?>? =
+        passage?.takeIf { attempt.spot == null }?.let {
+            withContext(analysisDispatcher) {
+                val analysis = WeakSpot.analyse(it, attempt, strictness)
+                ResultsSummary.of(it, attempt, analysis) to WeakSpot.find(it, attempt, analysis?.findings.orEmpty())
+            }
+        }
+
+    /** The faster rung "Next" plays: after a clean run when one exists; none for a sight-reading exercise. */
+    private fun nextRungOf(
+        band: Band,
+        sight: SightOutcome?,
+    ): TempoRung? = rung.above()?.takeIf { band == Band.CLEAN && sight == null }
+
+    /** The rung "Slower" plays: below the run's after a keep-practising run, never from Wait or in sight-reading. */
+    private fun slowerRungOf(
+        band: Band,
+        sight: SightOutcome?,
+    ): TempoRung? = rung.below().takeIf { band == Band.KEEP_PRACTISING && sight == null && rung != TempoRung.WAIT }
 
     /** The passage's newest runs for the bar heat; null when the store can't be read. */
     private suspend fun recentRuns(passageId: String): List<Attempt>? =
@@ -352,6 +403,13 @@ public class ResultsViewModel(
 
 private const val MILLIS_PER_TENTH = 100
 
+/** The tiles behind Details that a run can fill. */
+private class Tiles(
+    val timing: TimingTile?,
+    val length: LengthTile?,
+    val hesitation: HesitationTile?,
+)
+
 /** What an attempt with no analysis says: its own counts, no timing, length or pauses. */
 private fun waitSummary(attempt: Attempt) =
     ResultsSummary(
@@ -369,7 +427,8 @@ private fun wordsOf(
     summary: ResultsSummary,
     attempt: Attempt,
     sight: Boolean,
+    rung: TempoRung,
 ): ResultsWords {
-    val words = ResultsWordsRule.of(summary, attempt.tempoBpm, attempt.band)
+    val words = ResultsWordsRule.of(summary, attempt.tempoBpm, attempt.band, rung)
     return if (sight && words.tip == Tip.NEXT_TEMPO) words.copy(tip = null) else words
 }

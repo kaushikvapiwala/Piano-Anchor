@@ -106,7 +106,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   verdict is a polite live region announcing "Correct". A wrong key in wait mode announces the hint line instead of
   "Wrong, F4" (which stays for a timed run, and for a wrong key that has no hint, with the old "F4 · waiting for E4"
   text).
-- **Finishing**: nothing new shows after the last note. Results open once the last notes stop sounding (keys up, pedal
+- **Finishing**: nothing new shows after the last note. Unless the climb carries on (see "Climb banner"), Results open once the last notes stop sounding (keys up, pedal
   up), at most 3 s after it (`WAIT_MODE_RELEASE_TIMEOUT_MS`); a new key press ends the wait at once.
 - **Disconnected**: the error card "Piano disconnected" with "Back to pianos"; the run is discarded.
 - **Save failed**: the error card "Couldn't save this run." with "Retry" (saves the same run again) and "Discard"
@@ -131,7 +131,8 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   under "Try again" when a window of bars had findings. The loop run reads "Spot loop · bars 5–6 · clean 0 of 2" as
   its subtitle, has no mode switch, and restarts at once after each loop with a short result line under the staff
   ("Clean", "2 wrong notes"). After two clean loops in a row a card says "Bars 5–6 are clean. Play the whole piece?"
-  with "Play it" and "Keep looping". Back leaves at any time.
+  with "Play it" and "Keep looping"; a loop the screen started after a run with slips plays the whole piece by
+  itself behind the banner above instead. Back leaves at any time.
 - **Hint button**: a 44 dp lightbulb in the top bar, left of the click switch. A tap shows the band on the waiting step
   for that step only; TalkBack reads "Show hint".
 - **Click switch**: a 44 dp note glyph left of "End run", struck through while off; TalkBack reads "Click on" or
@@ -139,7 +140,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Chords + click chip** (passages with a chord line only): a filter chip on its own line under the top bar, right-aligned, selected while
   the chords play with the click. Off by default in normal practice and on in the session's play-along step; tapping
   it turns the chords off (click only, as before) or on from the next count-in. The chords are quieter than the piano
-  and start on the first beat after the count-in bar; a restart plays them again from the top. TalkBack reads the
+  and start on the first beat after the count-in bar; a restart of the run plays them again from the top. TalkBack reads the
   label and its selected state.
 - **Status line** (36 dp, between staff and keys, timed rungs only): "Get ready…" while the run arms itself (link delay measured, then
   `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then one pulse dot per beat of the bar (the accent beat larger, the current beat filled), and during the count-in the
@@ -147,12 +148,12 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   the staff: "3", "2", "1" (a count-in of two beats shows "2", "1"; earlier beats are the pulse dots only), then
   "Play!" for the first beat of the run. Each is announced by TalkBack. The pulse is read as "Beat 2 of 4" and is not a live region (it would
   chatter). The cursor moves in quarter-beat steps, not smoothly, so screenshots stay still.
-- **Restart on a mistake** (timed runs, perform included, spot loops): the first wrong or missed note stops the run and
-  discards the take. A line under the staff (polite live region) says "Wrong note: F4. Again from the top." or
-  "Missed D4. Again from the top." for `TEMPO_RESTART_PAUSE_MS`, then the run arms again on the same rung and mode.
-  Early and late notes never restart. After `TEMPO_RESTARTS_BEFORE_OFFER` restarts in a row a card "This tempo is
-  tough right now." replaces the re-arm, with "Slower" (rung below, Wait from the lowest timed rung) and "Keep trying".
-  The streak resets on a clean finish, a rung or mode change, or leaving.
+- **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
+  a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
+  "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them
+  at 60 %." before a spot loop. It stays `LADDER_BANNER_MS`; a key ends it early. The clean spot loop's banner "Bars 5–6
+  clean. The whole piece again." is tappable ("Keep looping"). A wrong or missed note never stops a run: wrong keys
+  flash grey, the run ends one beat after the last note and Results or the next run follow.
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
   with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the cursor step is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
@@ -190,7 +191,13 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   tidy." (good), "Let's go slower and try again." (keep practising). The run number counts the passage's older runs.
 - **In words**: under the header, up to two plain sentences about the run ("You started about 1.5 beats late.",
   "Notes were short.") and one tip in a highlighted line ("Wait for 3, 2, 1, then play on the next click."); a clean
-  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words").
+  run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words"). The "next tempo" tip is no line any
+  more: after a clean run an outlined "Next: 70 %" button replaces it, and there is no tip at the top rung.
+- **Buttons** (bottom right, plain practice): the primary "Try again" plays the rung just played; an outlined
+  "Slower: 60 %" ("Slower: Wait" from 60 %) after a keep-practising run on a timed rung; "Loop bars 5–6" as before; an
+  outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step "Continue" is primary and "Try
+  again" outlined, with the same "Next". A pedal tap does the primary button. When the top rung was clean the headline
+  reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode).
 - **Sight-reading**: for a daily sight-reading exercise the caption reads "Sight-reading · level 3" (no run number) and
   one line under the headline says "Level up: 4", "Level down: 2", "Level stays 3" or, for a replay, "Only the first
   play moves your level". No spot loop is offered.

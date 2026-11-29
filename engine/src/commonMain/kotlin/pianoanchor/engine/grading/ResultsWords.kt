@@ -3,6 +3,7 @@ package pianoanchor.engine.grading
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.ErrorKind
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.matcher.TempoRung
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -42,15 +43,19 @@ public data class ResultsWords(
 public object ResultsWordsRule {
     private const val MAX_OBSERVATIONS = 2
 
-    /** What Results say about [summary] of a run at [tempoBpm] (null = wait mode) and [band]. */
+    /**
+     * What Results say about [summary] of a run at [tempoBpm] (null = wait mode) and [band], played on [rung]. A clean
+     * run gets the "next tempo" tip only while a faster rung exists.
+     */
     public fun of(
         summary: ResultsSummary,
         tempoBpm: Int?,
         band: Band,
+        rung: TempoRung,
     ): ResultsWords {
         val found = if (band == Band.CLEAN) emptyList() else observations(summary, tempoBpm)
         val chosen = found.take(MAX_OBSERVATIONS).ifEmpty { listOf(Observation.CLEAN) }
-        return ResultsWords(chosen, tipFor(chosen.first()))
+        return ResultsWords(chosen, tipFor(chosen.first(), rung))
     }
 
     /** The beats a run's median deviation of [medianMs] is off at [tempoBpm], rounded to the nearest half beat. */
@@ -92,7 +97,10 @@ public object ResultsWordsRule {
             else -> Observation.NOTES_SHORT
         }
 
-    private fun tipFor(first: Observation): Tip =
+    private fun tipFor(
+        first: Observation,
+        rung: TempoRung,
+    ): Tip? =
         when (first) {
             Observation.STARTED_LATE, Observation.STARTED_EARLY -> Tip.WAIT_FOR_COUNT_IN
             Observation.WRONG_NOTES -> Tip.SLOW_DOWN
@@ -100,6 +108,6 @@ public object ResultsWordsRule {
             Observation.NOTES_LONG -> Tip.LET_GO_SOONER
             Observation.OFF_BEAT -> Tip.LISTEN_TO_CLICK
             Observation.PAUSED -> Tip.PRACTISE_THE_PAUSE
-            Observation.CLEAN -> Tip.NEXT_TEMPO
+            Observation.CLEAN -> Tip.NEXT_TEMPO.takeIf { rung.above() != null }
         }
 }
