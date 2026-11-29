@@ -577,7 +577,7 @@ public class PracticeViewModel(
                 timed.play()
             } finally {
                 pattern = null
-                mutableState.update { it.copy(runClock = null) }
+                mutableState.update { it.copy(runClock = timed.endedScroll() ?: it.runClock) }
                 withContext(NonCancellable) { metronome.stop() }
             }
         if (outcome == RunOutcome.Dropped) return mutableState.update { it.disconnected() }
@@ -1057,6 +1057,9 @@ public class PracticeViewModel(
         /** Whether no key was played in the take. */
         val silent: Boolean get() = midi.none { it is NoteOn }
 
+        /** Where the staff stops when the run ends: the score position now; null when the run never armed. */
+        fun endedScroll(): StaffScroll.Ended? = judge?.let { StaffScroll.Ended(it.tickAt(time.nowNanos())) }
+
         /** The take's played notes, rebased so 0 is the written time of tick 0; keys still down end with the run. */
         fun notes() = PlayedNotes.from(midi, endNanos).map { it.shiftedBy(-startNanos) }
 
@@ -1220,6 +1223,7 @@ public class PracticeViewModel(
             val sinceFirstBeat = now - firstBeatNanos
             val beat = if (sinceFirstBeat < 0) 0 else (sinceFirstBeat / beatNanos % beatsPerBar).toInt() + 1
             val playing = now >= startNanos
+            val elapsed = if (sinceFirstBeat < 0 || playing) 0 else (sinceFirstBeat / beatNanos).toInt() + 1
             val cursor = if (playing) judge.cursorStep(now) else 0
             if (playing && cursor != hintStep) {
                 hintStep = cursor
@@ -1230,6 +1234,7 @@ public class PracticeViewModel(
                 it.copy(
                     phase = if (playing) RunPhase.PLAYING else RunPhase.COUNT_IN,
                     beat = beat,
+                    countInElapsedBeat = elapsed,
                     currentStep = cursor,
                     steps = it.steps.mapIndexed { i, step -> step.copy(status = cursorStatus(i, cursor, marked)) },
                 )

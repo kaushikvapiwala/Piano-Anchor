@@ -1,8 +1,7 @@
 package pianoanchor.feature.practice
 
 import pianoanchor.core.model.MidiNote
-import pianoanchor.core.model.TICKS_PER_QUARTER
-import pianoanchor.core.model.TimeSignature
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.matcher.TempoRung
 import kotlin.test.Test
@@ -55,12 +54,13 @@ class PracticeStateTest {
     }
 
     @Test
-    fun `the count-in glow shows even with the band off but not in an unaided or sight-reading run`() {
+    fun `the count-in glow shows even with the band off but not in an unaided, sight-reading or perform run`() {
         val counting = start.copy(rung = TempoRung.P100, phase = RunPhase.COUNT_IN, beat = 1, hintVisible = false)
 
         assertEquals(setOf(c4), counting.glowKeys)
         assertEquals(emptySet(), counting.copy(unaided = true).glowKeys)
         assertEquals(emptySet(), counting.copy(sightReading = true).glowKeys)
+        assertEquals(emptySet(), counting.copy(mode = RunMode.PERFORM).glowKeys)
     }
 
     @Test
@@ -70,19 +70,13 @@ class PracticeStateTest {
     }
 
     @Test
-    fun `a timed run rests a count-in before the first note until it arms`() {
+    fun `a timed run waits ready until it arms and keeps its last position after it ends`() {
         val timed = start.copy(rung = TempoRung.P60)
         val clock = StaffScroll.Timed(anchorNanos = 1, startNanos = 2, beatNanos = 3)
 
-        assertEquals(StaffScroll.Ready(8 * TICKS_PER_QUARTER), timed.scroll)
+        assertEquals(StaffScroll.Ready, timed.scroll)
         assertEquals(clock, timed.copy(runClock = clock).scroll)
-    }
-
-    @Test
-    fun `the pre-roll counts the time signature's beats`() {
-        val sixEight = Passages.CDE.copy(timeSignature = TimeSignature(6, 8))
-        val timed = PracticeState.start(sixEight).copy(rung = TempoRung.P100)
-
-        assertEquals(StaffScroll.Ready(6 * TICKS_PER_QUARTER / 2), timed.scroll)
+        assertEquals(StaffScroll.Ended(12.5), timed.copy(runClock = StaffScroll.Ended(12.5)).scroll)
+        assertEquals(StaffScroll.Wait(0), timed.copy(rung = TempoRung.WAIT, runClock = clock).scroll)
     }
 }

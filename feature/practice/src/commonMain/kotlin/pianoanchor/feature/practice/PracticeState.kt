@@ -54,8 +54,9 @@ import pianoanchor.engine.matcher.countInBars
  * chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is whether its chords play with the click in a
  * timed run (`docs/algorithms/play-along.md`).
  *
- * The scrolling staff ([scroll]): a timed run publishes its clock anchors as [runClock] once it arms; [countInBeat] and
- * [countInBeats] count the count-in up (`docs/ui/living-studio.md`).
+ * The scrolling staff ([scroll]): a timed run publishes its clock anchors as [runClock] once it arms and, when it
+ * ends, where it stopped (until the next run arms); [countInBeat] and [countInBeats] count the count-in up, and
+ * [countInElapsedBeat] is the beat since its first click, 1-based, 0 outside it (`docs/ui/living-studio.md`).
  */
 public data class PracticeState(
     val passage: Passage,
@@ -95,7 +96,8 @@ public data class PracticeState(
     val finishedBand: Band? = null,
     val noteLabels: NoteLabels? = null,
     val backingOn: Boolean = false,
-    val runClock: StaffScroll.Timed? = null,
+    val runClock: StaffScroll? = null,
+    val countInElapsedBeat: Int = 0,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -120,21 +122,22 @@ public data class PracticeState(
 
     /**
      * Keys that glow in the accent: those a wrong key points to, in Unit 0 every next key at any hint level, and the
-     * first step's keys during the count-in (at any hint level, but not in a sight-reading or unaided run, which must
-     * not give the first note away).
+     * first step's keys during the count-in (at any hint level, but not in a sight-reading, unaided or perform run,
+     * which give no aids).
      */
     val glowKeys: Set<MidiNote>
         get() {
             val first =
-                if (countInBeat != null && !sightReading &&
-                    !unaided
-                ) {
+                if (countInBeat != null && givesAids) {
                     passage.steps.first().pitches
                 } else {
                     emptySet()
                 }
             return (if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow) + first
         }
+
+    /** Whether the run gives aids: not a perform take, a sight-reading exercise or an unaided run. */
+    private val givesAids: Boolean get() = showsVerdicts && !sightReading && !unaided
 
     /** Unit 0 glows every next key, unless the run is [unaided] (a lesson's Use step) or shows no verdicts. */
     private val glowsNextKey: Boolean get() = staffHidden && showsVerdicts && !unaided
@@ -167,7 +170,7 @@ public data class PracticeState(
 
     /**
      * Where the scrolling staff is: sliding to the waiting step in wait mode and while the passage plays for the
-     * learner, on the run's clock once a timed run is armed, else resting a count-in before the first note.
+     * learner, on the run's clock once a timed run is armed (and where it stopped after), else ready before it.
      */
     val scroll: StaffScroll
         get() {
@@ -182,8 +185,7 @@ public data class PracticeState(
                 }
 
                 else -> {
-                    runClock
-                        ?: StaffScroll.Ready(countInBeats * ticksPerBeat(passage))
+                    runClock ?: StaffScroll.Ready
                 }
             }
         }
@@ -309,8 +311,8 @@ public enum class PracticeConnection {
 /**
  * Where the scrolling staff is. [Timed] follows the frame clock: the score position is the tick at the frame's time
  * ([anchorNanos] is when the count-in's first click sounds, [startNanos] when tick 0 does, [beatNanos] one click);
- * [Wait] slides to put step [step] on the play line; [Ready] rests [preRollTicks] before tick 0 (a timed run not yet
- * armed: the first note is a count-in to the right of the line).
+ * [Wait] slides to put step [step] on the play line; [Ready] rests with the first note just inside the right edge (a
+ * timed run not yet armed); [Ended] stays where a timed run stopped, score position [tick].
  */
 public sealed interface StaffScroll {
     public data class Timed(
@@ -323,8 +325,10 @@ public sealed interface StaffScroll {
         val step: Int,
     ) : StaffScroll
 
-    public data class Ready(
-        val preRollTicks: Int,
+    public data object Ready : StaffScroll
+
+    public data class Ended(
+        val tick: Double,
     ) : StaffScroll
 }
 

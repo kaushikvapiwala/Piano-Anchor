@@ -16,6 +16,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.Strictness
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -36,6 +37,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -196,13 +198,16 @@ class PracticeViewModelTempoTest {
 
             advance(leadMs)
             assertEquals(1, vm.state.value.countInBeat)
+            assertEquals(1, vm.state.value.countInElapsedBeat)
             advance(beatMs)
             assertEquals(2, vm.state.value.countInBeat)
+            assertEquals(2, vm.state.value.countInElapsedBeat)
             advance(2 * beatMs)
             assertEquals(4, vm.state.value.countInBeat)
             advance(beatMs)
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase) // the second bar counts from 1 again
             assertEquals(1, vm.state.value.countInBeat)
+            assertEquals(5, vm.state.value.countInElapsedBeat) // TalkBack says "1" here, not "Count-in, 1"
             advance(3 * beatMs)
             assertEquals(4, vm.state.value.countInBeat)
             advance(beatMs)
@@ -266,6 +271,9 @@ class PracticeViewModelTempoTest {
             advance(runMs)
             val attempt = assertNotNull(attempts.get("attempt-1"))
             assertEquals(listOf(c4, d4, e4), attempt.playedNotes.map { it.pitch })
+            // The staff stays where the run ended (one beat after the half note's end, tick 5 beats), not back at rest.
+            val ended = assertIs<StaffScroll.Ended>(vm.state.value.scroll)
+            assertTrue(ended.tick >= 5.0 * TICKS_PER_QUARTER)
         }
 
     @Test

@@ -59,7 +59,8 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   notehead's colour, a beam the colour of its first unplayed note (blue once all are played), rests, key signature
   and clefs the staff line colour. Done notes blue, the waiting note amber, upcoming notes ink; a written length of a half
   note or more is hollow (a 2.5 dp ring in the same colour), shorter notes filled. A 3 dp plum play line, the full
-  staff height, stands at `PLAY_LINE_FRACTION` (a quarter) of the width; legend "correct" and "waiting for you" top
+  staff height, stands `PLAY_LINE_FRACTION` (a quarter) of the way across the width right of the pinned clef, key and
+  time signature; legend "correct" and "waiting for you" top
   right. Timing marks are the live marks below.
 - **Scrolling** (`ScrollingStaff.kt`, `ScrollStaffLayout.kt`): the practice staff scrolls past the play line, on
   every rung, Wait included. x is strictly linear in ticks (one scale for the whole passage, so distance on screen is
@@ -68,9 +69,12 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   Long passages are as wide as they need. Clef, key and time signature stay pinned at the left edge over the page
   colour; notes scroll under them and fade out over 24 dp just right of the time signature. In a timed run the staff
   follows the frame clock (the run's clock anchors, the same clock as the judge), so each note reaches the line on its
-  beat; before the run arms it rests with the first note one count-in right of the line, and during the count-in the
-  notes travel in so the first meets the line on the downbeat. Live marks stay on the notes as they pass. In Wait the
-  staff slides over `WAIT_SLIDE_MS` (ease-out) to put the waiting step (a chord is one stop) on the line; while the
+  beat. Before the run arms the first note waits just inside the right edge; during the count-in the staff stays still
+  until the constant-speed approach reaches it, then glides so the first note meets the line on the downbeat (no
+  jump). When a run ends the staff stays where it stopped, under the banner and marks, until the next run arms. Only
+  what is on screen is drawn. Live marks stay on the notes as they pass. In Wait the
+  staff slides over `WAIT_SLIDE_MS` (ease-out) to put the waiting step (a chord is one stop) on the line, from wherever
+  the staff was (also when changing from a timed rung); while the
   passage plays for the learner it slides with the step that sounds. Reduce motion does not change this screen. The
   static staff (Results' heat staff, lessons) keeps the older fitted spacing of `StaffLayout.kt`.
 - **Bar lines**: 1.5 dp at each bar boundary inside the passage (a bar is beats × 4 / beat unit quarters, so 6/8 is
@@ -155,8 +159,9 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then the count-in: one bar, two below
   `COUNT_IN_TWO_BARS_BELOW_BPM`, with the click (accent on 1) and the word "Count-in" beside a counter that counts up
   like a teacher, "1 2 3 4" (the current beat large in the primary colour, the others small; each bar counts from 1).
-  TalkBack announces "Count-in, 1", "2", … (polite). From the first count-in beat until the first note's time the first
-  step's keys glow on the key strip (the wrong-key glow), even where the key band is off. There is no "Play!" cue: the
+  TalkBack announces "Count-in, 1" on the very first beat, then "2", "3", … (polite). From the first count-in beat until
+  the downbeat the first step's keys glow on the key strip (the wrong-key glow), even where the key band is off, but
+  not in a perform take, a sight-reading exercise or an unaided run, which give no aids. There is no "Play!" cue: the
   first note reaches the play line on the downbeat. Then one pulse dot per beat of the bar (the accent beat larger,
   the current beat filled), read as "Beat 2 of 4" and not a live region (it would chatter).
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
@@ -168,7 +173,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
   with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the step at the line is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
-  TalkBack announces "Correct", "Late, 92 ms", "Early, 40 ms" or "Wrong, F4". The staff reads "… Cursor on D4."
+  TalkBack announces "Correct", "Late, 92 ms", "Early, 40 ms" or "Wrong, F4". The staff reads "… Next: D4 at the play line."
 
 ## Calibration screen (Fine-tune timing)
 
@@ -201,7 +206,7 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   heading (Space Grotesk 700, 22 sp) chosen by band: "Every note right." (clean), "Mostly right. A few slips to
   tidy." (good), "Let's go slower and try again." (keep practising). The run number counts the passage's older runs.
 - **In words**: under the header, up to two plain sentences about the run ("You started about 1.5 beats late.",
-  "Notes were short.") and one tip in a highlighted line ("Wait for 3, 2, 1, then play on the next click."); a clean
+  "Notes were short.") and one tip in a highlighted line ("Count along 1 2 3 4, then start on the next 1."); a clean
   run says "Clean run!" alone (`docs/algorithms/grading.md`, "Results in words"). A clean run has no tip: an outlined
   "Next: 70 %" button offers the next tempo.
 - **Buttons** (bottom right, plain practice): the primary "Try again" plays the rung just played; an outlined

@@ -180,7 +180,7 @@ class ResultsScreenTest {
 
             onNodeWithText("You started about 1.5 beats late.").assertExists()
             onNodeWithText("Notes were short.").assertExists()
-            onNodeWithText("Wait for 3, 2, 1, then play on the next click.").assertExists()
+            onNodeWithText("Count along 1 2 3 4, then start on the next 1.").assertExists()
             onNodeWithContentDescription("Pitch: 3 of 3 correct, every note right").assertDoesNotExist()
             onNodeWithText("Details").assertIsDisplayed()
             onNodeWithText("Details").performClick()

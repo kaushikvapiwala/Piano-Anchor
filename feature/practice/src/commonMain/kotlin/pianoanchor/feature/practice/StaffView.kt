@@ -64,7 +64,6 @@ import pianoanchor.feature.practice.resources.practice_staff_waiting
 import pianoanchor.feature.practice.resources.practice_time_key
 import pianoanchor.feature.practice.resources.practice_time_signature
 import pianoanchor.ui.shell.PianoAnchorColors
-import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.notationFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
 
@@ -141,12 +140,7 @@ internal fun StaffView(
     val engraved = remember(passage) { Engraving.engrave(passage) }
     val notation = notationFontFamily
     val time = passage.timeSignature
-    val display = displayFontFamily
-    val timeNumbers =
-        remember(measurer, colors.upcomingNote, display, time) {
-            val style = TextStyle(colors.upcomingNote, 26.sp, FontWeight.Bold, fontFamily = display)
-            measurer.measure(time.beats.toString(), style) to measurer.measure(time.beatUnit.toString(), style)
-        }
+    val timeNumbers = rememberTimeNumbers(measurer, colors.upcomingNote, time)
     val description = staffDescription(steps, time, passage.keySignature, engraved, timed = false)
     val tagStyle = TextStyle(colors.timing, TAG_SP.sp, FontWeight.SemiBold)
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
@@ -288,8 +282,10 @@ internal class StaffPainter(
         if (staves.size == 2) drawLine(line, Offset(0f, y(top)), Offset(0f, y(bottom)), LINE_WIDTH.toPx())
     }
 
-    fun drawRests() {
+    /** The rests whose x (dp) is in [visible] (all by default). */
+    fun drawRests(visible: ClosedFloatingPointRange<Float>? = null) {
         engraved.rests.forEachIndexed { i, rest ->
+            if (visible != null && layout.restX[i] !in visible) return@forEachIndexed
             val base = rest.staff.bottom()
             val (text, position) =
                 when (rest.value) {
@@ -326,12 +322,14 @@ internal class StaffPainter(
         }?.let { musicCentered(it, color, x - ACCIDENTAL_GAP.toPx(), y(position)) }
     }
 
-    /** Stems, flags and dots in each chord's colour, then the beams. */
+    /** Stems, flags and dots in each chord's colour, then the beams; only those in [visible] (dp; all by default). */
     fun drawStemsAndBeams(
         steps: List<StepView>,
         liveMarks: Map<ScoreNoteRef, LiveMark>,
+        visible: ClosedFloatingPointRange<Float>? = null,
     ) = with(scope) {
         engraved.chords.forEachIndexed { i, chord ->
+            if (visible != null && layout.noteX[chord.stepIndex] !in visible) return@forEachIndexed
             val shape = layout.chords[i]
             val ref = ScoreNoteRef(chord.stepIndex, chord.notes.first().pitch)
             val color = liveMarks[ref].color(steps[chord.stepIndex].status, colors)
@@ -346,6 +344,7 @@ internal class StaffPainter(
             shape.dotPositions.forEach { musicCentered(AUGMENTATION_DOT, color, px(shape.dotX), y(it)) }
         }
         layout.beams.forEach { beam ->
+            if (visible != null && (beam.x2 < visible.start || beam.x1 > visible.endInclusive)) return@forEach
             val statuses = engraved.chords.filter { it.beamGroup == beam.group }.map { steps[it.stepIndex].status }
             val color = (statuses.firstOrNull { it != StepStatus.DONE } ?: StepStatus.DONE).color(colors)
             val thickness = px(BEAM_THICKNESS_DP)
@@ -373,8 +372,8 @@ internal fun staffNameResource(engraved: Engraved): StringResource {
 
 /**
  * TalkBack's text for the staff: "Treble staff, 4/4. Notes C4, D4, E4. Waiting for D4." (or "… Done."); in a [timed]
- * run the cursor is read instead: "… Cursor on D4." A passage with pedal marks adds "Pedal changes each bar." when
- * every bar starts a span, else "With pedal."
+ * run the play line is read instead: "… Next: D4 at the play line." A passage with pedal marks adds "Pedal changes each
+ * bar." when every bar starts a span, else "With pedal."
  */
 @Composable
 internal fun staffDescription(

@@ -37,7 +37,6 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.Tunables
-import pianoanchor.engine.matcher.scoreTickAt
 import pianoanchor.engine.notation.Engraving
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.notationFontFamily
@@ -53,12 +52,13 @@ private val PLAY_LINE_OVERHANG = 23.dp
 private const val FADE_WIDTH_DP = 24f
 
 /**
- * The practice staff: [passage] drawn by [scrollStaffLayout] and scrolled past a fixed play line at
- * `Tunables.PLAY_LINE_FRACTION` of the width, where each note is to be played. The clef, key and time signature stay
+ * The practice staff: [passage] drawn by [scrollStaffLayout] and scrolled past a fixed play line (its
+ * [ScrollStaffLayout.lineX]), where each note is to be played. The clef, key and time signature stay
  * pinned at the left edge over the page colour; notes fade out under them. [scroll] says where the staff is (see
  * [StaffScroll]); in a timed run the position is read from [nowNanos] each frame, by default Compose's frame clock
  * (the same monotonic clock the run's anchors come from). [bpm] sets the scale. Live marks and their tags stay on the
- * notes as they pass. TalkBack reads the same description as the static staff.
+ * notes as they pass; only what is on screen is drawn. TalkBack reads the same description as the static staff, the
+ * play line's step ("Next: D4 at the play line.") on a [timed] rung.
  */
 @Composable
 internal fun ScrollingStaff(
@@ -69,6 +69,7 @@ internal fun ScrollingStaff(
     modifier: Modifier = Modifier,
     liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     legend: Boolean = true,
+    timed: Boolean = false,
     nowNanos: (() -> Long)? = null,
 ) {
     val colors = MaterialTheme.pianoAnchorColors
@@ -79,9 +80,8 @@ internal fun ScrollingStaff(
     val notation = notationFontFamily
     val time = passage.timeSignature
     val timeNumbers = rememberTimeNumbers(measurer, colors.upcomingNote, time)
-    val description = staffDescription(steps, time, passage.keySignature, engraved, timed = scroll !is StaffScroll.Wait)
-    val tags = timingTags(liveMarks)
-    val tagStyle = TextStyle(colors.timing, TAG_SP.sp, FontWeight.SemiBold)
+    val description = staffDescription(steps, time, passage.keySignature, engraved, timed)
+    val tags = rememberTags(liveMarks, measurer, colors.timing)
     val glyphs = remember(measurer, notation) { HashMap<Triple<String, Color, Float>, TextLayoutResult>() }
     val placed = remember(engraved) { placedNotes(engraved) }
     val frame = frameClock(scroll is StaffScroll.Timed && nowNanos == null)
@@ -90,22 +90,23 @@ internal fun ScrollingStaff(
             val widthDp = maxWidth.value
             val layout =
                 remember(passage, bpm, widthDp, engraved) { scrollStaffLayout(passage, bpm, widthDp, engraved) }
-            val lineX = widthDp * Tunables.PLAY_LINE_FRACTION
-            val slide = rememberWaitSlide(scroll, layout, lineX)
+            val drawn = remember(layout) { floatArrayOf(Float.NaN) }
+            val slide = rememberWaitSlide(scroll, layout, drawn)
+            val beatTicks = ticksPerBeat(passage)
             Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
-                val scrollDp = scrollDp(scroll, layout, lineX, slide.value, passage, nowNanos ?: { frame.longValue })
+                val scrollDp = layout.scrollDp(scroll, slide.value, beatTicks, nowNanos ?: { frame.longValue })
+                drawn[0] = scrollDp // where the next wait slide starts from (not state: drawing reads, never writes)
+                val visible = layout.visibleRange(scrollDp)
                 val painter = StaffPainter(this, colors, measurer, notation, engraved, layout.asStaffLayout(), glyphs)
                 val pinnedPx = (CLEF_AREA_DP + layout.keyWidth + TIME_SIGNATURE_AREA_DP).dp.toPx()
                 painter.drawLines(0f, size.width)
                 translate(left = -scrollDp.dp.toPx()) {
                     barLines(painter.layout, painter.spanY, colors.staffLine)
-                    drawPedalMarks(
-                        painter.layout,
-                        colors.staffLine,
-                        painter.y(engraved.pedalBase()) + PEDAL_BELOW.toPx(),
-                    )
-                    painter.drawRests()
+                    val pedalY = painter.y(engraved.pedalBase()) + PEDAL_BELOW.toPx()
+                    drawPedalMarks(painter.layout, colors.staffLine, pedalY)
+                    painter.drawRests(visible)
                     steps.forEachIndexed { i, step ->
+                        if (layout.noteX[i] !in visible) return@forEachIndexed
                         val x = layout.noteX[i].dp.toPx()
                         step.notes.forEach { note ->
                             val ref = ScoreNoteRef(i, note)
@@ -115,23 +116,37 @@ internal fun ScrollingStaff(
                             painter.drawNote(note, x, mark.color(step.status, colors), hollow, staff, accidental)
                             tags[ref]?.let {
                                 val head = Offset(x, painter.y(note.staffPosition(engraved.key)))
-                                centered(measurer.measure(it, tagStyle), head - Offset(0f, TAG_GAP.toPx()))
+                                centered(it, head - Offset(0f, TAG_GAP.toPx()))
                             }
                         }
                     }
-                    painter.drawStemsAndBeams(steps, liveMarks)
+                    painter.drawStemsAndBeams(steps, liveMarks, visible)
                 }
                 drawPinned(painter, pinnedPx, background, passage.keySignature.sharps, timeNumbers)
-                playLine(lineX.dp.toPx(), painter.spanY, primary)
+                playLine(layout.lineX.dp.toPx(), painter.spanY, primary)
             }
             if (legend) Legend(colors, Modifier.align(Alignment.TopEnd))
         }
     }
 }
 
+/** The timing tags of [liveMarks] ("+92 ms"), measured once per set of marks. */
+@Composable
+private fun rememberTags(
+    liveMarks: Map<ScoreNoteRef, LiveMark>,
+    measurer: TextMeasurer,
+    color: Color,
+): Map<ScoreNoteRef, TextLayoutResult> {
+    val texts = timingTags(liveMarks)
+    return remember(texts, measurer, color) {
+        val style = TextStyle(color, TAG_SP.sp, FontWeight.SemiBold)
+        texts.mapValues { (_, text) -> measurer.measure(text, style) }
+    }
+}
+
 /** The time signature's two numbers, measured once per colour and metre. */
 @Composable
-private fun rememberTimeNumbers(
+internal fun rememberTimeNumbers(
     measurer: TextMeasurer,
     color: Color,
     time: TimeSignature,
@@ -145,18 +160,22 @@ private fun rememberTimeNumbers(
 
 /**
  * The wait-mode scroll in dp: it slides over `Tunables.WAIT_SLIDE_MS` (ease-out) to put the waiting step of [scroll]
- * on the play line at [lineX]; it starts there when the staff first shows.
+ * on the play line; it starts there when the staff first shows. Each slide starts from the offset last [drawn] (NaN
+ * before the first frame), so changing from a timed scroll to wait mode glides from where the staff was, no jump.
  */
 @Composable
 private fun rememberWaitSlide(
     scroll: StaffScroll,
     layout: ScrollStaffLayout,
-    lineX: Float,
+    drawn: FloatArray,
 ): Animatable<Float, AnimationVector1D> {
-    val target = (scroll as? StaffScroll.Wait)?.let { layout.noteX[it.step.coerceIn(layout.noteX.indices)] - lineX }
+    val target =
+        (scroll as? StaffScroll.Wait)?.let { layout.noteX[it.step.coerceIn(layout.noteX.indices)] - layout.lineX }
     val slide = remember(layout) { Animatable(target ?: 0f) }
     LaunchedEffect(target, slide) {
-        if (target != null) slide.animateTo(target, tween(Tunables.WAIT_SLIDE_MS, easing = LinearOutSlowInEasing))
+        if (target == null) return@LaunchedEffect
+        if (!drawn[0].isNaN()) slide.snapTo(drawn[0])
+        slide.animateTo(target, tween(Tunables.WAIT_SLIDE_MS, easing = LinearOutSlowInEasing))
     }
     return slide
 }
@@ -182,35 +201,6 @@ private fun DrawScope.drawPinned(
     painter.drawLines(0f, fadeEnd)
     painter.drawClefKeyTime(sharps, timeNumbers)
 }
-
-/**
- * The staff's scroll offset in dp: how far the layout is pulled left so the score position meets the play line at
- * [lineX]. A timed run's position never falls behind the count-in's first click (the staff rests there before the
- * clock reaches it, so arming does not make it jump).
- */
-private fun scrollDp(
-    scroll: StaffScroll,
-    layout: ScrollStaffLayout,
-    lineX: Float,
-    slid: Float,
-    passage: Passage,
-    nowNanos: () -> Long,
-): Float =
-    when (scroll) {
-        is StaffScroll.Wait -> {
-            slid
-        }
-
-        is StaffScroll.Ready -> {
-            layout.x(-scroll.preRollTicks.toDouble()) - lineX
-        }
-
-        is StaffScroll.Timed -> {
-            val nanosPerTick = scroll.beatNanos.toDouble() / ticksPerBeat(passage)
-            val tick = scoreTickAt(nowNanos(), scroll.startNanos, nanosPerTick)
-            layout.x(maxOf(tick, scoreTickAt(scroll.anchorNanos, scroll.startNanos, nanosPerTick))) - lineX
-        }
-    }
 
 /**
  * The frame clock's latest frame time while [running]; the staff reads it in its draw phase, so a frame redraws without

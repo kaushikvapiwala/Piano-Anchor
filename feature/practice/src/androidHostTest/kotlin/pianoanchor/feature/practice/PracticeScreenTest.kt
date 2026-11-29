@@ -353,14 +353,16 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun countInShowsTheCounterAndTheTimedStaffReadsTheCursor() =
+    fun countInShowsTheCounterAndTheTimedStaffReadsThePlayLine() =
         runComposeUiTest {
             show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, phase = RunPhase.COUNT_IN, beat = 2))
 
             onNodeWithContentDescription("2").assertExists()
             onNodeWithContentDescription("Beat 2 of 4").assertDoesNotExist()
             onNodeWithText("Count-in").assertExists()
-            onNodeWithContentDescription("Treble staff, 4/4. Notes C4, D4, E4. Cursor on C4.").assertExists()
+            onNodeWithContentDescription(
+                "Treble staff, 4/4. Notes C4, D4, E4. Next: C4 at the play line.",
+            ).assertExists()
         }
 
     @Test
@@ -514,18 +516,22 @@ class PracticeScreenTest {
     fun theCountInCountsUpAndTalkBackReadsEachBeatWithoutAPlayCue() =
         runComposeUiTest {
             val timed = start.copy(rung = TempoRung.P100)
-            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1))
+            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1, countInElapsedBeat = 1))
             setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}, nowNanos = { 0L }) } }
 
             onNodeWithContentDescription("Count-in, 1")
                 .assertExists()
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             for (beat in 2..4) {
-                state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat)
+                state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat, countInElapsedBeat = beat)
                 onNodeWithContentDescription(beat.toString())
                     .assertExists()
                     .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             }
+            // A second bar's 1 is just "1": "Count-in" is said once.
+            state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = 1, countInElapsedBeat = 5)
+            onNodeWithContentDescription("1").assertExists()
+            onNodeWithContentDescription("Count-in, 1").assertDoesNotExist()
             state.value = timed.copy(phase = RunPhase.PLAYING, beat = 1)
             onNodeWithText("Play!").assertDoesNotExist()
             onNodeWithText("Count-in").assertDoesNotExist()

@@ -29,8 +29,8 @@ import pianoanchor.feature.practice.resources.practice_ready_timed
 
 /**
  * The timed run's status line: "Get ready…" while arming; while counting in "Count-in" and the counter (1 2 3 4, the
- * current beat large, counting up each bar; TalkBack: "Count-in, 1", "2", …); then the beat pulse (one dot per beat of
- * the bar, the current one filled).
+ * current beat large, counting up each bar; TalkBack: "Count-in, 1" on the very first beat, then "2", "3", …); then the
+ * beat pulse (one dot per beat of the bar, the current one filled).
  */
 @Composable
 internal fun RunStatus(
@@ -77,7 +77,7 @@ internal fun RunStatus(
 private fun CountInCounter(state: PracticeState) {
     val current = state.countInBeat
     val spoken =
-        if (current == 1 && state.countInBeats > 0) {
+        if (state.countInElapsedBeat == 1) {
             stringResource(Res.string.practice_count_in_first, current.toString())
         } else {
             current?.toString().orEmpty()

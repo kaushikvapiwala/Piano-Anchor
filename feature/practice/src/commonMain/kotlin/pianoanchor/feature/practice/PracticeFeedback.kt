@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.matcher.ClimbStep
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.notation.Engraving
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_climb_again
@@ -83,6 +84,7 @@ internal fun StaffArea(
                 bpm = state.rung.bpm(state.passage) ?: state.passage.tempoBpm,
                 liveMarks = state.liveMarks,
                 legend = state.showsVerdicts,
+                timed = state.rung != TempoRung.WAIT,
                 nowNanos = nowNanos,
                 modifier = Modifier.fillMaxWidth().height(staffHeight),
             )

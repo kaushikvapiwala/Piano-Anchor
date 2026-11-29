@@ -21,7 +21,7 @@
     <string name="practice_count_in">Count-in</string>
     <string name="practice_count_in_first">Count-in, %1$s</string>
     <string name="practice_beat">Beat %1$s of %2$s</string>
-    <string name="practice_staff_cursor">%1$s, %2$s. Notes %3$s. Cursor on %4$s.</string>
+    <string name="practice_staff_cursor">%1$s, %2$s. Notes %3$s. Next: %4$s at the play line.</string>
     <string name="practice_timing_late_tag">+%1$s ms</string>
     <string name="practice_timing_early_tag">−%1$s ms</string>
     <string name="practice_last_key_on_time">%1$s · on time</string>
@@ -103,7 +103,7 @@
     <string name="results_lesson_passed">Lesson passed. It comes back on a later day for review.</string>
     <string name="results_lesson_clean_with_hints">Clean! Play it once without hints from the lesson to pass it.</string>
     <string name="results_obs_clean">Clean run!</string>
-    <string name="results_tip_wait_for_count_in">Wait for 3, 2, 1, then play on the next click.</string>
+    <string name="results_tip_wait_for_count_in">Count along 1 2 3 4, then start on the next 1.</string>
     <string name="results_tip_slow_down">Slow down: wait mode lets you take your time.</string>
     <string name="results_tip_hold_full_clicks">Hold each note for its full clicks.</string>
     <string name="results_tip_let_go_sooner">Let go when the next click comes.</string>

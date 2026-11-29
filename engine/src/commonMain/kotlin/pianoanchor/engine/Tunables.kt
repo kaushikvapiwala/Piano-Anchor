@@ -1447,9 +1447,11 @@ public object Tunables {
     public const val SYNC_BACKOFF_MINUTES: Long = 5
 
     /**
-     * Where the scrolling staff's play line sits, as a fraction of the staff's width from its left edge.
+     * Where the scrolling staff's play line sits, as a fraction of the width right of the pinned clef, key and time
+     * signature (measured from where they end).
      *
-     * Why: some just-played notes stay visible with their marks, and most of the width shows what is coming.
+     * Why: some just-played notes stay visible with their marks, and most of the width shows what is coming. Measured
+     * from the end of the pinned signs, not the staff's edge, so the history left of the line isn't hidden under them.
      *
      * Source: owner decision 2026-11-29.
      */

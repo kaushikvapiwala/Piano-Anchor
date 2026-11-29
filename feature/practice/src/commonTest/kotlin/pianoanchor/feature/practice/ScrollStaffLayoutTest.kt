@@ -47,12 +47,98 @@ class ScrollStaffLayoutTest {
         assertNear(layout.finalBarX, 4 * Q * layout.dpPerTick)
     }
 
+    /** The end of the pinned clef and 4/4 time signature in C: nothing is left of it but the page colour. */
+    private val pinned = CLEF_AREA_DP + TIME_SIGNATURE_AREA_DP
+
+    @Test
+    fun `the play line is a quarter of the way across the space right of the pinned signs`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), 60, VIEW)
+
+        assertNear(pinned + 0.25f * (VIEW - pinned), layout.lineX)
+    }
+
     @Test
     fun `three seconds of music fill the width right of the play line`() {
-        // 60 BPM: three seconds are three beats; the quarters are 3 apart in ticks of 3 * Q.
+        // 60 BPM: three seconds are three beats.
         val layout = scrollStaffLayout(passage(0, 4 * Q, 8 * Q, time = TimeSignature(4, 4)), 60, VIEW)
 
-        assertNear(VIEW * 0.75f, 3 * Q * layout.dpPerTick)
+        assertNear(VIEW - layout.lineX, 3 * Q * layout.dpPerTick)
+    }
+
+    @Test
+    fun `rests count for the smallest gap`() {
+        // A dotted quarter, an eighth rest, then a half note: only the rest makes an eighth's gap.
+        val eighth = Q / 2
+        val notes =
+            Passage(
+                "test",
+                "Test",
+                listOf(Step(0, setOf(ScoreNote(c4, 3 * eighth))), Step(2 * Q, setOf(ScoreNote(c4, 2 * Q)))),
+                TimeSignature(4, 4),
+                tempoBpm = 100,
+                rights = TEST_RIGHTS,
+            )
+        val layout = scrollStaffLayout(notes, bpm = 120, viewWidthDp = 200f)
+
+        assertNear(MIN_GAP_DP / eighth, layout.dpPerTick)
+    }
+
+    @Test
+    fun `a bar line where a rest starts sits before the rest`() {
+        // One half note: bar 1 ends in a half rest, so the bar line at 4Q is where the rests start after the note.
+        val notes = passage(0, 6 * Q, length = 2 * Q) // rests at 2Q (half) and 4Q (half), then the note at 6Q
+        val layout = scrollStaffLayout(notes, bpm = 60, viewWidthDp = VIEW)
+
+        assertNear(4 * Q * layout.dpPerTick - MIN_GAP_DP / 2, layout.barLineX.first())
+    }
+
+    @Test
+    fun `before a run arms the first note waits just inside the right edge`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), 60, VIEW)
+        val scroll = layout.scrollDp(StaffScroll.Ready, slid = 0f, ticksPerBeat = Q) { 0L }
+
+        val firstNoteOnScreen = layout.noteX[0] - scroll
+        assertTrue(firstNoteOnScreen in VIEW - 24f..VIEW - 8f, "first note at $firstNoteOnScreen")
+    }
+
+    @Test
+    fun `the count-in holds the staff still until the approach catches up, then note 1 meets the line on 1`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), 60, VIEW)
+        val beat = 1_000_000_000L // 60 BPM
+        val clock = StaffScroll.Timed(anchorNanos = 0, startNanos = 8 * beat, beatNanos = beat) // two bars
+        val ready = layout.scrollDp(StaffScroll.Ready, 0f, Q) { 0L }
+
+        fun at(nanos: Long) = layout.scrollDp(clock, 0f, Q) { nanos }
+
+        assertEquals(ready, at(-beat)) // arming: no jump
+        assertEquals(ready, at(beat)) // still far off: the staff waits
+        assertNear(-layout.lineX, at(8 * beat)) // the downbeat: note 1 on the line
+        assertNear(-layout.lineX + Q * layout.dpPerTick, at(9 * beat)) // constant speed after
+        assertTrue(at(7 * beat) > ready) // gliding in before the downbeat
+    }
+
+    @Test
+    fun `an ended run keeps its last position`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), 60, VIEW)
+
+        assertNear(2 * Q * layout.dpPerTick - layout.lineX, layout.scrollDp(StaffScroll.Ended(2.0 * Q), 0f, Q) { 0L })
+    }
+
+    @Test
+    fun `wait mode uses the slide`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), 60, VIEW)
+
+        assertEquals(42f, layout.scrollDp(StaffScroll.Wait(1), slid = 42f, ticksPerBeat = Q) { 0L })
+    }
+
+    @Test
+    fun `only what is on screen is drawn`() {
+        val layout = scrollStaffLayout(passage(*IntArray(64) { it * 4 * Q }), bpm = 60, viewWidthDp = VIEW)
+        val visible = layout.visibleRange(scrollDp = 0f)
+
+        assertTrue(layout.noteX[0] in visible)
+        assertTrue(layout.noteX[63] !in visible)
+        assertTrue(VIEW in visible) // a margin past the right edge
     }
 
     @Test
