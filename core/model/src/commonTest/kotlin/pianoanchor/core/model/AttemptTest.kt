@@ -57,9 +57,10 @@ class AttemptTest {
     }
 
     @Test
-    fun unaidedIsAPerformRunWithoutAHint() {
-        assertTrue(attempt(mode = RunMode.PERFORM, hintShown = false).unaided)
-        assertFalse(attempt(mode = RunMode.PERFORM, hintShown = true).unaided)
+    fun unaidedIsAMemoryRunWithoutAHint() {
+        assertTrue(attempt(mode = RunMode.MEMORY, hintShown = false).unaided)
+        assertFalse(attempt(mode = RunMode.MEMORY, hintShown = true).unaided)
+        assertFalse(attempt(mode = RunMode.PERFORM, hintShown = false).unaided)
         assertFalse(attempt(mode = RunMode.PRACTICE, hintShown = false).unaided)
         assertFalse(attempt().unaided)
     }

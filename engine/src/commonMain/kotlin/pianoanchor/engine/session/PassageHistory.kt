@@ -56,3 +56,18 @@ internal fun highestClean(
 /** The rung to play next above [highestClean]: WAIT when none is clean, null when the top rung is. */
 internal fun nextRung(highestClean: TempoRung?): TempoRung? =
     if (highestClean == null) TempoRung.WAIT else TempoRung.entries.getOrNull(highestClean.ordinal + 1)
+
+/**
+ * Whether [passage] is ready to be played from memory: its P100 run is CLEAN in [history] and its [course] skills are
+ * not all in [starred] (the learned ★ skills). A passage with no course skill has nothing to star, so it is never
+ * ready. The one rule Songs and the session composer share.
+ */
+internal fun memoryReady(
+    passage: Passage,
+    history: PassageHistory?,
+    course: Set<String>,
+    starred: Set<String>,
+): Boolean {
+    val skills = passage.skills.filter { it in course }
+    return isClean(passage, history, TempoRung.P100) && skills.isNotEmpty() && !starred.containsAll(skills)
+}

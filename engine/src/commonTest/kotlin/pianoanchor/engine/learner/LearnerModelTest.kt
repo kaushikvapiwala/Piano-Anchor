@@ -42,7 +42,7 @@ class LearnerModelTest {
 
     private fun passage(vararg skills: String): Passage = passageOf(setOf(MidiNote(60)), skills = skills.toSet())
 
-    /** A run of [band]: by default an unaided perform run at 60 BPM, so a clean one rates Good. */
+    /** A run of [band]: by default an unaided memory run at 60 BPM, so a clean one rates Good. */
     private fun attempt(
         band: Band,
         unaided: Boolean = true,
@@ -62,7 +62,7 @@ class LearnerModelTest {
         tempoBpm = if (timed) 60 else null,
         playedNotes = emptyList(),
         hintShown = !unaided,
-        mode = if (unaided) RunMode.PERFORM else RunMode.PRACTICE,
+        mode = if (unaided) RunMode.MEMORY else RunMode.PRACTICE,
     )
 
     private suspend fun check(
@@ -248,6 +248,25 @@ class LearnerModelTest {
             assertEquals(1, s.cleanColdChecks)
             assertEquals(1, s.unaidedRecalledChecks)
             assertTrue(s.learned)
+        }
+
+    @Test
+    fun `a clean memory run the day after the pass is an unaided review and learns the skill`() =
+        runTest {
+            check("a", 0, unaided = false)
+
+            val review = model.record(passage("a"), attempt(Band.CLEAN), day(1)).single()
+
+            assertTrue(review.unaided)
+            assertTrue(state("a").learned)
+        }
+
+    @Test
+    fun `a perform take reads the notes so it is not an unaided review`() =
+        runTest {
+            val perform = attempt(Band.CLEAN, unaided = false).copy(mode = RunMode.PERFORM, hintShown = false)
+
+            assertFalse(model.record(passage("a"), perform, day(0)).single().unaided)
         }
 
     @Test

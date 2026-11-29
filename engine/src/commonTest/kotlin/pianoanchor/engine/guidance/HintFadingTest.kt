@@ -4,6 +4,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
+import pianoanchor.engine.matcher.TempoRung
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -82,5 +83,15 @@ class HintFadingTest {
         val history = listOf(run(clean), run(clean, spotLoop), run(clean, spotLoop), run(clean, spotLoop), run(clean))
         assertEquals(HintLevel.DELAYED, HintFading.level(history))
         assertEquals(HintLevel.FULL, HintFading.level(listOf(run(clean), run(weak, spotLoop), run(weak, spotLoop))))
+    }
+
+    @Test
+    fun theBandShowsOnlyOnTheWaitRung() {
+        HintLevel.entries.forEach { level ->
+            assertEquals(level, HintFading.bandLevel(level, TempoRung.WAIT))
+            TempoRung.entries.filter { it != TempoRung.WAIT }.forEach { rung ->
+                assertEquals(HintLevel.OFF, HintFading.bandLevel(level, rung))
+            }
+        }
     }
 }

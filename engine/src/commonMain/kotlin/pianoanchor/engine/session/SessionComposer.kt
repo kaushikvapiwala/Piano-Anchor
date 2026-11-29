@@ -1,6 +1,7 @@
 package pianoanchor.engine.session
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RightsStatus
@@ -12,6 +13,7 @@ import pianoanchor.core.model.Track
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.DailyPlan
+import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.QuizMaker
@@ -88,14 +90,16 @@ public sealed interface Card {
         override val mode: RunMode = RunMode.PRACTICE
     }
 
-    /** The piece in progress at its next tempo rung. */
+    /**
+     * The piece in progress at its next tempo rung, or a memory-ready piece (P100 clean, skills not all ★) played from
+     * memory ([mode] MEMORY) at WAIT on a later day.
+     */
     public data class Song(
         override val passage: Passage,
         override val rung: TempoRung,
         override val minutes: Int,
-    ) : PassageCard {
-        override val mode: RunMode = RunMode.PRACTICE
-    }
+        override val mode: RunMode = RunMode.PRACTICE,
+    ) : PassageCard
 }
 
 /**
@@ -136,6 +140,8 @@ public object SessionComposer {
      * A Sight-reading card follows the song when [sightLevel] is at least 1 (0 means closed) and [sightDoneToday] is
      * false: the exercise of that level seeded by [day]'s epoch day. The skills in [placed] (the onboarding's placement
      * test) count as taught: their concepts count as passed, so the lesson is the first concept after them.
+     * A piece whose P100 is clean and whose course skills are not all in [starred] (the learned ★ skills; [learned]
+     * by default), last played on a learner day ([zone]) before [day], goes first as the Song card, played from memory.
      */
     public fun compose(
         plan: DailyPlan,
@@ -149,6 +155,8 @@ public object SessionComposer {
         sightLevel: Int = 0,
         sightDoneToday: Boolean = false,
         placed: Set<String> = emptySet(),
+        starred: Set<String> = learned,
+        zone: TimeZone = TimeZone.UTC,
     ): Session {
         val (dueEar, dueNotEar) = plan.due.partition { graph.byId(it.skillId)?.track == Track.EAR }
         val taught = CourseProgress.passed(curriculum, history, placed)
@@ -159,7 +167,7 @@ public object SessionComposer {
         val cold = coldOpen(dueOther, curriculum, history, learned, lesson?.let { it.passage.id })
         val earSkills = dueEar.mapNotNull { graph.byId(it.skillId) } + plan.new.filter { it.track == Track.EAR }
         val used = listOfNotNull(cold?.passage, lesson?.passage).map { it.id }
-        val song = song(curriculum, history, learned, used)
+        val song = song(curriculum, history, learned, MemoryContext(starred, day, zone), used)
         val sight =
             if (sightLevel >= 1 && !sightDoneToday) {
                 Card.SightReading(sightLevel, SightReadingGenerator.passage(sightLevel, day.toEpochDays()))
@@ -262,23 +270,49 @@ public object SessionComposer {
         return Card.Lesson(passage, TempoRung.WAIT, 0, skill, graph.skills.filter { it.id in skill.prerequisites })
     }
 
+    /** What decides whether a piece is played from memory today: the ★ skills, the learner [day] and its [zone]. */
+    private class MemoryContext(
+        val starred: Set<String>,
+        val day: LocalDate,
+        val zone: TimeZone,
+    )
+
     private fun song(
         curriculum: Curriculum,
         history: Map<String, PassageHistory>,
         learned: Set<String>,
+        memory: MemoryContext,
         used: List<String>,
     ): Card.Song? {
         if (learned.isEmpty()) return null
+        val course = CourseProgress.skills(curriculum).mapTo(HashSet()) { it.id }
         return curriculum.passages
             .filter { it.piece && it.id !in used }
-            .mapNotNull { passage -> nextRung(highestClean(passage, history[passage.id]))?.let { passage to it } }
-            .sortedWith(
+            .mapNotNull { passage ->
+                val played = history[passage.id]
+                if (fromMemory(passage, played, course, memory)) {
+                    Card.Song(passage, TempoRung.WAIT, 0, RunMode.MEMORY)
+                } else {
+                    nextRung(highestClean(passage, played))?.let { Card.Song(passage, it, 0) }
+                }
+            }.sortedWith(
                 compareBy(
-                    { history[it.first.id]?.lastPlayed == null },
-                    { it.first.rights.status != RightsStatus.PUBLIC_DOMAIN },
+                    { it.mode != RunMode.MEMORY },
+                    { history[it.passage.id]?.lastPlayed == null },
+                    { it.passage.rights.status != RightsStatus.PUBLIC_DOMAIN },
                 ),
             ).firstOrNull()
-            ?.let { (passage, rung) -> Card.Song(passage, rung, 0) }
+    }
+
+    /** Whether [passage] is memory-ready and was last played on an earlier learner day than today. */
+    private fun fromMemory(
+        passage: Passage,
+        history: PassageHistory?,
+        course: Set<String>,
+        memory: MemoryContext,
+    ): Boolean {
+        val lastPlayed = history?.lastPlayed ?: return false
+        return memoryReady(passage, history, course, memory.starred) && learnerDay(lastPlayed, memory.zone) < memory.day
     }
 
     /** [total] split in proportion to [shares] in whole numbers (largest remainders first, ties in order). */

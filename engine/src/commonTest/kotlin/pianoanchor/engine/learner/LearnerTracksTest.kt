@@ -55,7 +55,7 @@ class LearnerTracksTest {
             tempoBpm = 60,
             playedNotes = emptyList(),
             hintShown = false,
-            mode = RunMode.PERFORM,
+            mode = RunMode.MEMORY,
         ),
         day(offset),
     )

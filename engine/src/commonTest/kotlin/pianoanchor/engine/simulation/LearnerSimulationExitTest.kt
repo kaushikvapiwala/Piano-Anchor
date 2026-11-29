@@ -106,11 +106,11 @@ private fun attemptOf(
     accuracy = 1.0,
     band = band,
     events = emptyList(),
-    // A simulated cold check is an unaided perform run: timed, no hint.
+    // A simulated cold check is an unaided memory run: timed, no hint.
     tempoBpm = COLD_CHECK_BPM,
     playedNotes = emptyList(),
     hintShown = false,
-    mode = RunMode.PERFORM,
+    mode = RunMode.MEMORY,
 )
 
 private const val COLD_CHECK_BPM = 60

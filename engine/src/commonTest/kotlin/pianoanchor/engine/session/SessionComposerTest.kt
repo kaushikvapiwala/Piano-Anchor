@@ -53,7 +53,7 @@ class SessionComposerTest {
         history: Map<String, PassageHistory> = emptyMap(),
         budget: DailyBudget = DailyBudget.MIN_20,
         learned: Set<String> = learnedWithPrerequisites(plan),
-    ) = SessionComposer.compose(plan, Curriculum, budget, history, learned, day, noQuizzes)
+    ) = SessionComposer.compose(plan, Curriculum, budget, history, learned, day, noQuizzes, starred = ALL_STARRED)
 
     private fun composeWithQuizzes(
         plan: DailyPlan,
@@ -707,3 +707,6 @@ class SessionComposerTest {
         assertEquals(listOf(4, 7, 6, 3), session.cards.map { it.minutes })
     }
 }
+
+/** Every course skill starred: no piece is memory-ready, so the Song card follows the tempo ladder. */
+private val ALL_STARRED = CourseProgress.skills(Curriculum).mapTo(HashSet()) { it.id }

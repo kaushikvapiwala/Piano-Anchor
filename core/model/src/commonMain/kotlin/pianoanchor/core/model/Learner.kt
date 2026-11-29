@@ -4,8 +4,8 @@ import kotlinx.datetime.LocalDate
 
 /**
  * One FSRS review: a cold check of [skillId] on learner [day] that produced [rating], from [attemptId]. [unaided] is
- * true when the check was played without help (a perform run with no hint, an ear set or a placement); reviews stored
- * before hints faded count as unaided.
+ * true when the check was played without help (a memory run with no hint, an ear set, a quiz or a placement); reviews
+ * stored before hints faded count as unaided.
  */
 public data class Review(
     val skillId: String,

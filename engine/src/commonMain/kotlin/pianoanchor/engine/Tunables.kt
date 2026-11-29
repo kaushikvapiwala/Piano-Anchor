@@ -413,6 +413,16 @@ public object Tunables {
     public const val TEMPO_IDLE_TAKES_BEFORE_PAUSE: Int = 2
 
     /**
+     * How long a Memory run on the Wait rung waits for a correct key before it offers "Back to Practice".
+     *
+     * Why: long enough to search memory for the next note, short enough that a learner who has really forgotten it is
+     * not left staring at a blank staff.
+     *
+     * Source: initial guess (owner spec 2026-11-29), to tune on device.
+     */
+    public const val MEMORY_STUCK_MS: Long = 8_000
+
+    /**
      * How many clean runs in a row on one rung climb the tempo ladder to the next rung.
      *
      * Why: expert practisers repeat a passage correctly several times in a row before raising the tempo; one clean run

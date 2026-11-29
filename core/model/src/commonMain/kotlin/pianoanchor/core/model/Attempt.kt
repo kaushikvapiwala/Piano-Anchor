@@ -17,7 +17,7 @@ public enum class Band { CLEAN, GOOD, KEEP_PRACTISING }
  * Results recompute the same verdicts; null for wait mode and for timed attempts stored before the link delay was measured automatically. [playedNotes]
  * stay as played: the offset is subtracted only when they are analysed. [hintLevel] is the key-hint level the run
  * started at and [hintShown] whether any hint was shown during it (see [HintLevel]); attempts stored before hints
- * faded are FULL and shown. [mode] is how the run was played (attempts stored before perform mode are PRACTICE). [spot]
+ * faded are FULL and shown. [mode] is how the run was played (attempts stored before perform mode are PRACTICE; MEMORY plays without the notes). [spot]
  * is the bar range a spot-loop run played (of a passage sliced to it), null for a full run: a spot attempt is practice
  * only, never a cold check and never counted for hint fading or clean tempos.
  */
@@ -63,8 +63,8 @@ public data class Attempt(
     }
 }
 
-/** A perform run with no hint: what the learner model calls unaided. */
-public val Attempt.unaided: Boolean get() = mode == RunMode.PERFORM && !hintShown
+/** A run that counts as recall: a Memory run with no hint shown (a Perform take still reads the notes). */
+public val Attempt.unaided: Boolean get() = mode == RunMode.MEMORY && !hintShown
 
 /**
  * Whether this is a full run that covered every step: no spot loop, and its events end the passage

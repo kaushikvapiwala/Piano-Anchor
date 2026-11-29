@@ -154,7 +154,7 @@ class PracticeViewModelPerformTest {
             val saved = assertNotNull(attempts.get(assertNotNull(vm.state.value.finishedAttemptId)))
             assertEquals(RunMode.PERFORM, saved.mode)
             assertFalse(saved.hintShown)
-            assertTrue(saved.unaided)
+            assertFalse(saved.unaided)
             assertEquals(Band.CLEAN, saved.band)
         }
 

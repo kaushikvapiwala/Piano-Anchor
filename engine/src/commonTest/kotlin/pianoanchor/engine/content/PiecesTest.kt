@@ -2,13 +2,17 @@ package pianoanchor.engine.content
 
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.session.PassageHistory
+import pianoanchor.engine.session.memoryReady
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class PiecesTest {
-    private fun list(history: Map<String, PassageHistory> = emptyMap()) = Pieces.list(Curriculum, history)
+    private fun list(
+        history: Map<String, PassageHistory> = emptyMap(),
+        starred: Set<String> = emptySet(),
+    ) = Pieces.list(Curriculum, history, starred)
 
     private fun piece(
         id: String,
@@ -102,5 +106,36 @@ class PiecesTest {
             views.filter { it.unitTitle == "More songs" }.map { it.passage.title },
         )
         assertEquals(views.size, views.map { it.passage.id }.toSet().size)
+    }
+
+    @Test
+    fun aPieceIsMemoryReadyWhenP100IsCleanAndItsCourseSkillsAreNotAllStarred() {
+        val history = mapOf(played("ode-to-joy", TempoRung.P100))
+        val skills = checkNotNull(Curriculum.passage("builtin:ode-to-joy")).skills
+        assertEquals(true, piece("ode-to-joy", list(history)).memoryReady)
+        assertEquals(false, piece("ode-to-joy", list(history, starred = skills)).memoryReady)
+        // Some course skill still missing its star keeps it ready.
+        assertEquals(true, piece("ode-to-joy", list(history, starred = skills.drop(1).toSet())).memoryReady)
+    }
+
+    @Test
+    fun aPieceIsNotMemoryReadyBeforeP100IsClean() {
+        val history = mapOf(played("ode-to-joy", TempoRung.P60, TempoRung.P85, cleanWait = true))
+        assertEquals(false, piece("ode-to-joy", list(history)).memoryReady)
+        assertEquals(false, piece("ode-to-joy", list()).memoryReady)
+    }
+
+    @Test
+    fun aPieceWithNoCourseSkillIsNeverMemoryReady() {
+        val ode = checkNotNull(Curriculum.passage("builtin:ode-to-joy"))
+        val (_, history) = played("ode-to-joy", TempoRung.P100)
+        assertEquals(true, memoryReady(ode, history, ode.skills.toSet(), emptySet()))
+        assertEquals(false, memoryReady(ode, history, emptySet(), emptySet()))
+    }
+
+    @Test
+    fun withoutStarsASkillsPieceCleanAtP100IsMemoryReady() {
+        val views = Pieces.list(Curriculum, mapOf(played("ode-to-joy", TempoRung.P100)))
+        assertEquals(true, piece("ode-to-joy", views).memoryReady)
     }
 }
