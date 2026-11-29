@@ -78,6 +78,15 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 
+## Shared implementation queue
+
+- Codex and Claude Code use GitHub main's “Next up” in `docs/ROADMAP.md` as one queue. Follow
+  `docs/agent-queue.md` for starting, continuing and handing off the first item.
+- An unattended implementer must acquire the shared GitHub claim before modifying files or an implementation PR.
+  Confirm ownership before publishing. If there is a claim, an unresolved queue change, an unready first item or
+  an unmerged dependency, stop. Advance only when the first item's PR and its queue removal are on main.
+- Read-only review can run alongside the implementer. The Claude runner's local lock covers its own checkout.
+
 ## Never
 - Copy code from GPL projects, piano-vendor apps or commercial learning apps (clean-room; Apache-2.0 repo).
 - Write a piano setting (SysEx address) that isn't documented and verified; probe unknown ones with reads only.
