@@ -17,20 +17,20 @@ class GitHubUpdateCheckAdapterTest {
         extra: String = "",
     ) = HttpResponse(200, """{"id":1,"tag_name":"$tag","html_url":"$page"$extra}""")
 
-    private fun adapter(getter: HttpGetter) = GitHubUpdateCheckAdapter(getter, "0.1.0", REPOSITORY)
+    private fun adapter(getter: HttpClient) = GitHubUpdateCheckAdapter(getter, "0.1.0", REPOSITORY)
 
     @Test
     fun `parses tag and page`() =
         runTest {
-            val getter = FakeHttpGetter(answer(extra = ""","name":"Second","assets":[{"url":"x"}],"draft":false"""))
+            val getter = FakeHttpClient(answer(extra = ""","name":"Second","assets":[{"url":"x"}],"draft":false"""))
             assertEquals(Release("0.2.0", PAGE), adapter(getter).latest())
         }
 
     @Test
     fun `strips a leading v`() =
         runTest {
-            assertEquals("0.2.0", adapter(FakeHttpGetter(answer(tag = "v0.2.0"))).latest()?.version)
-            assertEquals("0.2.0", adapter(FakeHttpGetter(answer(tag = "0.2.0"))).latest()?.version)
+            assertEquals("0.2.0", adapter(FakeHttpClient(answer(tag = "v0.2.0"))).latest()?.version)
+            assertEquals("0.2.0", adapter(FakeHttpClient(answer(tag = "0.2.0"))).latest()?.version)
         }
 
     @Test
@@ -38,12 +38,12 @@ class GitHubUpdateCheckAdapterTest {
         runTest {
             val getters =
                 listOf(
-                    FakeHttpGetter(HttpResponse(404, """{"message":"Not Found"}""")),
-                    FakeHttpGetter(HttpResponse(403, """{"message":"API rate limit exceeded"}""")),
-                    FakeHttpGetter(failure = RuntimeException("timeout")),
-                    FakeHttpGetter(HttpResponse(200, "not json")),
-                    FakeHttpGetter(HttpResponse(200, """{"tag_name":"v1.0.0"}""")),
-                    FakeHttpGetter(answer(tag = "v")),
+                    FakeHttpClient(HttpResponse(404, """{"message":"Not Found"}""")),
+                    FakeHttpClient(HttpResponse(403, """{"message":"API rate limit exceeded"}""")),
+                    FakeHttpClient(failure = RuntimeException("timeout")),
+                    FakeHttpClient(HttpResponse(200, "not json")),
+                    FakeHttpClient(HttpResponse(200, """{"tag_name":"v1.0.0"}""")),
+                    FakeHttpClient(answer(tag = "v")),
                 )
             getters.forEach { assertNull(adapter(it).latest()) }
         }
@@ -57,14 +57,14 @@ class GitHubUpdateCheckAdapterTest {
                 "https://github.com/kaushikvapiwala/Piano-Anchor-fork/releases/tag/v0.2.0",
                 "http://github.com/$REPOSITORY/releases/tag/v0.2.0",
             )) {
-                assertNull(adapter(FakeHttpGetter(answer(page = page))).latest(), page)
+                assertNull(adapter(FakeHttpClient(answer(page = page))).latest(), page)
             }
         }
 
     @Test
     fun `sends only the two headers`() =
         runTest {
-            val getter = FakeHttpGetter(answer())
+            val getter = FakeHttpClient(answer())
             adapter(getter).latest()
             assertEquals(
                 listOf(
@@ -78,7 +78,7 @@ class GitHubUpdateCheckAdapterTest {
     @Test
     fun `cancellation is not swallowed`() =
         runTest {
-            val getter = FakeHttpGetter(failure = CancellationException("cancelled"))
+            val getter = FakeHttpClient(failure = CancellationException("cancelled"))
             assertFailsWith<CancellationException> { adapter(getter).latest() }
         }
 }

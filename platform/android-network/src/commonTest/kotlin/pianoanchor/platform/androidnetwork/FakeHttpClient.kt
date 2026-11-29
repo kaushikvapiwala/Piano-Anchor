@@ -1,18 +1,15 @@
 package pianoanchor.platform.androidnetwork
 
-/** An [HttpGetter] that answers [response] or throws [failure], recording each request. */
-internal class FakeHttpGetter(
+/** An [HttpClient] that answers [response] or throws [failure], recording each request. */
+internal class FakeHttpClient(
     private val response: HttpResponse? = null,
     private val failure: Exception? = null,
-) : HttpGetter {
+) : HttpClient {
     /** Each request as (url, headers). */
     val requests = mutableListOf<Pair<String, Map<String, String>>>()
 
-    override suspend fun get(
-        url: String,
-        headers: Map<String, String>,
-    ): HttpResponse {
-        requests += url to headers
+    override suspend fun send(request: HttpRequest): HttpResponse {
+        requests += request.url to request.headers
         failure?.let { throw it }
         return checkNotNull(response)
     }

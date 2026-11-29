@@ -25,4 +25,15 @@ public data class SettingsActions(
     val onDeleteLearner: () -> Unit = {},
     val onConfirmDeleteLearner: () -> Unit = {},
     val onCancelDeleteLearner: () -> Unit = {},
+    val onSignIn: () -> Unit = {},
+    val onSignOut: () -> Unit = {},
+    val onConfirmSignOut: () -> Unit = {},
+    val onCancelSignOut: () -> Unit = {},
+    val onDeleteRemote: () -> Unit = {},
+    val onConfirmDeleteRemote: () -> Unit = {},
+    val onCancelDeleteRemote: () -> Unit = {},
+    /** Picks the Drive learner (by id; null: "A new learner") for the local learner in the match dialog. */
+    val onChooseMatch: (localId: String, remoteId: String?) -> Unit = { _, _ -> },
+    val onConfirmMatches: () -> Unit = {},
+    val onCancelMatches: () -> Unit = {},
 )

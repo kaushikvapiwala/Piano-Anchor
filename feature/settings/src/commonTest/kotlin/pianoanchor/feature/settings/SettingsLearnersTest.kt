@@ -37,7 +37,7 @@ class SettingsLearnersTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(store: ProfileRepositoryPort = profiles) =
-        SettingsViewModel(FakeSettingsRepository(), store).also { runCurrent() }
+        SyncKit(FakeSettingsRepository()).viewModel(store).also { runCurrent() }
 
     @Test
     fun `shows the active learner and how many there are`() =

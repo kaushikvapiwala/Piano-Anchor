@@ -61,4 +61,25 @@
     <string name="settings_learner_cancel">Cancel</string>
     <string name="settings_learner_delete_text">Delete %1$s? Their progress on this phone is removed.</string>
     <string name="settings_learner_delete_confirm">Delete</string>
+    <string name="settings_learner_delete_text_synced">Delete %1$s? Their progress on this phone and in Google Drive is removed.</string>
+    <string name="settings_group_sync">Sync</string>
+    <string name="settings_sync_sign_in">Sign in with Google</string>
+    <string name="settings_sync_note">Keeps every learner's progress in a hidden folder of your Google Drive. Only this app can see it.</string>
+    <string name="settings_sync_unavailable">Sign-in isn't available on this phone or in this build</string>
+    <string name="settings_sync_failed">Sign-in didn't work. Try again.</string>
+    <string name="settings_sync_account">Signed in as %1$s</string>
+    <string name="settings_sync_paused">Sync paused: %1$s</string>
+    <string name="settings_sync_paused_sign_in">Sign in again</string>
+    <string name="settings_sync_paused_full">Your Google Drive is full</string>
+    <string name="settings_sync_paused_update">Update the app to sync</string>
+    <string name="settings_sync_sign_out">Sign out</string>
+    <string name="settings_sync_sign_out_text">Sign out? Progress stays on this phone and in Drive.</string>
+    <string name="settings_sync_delete">Delete my data in Drive</string>
+    <string name="settings_sync_delete_text">Delete every learner's progress from Google Drive? It stays on this phone. Other phones signed in with this account will upload theirs again at their next sync.</string>
+    <string name="settings_sync_delete_offline">Connect to the internet to delete</string>
+    <string name="settings_sync_cancel">Cancel</string>
+    <string name="settings_sync_match_title">Same learner?</string>
+    <string name="settings_sync_match_row">%1$s on this phone is…</string>
+    <string name="settings_sync_match_new">A new learner</string>
+    <string name="settings_sync_match_continue">Continue</string>
 </resources>
