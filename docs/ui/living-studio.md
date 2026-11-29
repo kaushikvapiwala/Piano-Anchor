@@ -503,16 +503,18 @@ error card (always first), the greeting and the course path; the side pane holds
 "Practised 9 of the last 16 days" and the update banner. The old per-card layout is gone (ADR 0028).
 
 - **Course path**: the beginner course as a row that scrolls left to right. A unit banner (unit number and title,
-  Space Grotesk 700 16 sp) sits above the first node of each unit; there is one node per course concept (the "More
+  Space Grotesk 700 16 sp) sits above the first node of each unit and stays at the pane's left edge while that unit is
+  in view (the last unit's banner stays to the end of the row); there is one node per course concept (the "More
   songs" unit is left out), 56 dp circles on a gentle wave (alternating 36 dp up and down, 104 dp apart) joined by a
   4 dp line that is solid plum up to "you are here" and dotted divider colour after. States: learned (plum fill, ★),
   passed (correct-blue fill, ✓), you are here (page fill, 4 dp plum ring, 72 dp), upcoming (tile fill, divider ring);
-  nothing is locked. A node due for recall today carries a small "Review" badge; a half ring marks a lesson left
+  nothing is locked. Each node shows its concept title under it (12 sp, two lines at most, the "you are here" title bold). A node due for recall today carries a small "Review" badge; a half ring marks a lesson left
   mid-way. A tap opens the concept's lesson (Pianos when no piano is connected). TalkBack reads "Unit 2, Left hand C
-  position, learned", "…, you are here" or "…, review due". The path opens with the "you are here" node at 40 % of the
-  pane's width and scrolls freely; while that node is off-screen a "You are here" chip at the pane's edge scrolls back
+  position, learned", "…, you are here" or "…, review due". The session bubble sits right of the "you are here" node, in the row (the line runs behind it), so the whole path
+  fits the screen's height. The path opens with the "you are here" node at 40 % of the
+  pane's width (further left when the bubble needs the room) and scrolls freely; while that node is off-screen a "You are here" chip at the pane's edge scrolls back
   to it. When every concept is passed no node is "you are here", the last banner adds "Course complete" and the
-  session bubble sits above the last node. A "More songs →" link after the last node opens the Songs tab, where every
+  session bubble sits right of the last node. A "More songs →" link after the last node opens the Songs tab, where every
   piece stays. Nothing animates but the chip's scroll.
 
 - **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and, on the same
@@ -537,8 +539,8 @@ error card (always first), the greeting and the course path; the side pane holds
   "Busy week? **Pause this week**" with "Paused weeks never break your streak." Pausing asks to confirm. A paused week
   reads "This week is paused" with no button. Dots at the bottom show the pauses left (two at most, one comes back
   four weeks after it was used).
-- **All caught up**: "All caught up. Play a song or come back tomorrow." above the hero, if nothing but a song or
-  sight-reading is due.
+- **All caught up**: "All caught up. Play a song or come back tomorrow." above the path, if nothing but a song or
+  sight-reading is due and the bubble does not already say "Done for today".
 - **Storage error**: an `errorContainer` card with Retry. The list reloads when the screen is opened again after a run.
 
 ## Session flow

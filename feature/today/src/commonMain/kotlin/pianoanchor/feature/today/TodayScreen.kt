@@ -71,7 +71,8 @@ public fun TodayScreen(
             ) {
                 if (state.storageFailed) ErrorCard(actions.onRetry)
                 Header(state)
-                if (state.session != null && state.caughtUp) {
+                // "Done for today" in the bubble says the same, so the line only shows without it.
+                if (state.session != null && state.caughtUp && !state.doneToday) {
                     Text(stringResource(Res.string.today_caught_up), style = MaterialTheme.typography.bodyLarge)
                 }
                 state.path?.let { path ->

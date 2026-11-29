@@ -36,6 +36,6 @@ play-along step still ends when its run is saved. The weekly streak reads practi
 `STREAK_READ_WEEKS` weeks, going further back only while every week of the window met its goal. The new thresholds are in
 `Tunables`.
 
-Amended 2026-11-29: the hero is no longer a card of its own in the plan column. It is the bubble above the "you are here"
-node of Today's course path (above the last node once the course is complete); Start session, Choose steps, the pedal
+Amended 2026-11-29: the hero is no longer a card of its own in the plan column. It is the bubble beside the "you are here"
+node of Today's course path (beside the last node once the course is complete); Start session, Choose steps, the pedal
 start and Done for today behave as before.

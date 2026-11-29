@@ -247,6 +247,39 @@ class TodayScreenTest {
         }
 
     @Test
+    fun theLastUnitBannerStaysInViewWhenTheCourseOpensAtItsEnd() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme { TodayScreen(state(path = pathOf(course.size), doneToday = true), TodayActions()) }
+            }
+
+            onNodeWithText("Course complete").assertIsDisplayed()
+            onNodeWithText("Unit 7", substring = true).assertIsDisplayed()
+        }
+
+    @Test
+    fun theCaughtUpLineShowsWhenNothingButASongIsDue() =
+        runComposeUiTest {
+            val songOnly = Session(listOf(song), 0, 0, 6, 0, emptyList())
+            val caughtUp = TodayState(session = songOnly, steps = SessionRunner.steps(songOnly), path = pathOf())
+            setContent {
+                PianoAnchorTheme { TodayScreen(caughtUp, TodayActions()) }
+            }
+            onNodeWithText("All caught up. Play a song or come back tomorrow.").assertExists()
+        }
+
+    @Test
+    fun withTheDoneBubbleTheCaughtUpLineIsGone() =
+        runComposeUiTest {
+            val songOnly = Session(listOf(song), 0, 0, 6, 0, emptyList())
+            val done = TodayState(session = songOnly, doneToday = true, path = pathOf())
+            setContent { PianoAnchorTheme { TodayScreen(done, TodayActions()) } }
+
+            onNodeWithText("Done for today").assertExists()
+            onNodeWithText("All caught up. Play a song or come back tomorrow.").assertDoesNotExist()
+        }
+
+    @Test
     fun theTrimViewUpdatesTheStartButtonAndSkipsTheSwitchedOffStep() =
         runComposeUiTest {
             val starts = mutableListOf<Set<Int>>()

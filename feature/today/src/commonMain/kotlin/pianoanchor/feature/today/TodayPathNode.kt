@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -27,8 +28,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.lesson.NodeState
 import pianoanchor.feature.today.resources.Res
@@ -45,70 +50,100 @@ import pianoanchor.ui.shell.pianoAnchorColors
 private val HereRing = 4.dp
 private val UpcomingRing = 2.dp
 private val HereDot = 16.dp
+private val LabelShape = RoundedCornerShape(4.dp)
+private val LabelTextSize = 12.sp
 private val BadgeShape = RoundedCornerShape(8.dp)
 private const val HALF_RING_START = 90f
 private const val HALF_RING_SWEEP = 180f
 
+/**
+ * One node: the circle with its mark and the concept's title under it (the label is part of the node's one TalkBack
+ * description, "Unit 2, Left hand C position, learned", so it isn't read twice). [wave] moves the circle up or down
+ * from the line's centre.
+ */
 @Composable
 internal fun NodeView(
     slot: Slot,
     onOpenLesson: (String) -> Unit,
-    modifier: Modifier,
+    wave: Dp,
 ) {
     val node = slot.node
-    val plum = MaterialTheme.colorScheme.primary
     val size = if (node.state == NodeState.HERE) HereSize else NodeSize
     val description = nodeDescription(slot)
-    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
-        Box(
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier =
+            Modifier
+                .offset(y = NodeAreaHeight / 2 + wave - size / 2)
+                .width(LabelWidth)
+                .clickable(role = Role.Button, onClick = { onOpenLesson(node.skill.id) })
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    onClick {
+                        onOpenLesson(node.skill.id)
+                        true
+                    }
+                },
+    ) {
+        Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .then(nodeLook(node.state))
+                        .then(
+                            if (node.inProgress) {
+                                halfRing(
+                                    MaterialTheme.pianoAnchorColors.waiting,
+                                    if (node.state == NodeState.HERE) HereRing + LineWidth / 2 else UpcomingRing * 2,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                NodeMark(node.state)
+            }
+            if (node.review) ReviewBadge(Modifier.align(Alignment.TopEnd))
+        }
+        // The surface colour behind the label keeps the line that passes under it from striking through the words.
+        Text(
+            node.skill.title,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = LabelTextSize),
+            fontWeight = if (node.state == NodeState.HERE) FontWeight.Bold else null,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier =
                 Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .then(nodeLook(node.state))
-                    .then(
-                        if (node.inProgress) {
-                            halfRing(
-                                MaterialTheme.pianoAnchorColors.waiting,
-                                if (node.state == NodeState.HERE) HereRing + LineWidth / 2 else UpcomingRing * 2,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ).clickable(role = Role.Button, onClick = { onOpenLesson(node.skill.id) })
-                    .clearAndSetSemantics {
-                        contentDescription = description
-                        role = Role.Button
-                        onClick {
-                            onOpenLesson(node.skill.id)
-                            true
-                        }
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            when (node.state) {
-                NodeState.LEARNED -> {
-                    NodeMark(
-                        stringResource(Res.string.today_path_mark_learned),
-                        MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
+                    .padding(top = 2.dp)
+                    .background(MaterialTheme.colorScheme.surface, LabelShape)
+                    .padding(horizontal = 2.dp),
+        )
+    }
+}
 
-                NodeState.PASSED -> {
-                    NodeMark(
-                        stringResource(Res.string.today_path_mark_passed),
-                        MaterialTheme.colorScheme.surface,
-                    )
-                }
-
-                NodeState.HERE -> {
-                    Box(Modifier.size(HereDot).background(plum, CircleShape))
-                }
-
-                NodeState.UPCOMING -> {}
-            }
+@Composable
+private fun NodeMark(state: NodeState) {
+    val plum = MaterialTheme.colorScheme.primary
+    when (state) {
+        NodeState.LEARNED -> {
+            MarkText(stringResource(Res.string.today_path_mark_learned), MaterialTheme.colorScheme.onPrimary)
         }
-        if (node.review) ReviewBadge(Modifier.align(Alignment.TopEnd))
+
+        NodeState.PASSED -> {
+            MarkText(stringResource(Res.string.today_path_mark_passed), MaterialTheme.colorScheme.surface)
+        }
+
+        NodeState.HERE -> {
+            Box(Modifier.size(HereDot).background(plum, CircleShape))
+        }
+
+        NodeState.UPCOMING -> {}
     }
 }
 
@@ -189,7 +224,7 @@ private fun ReviewBadge(modifier: Modifier) {
 }
 
 @Composable
-private fun NodeMark(
+private fun MarkText(
     mark: String,
     color: Color,
 ) {
