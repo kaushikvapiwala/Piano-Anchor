@@ -2,7 +2,6 @@ package pianoanchor.feature.today
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -14,7 +13,6 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.MidiDevice
-import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.RunMode
@@ -25,8 +23,11 @@ import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.AutoConnectState
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.sight.SightReadingGenerator
+import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.Test
@@ -259,130 +260,73 @@ class TodayViewModelTest : TodayViewModelFixture() {
 
     private val remembered = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
 
-    /** A Today whose wired piano is unplugged, with [remembered] stored (or not) and advertising. */
-    private suspend fun TestScope.reconnecting(
-        remember: Boolean = true,
-        discovery: MidiDiscoveryPort = piano,
-    ): TodayViewModel {
+    /** A Today whose wired piano is unplugged, with [remembered] stored and advertising; the helper is started. */
+    private suspend fun TestScope.autoConnecting(connect: PianoAutoConnect = autoConnect): TodayViewModel {
         piano.unplug()
         piano.advertised = listOf(remembered)
-        if (remember) settings.update { it.copy(lastPiano = remembered) }
-        return TodayViewModel(
-            LearnerModel(Curriculum.graph, learnerRepository),
-            settings,
-            attempts,
-            piano,
-            discovery,
-            calibration,
-            clock,
-            TimeZone.UTC,
-            updateCheck,
-            INSTALLED,
-            SessionProgress(settings),
-        )
+        settings.update { it.copy(lastPiano = remembered) }
+        val vm = viewModel(connect)
+        connect.start(backgroundScope)
+        runCurrent()
+        return vm
     }
 
     @Test
-    fun theRememberedPianoIsReconnectedAndShownConnectingUntilItIsListed() =
+    fun theChipSaysConnectingWhileTheHelperConnectsTheRememberedPiano() =
         runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
-            val vm =
-                reconnecting(
-                    discovery =
-                        object : MidiDiscoveryPort by piano {
-                            override suspend fun connect(device: MidiDevice) {
-                                gate.await()
-                                piano.connect(device)
-                            }
-                        },
-                )
-            runCurrent()
-            assertTrue(vm.state.value.connecting)
+            val gated =
+                object : MidiDiscoveryPort by piano {
+                    override suspend fun connect(device: MidiDevice) {
+                        gate.await()
+                        piano.connect(device)
+                    }
+                }
+            val vm = autoConnecting(PianoAutoConnect(gated, piano, settings, FakeClock()))
+            assertEquals(AutoConnectState.Connecting(remembered), vm.state.value.autoConnect)
             assertNull(vm.state.value.piano)
 
             gate.complete(Unit)
             runCurrent()
 
-            assertFalse(vm.state.value.connecting)
+            assertEquals(AutoConnectState.Connected(remembered), vm.state.value.autoConnect)
             assertEquals(PianoChip(remembered, Transport.BLE, null), vm.state.value.piano)
-            assertEquals(listOf(remembered), piano.connectCalls)
         }
 
     @Test
-    fun aFailedReconnectLeavesNoPianoAndNoRetry() =
+    fun theChipSaysNoPianoWhenNothingIsTriedOrBluetoothIsOff() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertEquals(AutoConnectState.Idle, vm.state.value.autoConnect)
+            piano.unplug()
+            piano.bluetoothProblem = BluetoothUnavailableException.Reason.BLUETOOTH_OFF
+            autoConnect.start(backgroundScope)
+            runCurrent()
+            assertEquals(AutoConnectState.Idle, vm.state.value.autoConnect)
+            assertNull(vm.state.value.piano)
+        }
+
+    @Test
+    fun theChipSaysCantReachAfterRepeatedFailures() =
+        runTest(dispatcher) {
+            piano.unplug()
+            settings.update { it.copy(lastPiano = remembered) } // not advertising: every open fails
+            val vm = viewModel()
+            autoConnect.start(backgroundScope)
+            advanceTimeBy(Tunables.AUTO_CONNECT_RETRY_INITIAL_MS * Tunables.AUTO_CONNECT_HINT_ATTEMPTS)
+            runCurrent()
+            assertEquals(
+                AutoConnectState.Failing(remembered, Tunables.AUTO_CONNECT_HINT_ATTEMPTS),
+                vm.state.value.autoConnect,
+            )
+        }
+
+    @Test
+    fun theChipAsksForBluetoothWhenThePermissionIsMissing() =
         runTest(dispatcher) {
             piano.bluetoothProblem = BluetoothUnavailableException.Reason.PERMISSION_DENIED
-            val vm = reconnecting()
-            runCurrent()
-            assertFalse(vm.state.value.connecting)
-            assertNull(vm.state.value.piano)
-            piano.bluetoothProblem = null
-            val unreachable =
-                reconnecting(
-                    discovery =
-                        object : MidiDiscoveryPort by piano {
-                            override suspend fun connect(device: MidiDevice) {
-                                piano.connectCalls += device
-                                throw MidiDeviceUnavailableException(device.id)
-                            }
-                        },
-                )
-            runCurrent()
-            assertFalse(unreachable.state.value.connecting)
-            assertNull(unreachable.state.value.piano)
-            assertEquals(listOf(remembered, remembered), piano.connectCalls)
-        }
-
-    @Test
-    fun aReconnectThatNeverReturnsGivesUpAfterTheTimeout() =
-        runTest(dispatcher) {
-            val vm =
-                reconnecting(
-                    discovery =
-                        object : MidiDiscoveryPort by piano {
-                            override suspend fun connect(device: MidiDevice) = awaitCancellation()
-                        },
-                )
-            runCurrent()
-            assertTrue(vm.state.value.connecting)
-
-            advanceTimeBy(Tunables.RECONNECT_LAST_PIANO_TIMEOUT_MS + 1)
-
-            assertFalse(vm.state.value.connecting)
-            assertNull(vm.state.value.piano)
-        }
-
-    @Test
-    fun aRememberedPianoThatIsAlreadyListedIsNotConnectedAgain() =
-        runTest(dispatcher) {
-            settings.update { it.copy(lastPiano = piano.device) }
-            val vm = viewModel()
-            assertFalse(vm.state.value.connecting)
-            assertEquals(
-                piano.device,
-                vm.state.value.piano
-                    ?.device,
-            )
-            assertEquals(emptyList(), piano.connectCalls)
-        }
-
-    @Test
-    fun nothingRememberedMeansNoConnect() =
-        runTest(dispatcher) {
-            val vm = reconnecting(remember = false)
-            runCurrent()
-            assertFalse(vm.state.value.connecting)
-            assertNull(vm.state.value.piano)
-            assertEquals(emptyList(), piano.connectCalls)
-        }
-
-    @Test
-    fun anUnreadableStoreSkipsTheReconnect() =
-        runTest(dispatcher) {
-            val vm = reconnecting(remember = false)
-            settings.failing = true
-            runCurrent()
-            assertFalse(vm.state.value.connecting)
+            val vm = autoConnecting()
+            assertEquals(AutoConnectState.NeedsPermission, vm.state.value.autoConnect)
             assertEquals(emptyList(), piano.connectCalls)
         }
 
@@ -403,7 +347,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     ble,
-                    ble,
+                    PianoAutoConnect(ble, ble, settings, FakeClock()),
                     calibration,
                     clock,
                     TimeZone.UTC,
@@ -420,7 +364,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     other,
-                    other,
+                    PianoAutoConnect(other, other, settings, FakeClock()),
                     calibration,
                     clock,
                     TimeZone.UTC,
@@ -511,7 +455,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     piano,
-                    piano,
+                    autoConnect,
                     calibration,
                     monday,
                     TimeZone.UTC,
@@ -621,7 +565,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     piano,
-                    piano,
+                    autoConnect,
                     calibration,
                     FakeWallClock(Instant.parse("2026-11-18T02:00:00Z")),
                     TimeZone.UTC,
@@ -647,7 +591,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     piano,
-                    piano,
+                    autoConnect,
                     calibration,
                     FakeWallClock(Instant.parse("2026-11-18T01:00:00Z")),
                     TimeZone.UTC,

@@ -1,14 +1,16 @@
 # Bluetooth LE MIDI
 
 How `:platform:android-midi` finds, connects and keeps Bluetooth LE MIDI pianos (slice 1.4b), behind
-`MidiDiscoveryPort`. Code: `AndroidMidiAdapter.kt` and `ReconnectPolicy.kt` (logic, `commonMain`) and
+`MidiDiscoveryPort`. Code: `AndroidMidiAdapter.kt`, `BluetoothConnections.kt` and `ReconnectPolicy.kt` (logic, `commonMain`) and
 `MidiManagerSystem.kt` (glue, `androidMain`). Listing, opening and timestamps work as for any device; see
 `docs/protocols/android-midi.md`.
 
 ## Background
 - BLE MIDI devices advertise the service UUID `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`. The scan filters on it only.
-- MIDI has to be connected from an app. Pairing in Android's Bluetooth settings pairs only Bluetooth audio: a piano
-  can show up there as "… Audio" while its MIDI side is a separate BLE device ("… MIDI").
+- MIDI has to be connected from an app: Android's settings do not open a MIDI link. Settings pairing is not always
+  audio only, though: a piano can show up there as "… Audio" while its MIDI side is a separate BLE device ("… MIDI"),
+  but the owner's Pixel also lists the MIDI side among the *bonded* devices, with the BLE MIDI service in its cached
+  `uuids`. Such a bonded piano is what `known()` offers (see "Known pianos").
 - `MidiManager.openBluetoothDevice` hands the link to Android's own BLE MIDI service, which asks for a high
   connection priority and a large MTU by itself. It never reconnects: when the link drops it closes the device and
   removes it from the device list, and the app has to open it again.
@@ -36,16 +38,57 @@ How `:platform:android-midi` finds, connects and keeps Bluetooth LE MIDI pianos 
   be reopened is opened again at once.
 - When the link drops, the adapter rides it out (next section). The adapter closes the dead handle and reopens the device after `BLE_RECONNECT_INITIAL_MS` (1 s),
   doubling the wait up to `BLE_RECONNECT_MAX_MS` (30 s). No attempt starts later than `BLE_RECONNECT_GIVE_UP_MS`
-  (5 min, counted over the waits) after the drop; then the adapter forgets the device. While Bluetooth is off or a
-  permission is missing, an attempt is skipped but its wait still counts. After a successful reopen the device is
+  (5 min, counted over the waits) after the drop; then the adapter forgets the device and lets go of its senders.
+  While Bluetooth is off or a permission is missing no attempt is made and nothing counts: the adapter only polls
+  every `BLE_RECONNECT_INITIAL_MS`, so a Bluetooth that comes back later still finds the piano reopened. After a successful reopen the device is
   listed under the same id; callers collect `events()` again. A later drop starts the backoff over.
-- `disconnect(device)` stops the retries and closes the device. Connected devices are remembered in memory only:
-  remembering the last piano across app restarts needs storage and comes later.
-- `connect` opens the device while holding the adapter's connection lock, so connecting a second piano waits for
-  the first open to finish. The app connects one piano at a time; per-device locking can come with multi-piano use.
+- `disconnect(device)` stops the retries and closes every input and output the adapter holds for the device (see
+  "The output link leak"), then the Bluetooth handle. Connected devices are remembered in memory only; the last
+  piano across restarts is `Settings.lastPiano`.
+- `connect` waits for Android's open for at most `BLE_OPEN_TIMEOUT_MS` (10 s) and then fails with
+  `MidiDeviceUnavailableException`; the keeper's reopen is bounded the same way. The adapter's lock guards only the
+  bookkeeping, never that wait: connects to the same device queue on a lock of their own, and `disconnect` never
+  waits for a hung open. An open that answers after a `disconnect` is closed at once; one that answers after the
+  timeout closes its device through the usual cancellation path.
 - Reconnecting runs in the scope the adapter was created with (an app-lived scope on Android; see ADR 0015).
-- Errors: a missing permission gives `BluetoothUnavailableException(PERMISSION_DENIED)`; Bluetooth off, no Bluetooth
-  LE, or a scan the platform refuses gives `BLUETOOTH_OFF`.
+- Errors: a missing permission gives `BluetoothUnavailableException(PERMISSION_DENIED)`; Bluetooth off or no
+  Bluetooth LE scanning (`SCAN_FAILED_FEATURE_UNSUPPORTED`) gives `BLUETOOTH_OFF`; any other scan failure code gives
+  `SCAN_FAILED` ("Couldn't search right now. Try again in a few seconds.").
+
+## The output link leak
+Android keeps a Bluetooth MIDI device's GATT link up while any client holds the device open. The adapter opens an
+output sender per device for the Identity Request and the link-delay measurement and used to close it only when a
+later `send()` noticed the device was gone. After "Forget" (or the onboarding's release of pianos not chosen) the app
+therefore still held the piano: it stayed connected to the phone, stopped advertising, and the next scan found
+nothing until the piano was restarted. Now each sender is recorded with its device id, and `disconnect(device)`, or a
+keeper that gives up, closes them. Open input readers are closed by their owners, as before (one reader per input).
+
+## Known pianos
+`known()` lists the pianos Android already knows and `connect` can open without a scan: devices bonded to the phone
+of type LE or dual whose cached service list contains the BLE MIDI service (names from the bond), plus
+`Settings.lastPiano` when it is Bluetooth, minus anything listed. A bonded piano that is already GATT-connected, or
+that only lists the service UUID in its scan response, never shows up in a scan; this is how it is found. It needs
+`BLUETOOTH_CONNECT`; without it, or with Bluetooth off, the list is empty. It never throws.
+
+## Auto-connect and the background
+`PianoAutoConnect` (engine) is started by `MainActivity.onStart` and
+stopped by `onStop`, through one helper that Today, Pianos and the lifecycle hook share.
+- **Start.** If any piano is listed, it is Connected. Otherwise it first probes `scan()`, which fails at once when
+  Bluetooth can't be used without starting a radio scan: a missing permission ends the loop in `NeedsPermission` (the
+  chip reads "Allow Bluetooth"; granting the permission calls start again), Bluetooth off or a scan the platform
+  refuses only waits. Then it tries `Settings.lastPiano`, then each of `known()`, each `connect` bounded by
+  `BLE_OPEN_TIMEOUT_MS`. After a whole round fails it waits `AUTO_CONNECT_RETRY_INITIAL_MS` (3 s), doubling up to
+  `AUTO_CONNECT_RETRY_MAX_MS` (30 s), and tries again for as long as it is started. A piano that is listed meanwhile
+  ends the loop. A success is stored as `lastPiano`.
+- **Failing.** After `AUTO_CONNECT_HINT_ATTEMPTS` (3) failed opens of one piano the state is `Failing`: Pianos says
+  "Can't reach <name>. If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the
+  piano off and on." with a button to Android's Bluetooth settings, and Today's chip reads "Can't reach <name>". The
+  attempts go on.
+- **Background.** When the app goes to the background (`onStop`) the helper stops and disconnects every Bluetooth
+  piano it tried and every Bluetooth piano that is listed (Pianos and the onboarding connect through the same port),
+  so the phone, its settings and other apps can reach the piano. USB pianos are untouched. A run in progress ends as
+  on any disconnect ("Piano disconnected"). Coming back starts the loop again. Forget stops the loop first, so it
+  does not take the piano back as soon as it is let go.
 
 ## Riding out a brief drop
 Android's link to some pianos drops for 1 to 3 s and comes back by itself, so the adapter hides short drops from
@@ -72,6 +115,8 @@ its readers. It applies only to Bluetooth devices the adapter keeps connected (`
 
 ## Still unverified (owner test T8 on the real piano)
 - The scan and connect glue on a phone; whether the piano needs re-pairing after a drop; which error codes the
-  scan reports in practice (every scan failure is reported as `BLUETOOTH_OFF` for now).
+  scan reports in practice.
+- `BLE_OPEN_TIMEOUT_MS`, the auto-connect backoff and the three-attempt hint are first guesses; the bonded list and the
+  background release are checked by the owner's device check in `docs/ROADMAP.md`.
 - Latency and jitter over BLE, and how often the link drops in a 60-minute session. The scan timeout and the three
   reconnect values are first guesses to revisit after that soak test.

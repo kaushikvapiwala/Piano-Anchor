@@ -456,8 +456,20 @@ right pane (the rest) is the note log. Each pane scrolls on its own. When a Blue
 and none listed, a line under "No piano found" says pianos turn Bluetooth off when idle and need switching off and on
 again; it goes when a scan starts or a piano is listed.
 
-The piano connected last through onboarding or Pianos is remembered. Its row on Pianos (when it is listed) has a
-"Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano and stops Today reconnecting it.
+Under the devices, a section "Paired with this phone" lists the known pianos that are not listed (bonded to the phone,
+or the remembered one), each with a "Connect" text button (TalkBack: "Connect FP-30X"). While its connect runs the row
+reads "Connecting…" in place of the button and the status line says "Connecting to FP-30X…"; a failed connect shows the
+"not available" card. Scanned pianos that are already known appear only under "Paired with this phone".
+
+The piano connected last through onboarding or Pianos is remembered. Its row on Pianos, in "Paired with this phone"
+when it is not listed, has a "Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano, stops the
+automatic connect and stops Today reconnecting it.
+
+When the automatic connect has failed three times on a paired piano, a card at the top of the devices says "Can't reach
+<name>. If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on."
+with a "Bluetooth settings" button. A scan the platform could not run (not Bluetooth being off) gives the error card
+"Couldn't search right now. Try again in a few seconds."
+
 
 ## Today screen
 
@@ -469,10 +481,12 @@ error card (always first), the greeting and the session hero; the side pane hold
 
 - **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
   "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
-- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; "No piano"
-  opens Pianos; "Connecting…" while the app reconnects the remembered piano in the background when Today opens, with
-  no scan and no dialog; if that fails the chip reads "No piano", with no error card and no retry until Today opens
-  again.
+- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; it follows
+  the app's automatic connect, which starts whenever the app comes to the foreground (no scan UI, no dialog):
+  "Connecting…" while it connects the remembered or a paired piano; "No piano" when there is nothing to try yet or
+  Bluetooth is off (it retries quietly); "Can't reach <name>" after three failed opens (taps open Pianos, which
+  explains the fix); "Allow Bluetooth" when the Bluetooth permission was never granted (the tap asks for it, the
+  same request as Pianos; no prompt opens by itself). "No piano" and the others open Pianos.
 - TalkBack reads the plan first, then the side pane.
 - **Session hero**: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
   minutes; the caption "5 steps, about 25 minutes" is what TalkBack reads), the **Start session** button and a text

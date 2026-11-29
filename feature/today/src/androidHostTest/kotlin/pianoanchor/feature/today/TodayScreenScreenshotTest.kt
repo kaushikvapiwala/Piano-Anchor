@@ -15,6 +15,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionRunner
@@ -116,7 +117,16 @@ class TodayScreenScreenshotTest {
     fun storageError() = capture("storage_error", TodayState(storageFailed = true))
 
     @Test
-    fun connectingPiano() = capture("connecting", TodayState(connecting = true, week = week(2)))
+    fun connectingPiano() =
+        capture("connecting", TodayState(autoConnect = AutoConnectState.Connecting(piano.device), week = week(2)))
+
+    @Test
+    fun cantReachPiano() =
+        capture("cant_reach", TodayState(autoConnect = AutoConnectState.Failing(piano.device, 3), week = week(2)))
+
+    @Test
+    fun allowBluetooth() =
+        capture("allow_bluetooth", TodayState(autoConnect = AutoConnectState.NeedsPermission, week = week(2)))
 
     @Test
     fun sessionHero() = capture("session_hero", state(threeSteps))

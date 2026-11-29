@@ -36,18 +36,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.feature.monitor.resources.Res
 import pianoanchor.feature.monitor.resources.monitor_action_dismiss
 import pianoanchor.feature.monitor.resources.monitor_action_enable_bluetooth
 import pianoanchor.feature.monitor.resources.monitor_action_open_settings
 import pianoanchor.feature.monitor.resources.monitor_calibrate
-import pianoanchor.feature.monitor.resources.monitor_connect
-import pianoanchor.feature.monitor.resources.monitor_connect_device
 import pianoanchor.feature.monitor.resources.monitor_devices
 import pianoanchor.feature.monitor.resources.monitor_error_bluetooth_off
 import pianoanchor.feature.monitor.resources.monitor_error_bluetooth_permission
 import pianoanchor.feature.monitor.resources.monitor_error_device_unavailable
 import pianoanchor.feature.monitor.resources.monitor_error_recording_limit
+import pianoanchor.feature.monitor.resources.monitor_error_scan_failed
 import pianoanchor.feature.monitor.resources.monitor_error_storage
 import pianoanchor.feature.monitor.resources.monitor_export
 import pianoanchor.feature.monitor.resources.monitor_forget
@@ -58,6 +58,7 @@ import pianoanchor.feature.monitor.resources.monitor_log_empty
 import pianoanchor.feature.monitor.resources.monitor_log_gap
 import pianoanchor.feature.monitor.resources.monitor_log_time
 import pianoanchor.feature.monitor.resources.monitor_no_devices
+import pianoanchor.feature.monitor.resources.monitor_paired
 import pianoanchor.feature.monitor.resources.monitor_practice
 import pianoanchor.feature.monitor.resources.monitor_record_start
 import pianoanchor.feature.monitor.resources.monitor_record_stop
@@ -68,6 +69,7 @@ import pianoanchor.feature.monitor.resources.monitor_scanning
 import pianoanchor.feature.monitor.resources.monitor_select_device
 import pianoanchor.feature.monitor.resources.monitor_sleep_hint
 import pianoanchor.feature.monitor.resources.monitor_status_connected
+import pianoanchor.feature.monitor.resources.monitor_status_connecting
 import pianoanchor.feature.monitor.resources.monitor_status_none
 import pianoanchor.feature.monitor.resources.monitor_status_reconnecting
 import pianoanchor.feature.monitor.resources.monitor_title
@@ -122,6 +124,9 @@ private fun LazyListScope.devices(
     item { SectionTitle(Res.string.monitor_devices) }
     if (state.devices.isEmpty()) item { Text(stringResource(Res.string.monitor_no_devices)) }
     if (state.sleepHint) item { Text(stringResource(Res.string.monitor_sleep_hint)) }
+    state.autoConnect.let { connect ->
+        if (connect is AutoConnectState.Failing) item { CantReachCard(connect.device, actions.onOpenBluetoothSettings) }
+    }
     items(state.devices, key = { "listed-${it.id}" }) { device ->
         DeviceRow(
             device,
@@ -137,9 +142,25 @@ private fun LazyListScope.devices(
             OutlinedButton(onClick = actions.onScan) { Text(stringResource(Res.string.monitor_scan)) }
         }
     }
-    if (state.scanned.isNotEmpty()) item { SectionTitle(Res.string.monitor_scanned) }
-    items(state.scanned, key = { "scanned-${it.id}" }) { device ->
-        ScannedRow(device, onConnect = { actions.onConnect(device) })
+    val paired = state.paired
+    if (paired.isNotEmpty()) item { SectionTitle(Res.string.monitor_paired) }
+    items(paired, key = { "paired-${it.id}" }) { device ->
+        ScannedRow(
+            device,
+            connecting = state.connection == Connection.CONNECTING && state.selected?.id == device.id,
+            onConnect = { actions.onConnect(device) },
+            onForget = actions.onForget.takeIf { device.id == state.lastPiano?.id },
+        )
+    }
+    val found = state.scanned.filter { scanned -> paired.none { it.id == scanned.id } }
+    if (found.isNotEmpty()) item { SectionTitle(Res.string.monitor_scanned) }
+    items(found, key = { "scanned-${it.id}" }) { device ->
+        ScannedRow(
+            device,
+            connecting = state.connection == Connection.CONNECTING && state.selected?.id == device.id,
+            onConnect = { actions.onConnect(device) },
+            onForget = null,
+        )
     }
 }
 
@@ -189,25 +210,12 @@ private fun DeviceRow(
 }
 
 @Composable
-private fun ScannedRow(
-    device: MidiDevice,
-    onConnect: () -> Unit,
-) {
-    val description = stringResource(Res.string.monitor_connect_device, device.name)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(device.name, modifier = Modifier.weight(1f))
-        TextButton(onClick = onConnect, modifier = Modifier.semantics { contentDescription = description }) {
-            Text(stringResource(Res.string.monitor_connect))
-        }
-    }
-}
-
-@Composable
 private fun StatusText(state: MonitorState) {
     val name = state.selected?.name
     val text =
         when {
             name == null || state.connection == Connection.NONE -> stringResource(Res.string.monitor_status_none)
+            state.connection == Connection.CONNECTING -> stringResource(Res.string.monitor_status_connecting, name)
             state.connection == Connection.CONNECTED -> stringResource(Res.string.monitor_status_connected, name)
             else -> stringResource(Res.string.monitor_status_reconnecting, name)
         }
@@ -292,6 +300,10 @@ private fun ErrorCard(
             MonitorError.BLUETOOTH_OFF -> {
                 Res.string.monitor_error_bluetooth_off to
                     (Res.string.monitor_action_enable_bluetooth to actions.onEnableBluetooth)
+            }
+
+            MonitorError.SCAN_FAILED -> {
+                Res.string.monitor_error_scan_failed to null
             }
 
             MonitorError.DEVICE_UNAVAILABLE -> {

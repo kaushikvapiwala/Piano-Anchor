@@ -44,6 +44,12 @@ internal interface MidiSystem {
      * opened. When the link drops, Android removes the device from [devices]; the handle should still be closed.
      */
     suspend fun openBluetooth(address: String): AutoCloseable?
+
+    /**
+     * Bluetooth LE devices bonded to the phone whose cached services include the BLE MIDI service, with the name from
+     * the bond. Empty without the connect permission or with the adapter off. Never throws.
+     */
+    fun bondedBluetooth(): List<BluetoothAdvertisement>
 }
 
 /** One advertisement of a BLE MIDI device: its Bluetooth [address] and the [name] it advertises, if any. */

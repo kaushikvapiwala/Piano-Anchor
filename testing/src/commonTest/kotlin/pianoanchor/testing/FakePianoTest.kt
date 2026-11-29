@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -277,6 +278,30 @@ class FakePianoTest {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { piano.events(ble).toList(bleEvents) }
             piano.press(c4)
             assertTrue(bleEvents.isEmpty())
+        }
+
+    @Test
+    fun aConnectProblemFailsConnectButNotScanOrKnown() =
+        runTest {
+            val piano = FakePiano()
+            val ble = MidiDevice(id = "ble:1", name = "BLE")
+            piano.bonded = listOf(ble)
+            piano.connectProblem = BluetoothUnavailableException.Reason.SCAN_FAILED
+            piano.scan().first()
+            assertEquals(listOf(ble), piano.known())
+            val failure = assertFailsWith<BluetoothUnavailableException> { piano.connect(ble) }
+            assertEquals(BluetoothUnavailableException.Reason.SCAN_FAILED, failure.reason)
+        }
+
+    @Test
+    fun knownIsEmptyWhileBluetoothIsUnusableAndLeavesOutListedDevices() =
+        runTest {
+            val piano = FakePiano()
+            val ble = MidiDevice(id = "ble:1", name = "BLE")
+            piano.bonded = listOf(ble, piano.device)
+            assertEquals(listOf(ble), piano.known())
+            piano.bluetoothProblem = BluetoothUnavailableException.Reason.BLUETOOTH_OFF
+            assertEquals(emptyList(), piano.known())
         }
 
     private companion object {

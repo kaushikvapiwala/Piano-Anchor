@@ -130,7 +130,7 @@ class TodayPedalTest : TodayViewModelFixture() {
                     settings,
                     attempts,
                     counting,
-                    piano,
+                    autoConnect,
                     calibration,
                     clock,
                     TimeZone.UTC,

@@ -58,6 +58,11 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
 
+- **Bluetooth auto-connect (#342):** kill the app and reopen it with the piano on: it connects with no tap. Background
+  the app: the phone's Bluetooth settings show the piano free (not connected to the app) and the piano advertises
+  again. Forget on Pianos, then scan: the scan finds the piano. With the piano off, Today's chip stays on "No piano"
+  or "Connecting…" without freezing Pianos, and after three failed opens Pianos shows the "Can't reach" hint.
+
 - **Drive sync (#327):** needs the owner's Google Cloud setup first (`docs/RELEASING.md`, section 7). Two phones, one
   Google account. Sign in on phone A, then on phone B, answering "same learner" for each learner. Practise on each
   offline, then online: both phones show both phones' runs under one learner. A learner deleted on one phone

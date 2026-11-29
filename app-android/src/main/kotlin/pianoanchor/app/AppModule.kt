@@ -1,6 +1,8 @@
 package pianoanchor.app
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.datetime.TimeZone
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -31,6 +33,7 @@ import pianoanchor.engine.learner.ReviewReplay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.sight.SightReadingGenerator
 import pianoanchor.engine.sync.SyncUseCase
 import pianoanchor.feature.ear.EarViewModel
@@ -72,10 +75,13 @@ import kotlin.uuid.Uuid
 /** Composition root: adapters bound to the ports the features need. No logic here. */
 val appModule =
     module {
-        single { AndroidMidiAdapter(androidContext()) }
+        single { AndroidMidiAdapter(androidContext(), get()) }
         single<MidiInputPort> { get<AndroidMidiAdapter>() }
         single<MidiOutputPort> { get<AndroidMidiAdapter>() }
         single<MidiDiscoveryPort> { get<AndroidMidiAdapter>() }
+        // One helper for Today, Pianos and the lifecycle hook; it outlives every screen.
+        single { PianoAutoConnect(get(), get(), get(), get()) }
+        single { AutoConnectHost(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
         single<ClockPort> { AndroidClockAdapter() }
         single<Clock> { Clock.System }
         single<TimeZone> { TimeZone.currentSystemDefault() }
@@ -113,7 +119,7 @@ val appModule =
         single { SyncTriggers(get(), get()) }
         factory { LearnerModel(Curriculum.graph, get()) }
         factory { NoteLabelsUseCase(get(), get(), get(), get()) }
-        viewModel { MonitorViewModel(get(), get(), get(), get(), get(), get(), get(), BuildConfig.VERSION_NAME) }
+        viewModel { MonitorViewModel(get(), get(), get(), get(), get(), get(), get(), get(), BuildConfig.VERSION_NAME) }
         viewModel { (device: MidiDevice, passageId: String, start: PracticeStart) ->
             val passage =
                 requireNotNull(Curriculum.passage(passageId) ?: SightReadingGenerator.fromId(passageId)) {

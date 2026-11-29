@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -43,6 +44,7 @@ class MonitorSleepHintTest {
             piano,
             piano,
             piano,
+            PianoAutoConnect(piano, piano, FakeSettingsRepository(), clock),
             FakeInstrumentRepository(),
             FakeSettingsRepository(),
             clock,

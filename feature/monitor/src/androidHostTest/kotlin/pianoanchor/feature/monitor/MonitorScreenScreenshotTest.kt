@@ -9,6 +9,7 @@ import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.InstrumentIdentity
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.time.Instant
 
@@ -68,6 +69,33 @@ class MonitorScreenScreenshotTest {
             "forget",
             MonitorState(devices = listOf(usbPiano, blePiano), lastPiano = blePiano),
         )
+
+    @Test
+    fun pairedPianosWithConnectingRow() =
+        capture(
+            "paired",
+            MonitorState(
+                devices = listOf(usbPiano),
+                known = listOf(blePiano, MidiDevice(id = "ble-2", name = "CDP-S160")),
+                lastPiano = blePiano,
+                selected = MidiDevice(id = "ble-2", name = "CDP-S160"),
+                connection = Connection.CONNECTING,
+            ),
+        )
+
+    @Test
+    fun cantReachHint() =
+        capture(
+            "cant_reach",
+            MonitorState(
+                known = listOf(blePiano),
+                lastPiano = blePiano,
+                autoConnect = AutoConnectState.Failing(blePiano, 3),
+            ),
+        )
+
+    @Test
+    fun scanFailed() = capture("scan_failed", MonitorState(error = MonitorError.SCAN_FAILED))
 
     @Test
     fun connectedWithLog() =

@@ -90,16 +90,45 @@ public object Tunables {
     public const val BLE_LISTED_TIMEOUT_MS: Long = 5_000
 
     /**
-     * How long, in milliseconds, Today waits for the remembered Bluetooth piano to connect in the background before
-     * it gives up for this start and shows "No piano".
+     * How long, in milliseconds, the adapter waits for Android to open a Bluetooth LE MIDI device before the connect
+     * fails with `MidiDeviceUnavailableException`.
      *
-     * Why: opening a Bluetooth device by a stored address has no timeout of its own and holds the adapter's connect
-     * lock, so a piano that is switched off or out of range would keep the chip on "Connecting…" and block Pianos'
-     * Connect and Forget; a BLE link normally comes up in a few seconds, so 15 s allows a slow one.
+     * Why: Android's own GATT connect times out only after about 30 s; 10 s is long enough for a piano that has just
+     * been woken and short enough that a switched-off one does not stall Connect or the auto-connect retry loop.
      *
-     * Source: initial guess, three times [BLE_LISTED_TIMEOUT_MS]; revisit after the T8 test.
+     * Source: initial guess; tune on the owner's device.
      */
-    public const val RECONNECT_LAST_PIANO_TIMEOUT_MS: Long = 15_000
+    public const val BLE_OPEN_TIMEOUT_MS: Long = 10_000
+
+    /**
+     * Wait before the first retry, in milliseconds, after a whole round of auto-connect attempts failed; each further
+     * round waits twice as long, up to [AUTO_CONNECT_RETRY_MAX_MS].
+     *
+     * Why: a piano that is switched on after the app opens is found within a few seconds.
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; initial guess.
+     */
+    public const val AUTO_CONNECT_RETRY_INITIAL_MS: Long = 3_000
+
+    /**
+     * Longest wait between auto-connect rounds, in milliseconds.
+     *
+     * Why: bounds radio and battery use while the piano is off; matches [BLE_RECONNECT_MAX_MS].
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; initial guess.
+     */
+    public const val AUTO_CONNECT_RETRY_MAX_MS: Long = 30_000
+
+    /**
+     * How many failed opens of one paired piano make auto-connect report it as failing, so the screens offer the
+     * "remove it in Bluetooth settings" hint.
+     *
+     * Why: three failed opens of a piano that is switched on point to a stale bond (paired with another phone, or the
+     * piano was reset), not to a passing radio problem.
+     *
+     * Source: owner decision in the auto-connect grill, 2026-11-29; starting value.
+     */
+    public const val AUTO_CONNECT_HINT_ATTEMPTS: Int = 3
 
     /**
      * How many lines the note monitor keeps in its live log (newest first); older lines are dropped.

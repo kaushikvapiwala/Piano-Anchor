@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -44,6 +45,7 @@ class MonitorLastPianoTest {
             piano,
             piano,
             piano,
+            PianoAutoConnect(piano, piano, settings, clock),
             FakeInstrumentRepository(),
             settings,
             clock,

@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 
@@ -111,14 +112,69 @@ class MonitorScreenTest {
         }
 
     @Test
-    fun forgetIsHiddenWhenTheRememberedPianoIsNotListed() =
+    fun anUnlistedRememberedPianoIsOfferedUnderPairedWithForget() =
         runComposeUiTest {
+            var forgotten = 0
             setContent {
                 PianoAnchorTheme {
-                    MonitorScreen(MonitorState(lastPiano = MidiDevice("ble:AA", "FP-30X")), MonitorActions())
+                    MonitorScreen(
+                        MonitorState(lastPiano = MidiDevice("ble:AA", "FP-30X")),
+                        MonitorActions(onForget = { forgotten++ }),
+                    )
                 }
             }
-            onNodeWithText("Forget").assertDoesNotExist()
+            onNodeWithText("Paired with this phone").assertExists()
+            onNodeWithContentDescription("Forget FP-30X").performClick()
+            assertEquals(1, forgotten)
+        }
+
+    @Test
+    fun aKnownPianoHasConnectAndShowsConnectingWhileItRuns() =
+        runComposeUiTest {
+            val known = MidiDevice("ble:BB", "Paired Piano")
+            var connected: MidiDevice? = null
+            var state by mutableStateOf(MonitorState(known = listOf(known)))
+            setContent {
+                PianoAnchorTheme { MonitorScreen(state, MonitorActions(onConnect = { connected = it })) }
+            }
+            onNodeWithContentDescription("Connect Paired Piano").performClick()
+            assertEquals(known, connected)
+
+            state = state.copy(selected = known, connection = Connection.CONNECTING)
+
+            onNodeWithContentDescription("Connect Paired Piano").assertDoesNotExist()
+            onAllNodesWithText("Connecting…").assertCountEquals(1)
+            onNodeWithText("Connecting to Paired Piano…").assertExists()
+        }
+
+    @Test
+    fun aFailingPianoShowsTheFixItHintWithTheBluetoothSettingsButton() =
+        runComposeUiTest {
+            val stale = MidiDevice("ble:CC", "Stale Piano")
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    MonitorScreen(
+                        MonitorState(autoConnect = AutoConnectState.Failing(stale, 3)),
+                        MonitorActions(onOpenBluetoothSettings = { opened++ }),
+                    )
+                }
+            }
+            onNodeWithText(
+                "Can't reach Stale Piano. If it was paired with another phone or reset, " +
+                    "remove it in Bluetooth settings, then turn the piano off and on.",
+            ).assertExists()
+            onNodeWithText("Bluetooth settings").performClick()
+            assertEquals(1, opened)
+        }
+
+    @Test
+    fun aScanThePlatformCouldNotRunIsExplainedWithoutBluetoothOff() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme { MonitorScreen(MonitorState(error = MonitorError.SCAN_FAILED), MonitorActions()) }
+            }
+            onNodeWithText("Couldn't search right now. Try again in a few seconds.").assertExists()
         }
 
     @Test

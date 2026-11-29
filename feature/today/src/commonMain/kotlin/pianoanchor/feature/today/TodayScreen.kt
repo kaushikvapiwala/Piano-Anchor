@@ -86,7 +86,7 @@ public fun TodayScreen(
                         .padding(end = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PianoStatus(state, actions.onPianos)
+                PianoStatus(state, actions.onPianos, actions.onAllowBluetooth)
                 state.week?.let { WeekCard(it, actions.onPauseWeek) }
                 if (state.session != null) {
                     Text(

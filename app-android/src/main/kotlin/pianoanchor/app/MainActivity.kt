@@ -118,6 +118,17 @@ class MainActivity :
         get<ActivityConsentLauncher>().attach(this)
         setContent { PianoAnchorTheme { AppNavigation() } }
     }
+
+    // The Bluetooth piano is held only while the app is in the foreground (docs/protocols/ble-midi.md).
+    override fun onStart() {
+        super.onStart()
+        get<AutoConnectHost>().onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        get<AutoConnectHost>().onBackground()
+    }
 }
 
 /**
@@ -779,10 +790,14 @@ private fun OnboardingRoute(
     val scope = rememberCoroutineScope()
     // "Stop here" goes through the hosted run, which closes the piano before it reports (one reader per input).
     var stopRequested by remember(state.piece?.number) { mutableStateOf(false) }
+    val autoConnect: AutoConnectHost = koinInject()
     val askBluetooth =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.scanBluetooth() }
+        ) {
+            autoConnect.onForeground()
+            viewModel.scanBluetooth()
+        }
     // Scan whatever the answer: without permission the adapter reports it and the search goes on over USB.
     LaunchedEffect(viewModel, state.step) {
         if (state.step == OnboardingStep.CONNECT) askBluetooth.launch(BLUETOOTH_PERMISSIONS)
@@ -896,6 +911,12 @@ private fun TodayRoute(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The chip's "Allow Bluetooth": the same request Pianos uses; auto-connect starts again once it is answered.
+    val autoConnect: AutoConnectHost = koinInject()
+    val askBluetooth =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { autoConnect.onForeground() }
     // Today reads the piano for the pedal: leave only once it is closed, so the next screen can open it (one reader).
     val release: (() -> Unit) -> Unit = { then ->
         if (viewModel.beginLeaving()) scope.launch { viewModel.releasePiano() }.invokeOnCompletion { then() }
@@ -925,6 +946,7 @@ private fun TodayRoute(
             onSongs = onSongs,
             onProgress = onProgress,
             onPianos = onPianos,
+            onAllowBluetooth = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
             onSettings = onSettings,
             onRetry = viewModel::refresh,
             onSeeRelease = { release -> openInBrowser(context, release.pageUrl) },
@@ -1102,10 +1124,14 @@ private fun MonitorRoute(
     // Today's cards open Practice on this piano: close the monitor's reader first (one reader per input).
     BackHandler { scope.handOverPiano(viewModel, onBack) }
     // Scan whatever the answer: without permission the adapter reports it and the screen offers the settings.
+    val autoConnect: AutoConnectHost = koinInject()
     val askBluetooth =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.scanBluetooth() }
+        ) {
+            autoConnect.onForeground() // auto-connect waits for the permission; a grant starts it again
+            viewModel.scanBluetooth()
+        }
     val export = rememberSaveLauncher(FIXTURE_MIME_TYPE) { viewModel.exportJsonl() }
     val saveKit = rememberSaveLauncher(KIT_MIME_TYPE) { viewModel.exportKit() }
     MonitorScreen(
@@ -1125,6 +1151,7 @@ private fun MonitorRoute(
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appDetails))
                 },
                 onEnableBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+                onOpenBluetoothSettings = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
                 onDismissError = viewModel::dismissError,
                 onBack = { scope.handOverPiano(viewModel, onBack) },
                 // An input has one reader: the next screen opens the piano once the monitor has closed it.

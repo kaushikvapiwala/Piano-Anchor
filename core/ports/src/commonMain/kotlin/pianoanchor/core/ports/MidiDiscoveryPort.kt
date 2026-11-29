@@ -24,12 +24,23 @@ public interface MidiDiscoveryPort {
      * `Tunables.BLE_LISTED_TIMEOUT_MS` of opening). While the app runs, the adapter reopens it after a drop
      * (backoff from `Tunables.BLE_RECONNECT_INITIAL_MS` to `BLE_RECONNECT_MAX_MS`, giving up after
      * `BLE_RECONNECT_GIVE_UP_MS`); during a drop the device is not listed. Connecting a device that is already
-     * connected and listed does nothing.
+     * connected and listed does nothing. Fails with [MidiDeviceUnavailableException] if the device does not open
+     * within `Tunables.BLE_OPEN_TIMEOUT_MS`.
      * @throws MidiDeviceUnavailableException if [device] is neither, or it can't be opened.
      * @throws BluetoothUnavailableException if Bluetooth LE can't be used.
      */
     public suspend fun connect(device: MidiDevice)
 
-    /** Stops reconnecting [device] and closes it if open. No-op if unknown. */
+    /**
+     * Stops reconnecting [device] and closes every input and output the adapter holds for it, so the platform and
+     * other apps can reach it again. No-op if unknown.
+     */
     public suspend fun disconnect(device: MidiDevice)
+
+    /**
+     * Pianos this platform already knows and can [connect] without a scan (for Bluetooth: devices bonded to the phone
+     * whose cached services include the BLE MIDI service, or that this app connected before), not currently listed.
+     * Empty when Bluetooth can't be used. Never throws.
+     */
+    public suspend fun known(): List<MidiDevice>
 }

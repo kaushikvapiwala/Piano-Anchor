@@ -32,6 +32,10 @@ internal fun identify(devices: List<SystemDevice>): List<ListedDevice> {
 /** The id of the Bluetooth device at [address]: `ble:<ADDRESS>`, so it is the same before and after connecting. */
 internal fun bluetoothId(address: String): String = "$BLUETOOTH_ID_PREFIX${address.uppercase()}"
 
+/** The Bluetooth device this advertisement (or bond) stands for: `ble:<ADDRESS>`, the name or a placeholder. */
+internal fun BluetoothAdvertisement.toDevice(): MidiDevice =
+    MidiDevice(bluetoothId(address), name.present() ?: FALLBACK_DEVICE_NAME, MidiTransport.BLUETOOTH)
+
 private const val BLUETOOTH_ID_PREFIX = "ble:"
 
 /** The address in a Bluetooth device [id] (`ble:<ADDRESS>`), or null for any other id. */

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.today_calling
 import pianoanchor.feature.today.resources.today_chip_separator
@@ -24,6 +25,10 @@ import pianoanchor.feature.today.resources.today_greeting_afternoon
 import pianoanchor.feature.today.resources.today_greeting_evening
 import pianoanchor.feature.today.resources.today_greeting_morning
 import pianoanchor.feature.today.resources.today_latency_ms
+import pianoanchor.feature.today.resources.today_piano_allow_bluetooth
+import pianoanchor.feature.today.resources.today_piano_allow_bluetooth_description
+import pianoanchor.feature.today.resources.today_piano_cant_reach
+import pianoanchor.feature.today.resources.today_piano_cant_reach_description
 import pianoanchor.feature.today.resources.today_piano_connecting
 import pianoanchor.feature.today.resources.today_piano_connecting_description
 import pianoanchor.feature.today.resources.today_piano_none
@@ -61,43 +66,24 @@ internal fun Header(state: TodayState) {
 internal fun PianoStatus(
     state: TodayState,
     onPianos: () -> Unit,
+    onAllowBluetooth: () -> Unit,
 ) {
     Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PianoChipView(state.piano, state.connecting, onPianos)
+        PianoChipView(state.piano, state.autoConnect, onPianos, onAllowBluetooth)
     }
 }
 
 @Composable
 private fun PianoChipView(
     piano: PianoChip?,
-    connecting: Boolean,
+    autoConnect: AutoConnectState,
     onPianos: () -> Unit,
+    onAllowBluetooth: () -> Unit,
 ) {
-    val text =
-        if (piano == null) {
-            stringResource(if (connecting) Res.string.today_piano_connecting else Res.string.today_piano_none)
-        } else {
-            listOfNotNull(
-                piano.device.name,
-                piano.transport?.let {
-                    stringResource(
-                        when (it) {
-                            Transport.USB -> Res.string.today_transport_usb
-                            Transport.BLE -> Res.string.today_transport_ble
-                        },
-                    )
-                },
-                piano.latencyMs?.let { stringResource(Res.string.today_latency_ms, it) },
-            ).joinToString(stringResource(Res.string.today_chip_separator))
-        }
-    val description =
-        when {
-            piano != null -> text
-            connecting -> stringResource(Res.string.today_piano_connecting_description)
-            else -> stringResource(Res.string.today_piano_none_description)
-        }
+    val (text, description) = if (piano == null) searchLabels(autoConnect) else connectedLabel(piano).let { it to it }
+    val allowsBluetooth = piano == null && autoConnect == AutoConnectState.NeedsPermission
     OutlinedCard(
-        onClick = onPianos,
+        onClick = if (allowsBluetooth) onAllowBluetooth else onPianos,
         shape = CircleShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.heightIn(min = TouchTarget).semantics { contentDescription = description },
@@ -110,3 +96,43 @@ private fun PianoChipView(
         }
     }
 }
+
+/** The chip text and its TalkBack description while no piano is connected: what the automatic connect is doing. */
+@Composable
+private fun searchLabels(autoConnect: AutoConnectState): Pair<String, String> =
+    when (autoConnect) {
+        is AutoConnectState.Connecting -> {
+            stringResource(Res.string.today_piano_connecting) to
+                stringResource(Res.string.today_piano_connecting_description)
+        }
+
+        is AutoConnectState.Failing -> {
+            stringResource(Res.string.today_piano_cant_reach, autoConnect.device.name) to
+                stringResource(Res.string.today_piano_cant_reach_description, autoConnect.device.name)
+        }
+
+        AutoConnectState.NeedsPermission -> {
+            stringResource(Res.string.today_piano_allow_bluetooth) to
+                stringResource(Res.string.today_piano_allow_bluetooth_description)
+        }
+
+        else -> {
+            stringResource(Res.string.today_piano_none) to stringResource(Res.string.today_piano_none_description)
+        }
+    }
+
+/** The connected piano's chip text: name, transport and calibrated latency, e.g. "FP-30X · BLE · 18 ms". */
+@Composable
+private fun connectedLabel(piano: PianoChip): String =
+    listOfNotNull(
+        piano.device.name,
+        piano.transport?.let {
+            stringResource(
+                when (it) {
+                    Transport.USB -> Res.string.today_transport_usb
+                    Transport.BLE -> Res.string.today_transport_ble
+                },
+            )
+        },
+        piano.latencyMs?.let { stringResource(Res.string.today_latency_ms, it) },
+    ).joinToString(stringResource(Res.string.today_chip_separator))

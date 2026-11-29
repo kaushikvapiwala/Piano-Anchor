@@ -6,6 +6,7 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionStep
@@ -33,8 +34,8 @@ public data class PianoChip(
  * [piano] is null while no piano is connected. [week] is the week's goal and pause status (null until loaded);
  * [practicedDays] counts the days with practice over the last [PRACTICE_WINDOW_DAYS] days. [update] is a newer release
  * to announce, or null.
- * [connecting] is true while the app reconnects the remembered piano in the background: the chip then says so
- * until the piano is listed or the attempt fails. [pedalControl] is the setting that lets a pedal tap start the
+ * [autoConnect] is what the app's automatic connect is doing: while no piano is listed the chip says "Connecting…",
+ * "Can't reach <name>" or "Allow Bluetooth" accordingly. [pedalControl] is the setting that lets a pedal tap start the
  * session.
  */
 public data class TodayState(
@@ -47,7 +48,7 @@ public data class TodayState(
     val practicedDays: Int = 0,
     val storageFailed: Boolean = false,
     val update: Release? = null,
-    val connecting: Boolean = false,
+    val autoConnect: AutoConnectState = AutoConnectState.Idle,
     val pedalControl: Boolean = false,
 ) {
     /** True when the Start button shows "Tap the pedal to continue": a piano is connected and a step is due. */
