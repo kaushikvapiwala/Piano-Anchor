@@ -19,6 +19,7 @@
     <string name="practice_ready_timed">Get ready…</string>
     <string name="practice_paused">Paused. Play any key to start.</string>
     <string name="practice_count_in">Count-in</string>
+    <string name="practice_count_in_first">Count-in, %1$s</string>
     <string name="practice_beat">Beat %1$s of %2$s</string>
     <string name="practice_staff_cursor">%1$s, %2$s. Notes %3$s. Cursor on %4$s.</string>
     <string name="practice_timing_late_tag">+%1$s ms</string>
@@ -64,7 +65,6 @@
     <string name="practice_last_key_wrong">%1$s · waiting for %2$s</string>
     <string name="practice_next_key">Waiting for %1$s.</string>
     <string name="practice_next_key_done">Done.</string>
-    <string name="practice_play_now">Play!</string>
     <string name="practice_listen">Listen</string>
     <string name="practice_skip">Skip</string>
     <string name="practice_announce_correct">Correct</string>

@@ -11,6 +11,7 @@ import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.wrongKeyHint
@@ -35,13 +36,14 @@ class PracticeScreenScreenshotTest {
     private fun capture(
         name: String,
         state: PracticeState,
+        nowNanos: Long = 0L,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureRoboImage("screenshots/PracticeScreen_${name}_$theme.png") {
                 PianoAnchorTheme(
                     darkTheme = dark,
-                ) { PracticeScreen(state, {}, {}, {}, {}, {}) }
+                ) { PracticeScreen(state, {}, {}, {}, {}, {}, nowNanos = { nowNanos }) }
             }
         }
     }
@@ -147,20 +149,31 @@ class PracticeScreenScreenshotTest {
     fun climbBannerAfterOneCleanRun() =
         capture("climb_again", timed.copy(climb = ClimbBanner(ClimbStep.Again(TempoRung.P70, 1), 56)))
 
-    @Test
-    fun countInShowsTheNumeralTwo() = capture("count_in", timed.copy(phase = RunPhase.COUNT_IN, beat = 3))
+    /** 70 % of CDE's 80 BPM is 56 BPM: two bars of count-in from the first click at 0. */
+    private val beat = 60_000_000_000L / 56
+    private val clock = StaffScroll.Timed(anchorNanos = 0, startNanos = 8 * beat, beatNanos = beat)
 
     @Test
-    fun playingWithOneTimingOffMark() =
+    fun countInOnBeatTwoWithTheNotesTravellingIn() =
+        capture(
+            "count_in",
+            timed.copy(phase = RunPhase.COUNT_IN, beat = 2, runClock = clock),
+            nowNanos =
+                beat + beat / 4,
+        )
+
+    @Test
+    fun playingWithOneTimingOffMarkPastTheLine() =
         capture(
             "timed_playing",
             timed.copy(
+                runClock = clock,
                 phase = RunPhase.PLAYING,
                 beat = 2,
-                currentStep = 1,
+                currentStep = 0,
                 steps =
                     start.steps.mapIndexed { i, step ->
-                        step.copy(status = if (i == 1) StepStatus.WAITING else StepStatus.UPCOMING)
+                        step.copy(status = if (i == 0) StepStatus.WAITING else StepStatus.UPCOMING)
                     },
                 liveMarks =
                     mapOf(
@@ -170,7 +183,48 @@ class PracticeScreenScreenshotTest {
                 flash = KeyFlash(MidiNote(60), correct = true, deviationMs = 92),
                 lastKey = KeyFlash(MidiNote(60), correct = true, deviationMs = 92),
             ),
+            nowNanos = 8 * beat + beat / 3, // the late C4 just past the line, D4 coming
         )
+
+    @Test
+    fun waitModeSlidesTheWaitingNoteOntoTheLine() =
+        capture(
+            "wait_second_note",
+            start.copy(
+                steps =
+                    start.steps.mapIndexed { i, step ->
+                        step.copy(status = listOf(StepStatus.DONE, StepStatus.WAITING, StepStatus.UPCOMING)[i])
+                    },
+                currentStep = 1,
+            ),
+        )
+
+    private val ode = Curriculum.passage("builtin:ode-to-joy-held-bass")!!
+
+    @Test
+    fun aLongPassageMidScroll() {
+        val odeBeat = 60_000_000_000L / ode.tempoBpm
+        val state = PracticeState.start(ode)
+        val now = 9 * TICKS_PER_QUARTER
+        val passed = ode.steps.withIndex().filter { it.value.onsetTicks < now }
+        val marked =
+            passed
+                .flatMap { (i, step) ->
+                    step.pitches.map { ScoreNoteRef(i, it) to LiveMark.Correct }
+                }.toMap()
+        capture(
+            "long_mid_scroll",
+            state.copy(
+                rung = TempoRung.P100,
+                runClock = StaffScroll.Timed(0, 4 * odeBeat, odeBeat),
+                phase = RunPhase.PLAYING,
+                beat = 2,
+                steps = state.steps.map { it.copy(status = StepStatus.UPCOMING) },
+                liveMarks = marked,
+            ),
+            nowNanos = 4 * odeBeat + 9 * odeBeat,
+        )
+    }
 
     @Test
     fun modeSwitchInPracticeAtATimedRung() = capture("mode_practice", timed)
@@ -190,7 +244,9 @@ class PracticeScreenScreenshotTest {
                         step.copy(status = if (i == 1) StepStatus.WAITING else StepStatus.UPCOMING)
                     },
                 keysDown = setOf(MidiNote(60), f4),
+                runClock = clock,
             ),
+            nowNanos = 8 * beat + beat + beat / 8,
         )
 
     private val loop = start.copy(spotLoop = SpotLoopState(BarRange(5, 6), fullRung = TempoRung.P85))

@@ -1445,4 +1445,40 @@ public object Tunables {
      * Source: judgement; WorkManager's minimum backoff is 10 seconds.
      */
     public const val SYNC_BACKOFF_MINUTES: Long = 5
+
+    /**
+     * Where the scrolling staff's play line sits, as a fraction of the staff's width from its left edge.
+     *
+     * Why: some just-played notes stay visible with their marks, and most of the width shows what is coming.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val PLAY_LINE_FRACTION: Float = 0.25f
+
+    /**
+     * Seconds of music the scrolling staff shows to the right of the play line at the run's tempo.
+     *
+     * Why: a beginner's eye-hand span is short, about one to two bars at beginner tempos.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val STAFF_LOOKAHEAD_S: Float = 3.0f
+
+    /**
+     * A run below this tempo, in BPM, counts in two bars instead of one.
+     *
+     * Why: below 60 BPM one bar is too short to feel the pulse.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val COUNT_IN_TWO_BARS_BELOW_BPM: Int = 60
+
+    /**
+     * How long, in milliseconds, the staff of a wait-mode run takes to slide the next waiting step onto the play line.
+     *
+     * Why: fast enough not to delay the next note, slow enough to see the motion.
+     *
+     * Source: initial guess; revisit after the device check.
+     */
+    public const val WAIT_SLIDE_MS: Int = 250
 }

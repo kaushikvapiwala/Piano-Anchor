@@ -4,6 +4,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteOn
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.Strictness
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.profile
 import pianoanchor.testing.passageOf
 import kotlin.test.Test
@@ -138,5 +139,20 @@ class TempoJudgeTest {
     fun theDefaultStrictnessIsStandard() {
         val standard = TempoJudge(passage, 60, start, strictness = Strictness.STANDARD.profile())
         assertEquals(standard.onNoteOn(on(d4, 1_150)), judge.onNoteOn(on(d4, 1_150)))
+    }
+
+    @Test
+    fun tickAtIsNegativeBeforeTheStartZeroAtItAndLinearAfter() {
+        // 60 BPM: a beat is one second, TICKS_PER_QUARTER ticks.
+        assertEquals(0.0, judge.tickAt(start))
+        assertEquals(TICKS_PER_QUARTER.toDouble(), judge.tickAt(start + 1_000 * ms))
+        assertEquals(TICKS_PER_QUARTER * 2.5, judge.tickAt(start + 2_500 * ms))
+        assertEquals(-TICKS_PER_QUARTER * 4.0, judge.tickAt(start - 4_000 * ms))
+        assertEquals(TICKS_PER_QUARTER / 2.0, judge.tickAt(start + 500 * ms))
+    }
+
+    @Test
+    fun scoreTickAtUsesTheGivenTickLength() {
+        assertEquals(480.0, scoreTickAt(start + 1_000 * ms, start, nanosPerTick = 1_000 * ms / 480.0))
     }
 }

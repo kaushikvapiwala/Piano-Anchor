@@ -59,6 +59,16 @@ public enum class TempoRung(
         percent?.let { ((passage.tempoBpm * it + PERCENT / 2) / PERCENT).coerceIn(MIN_TEMPO_BPM, MAX_TEMPO_BPM) }
 }
 
+/**
+ * The score position in ticks at [nanos] when tick 0 sounds at [startNanos] and a tick lasts [nanosPerTick]: negative
+ * before the start (the count-in), fractional between ticks. The scrolling staff and [TempoJudge.tickAt] share it.
+ */
+public fun scoreTickAt(
+    nanos: Long,
+    startNanos: Long,
+    nanosPerTick: Double,
+): Double = (nanos - startNanos) / nanosPerTick
+
 /** What the live judge says about one NoteOn. */
 public sealed interface LiveVerdict {
     /** The note is the score note [at], on time. */
@@ -87,7 +97,7 @@ public sealed interface LiveVerdict {
 public class TempoJudge(
     private val passage: Passage,
     bpm: Int,
-    startNanos: Long,
+    private val startNanos: Long,
     private val latencyOffsetNanos: Long = 0,
     strictness: StrictnessProfile = Strictness.STANDARD.profile(),
 ) {
@@ -130,6 +140,9 @@ public class TempoJudge(
      * such keys, they are neither right nor wrong.
      */
     public fun beforeFirstWindow(timestampNanos: Long): Boolean = timestampNanos - latencyOffsetNanos < window(0).first
+
+    /** The score position (ticks, may be negative during the count-in, fractional) at [nanos]. */
+    public fun tickAt(nanos: Long): Double = scoreTickAt(nanos, startNanos, nanosPerTick)
 
     /** The step the cursor is on at [nowNanos]: the last step whose written onset is <= now (clamped to the steps). */
     public fun cursorStep(nowNanos: Long): Int = onsets.indexOfLast { it <= nowNanos }.coerceAtLeast(0)

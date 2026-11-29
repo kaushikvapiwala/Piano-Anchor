@@ -7,12 +7,12 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
-
-private const val COUNT_IN_NUMERALS = 3
+import pianoanchor.engine.matcher.countInBars
 
 /**
  * What the wait-mode practice screen shows. [passage] is the music practised (title, rhythm and time signature for
@@ -44,16 +44,18 @@ private const val COUNT_IN_NUMERALS = 3
  * (messages in the gap were lost) until the next note; the screen says why the run started over.
  *
  * Gentle feedback (`docs/algorithms/wrong-key-hint.md`): after a wrong key in wait mode [hint] says how to find the
- * expected key and [hintGlow] holds the keys that glow in the accent until played. [playNow] is true for the one beat
- * after the count-in, when the screen says "Play!". [canListen] is true when the passage can be played for the learner
- * ([PassagePlayer]); [listening] while it does, with [demoStep] the step sounding and [demoKeys] its keys.
- * A Unit 0 passage hides the staff ([staffHidden], set by the ViewModel) and glows every next key while a run is
- * under way. [played] is true once a key was pressed in the run (the Listen button then goes).
- * A [sightReading] exercise runs in wait mode from the staff alone: the screen hides the tempo chips, the perform
- * switch and the Hint button; so does a placement piece, and so does an [unaided] run (the Use step of a lesson), which
- * also glows no next key in Unit 0. [finishedBand] is the band of the attempt that set
- * [finishedAttemptId]. A passage with a chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is
- * whether its chords play with the click in a timed run (`docs/algorithms/play-along.md`).
+ * expected key and [hintGlow] holds the keys that glow in the accent until played. [canListen] is true when the passage
+ * can be played for the learner ([PassagePlayer]); [listening] while it does, with [demoStep] the step sounding and
+ * [demoKeys] its keys. A Unit 0 passage hides the staff ([staffHidden], set by the ViewModel) and glows every next key
+ * while a run is under way. [played] is true once a key was pressed in the run (the Listen button then goes). A
+ * [sightReading] exercise runs in wait mode from the staff alone: the screen hides the tempo chips, the perform switch
+ * and the Hint button; so does a placement piece, and so does an [unaided] run (the Use step of a lesson), which also
+ * glows no next key in Unit 0. [finishedBand] is the band of the attempt that set [finishedAttemptId]. A passage with a
+ * chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is whether its chords play with the click in a
+ * timed run (`docs/algorithms/play-along.md`).
+ *
+ * The scrolling staff ([scroll]): a timed run publishes its clock anchors as [runClock] once it arms; [countInBeat] and
+ * [countInBeats] count the count-in up (`docs/ui/living-studio.md`).
  */
 public data class PracticeState(
     val passage: Passage,
@@ -82,7 +84,6 @@ public data class PracticeState(
     val finishedLadderDone: Boolean = false,
     val hint: WrongKeyHint? = null,
     val hintGlow: Set<MidiNote> = emptySet(),
-    val playNow: Boolean = false,
     val canListen: Boolean = false,
     val listening: Boolean = false,
     val demoStep: Int? = null,
@@ -94,6 +95,7 @@ public data class PracticeState(
     val finishedBand: Band? = null,
     val noteLabels: NoteLabels? = null,
     val backingOn: Boolean = false,
+    val runClock: StaffScroll.Timed? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -116,8 +118,23 @@ public data class PracticeState(
                 ?.notes
                 .orEmpty()
 
-    /** Keys that glow in the accent: those a wrong key points to and, in Unit 0, every next key at any hint level. */
-    val glowKeys: Set<MidiNote> get() = if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow
+    /**
+     * Keys that glow in the accent: those a wrong key points to, in Unit 0 every next key at any hint level, and the
+     * first step's keys during the count-in (at any hint level, but not in a sight-reading or unaided run, which must
+     * not give the first note away).
+     */
+    val glowKeys: Set<MidiNote>
+        get() {
+            val first =
+                if (countInBeat != null && !sightReading &&
+                    !unaided
+                ) {
+                    passage.steps.first().pitches
+                } else {
+                    emptySet()
+                }
+            return (if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow) + first
+        }
 
     /** Unit 0 glows every next key, unless the run is [unaided] (a lesson's Use step) or shows no verdicts. */
     private val glowsNextKey: Boolean get() = staffHidden && showsVerdicts && !unaided
@@ -141,14 +158,35 @@ public data class PracticeState(
             }
         }
 
-    /** The large count-in numeral ("3", "2", "1" on the last three beats of the count-in), null outside them. */
-    val countInNumeral: Int?
-        get() =
-            if (phase == RunPhase.COUNT_IN && beat > 0) {
-                (passage.timeSignature.beats - beat + 1).takeIf { it <= COUNT_IN_NUMERALS }
-            } else {
-                null
+    /** The 1-based beat of the count-in bar now (both bars of a two-bar count-in count from 1), null outside it. */
+    val countInBeat: Int? get() = beat.takeIf { phase == RunPhase.COUNT_IN && it > 0 }
+
+    /** Beats the count-in lasts at the rung's tempo ([countInBars] bars); 0 in wait mode, which has none. */
+    val countInBeats: Int
+        get() = rung.bpm(passage)?.let { countInBars(it) * passage.timeSignature.beats } ?: 0
+
+    /**
+     * Where the scrolling staff is: sliding to the waiting step in wait mode and while the passage plays for the
+     * learner, on the run's clock once a timed run is armed, else resting a count-in before the first note.
+     */
+    val scroll: StaffScroll
+        get() {
+            val bpm = rung.bpm(passage)
+            return when {
+                demoStep != null -> {
+                    StaffScroll.Wait(demoStep)
+                }
+
+                bpm == null -> {
+                    StaffScroll.Wait(currentStep)
+                }
+
+                else -> {
+                    runClock
+                        ?: StaffScroll.Ready(countInBeats * ticksPerBeat(passage))
+                }
             }
+        }
 
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
@@ -226,7 +264,7 @@ public enum class RunPhase {
     /** Arming: the run counts in by itself shortly. */
     READY,
 
-    /** The one-bar count-in; [PracticeState.beat] counts it. */
+    /** The count-in (one bar, two below 60 BPM); [PracticeState.beat] counts it. */
     COUNT_IN,
 
     /** The cursor moves with the clock. */
@@ -267,3 +305,31 @@ public enum class PracticeConnection {
     /** The piano's stream ended or failed; the run is discarded. */
     DISCONNECTED,
 }
+
+/**
+ * Where the scrolling staff is. [Timed] follows the frame clock: the score position is the tick at the frame's time
+ * ([anchorNanos] is when the count-in's first click sounds, [startNanos] when tick 0 does, [beatNanos] one click);
+ * [Wait] slides to put step [step] on the play line; [Ready] rests [preRollTicks] before tick 0 (a timed run not yet
+ * armed: the first note is a count-in to the right of the line).
+ */
+public sealed interface StaffScroll {
+    public data class Timed(
+        val anchorNanos: Long,
+        val startNanos: Long,
+        val beatNanos: Long,
+    ) : StaffScroll
+
+    public data class Wait(
+        val step: Int,
+    ) : StaffScroll
+
+    public data class Ready(
+        val preRollTicks: Int,
+    ) : StaffScroll
+}
+
+/** The beat unit of a quarter note in a time signature (the 4 of 3/4). */
+internal const val QUARTER_UNIT = 4
+
+/** One click's length in ticks for [passage]'s time signature: a quarter for x/4, an eighth for x/8. */
+internal fun ticksPerBeat(passage: Passage): Int = TICKS_PER_QUARTER * QUARTER_UNIT / passage.timeSignature.beatUnit

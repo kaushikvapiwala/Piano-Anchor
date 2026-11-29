@@ -51,7 +51,7 @@ class PracticeViewModelKeepGoingTest {
     private val f4 = MidiNote(65)
     private val ms = 1_000_000L
     private val beatMs = 1_250L
-    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
+    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 8 * beatMs // two bars: 48 BPM is below 60
     private val autoStartMs = Tunables.TEMPO_AUTO_START_DELAY_MS
     private var ids = 0
     private val opened = mutableListOf<PracticeViewModel>()
@@ -126,7 +126,7 @@ class PracticeViewModelKeepGoingTest {
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
             advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + beatMs)
             assertEquals(2, vm.state.value.beat)
-            advance(3 * beatMs)
+            advance(7 * beatMs) // two bars: 48 BPM is below 60
             assertEquals(RunPhase.PLAYING, vm.state.value.phase)
         }
 

@@ -25,7 +25,7 @@ The app's look, from the owner's Living Studio mock. Code: `PianoAnchorTheme` an
   (dark `#F7F5F2`), target-key band `#FBE3B0`. Ear card accent `#8A5300` with white text (dark `#FFC857` with `#1B1B1F`).
 - **Contrast** (WCAG, against the background): all text ≥ 4.5:1 in both themes; dark marks all ≥ 8:1. In light, the
   waiting amber `#E69F00` is 2.2:1, under the 3:1 for marks, and the target band is decorative (1.3:1 on a white
-  key). Kept as in the mock because the waiting note is never told by colour alone (the cursor stands beside it,
+  key). Kept as in the mock because the waiting note is never told by colour alone (it sits on the play line,
   the legend names it and TalkBack reads "Waiting for D4"); a darker amber (e.g. `#A86F00`, 4.1:1) is the fix if
   the owner wants one.
 - **Fonts**, bundled (SIL OFL 1.1, licences in `ui/shell/src/commonMain/composeResources/files/licenses/`): Inter
@@ -58,12 +58,21 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   rests and accidentals (sharp, natural) follow `docs/algorithms/engraving.md`; stems, flags and dots take their
   notehead's colour, a beam the colour of its first unplayed note (blue once all are played), rests, key signature
   and clefs the staff line colour. Done notes blue, the waiting note amber, upcoming notes ink; a written length of a half
-  note or more is hollow (a 2.5 dp ring in the same colour), shorter notes filled. A 3×110 dp plum cursor (85 %)
-  left of the waiting note; legend "correct" and "waiting for you" top right. Timing marks are the live marks below.
-- **Spacing** (`StaffLayout.kt`): x is linear in ticks from just after the time signature to the final bar, which
-  sits at the last note's end. Every gap between steps (and the last note's gap to the final bar) is at least 28 dp;
-  the other gaps share the rest in proportion. If even 28 dp gaps don't fit (about 28 steps), every gap gets the
-  same width; long passages wait for scrolling.
+  note or more is hollow (a 2.5 dp ring in the same colour), shorter notes filled. A 3 dp plum play line, the full
+  staff height, stands at `PLAY_LINE_FRACTION` (a quarter) of the width; legend "correct" and "waiting for you" top
+  right. Timing marks are the live marks below.
+- **Scrolling** (`ScrollingStaff.kt`, `ScrollStaffLayout.kt`): the practice staff scrolls past the play line, on
+  every rung, Wait included. x is strictly linear in ticks (one scale for the whole passage, so distance on screen is
+  time): `STAFF_LOOKAHEAD_S` seconds of music at the run's tempo (the written tempo in Wait) fill the width right of
+  the line, unless that puts two steps closer than 28 dp; then the scale grows (less look-ahead for dense passages).
+  Long passages are as wide as they need. Clef, key and time signature stay pinned at the left edge over the page
+  colour; notes scroll under them and fade out over 24 dp just right of the time signature. In a timed run the staff
+  follows the frame clock (the run's clock anchors, the same clock as the judge), so each note reaches the line on its
+  beat; before the run arms it rests with the first note one count-in right of the line, and during the count-in the
+  notes travel in so the first meets the line on the downbeat. Live marks stay on the notes as they pass. In Wait the
+  staff slides over `WAIT_SLIDE_MS` (ease-out) to put the waiting step (a chord is one stop) on the line; while the
+  passage plays for the learner it slides with the step that sounds. Reduce motion does not change this screen. The
+  static staff (Results' heat staff, lessons) keeps the older fitted spacing of `StaffLayout.kt`.
 - **Bar lines**: 1.5 dp at each bar boundary inside the passage (a bar is beats × 4 / beat unit quarters, so 6/8 is
   three quarters); one where a step starts sits before it by 30 dp or half the gap to the step before, whichever is
   less; one inside a held note sits at its tick. The final double bar is 1.5 dp + 3 dp, 3 dp apart. At the 28 dp
@@ -91,7 +100,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   `docs/algorithms/wrong-key-hint.md`). The line is a polite live region and TalkBack reads it instead of
   "Wrong, F4". No red and no sound; the app waits as before. A timed run only flashes the key grey: no glow, no line.
 - **Listen and hear it first**: a passage with no attempt yet plays once on opening, at its written tempo, on the
-  piano when it accepts MIDI out and else on the speaker, with the cursor and the keys following the sound; the run
+  piano when it accepts MIDI out and else on the speaker, with the staff and the keys following the sound; the run
   starts when it ends. A "Skip" button (right end of the line under the staff) stops it. Before the first key of a
   run a "Listen" button in the same place plays it again; the first key pressed ends a demo still playing and removes
   the button for that run. If the piano stops accepting notes midway, the speaker plays only the notes not yet struck,
@@ -99,9 +108,9 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   chord keys after `CHORD_CLUSTER_MS`) and goes when the step moves on.
 - **Unit 0 layout**: a passage whose skills all belong to Unit 0 has no staff; its room goes to the key strip (240 dp
   white keys), and the next key glows at every hint level, but only while a run is under way (wait mode not
-  listening, or a timed run once it plays), not during the count-in or hear-it-first. With no staff to read, a polite
-  live region in its place says "Waiting for D4." (or "Done."). The count-in numeral floats over the whole screen, so
-  it is never clipped.
+  listening, or a timed run once it plays), not during hear-it-first; during the count-in the first keys glow as on
+  every screen. With no staff to read, a polite live region in its place says "Waiting for D4." (or "Done."). The
+  count-in counter shows in the status line as with a staff.
 - **Accessibility**: the staff reads as "Treble staff, 4/4. Notes C4, D4, E4. Waiting for D4." (or "… Done."); each key is named; the
   verdict is a polite live region announcing "Correct". A wrong key in wait mode announces the hint line instead of
   "Wrong, F4" (which stays for a timed run, and for a wrong key that has no hint, with the old "F4 · waiting for E4"
@@ -124,7 +133,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Mode switch**: a two-segment "Practice | Perform" control right of the tempo ladder. Perform is disabled on Wait
   (its description reads "Pick a tempo to perform"), and picking Wait switches to Practice; changing mode discards a
   run in progress. In Perform the band, Hint button, the waiting note's amber, blue and orange note colours, timing tags, the legend and the key
-  strip's verdict text are hidden; the staff, cursor, count-in and click stay and pressed keys light in a neutral
+  strip's verdict text are hidden; the scrolling staff, play line, count-in and click stay and pressed keys light in a neutral
   colour. Results label the run "Performed" beside "run N". Today's cold open card reads "Perform cold open" at a
   timed rung.
 - **Spot loop** (`docs/algorithms/guidance.md`): Results show an outlined "Loop bars 5–6" ("Loop bar 3" for one bar)
@@ -143,11 +152,13 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   and start on the first beat after the count-in bar; a restart of the run plays them again from the top. TalkBack reads the
   label and its selected state.
 - **Status line** (36 dp, between staff and keys, timed rungs only): "Get ready…" while the run arms itself (link delay measured, then
-  `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then one pulse dot per beat of the bar (the accent beat larger, the current beat filled), and during the count-in the
-  word "Count-in". The last three beats of the count-in show a large numeral, 96 sp in the primary colour, centred over
-  the staff: "3", "2", "1" (a count-in of two beats shows "2", "1"; earlier beats are the pulse dots only), then
-  "Play!" for the first beat of the run. Each is announced by TalkBack. The pulse is read as "Beat 2 of 4" and is not a live region (it would
-  chatter). The cursor moves in quarter-beat steps, not smoothly, so screenshots stay still.
+  `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then the count-in: one bar, two below
+  `COUNT_IN_TWO_BARS_BELOW_BPM`, with the click (accent on 1) and the word "Count-in" beside a counter that counts up
+  like a teacher, "1 2 3 4" (the current beat large in the primary colour, the others small; each bar counts from 1).
+  TalkBack announces "Count-in, 1", "2", … (polite). From the first count-in beat until the first note's time the first
+  step's keys glow on the key strip (the wrong-key glow), even where the key band is off. There is no "Play!" cue: the
+  first note reaches the play line on the downbeat. Then one pulse dot per beat of the bar (the accent beat larger,
+  the current beat filled), read as "Beat 2 of 4" and not a live region (it would chatter).
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
   a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
   "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them
@@ -155,7 +166,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   clean. The whole piece again." is tappable ("Keep looping"). A wrong or missed note never stops a run: wrong keys
   flash grey, the run ends one beat after the last note and Results or the next run follow.
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
-  with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the cursor step is amber.
+  with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the step at the line is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
   TalkBack announces "Correct", "Late, 92 ms", "Early, 40 ms" or "Wrong, F4". The staff reads "… Cursor on D4."
 

@@ -211,14 +211,15 @@ class PracticeViewModelGentleTest {
             val vm = practice(rung = TempoRung.P60)
             advanceTimeBy(Tunables.TEMPO_AUTO_START_DELAY_MS) // the run arms itself and begins its count-in
             runCurrent()
-            clock.advanceNanos(5_000 * ms) // virtual time stays put: the run's clock does not tick on
+            // Near tick 0 after the two-bar count-in (48 BPM); virtual time stays put: the run's clock doesn't tick.
+            clock.advanceNanos(10_000 * ms)
             tap(MidiNote(70))
 
             val state = vm.state.value
+            vm.close() // the clock of the run would tick on in virtual time
             assertEquals(KeyFlash(MidiNote(70), correct = false), state.flash)
             assertNull(state.hint)
             assertEquals(emptySet(), state.glowKeys)
-            vm.close() // the clock of the run would tick on in virtual time
         }
 
     @Test
@@ -393,25 +394,29 @@ class PracticeViewModelGentleTest {
         }
 
     @Test
-    fun theCountInShowsItsLastThreeBeatsAsNumeralsThenPlay() =
+    fun theCountInCountsUpEachBarWithTheFirstKeysGlowing() =
         runTest(dispatcher) {
+            // 60 % of CDE's 80 BPM is 48 BPM: below 60, so two bars of 4/4 count in.
             val vm = practice(rung = TempoRung.P60)
-            tap(c4) // the starting key; 4/4 at the rung's tempo
+            tap(c4) // the starting key
             val seen = mutableListOf<Int?>()
-            var playNow = false
-            repeat(400) {
+            val glowWhileCounting = mutableSetOf<Set<MidiNote>>()
+            var glowAfter = false
+            repeat(600) {
                 clock.advanceNanos(25 * ms)
                 advanceTimeBy(25)
                 runCurrent()
                 val state = vm.state.value
-                if (seen.lastOrNull() != state.countInNumeral) seen += state.countInNumeral
-                if (state.playNow && state.phase == RunPhase.PLAYING) playNow = true
+                if (seen.lastOrNull() != state.countInBeat) seen += state.countInBeat
+                if (state.countInBeat != null) glowWhileCounting += state.glowKeys
+                if (state.phase == RunPhase.PLAYING && c4 in state.glowKeys) glowAfter = true
             }
 
             vm.close()
-            assertEquals(listOf(3, 2, 1, null), seen.take(4))
-            assertTrue(playNow)
-            assertFalse(vm.state.value.playNow)
+            assertEquals(8, vm.state.value.countInBeats)
+            assertEquals(listOf(1, 2, 3, 4, 1, 2, 3, 4, null), seen.take(9))
+            assertEquals(setOf(setOf(c4)), glowWhileCounting)
+            assertFalse(glowAfter)
         }
 
     @Test
@@ -493,6 +498,7 @@ class PracticeViewModelGentleTest {
         val timed = unit0.copy(rung = TempoRung.P60)
         assertEquals(emptySet(), timed.glowKeys)
         assertEquals(emptySet(), timed.copy(phase = RunPhase.COUNT_IN).glowKeys)
+        assertEquals(first, timed.copy(phase = RunPhase.COUNT_IN, beat = 1).glowKeys)
         assertEquals(first, timed.copy(phase = RunPhase.PLAYING).glowKeys)
     }
 

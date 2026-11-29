@@ -59,7 +59,7 @@ class PracticeViewModelCalibrationTest {
 
     // CDE is written at 80 BPM, so the 60 % rung runs at 48 BPM: a beat lasts 1250 ms.
     private val beatMs = 1_250L
-    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
+    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 8 * beatMs // two bars: 48 BPM is below 60
     private val runMs = 6_250L
 
     @BeforeTest

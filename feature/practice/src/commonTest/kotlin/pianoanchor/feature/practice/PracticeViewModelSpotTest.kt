@@ -175,7 +175,7 @@ class PracticeViewModelSpotTest {
             try {
                 advance(Tunables.TEMPO_AUTO_START_DELAY_MS)
                 assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
-                advance(5_000) // past the count-in, into the first note's window
+                advance(12_000) // past the two-bar count-in (the loop runs at 42 BPM), into the first note's window
                 tap(wrongKey.number)
 
                 assertEquals(KeyFlash(wrongKey, correct = false), vm.state.value.lastKey)

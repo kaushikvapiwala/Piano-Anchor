@@ -72,6 +72,11 @@ Spacing is by ticks with the usual minimum gap; rests occupy tick positions like
 notehead's colour; a beam takes the colour of its first unplayed note, or "done" once all are played; rests, key
 signature and clefs use the staff line colour.
 
+On the practice screen the staff scrolls (`docs/ui/living-studio.md`), and spacing there is strictly time-linear: one
+scale for the whole passage, from the look-ahead at the run's tempo, raised only so the smallest gap between steps
+stays at least 28 dp. A bar line that falls on a step sits half that minimum before it, clear of its accidental;
+elsewhere it sits at its tick. The static staff keeps the fitted spacing.
+
 ## Pedal marks
 
 `Passage.pedal` lists spans of the sustain pedal. `Engraved.pedal` turns them into lines: spans that meet join into one

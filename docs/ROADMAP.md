@@ -40,19 +40,20 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M10.3 Scrolling staff** (spec #344) [#343]: notes travel to a fixed play line, the count-in counts up "1 2 3 4"
-   with the first key glowing, two bars below 60 BPM.
-2. **M10.4 Course path** (spec #345): Today becomes a path of Units 0–7 with ★, ✓, "you are here" carrying the
+1. **M10.4 Course path** (spec #345): Today becomes a path of Units 0–7 with ★, ✓, "you are here" carrying the
    session, and review badges.
-3. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
+2. **M10.5 Memory mode** (spec #346) [#343, #344]: no key band on timed rungs; a piece's ★ needs a clean run from
    memory on a later day.
-4. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
+3. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
    with count syllables under the staff.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
 
+- **Scrolling staff (#344):** in a timed run at 60 % and 100 %, the first note meets the play line on the downbeat
+  click after the count-in, and each later note crosses the line on its click; Wait mode slides each waiting note onto
+  the line.
 - **Bluetooth auto-connect (#342):** kill the app and reopen it with the piano on: it connects with no tap. Background
   the app: the phone's Bluetooth settings show the piano free (not connected to the app) and the piano advertises
   again. Forget on Pianos, then scan: the scan finds the piano. With the piano off, Today's chip stays on "No piano"
@@ -132,5 +133,5 @@ pick these; nothing in "Next up" waits for them. Installing a build and capturin
 | M7 | Heatmaps, recordings, calibration report (✅ M7.1 retention report done, ✅ M7.2 heatmap done, ✅ M7.3 Progress week done, ✅ M7.4 highlights done, ✅ M7.5 Takes done) ✅ done | Predicted vs observed retention plotted |
 | M8 | Optional Google Drive sync (✅ done except the owner's device check: M8.1 profiles, several learners on one phone, #325; M8.2 sync core, snapshot, merge and `SyncPort`, #326; M8.3 Google Drive sync through Play services, #327, ADR 0030) | Round-trip sync between two devices |
 | M9 | Kids (ages 6–8+): research pass, age-appropriate content | — |
-| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; M10.2 climb on the spot done, #343; specced: #344–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
+| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; M10.2 climb on the spot done, #343; M10.3 scrolling staff done, #344; specced: #345–#347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
 | Later | iOS; more piano brands | — |

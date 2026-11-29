@@ -353,11 +353,12 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun countInShowsTheBeatAndTheTimedStaffReadsTheCursor() =
+    fun countInShowsTheCounterAndTheTimedStaffReadsTheCursor() =
         runComposeUiTest {
             show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, phase = RunPhase.COUNT_IN, beat = 2))
 
-            onNodeWithContentDescription("Beat 2 of 4").assertExists()
+            onNodeWithContentDescription("2").assertExists()
+            onNodeWithContentDescription("Beat 2 of 4").assertDoesNotExist()
             onNodeWithText("Count-in").assertExists()
             onNodeWithContentDescription("Treble staff, 4/4. Notes C4, D4, E4. Cursor on C4.").assertExists()
         }
@@ -510,27 +511,25 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun theCountInShowsThreeTwoOneThenPlay() =
+    fun theCountInCountsUpAndTalkBackReadsEachBeatWithoutAPlayCue() =
         runComposeUiTest {
-            val timed = start.copy(rung = TempoRung.P60)
+            val timed = start.copy(rung = TempoRung.P100)
             val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1))
-            setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
+            setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}, nowNanos = { 0L }) } }
 
-            onNodeWithText("3").assertDoesNotExist()
-            val seen = mutableListOf<String>()
+            onNodeWithContentDescription("Count-in, 1")
+                .assertExists()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             for (beat in 2..4) {
                 state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat)
-                val numeral = (5 - beat).toString()
-                onNodeWithText(numeral)
+                onNodeWithContentDescription(beat.toString())
                     .assertExists()
-                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
-                seen += numeral
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             }
-            state.value = timed.copy(phase = RunPhase.PLAYING, beat = 1, playNow = true)
-            onNodeWithText("Play!").assertExists()
-            state.value = timed.copy(phase = RunPhase.PLAYING, beat = 2)
+            state.value = timed.copy(phase = RunPhase.PLAYING, beat = 1)
             onNodeWithText("Play!").assertDoesNotExist()
-            assertEquals(listOf("3", "2", "1"), seen)
+            onNodeWithText("Count-in").assertDoesNotExist()
+            onNodeWithContentDescription("Beat 1 of 4").assertExists()
         }
 
     @Test
@@ -598,7 +597,7 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun theCountInNumeralShowsWithoutAStaff() =
+    fun theCountInCounterShowsWithoutAStaff() =
         runComposeUiTest {
             val state =
                 PracticeState
@@ -606,7 +605,7 @@ class PracticeScreenTest {
                     .copy(staffHidden = true, rung = TempoRung.P60, phase = RunPhase.COUNT_IN, beat = 3)
             setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
 
-            onNodeWithText("2").assertIsDisplayed()
+            onNodeWithContentDescription("3").assertIsDisplayed()
         }
 
     @Test

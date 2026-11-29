@@ -20,6 +20,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.matcher.countInBars
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeCalibrationRepository
 import pianoanchor.testing.FakeClock
@@ -128,7 +129,10 @@ class PracticeViewModelClimbTest {
 
     private val maxWaitSteps = 400
 
-    private fun countInMs(beatMs: Long) = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
+    private val msPerMinute = 60_000L
+
+    private fun countInMs(beatMs: Long) =
+        Tunables.TEMPO_COUNT_IN_LEAD_MS + countInBars((msPerMinute / beatMs).toInt()) * 4 * beatMs
 
     /** Moves on until the run's count-in begins (the run arms itself behind its banner, if any). */
     private fun TestScope.awaitCountIn(vm: PracticeViewModel) {

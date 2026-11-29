@@ -10,6 +10,12 @@ A run at a rung's tempo puts tick 0 at `startNanos`, the beat after the count-in
 onset into a time from that. `cursorStep(now)` is the last step whose onset has passed, clamped to the first and last
 step. The run ends one beat after the last note's written end (`endNanos`).
 
+`tickAt(nanos)` is the score position at a moment, in ticks: `(nanos − startNanos) / nanosPerTick`, fractional, and
+negative during the count-in. It uses the same clock and anchors as the judge, without the latency offset (like
+`cursorStep`), so a note sounds as it crosses the play line; the scrolling staff calls the same function
+(`scoreTickAt`) with the run's anchors each frame. The count-in lasts `countInBars(bpm)` bars: two below
+`COUNT_IN_TWO_BARS_BELOW_BPM`, else one, so `startNanos` is that many bars after the count-in's first click.
+
 ## The rule
 The judge first subtracts the piano's latency offset from the NoteOn time (`docs/algorithms/latency-calibration.md`).
 A NoteOn is matched to the nearest score note that is still unjudged, has the same pitch, and whose written onset is

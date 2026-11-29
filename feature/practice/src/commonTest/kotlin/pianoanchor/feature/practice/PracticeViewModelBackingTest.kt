@@ -62,7 +62,7 @@ class PracticeViewModelBackingTest {
     private val ms = 1_000_000L
     private val beatMs = 1_250L
     private val leadMs = Tunables.TEMPO_COUNT_IN_LEAD_MS
-    private val countInMs = leadMs + 4 * beatMs
+    private val countInMs = leadMs + 8 * beatMs // two bars: 48 BPM is below 60
     private val autoStartMs = Tunables.TEMPO_AUTO_START_DELAY_MS
     private var ids = 0
     private val opened = mutableListOf<PracticeViewModel>()

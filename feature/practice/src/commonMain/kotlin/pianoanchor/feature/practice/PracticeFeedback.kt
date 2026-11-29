@@ -1,6 +1,5 @@
 package pianoanchor.feature.practice
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,11 +26,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.matcher.ClimbStep
-import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.notation.Engraving
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_climb_again
@@ -46,15 +43,11 @@ import pianoanchor.feature.practice.resources.practice_climb_whole_bars
 import pianoanchor.feature.practice.resources.practice_listen
 import pianoanchor.feature.practice.resources.practice_next_key
 import pianoanchor.feature.practice.resources.practice_next_key_done
-import pianoanchor.feature.practice.resources.practice_play_now
 import pianoanchor.feature.practice.resources.practice_skip
 import pianoanchor.feature.practice.resources.practice_spot_keep_looping
-import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.wrongKeyHintText
 
 private val HIDDEN_STAFF_HEIGHT = 72.dp
-private val COUNT_IN_SIZE = 96.sp
-private const val NUMERAL_BACKDROP_ALPHA = 0.9f
 
 /**
  * The staff or, in Unit 0, a short gap that only speaks: a polite live region reads which key comes next, since there
@@ -64,6 +57,7 @@ private const val NUMERAL_BACKDROP_ALPHA = 0.9f
 internal fun StaffArea(
     state: PracticeState,
     onKeepLooping: () -> Unit = {},
+    nowNanos: (() -> Long)? = null,
 ) {
     val next = state.nextKeyDescription()
     val staffHeight = remember(state.passage) { staffHeightDp(Engraving.engrave(state.passage)).dp }
@@ -82,12 +76,14 @@ internal fun StaffArea(
                 },
             )
         } else {
-            StaffView(
+            ScrollingStaff(
                 passage = state.passage,
                 steps = state.shownSteps,
+                scroll = state.scroll,
+                bpm = state.rung.bpm(state.passage) ?: state.passage.tempoBpm,
                 liveMarks = state.liveMarks,
-                timed = state.rung != TempoRung.WAIT,
                 legend = state.showsVerdicts,
+                nowNanos = nowNanos,
                 modifier = Modifier.fillMaxWidth().height(staffHeight),
             )
         }
@@ -130,32 +126,6 @@ internal fun HintRow(
             TextButton(onClick = onListen) { Text(stringResource(Res.string.practice_listen)) }
         }
     }
-}
-
-/**
- * The big centred count-in numeral ("3", "2", "1") and "Play!" on the run's first beat; TalkBack announces each. It
- * floats over the screen, so no layout area clips it, whatever the font scale.
- */
-@Composable
-internal fun CountInNumeral(state: PracticeState) {
-    val text =
-        state.countInNumeral?.toString()
-            ?: stringResource(Res.string.practice_play_now).takeIf { state.phase == RunPhase.PLAYING && state.playNow }
-            ?: return
-    Text(
-        text,
-        fontFamily = displayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = COUNT_IN_SIZE,
-        color = MaterialTheme.colorScheme.primary,
-        modifier =
-            Modifier
-                .background(
-                    MaterialTheme.colorScheme.background.copy(alpha = NUMERAL_BACKDROP_ALPHA),
-                    RoundedCornerShape(24.dp),
-                ).padding(horizontal = 32.dp)
-                .semantics { liveRegion = LiveRegionMode.Assertive },
-    )
 }
 
 /**

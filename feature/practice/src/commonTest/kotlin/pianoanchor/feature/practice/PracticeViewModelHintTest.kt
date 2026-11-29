@@ -361,7 +361,7 @@ class PracticeViewModelHintTest {
             runCurrent()
             val beatMs = 1_250L
             tick(Tunables.TEMPO_AUTO_START_DELAY_MS) // no key: the run counts in by itself
-            tick(Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs)
+            tick(Tunables.TEMPO_COUNT_IN_LEAD_MS + 8 * beatMs) // two bars at 48 BPM
             piano.press(c4)
             piano.release(c4)
             runCurrent()
@@ -395,7 +395,7 @@ class PracticeViewModelHintTest {
             runCurrent()
             val beatMs = 1_250L
             tick(Tunables.TEMPO_AUTO_START_DELAY_MS) // no key: the run counts in by itself
-            tick(Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs)
+            tick(Tunables.TEMPO_COUNT_IN_LEAD_MS + 8 * beatMs) // two bars at 48 BPM
 
             listOf(c4, d4, e4).forEach {
                 tick(500) // the step waits unplayed (within its window): still no hint in perform

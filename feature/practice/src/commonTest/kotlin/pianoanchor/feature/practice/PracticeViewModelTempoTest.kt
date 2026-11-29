@@ -104,8 +104,8 @@ class PracticeViewModelTempoTest {
 
     private fun PracticeViewModel.statuses() = state.value.steps.map { it.status }
 
-    // Tempo mode. CDE is written at 80 BPM, so the 60 % rung runs at 48 BPM: a beat lasts 1250 ms, the count-in is four
-    // beats after the lead, and the three notes sound at 0, 1250 and 2500 ms after tick 0.
+    // Tempo mode. CDE is written at 80 BPM, so the 60 % rung runs at 48 BPM: a beat lasts 1250 ms, the count-in is two
+    // bars (eight beats, below 60 BPM) after the lead, and the three notes sound at 0, 1250 and 2500 ms after tick 0.
 
     /** Like runTest, but closes every ViewModel afterwards (a run's ticker never ends on a standing fake clock). */
     private fun runPractice(body: suspend TestScope.() -> Unit) =
@@ -119,7 +119,7 @@ class PracticeViewModelTempoTest {
 
     private val beatMs = 1_250L
     private val leadMs = Tunables.TEMPO_COUNT_IN_LEAD_MS
-    private val countInMs = leadMs + 4 * beatMs
+    private val countInMs = leadMs + 8 * beatMs
     private val runMs = 6_250L
 
     /** Moves the clock and virtual time together, 50 ms at a time, so the ViewModel's ticker sees every step. */
@@ -169,7 +169,7 @@ class PracticeViewModelTempoTest {
     }
 
     @Test
-    fun timedRungArmsThenCountsInOneBarWithoutAKey() =
+    fun timedRungArmsThenCountsInTwoBarsBelowSixtyBpmWithoutAKey() =
         runPractice {
             val vm = practice()
             vm.selectRung(TempoRung.P60)
@@ -182,24 +182,68 @@ class PracticeViewModelTempoTest {
 
             advance(50)
             val pressedAt = clock.nowNanos()
+            val firstBeat = pressedAt + leadMs * ms
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
             assertEquals(0, vm.state.value.beat)
             assertEquals(
-                FakeMetronome.Pattern(pressedAt + leadMs * ms, beatMs * ms, beatsPerBar = 4),
+                FakeMetronome.Pattern(firstBeat, beatMs * ms, beatsPerBar = 4),
                 metronome.running.value,
+            )
+            assertEquals(
+                StaffScroll.Timed(firstBeat, firstBeat + 8 * beatMs * ms, beatMs * ms),
+                vm.state.value.scroll,
             )
 
             advance(leadMs)
-            assertEquals(1, vm.state.value.beat)
+            assertEquals(1, vm.state.value.countInBeat)
             advance(beatMs)
-            assertEquals(2, vm.state.value.beat)
+            assertEquals(2, vm.state.value.countInBeat)
             advance(2 * beatMs)
-            assertEquals(4, vm.state.value.beat)
-            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(4, vm.state.value.countInBeat)
+            advance(beatMs)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase) // the second bar counts from 1 again
+            assertEquals(1, vm.state.value.countInBeat)
+            advance(3 * beatMs)
+            assertEquals(4, vm.state.value.countInBeat)
             advance(beatMs)
             assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            assertNull(vm.state.value.countInBeat)
             assertEquals(1, vm.state.value.beat)
             assertEquals(0, vm.state.value.currentStep)
+            // Both bars clicked with their accent on 1.
+            val clicks = metronome.clicksUntil(firstBeat + 7 * beatMs * ms)
+            assertEquals(listOf(true, false, false, false, true, false, false, false), clicks.map { it.accent })
+        }
+
+    @Test
+    fun theJudgeStartsAfterTwoBarsAtFortyEightBpm() =
+        runPractice {
+            val vm = practice()
+            startRun(vm)
+            advance(leadMs + 4 * beatMs + 100) // on the second bar's first click: still counting in
+            piano.press(c4)
+            runCurrent()
+            piano.release(c4)
+            runCurrent()
+
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertTrue(
+                vm.state.value.liveMarks
+                    .isEmpty(),
+            ) // a key one bar early is not judged
+        }
+
+    @Test
+    fun aRungFromSixtyBpmCountsInOneBar() =
+        runPractice {
+            val vm = practice()
+            vm.selectRung(TempoRung.P100) // 80 BPM: a beat lasts 750 ms
+            runCurrent()
+            advance(autoStartMs)
+            val firstBeat = clock.nowNanos() + leadMs * ms
+
+            assertEquals(4, vm.state.value.countInBeats)
+            assertEquals(StaffScroll.Timed(firstBeat, firstBeat + 4 * 750 * ms, 750 * ms), vm.state.value.scroll)
         }
 
     @Test

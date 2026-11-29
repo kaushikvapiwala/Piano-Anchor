@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,11 +44,9 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
-import pianoanchor.feature.practice.resources.practice_beat
 import pianoanchor.feature.practice.resources.practice_click_glyph
 import pianoanchor.feature.practice.resources.practice_click_off
 import pianoanchor.feature.practice.resources.practice_click_on
-import pianoanchor.feature.practice.resources.practice_count_in
 import pianoanchor.feature.practice.resources.practice_discard
 import pianoanchor.feature.practice.resources.practice_disconnected
 import pianoanchor.feature.practice.resources.practice_end_run
@@ -62,8 +59,6 @@ import pianoanchor.feature.practice.resources.practice_mode_switch_perform_disab
 import pianoanchor.feature.practice.resources.practice_mode_switch_practice
 import pianoanchor.feature.practice.resources.practice_mode_tempo
 import pianoanchor.feature.practice.resources.practice_mode_wait
-import pianoanchor.feature.practice.resources.practice_paused
-import pianoanchor.feature.practice.resources.practice_ready_timed
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.practice_save_failed
 import pianoanchor.feature.practice.resources.practice_tempo_done
@@ -75,8 +70,8 @@ import pianoanchor.ui.shell.pianoAnchorColors
 
 /**
  * The practice screen (Living Studio mock, `docs/ui/living-studio.md`): top bar with the tempo ladder, the Hint
- * button and the click switch, the staff with the passage and a cursor, in a timed run the count-in and pulse line,
- * and the live key strip.
+ * button and the click switch, the scrolling staff with the passage and its play line, in a timed run the count-in
+ * counter and pulse line, and the live key strip.
  * Stateless: see [PracticeViewModel]. [onBack] leaves the run (the back button, "End run" and the disconnected card's
  * "Back to pianos"); [onSelectRung] picks a rung of the tempo ladder (discarding the run); [onToggleClick] mutes or
  * unmutes the metronome; [onToggleBacking] turns the "Chords + click" chip (shown when the passage has a chord line) on
@@ -86,7 +81,9 @@ import pianoanchor.ui.shell.pianoAnchorColors
  * staff; its "bars are clean" card has [onPlayWhole] ("Play it") and [onKeepLooping].
  * Under the staff one line says how to find the right key after a wrong one ("landmark hint"), with the Listen button
  * ([onListen]: the passage plays for the learner) or, while it plays, Skip ([onSkipListening]). A timed run's count-in
- * shows "3, 2, 1, Play!" over the staff; a Unit 0 passage has no staff and a taller key strip.
+ * counts up "1 2 3 4" in the status line while the notes travel to the play line and the first keys glow; a Unit 0
+ * passage has no staff and a taller key strip. [nowNanos] is the clock the scrolling staff reads each frame (default:
+ * Compose's frame clock); screenshots pass a fixed one.
  */
 @Composable
 public fun PracticeScreen(
@@ -104,6 +101,7 @@ public fun PracticeScreen(
     onListen: () -> Unit = {},
     onSkipListening: () -> Unit = {},
     onToggleBacking: () -> Unit = {},
+    nowNanos: (() -> Long)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -123,7 +121,7 @@ public fun PracticeScreen(
                     onPlayWhole,
                     onKeepLooping,
                 )
-                StaffArea(state, onKeepLooping)
+                StaffArea(state, onKeepLooping, nowNanos)
                 HintRow(state, onListen, onSkipListening, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
                 if (state.linkResumed) LinkResumedLine(Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                 if (state.rung != TempoRung.WAIT) {
@@ -141,7 +139,6 @@ public fun PracticeScreen(
                     tall = state.staffHidden,
                 )
             }
-            CountInNumeral(state)
         }
     }
 }
@@ -399,64 +396,6 @@ private fun TempoChip(
         onClick = onClick,
         minWidth = 44.dp,
     )
-}
-
-/**
- * The timed run's status line: "Get ready…" while arming, then the beat pulse (one dot per beat of the
- * bar, the current one filled) with the count while counting in.
- */
-@Composable
-private fun RunStatus(
-    state: PracticeState,
-    modifier: Modifier = Modifier,
-) {
-    val beats = state.passage.timeSignature.beats
-    val colors = MaterialTheme.colorScheme
-    val beatText = stringResource(Res.string.practice_beat, state.beat.toString(), beats.toString())
-    Row(
-        modifier.height(36.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        when (state.phase) {
-            RunPhase.READY -> {
-                Text(
-                    stringResource(if (state.paused) Res.string.practice_paused else Res.string.practice_ready_timed),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-
-            RunPhase.COUNT_IN, RunPhase.PLAYING -> {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.semantics { contentDescription = beatText },
-                ) {
-                    repeat(beats) { i ->
-                        val on = i + 1 == state.beat
-                        Box(
-                            Modifier
-                                .size(if (i == 0) 16.dp else 12.dp)
-                                .border(1.5.dp, colors.primary, CircleShape)
-                                .background(if (on) colors.primary else colors.background, CircleShape),
-                        )
-                    }
-                }
-                if (state.phase == RunPhase.COUNT_IN) {
-                    Text(
-                        stringResource(Res.string.practice_count_in),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
-
-            RunPhase.FINISHED -> {
-                // Nothing to show: the screen is about to leave for the results.
-            }
-        }
-    }
 }
 
 private const val DISABLED_ALPHA = 0.5f

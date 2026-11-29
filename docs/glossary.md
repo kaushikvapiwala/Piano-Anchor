@@ -117,7 +117,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Climb | The tempo ladder moving by itself on the practice screen (`LadderClimb`, `docs/algorithms/guidance.md`, "Ladder climb"): after `LADDER_CLEAN_RUNS` clean runs in a row on a rung a banner names the next rung and it arms; a practice run with slips banners and loops its worst bars one rung slower, then plays the whole piece again. Results open only when the climb ends. |
 | Tempo rung | One step of the tempo ladder. A timed rung shows done (blue) once a clean timed attempt exists at its tempo. |
 | Tempo run | Timed practice at a rung: one key starts a count-in, then the cursor moves with the clock, each note is judged live and the take is graded afterwards by the performance analyser. |
-| Count-in | The one bar of clicks (accented first beat) before a tempo run; tick 0 falls on the beat after it. |
+| Count-in | The bar of clicks (accented first beat) before a tempo run, two bars below `COUNT_IN_TWO_BARS_BELOW_BPM` (`countInBars`); the practice screen counts it up "1 2 3 4" with the first keys glowing, and tick 0 falls on the beat after it. |
 | Tempo reference | What the performance analyser times a take against (`TempoReference`): a target tempo (optionally with when beat 1 fell), the tempo fitted to the take, or none (wait mode). |
 | Tick | The unit of musical time in a passage: `TICKS_PER_QUARTER` (960) ticks per quarter note, so onsets and note lengths are whole numbers. |
 | Time signature | Beats per bar (1–32) and the note value of a beat (1, 2, 4, 8 or 16), e.g. 3/4 (`TimeSignature`). |
@@ -137,7 +137,8 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Next lesson | The first course concept in map order that isn't passed (`CourseProgress.next`). Today's Lesson card suggests it, Songs marks its pieces with a "Next" chip and the lesson's Recap offers it. |
 | Lesson step | One of the five steps of a lesson, Why, See, Try, Use, Recap (`LessonStep`); the step reached is saved per concept in `Settings.lessonSteps` until the lesson is finished. |
 | Chord line | The chords of a passage (`Passage.chords`, a list of `ChordMark`): a root, a quality and the tick a chord starts at, sounding until the next one. Our own simple harmony; it only feeds the play-along backing. |
-| Play-along | Playing a song over a soft chord backing and the click after a one-bar count-in (`Backing`, `docs/algorithms/play-along.md`): the session's step after Practise, and the "Chords + click" chip of Practice. |
+| Play line | The fixed vertical line on the practice staff, a quarter of the way across (`PLAY_LINE_FRACTION`): the notes scroll toward it, and a note is played as it reaches the line (`ScrollingStaff`, `docs/ui/living-studio.md`). |
+| Play-along | Playing a song over a soft chord backing and the click after the count-in (`Backing`, `docs/algorithms/play-along.md`): the session's step after Practise, and the "Chords + click" chip of Practice. |
 | Session step | One part of the one-tap session (`SessionStep`): warm-up, learn, practise, play along, ear or sight-read. Today's Start session runs them in that order, with a 10-second card between steps and a recap at the end. |
 | Paused week | A week the learner paused (`Settings.pausedWeeks`, by its Monday): it counts as met for the weekly streak whatever was played. Two pauses at most are unused at once; each comes back four weeks after use. |
 | First full run | The oldest attempt of a passage with no spot loop whose events end the passage (`AttemptRepositoryPort.firstFullRun`). It is kept for good: no pruning may delete it. |

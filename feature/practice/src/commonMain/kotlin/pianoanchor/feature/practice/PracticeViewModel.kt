@@ -71,6 +71,7 @@ import pianoanchor.engine.matcher.TempoJudge
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.WaitModeMatcher
 import pianoanchor.engine.matcher.beatNanos
+import pianoanchor.engine.matcher.countInBars
 import pianoanchor.engine.midi.defaultLinkLatencyNanos
 import pianoanchor.engine.midi.measureLinkLatencyNanos
 import pianoanchor.engine.playalong.Backing
@@ -84,14 +85,14 @@ import kotlin.time.Instant
 
 /**
  * Practice of [passage] on [device]. Wait mode follows the piano's notes with [WaitModeMatcher]; a timed rung
- * ([selectRung]) arms itself (the link delay is measured, then after `Tunables.TEMPO_AUTO_START_DELAY_MS` it counts
- * in one bar with [metronome]), then moves the cursor with [time] and judges each note live ([TempoJudge]). A wrong or
- * missed note never stops the run: it ends one beat after the last note. It shows progress and the live keys, and
- * when the run is done grades it ([Grader]) and saves it to [attempts] with its played notes. A run that ends early
- * (disconnect, [restart], [selectRung], leaving the screen) is discarded. When the store is unavailable
- * the graded attempt is kept with [PracticeState.saveFailed] until [retrySave] or [discardRun]. [clock] gives the
- * attempt's start time (at the first note); [learner] records each saved attempt as a cold check on the learner day
- * ([zone]); [newId] the attempt's id; [settings] keeps whether the metronome clicks: it seeds
+ * ([selectRung]) arms itself (the link delay is measured, then after `Tunables.TEMPO_AUTO_START_DELAY_MS` it counts in
+ * one bar, two below 60 BPM, with [metronome]), then moves the cursor with [time] and judges each note live
+ * ([TempoJudge]). A wrong or missed note never stops the run: it ends one beat after the last note. It shows progress
+ * and the live keys, and when the run is done grades it ([Grader]) and saves it to [attempts] with its played notes. A
+ * run that ends early (disconnect, [restart], [selectRung], leaving the screen) is discarded. When the store is
+ * unavailable the graded attempt is kept with [PracticeState.saveFailed] until [retrySave] or [discardRun]. [clock]
+ * gives the attempt's start time (at the first note); [learner] records each saved attempt as a cold check on the
+ * learner day ([zone]); [newId] the attempt's id; [settings] keeps whether the metronome clicks: it seeds
  * [PracticeState.clickOn] and [toggleClick] writes it back (a store that fails leaves the choice in force for this
  * screen only); [noteLabels] gives the strip's letters ([PracticeState.noteLabels] stays null until it has read them).
  *
@@ -576,12 +577,13 @@ public class PracticeViewModel(
                 timed.play()
             } finally {
                 pattern = null
+                mutableState.update { it.copy(runClock = null) }
                 withContext(NonCancellable) { metronome.stop() }
             }
         if (outcome == RunOutcome.Dropped) return mutableState.update { it.disconnected() }
         // A take with no key in it (nobody there) is not saved: the run arms again, or pauses when it keeps happening.
         if (timed.silent) return afterSilentTake()
-        mutableState.update { it.copy(phase = RunPhase.FINISHED, beat = 0, playNow = false) }
+        mutableState.update { it.copy(phase = RunPhase.FINISHED, beat = 0) }
         save(
             Grader.timedAttempt(
                 id = newId(),
@@ -600,7 +602,7 @@ public class PracticeViewModel(
     private suspend fun afterSilentTake() {
         idleTakes++
         if (idleTakes < Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) return restart()
-        mutableState.update { it.copy(phase = RunPhase.READY, beat = 0, playNow = false, paused = true) }
+        mutableState.update { it.copy(phase = RunPhase.READY, beat = 0, paused = true) }
         val key =
             try {
                 input.events(device).firstOrNull { it is NoteOn }
@@ -1132,12 +1134,13 @@ public class PracticeViewModel(
         private suspend fun begin(scope: CoroutineScope) {
             startedAt = clock.now()
             firstBeatNanos = time.nowNanos() + Tunables.TEMPO_COUNT_IN_LEAD_MS.milliseconds.inWholeNanoseconds
-            startNanos = firstBeatNanos + beatsPerBar * beatNanos
+            startNanos = firstBeatNanos + countInBars(bpm) * beatsPerBar * beatNanos
             val timing = TempoJudge(passage, bpm, startNanos, latencyOffsetNanos, strictness)
             judge = timing
             endNanos = timing.endNanos + latencyOffsetNanos.coerceAtLeast(0)
             val click = ClickPattern(firstBeatNanos, beatNanos, beatsPerBar)
             pattern = click
+            mutableState.update { it.copy(runClock = StaffScroll.Timed(firstBeatNanos, startNanos, beatNanos)) }
             startBacking(scope)
             if (mutableState.value.clickOn) click.start(metronome)
             scope.launch {
@@ -1227,7 +1230,6 @@ public class PracticeViewModel(
                 it.copy(
                     phase = if (playing) RunPhase.PLAYING else RunPhase.COUNT_IN,
                     beat = beat,
-                    playNow = playing && now < startNanos + beatNanos,
                     currentStep = cursor,
                     steps = it.steps.mapIndexed { i, step -> step.copy(status = cursorStatus(i, cursor, marked)) },
                 )
@@ -1246,9 +1248,6 @@ private fun isUnitZero(passage: Passage): Boolean {
 
 /** The loop with its clean streak and the "bars are clean" offer cleared. */
 private fun SpotLoopState.restarted() = copy(cleanLoops = 0, offerFull = false)
-
-/** The beat unit of a quarter note in a time signature (the 4 of 3/4). */
-private const val QUARTER_UNIT = 4
 
 /** A timed step's colour: the cursor step waits (amber) in practice; a perform take draws every note neutrally. */
 private fun cursorStatus(

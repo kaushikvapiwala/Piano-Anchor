@@ -53,7 +53,7 @@ class PracticeViewModelPerformTest {
     private val f4 = MidiNote(65)
     private val ms = 1_000_000L
     private val beatMs = 1_250L
-    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
+    private val countInMs = Tunables.TEMPO_COUNT_IN_LEAD_MS + 8 * beatMs // two bars: 48 BPM is below 60
     private val runMs = 6_250L
     private var ids = 0
     private val opened = mutableListOf<PracticeViewModel>()

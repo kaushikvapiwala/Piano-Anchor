@@ -70,7 +70,6 @@ internal fun HeatSection(
         StaffView(
             passage = passage,
             steps = steps,
-            legend = false,
             heat = staffHeat,
             modifier = Modifier.fillMaxWidth().height(staffHeight),
         )
