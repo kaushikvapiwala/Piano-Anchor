@@ -30,9 +30,23 @@ notify() {
 }
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOGDIR/run-loop.log"; }
 
-# One runner at a time.
+# One wrapper per checkout. The GitHub claim also coordinates separate agents and machines.
 if ! mkdir "$LOCK" 2>/dev/null; then echo "Another run-loop is active ($LOCK). Remove it if stale."; exit 1; fi
-trap 'rmdir "$LOCK"' EXIT
+claim=""
+release_claim() {
+  [[ -z "$claim" ]] && return 0
+  if python3 -I scripts/queue_claim.py release "$claim"; then
+    claim=""
+  else
+    log "Could not confirm release of the GitHub claim. See docs/agent-queue.md."
+    return 1
+  fi
+}
+cleanup() {
+  release_claim || true
+  rmdir "$LOCK"
+}
+trap cleanup EXIT
 
 cd "$REPO" || { echo "Repo not found: $REPO"; exit 1; }
 gh auth status >/dev/null 2>&1 || { log "gh is not logged in; stopping."; notify "gh not logged in"; exit 1; }
@@ -55,13 +69,25 @@ for ((i = 1; i <= MAX; i++)); do
     notify "Repo not clean, loop stopped before session $i"
     exit 1
   fi
+  if [[ "$MODE" == "unattended" ]]; then
+    claim=$(python3 -I scripts/queue_claim.py acquire claude-code)
+    claimed=$?
+    if [[ "$claimed" == "3" ]]; then
+      log "Another agent owns the GitHub claim. Stopping without starting Claude."
+      exit 0
+    elif [[ "$claimed" != "0" || -z "$claim" ]]; then
+      log "Could not acquire the GitHub claim. Stopping without starting Claude."
+      exit 1
+    fi
+  fi
   out="$LOGDIR/session-$(date '+%Y%m%d-%H%M%S').json"
   log "Session $i/$MAX ($MODE) starting -> $out"
   # caffeinate (macOS) keeps the machine awake while the session runs; each claude -p is a brand-new session.
   # shellcheck disable=SC2086 # empty when caffeinate is missing; bash 3.2 has no safe empty arrays under set -u
-  $AWAKE claude -p "/next-task $MODE" \
+  PIANO_ANCHOR_QUEUE_CLAIM="$claim" $AWAKE claude -p "/next-task $MODE" \
     --model opus --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
   code=$?
+  release_claim || exit 1
 
   status=$(python3 -I - "$out" <<'EOF'
 import json, re, sys
