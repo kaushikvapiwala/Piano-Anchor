@@ -10,7 +10,8 @@ session, with a small context. `docs/ROADMAP.md`, `AGENTS.md`, the GitHub issues
 between sessions, so nothing has to live in this conversation. The skill works the same locally and in Claude
 Code cloud sessions.
 
-- **Queue:** `docs/ROADMAP.md` → section "Next up" (ordered; the first unfinished item is the task).
+- **Queue:** GitHub main → “Next up” in `docs/ROADMAP.md`. Read `docs/agent-queue.md` for the strict order
+  and claim protocol shared with Codex.
 - **Specs:** GitHub issues labelled `spec` (+ `ready` once approved). Never committed.
 - **Owner questions:** label `needs-owner` on the issue, questions in an issue comment.
 - **Research notes are private and outside the repo.** Never open, quote or commit them. A slice that needs a
@@ -31,8 +32,10 @@ label is the record. Then stop.
 
 **Last line of every run** (the runner parses only your final message, so if a Stop hook makes you continue,
 repeat the line at the end; nothing after it):
-`NEXT_TASK_STATUS: <done|blocked-owner|blocked-ci|queue-empty|error> — <one-line summary>`
+`NEXT_TASK_STATUS: <done|blocked-owner|blocked-ci|blocked-queue|queue-busy|queue-empty|error> — <one-line summary>`
 - `blocked-ci`: the same PR's CI failed again after one real fix attempt in an earlier session (say so in a PR comment with the attempt count).
+- `blocked-queue`: a queue-changing PR or a dependency is still pending, or the queue head needs reconciliation.
+- `queue-busy`: another runner owns the GitHub claim. Stop without changing the queue.
 - `queue-empty`: "Next up" has no item this mode can do.
 
 ## GitHub access
@@ -56,15 +59,16 @@ answer: each subagent has a cold-start cost. Always use the aliases `opus`, `son
    `.claude/settings.json` hooks (format, path guard, Stop `fastCheck`) and the `implementer` agent are not
    active: tell the owner to restart inside the repo; until then run `./gradlew fastCheck` yourself before
    every commit and use the fallback implementer (step 2).
-1. Read `docs/ROADMAP.md` (short). Read issues only as the task needs them.
-2. `git status -sb`, `git log --oneline -5`, open PRs and the last few merged ones. **Reconcile first:** an
-   open PR from an earlier session is this session's task (fix CI with new commits, re-queue auto-merge). A
-   merged PR whose "Next up" item is still listed gets removed in this session's PR. Trust git and GitHub over
-   the roadmap. Switch to an up-to-date `main` before branching.
-3. The task is the **first unfinished item in "Next up"** whose issue is not labelled `needs-owner`. Say in one
-   line which task you picked. If it needs an owner decision: attended, ask it first; unattended, record it and
-   stop with `blocked-owner`. Never skip ahead past a blocked item that later items depend on (brackets in
-   "Next up" list dependencies).
+1. For implementation, acquire the GitHub claim as described in `docs/agent-queue.md` before making changes.
+   If the local loop passed a claim in the environment, verify it and leave release to the loop. With a
+   direct session, release your own claim when finished or blocked. Grill and dry-run do not take a claim.
+2. After acquiring it, refresh GitHub main and read “Next up”, open PRs and the first item's issue. Check
+   for a pending PR that changes the queue, and stop if it would change the item to pick. Switch to a current
+   main before branching. Reconcile a matching, already-open implementation PR instead of opening another.
+3. Pick the first unfinished item. Stop at a blocked, unready or unapproved first item, even when a later
+   item is independent. Before starting, confirm the first item has the ready label and that all its bracketed
+   dependencies have landed on main. Report the chosen issue or the exact blocker. In unattended mode, record
+   any owner decision per the owner-question rule above.
 
 ## 2. Do the task, by type
 | Slice kind | Examples | Before the spec |
@@ -129,6 +133,7 @@ an existing dependency or an obvious library). Fixes go in **new commits**; neve
 `fastCheck` again after fixes.
 
 ## 4. Ship
+- Recheck the current GitHub queue head and claim ownership before pushing or changing the implementation PR.
 - Update `docs/ROADMAP.md` in the branch: remove the finished "Next up" item, add follow-ups you found, flip
   phase statuses. It ships with the PR, so `main` is right the moment it merges.
 - Push, open a ready (not draft) PR with a Conventional Commit title and `Closes #N`, queue auto-merge
@@ -139,7 +144,8 @@ an existing dependency or an obvious library). Fixes go in **new commits**; neve
 ## 5. Clean cut, then stop
 - Ratchet rule: a mistake an agent could repeat gets a check, a test, or one line in `AGENTS.md` (in this PR
   or as a "Next up" item).
-- Leave the working tree clean (the runner stops on stray changes).
+- Leave the working tree clean (the runner stops on stray changes). Release your claim once the PR is handed off
+  or the session is blocked. Inherited claims are released by the loop after the Claude process ends.
 - Report in a few lines: task, PR link, follow-ups. End with the `NEXT_TASK_STATUS:` line and **stop**. Don't
   start the next task: a fresh session is cheaper and avoids context drift.
 
