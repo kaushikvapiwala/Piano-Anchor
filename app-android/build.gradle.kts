@@ -53,6 +53,7 @@ android {
         }
     }
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
         managedDevices {
             localDevices {
@@ -88,6 +89,12 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
 
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(kotlin("test"))
+    testImplementation(project(":testing"))
+
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
@@ -95,4 +102,32 @@ dependencies {
     androidTestImplementation(libs.junit4)
     androidTestUtil(libs.androidx.test.orchestrator)
     androidTestUtil(libs.androidx.test.services)
+}
+
+// Robolectric downloads its Android framework jar at test time, outside Gradle (no caching, no repository
+// settings). Resolve it through Gradle instead and run Robolectric offline against that copy, kept under the Gradle
+// user home (a space in the checkout path breaks Robolectric's native loader), as feature/monitor does.
+val robolectricSdk by configurations.creating
+dependencies { robolectricSdk(libs.robolectric.android.all) }
+val robolectricSdkDir =
+    layout.dir(
+        provider {
+            gradle.gradleUserHomeDir.resolve("piano-anchor/robolectric-sdk/${project.name}")
+        },
+    )
+val syncRobolectricSdk =
+    tasks.register<Sync>("syncRobolectricSdk") {
+        from(robolectricSdk)
+        into(robolectricSdkDir)
+    }
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricSdk)
+    inputs.files(syncRobolectricSdk).withPropertyName("robolectricSdk").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    jvmArgs(
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
+        "--enable-native-access=ALL-UNNAMED",
+    )
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDir.get().asFile.absolutePath)
 }

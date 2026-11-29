@@ -8,6 +8,7 @@ import org.koin.dsl.module
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.Skill
+import pianoanchor.core.ports.AccountPort
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.CalibrationRepositoryPort
 import pianoanchor.core.ports.ClockPort
@@ -20,15 +21,18 @@ import pianoanchor.core.ports.MidiOutputPort
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.SnapshotStorePort
+import pianoanchor.core.ports.SyncPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.learner.ReviewReplay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.sight.SightReadingGenerator
+import pianoanchor.engine.sync.SyncUseCase
 import pianoanchor.feature.ear.EarViewModel
 import pianoanchor.feature.lesson.LessonViewModel
 import pianoanchor.feature.lesson.QuizViewModel
@@ -50,7 +54,9 @@ import pianoanchor.platform.androidaudio.AndroidMetronomeAdapter
 import pianoanchor.platform.androidaudio.AndroidToneAdapter
 import pianoanchor.platform.androidmidi.AndroidClockAdapter
 import pianoanchor.platform.androidmidi.AndroidMidiAdapter
+import pianoanchor.platform.androidnetwork.DriveSyncAdapter
 import pianoanchor.platform.androidnetwork.GitHubUpdateCheckAdapter
+import pianoanchor.platform.androidnetwork.PlayServicesAccountAdapter
 import pianoanchor.platform.storage.SqlAttemptRepositoryAdapter
 import pianoanchor.platform.storage.SqlCalibrationRepositoryAdapter
 import pianoanchor.platform.storage.SqlInstrumentRepositoryAdapter
@@ -92,6 +98,19 @@ val appModule =
         single<SettingsRepositoryPort> { SqlSettingsRepositoryAdapter(get(), Dispatchers.IO) { get<Clock>().now() } }
         single<SnapshotStorePort> { SqlSnapshotStoreAdapter(get(), Dispatchers.IO) }
         single<UpdateCheckPort> { GitHubUpdateCheckAdapter(BuildConfig.VERSION_NAME, BuildConfig.UPDATE_REPOSITORY) }
+        single { ActivityConsentLauncher() }
+        single<AccountPort> {
+            PlayServicesAccountAdapter(
+                androidContext(),
+                get<ActivityConsentLauncher>(),
+                BuildConfig.SIGN_IN_KEY_REGISTERED,
+            )
+        }
+        single<SyncPort> { DriveSyncAdapter(get<AccountPort>()) }
+        // One use case for the app's life: the worker and Settings share its status.
+        single { SyncUseCase(get(), get(), ReviewReplay(), get(), get()) }
+        single<SyncWork> { WorkManagerSyncWork(androidContext()) }
+        single { SyncTriggers(get(), get()) }
         factory { LearnerModel(Curriculum.graph, get()) }
         factory { NoteLabelsUseCase(get(), get(), get(), get()) }
         viewModel { MonitorViewModel(get(), get(), get(), get(), get(), get(), get(), BuildConfig.VERSION_NAME) }
@@ -163,7 +182,7 @@ val appModule =
         viewModel { (attemptId: String, rung: TempoRung, device: MidiDevice) ->
             ResultsViewModel(attemptId, rung, get(), get(), get(), device, get())
         }
-        viewModel { SettingsViewModel(get(), get()) }
+        viewModel { SettingsViewModel(get(), get(), get(), get()) }
         viewModel { ProfilePickerViewModel(get()) }
         viewModel { RetentionReportViewModel(get()) }
         viewModel {

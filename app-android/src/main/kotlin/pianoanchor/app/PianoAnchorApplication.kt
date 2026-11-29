@@ -1,6 +1,10 @@
 package pianoanchor.app
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -11,9 +15,13 @@ import org.koin.core.context.startKoin
 class PianoAnchorApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        startKoin {
-            androidContext(this@PianoAnchorApplication)
-            modules(appModule)
-        }
+        val koin =
+            startKoin {
+                androidContext(this@PianoAnchorApplication)
+                modules(appModule)
+            }.koin
+        // The app start trigger: a sync is queued while signed in and cancelled on sign-out (SyncTriggers). Signed out,
+        // nothing here reaches Play services.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { koin.get<SyncTriggers>().follow() }
     }
 }

@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.parameter.parametersOf
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
@@ -105,12 +107,15 @@ private const val KIT_MIME_TYPE = "application/json"
 private const val KIT_FILE_NAME = "piano-anchor-kit.json"
 private val BLUETOOTH_PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
-class MainActivity : ComponentActivity() {
+class MainActivity :
+    ComponentActivity(),
+    KoinComponent {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The phone sits on the music rest throughout: keep the screen on while the app is in the foreground.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
+        get<ActivityConsentLauncher>().attach(this)
         setContent { PianoAnchorTheme { AppNavigation() } }
     }
 }
@@ -721,6 +726,9 @@ private fun ResultsRoute(
     }
     val askLeave = LocalLeaveGuard.current
     val inSession = results.practice.flowStep
+    // A lone practice run reaching Results ends a session of its own; a session step ends with the recap instead.
+    val triggers: SyncTriggers = koinInject()
+    LaunchedEffect(results) { if (!inSession) triggers.request() }
     // Back from a session step asks "Leave today's session?" like the step itself does.
     val onBack = {
         val toFrom = { leave(results.practice.from) }
@@ -938,7 +946,10 @@ private fun SessionRoute(
 ) {
     val state by flow.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val triggers: SyncTriggers = koinInject()
     LaunchedEffect(session) { if (session.stepDone) flow.stepFinished() }
+    // The recap is the end of a session: queue a sync (only while signed in).
+    LaunchedEffect(state.recap != null) { if (state.recap != null) triggers.request() }
     LaunchedEffect(flow) {
         flow.opens.collect { target ->
             // The flow closed its piano reader before it opened the step, so the step's screen can read the piano.
