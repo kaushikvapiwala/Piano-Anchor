@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app reads a piano over Android's MIDI service; Bluetooth permissions come from :platform:android-midi. -->
-    <!-- Only for the opt-out update check (docs/protocols/update-check.md): one anonymous GET a day. -->
+    <!-- Only for the opt-out update check (docs/protocols/update-check.md, one anonymous GET a day) and the opt-in Google
+         Drive sync (docs/protocols/drive-sync.md, ADR 0030). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.software.midi" android:required="true" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
+    <!-- Lets the app see whether Google Play services is installed, without calling it (Drive sync sign-in, ADR 0030). -->
+    <queries>
+        <package android:name="com.google.android.gms" />
+    </queries>
 
     <application
         android:name=".PianoAnchorApplication"

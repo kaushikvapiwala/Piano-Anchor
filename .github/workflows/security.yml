@@ -31,6 +31,17 @@ jobs:
           allow-licenses: >-
             Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD,
             EPL-1.0, EPL-2.0, MPL-2.0, CC0-1.0, Unlicense, Unicode-3.0, Unicode-DFS-2016
+          # Google Play services (Google's Android SDK licence, not open source) is the one named exception: sign-in for
+          # Drive sync, used by :platform:android-network only (docs/adr/0030-google-drive-sync-through-play-services.md).
+          # Exactly play-services-auth and the Play services artifacts it pulls in; allow-licenses stays as it is.
+          allow-dependencies-licenses: >-
+            pkg:maven/com.google.android.gms/play-services-auth,
+            pkg:maven/com.google.android.gms/play-services-auth-api-phone,
+            pkg:maven/com.google.android.gms/play-services-auth-base,
+            pkg:maven/com.google.android.gms/play-services-base,
+            pkg:maven/com.google.android.gms/play-services-basement,
+            pkg:maven/com.google.android.gms/play-services-fido,
+            pkg:maven/com.google.android.gms/play-services-tasks
           retry-on-snapshot-warnings: true
           retry-on-snapshot-warnings-timeout: 900
 

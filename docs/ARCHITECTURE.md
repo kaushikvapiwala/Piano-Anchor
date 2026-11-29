@@ -23,7 +23,7 @@ Rules in this document are enforced by `architecture-tests/` (Konsist) and the c
 | `:testing` | Fakes (e.g. `FakePiano`, `FakeMetronome`), abstract port contract tests and the analyser test harness (`TakeGenerator`, `ErrorInjector`, `ClassificationScore`) | Used by test source sets only |
 | `:platform:android-midi` | Driven adapters over Android's MIDI service: `AndroidMidiAdapter` (both MIDI ports and Bluetooth LE discovery), `AndroidClockAdapter` | Logic in `commonMain`, 100% coverage on the JVM; `androidMain` glue excluded (see Testing) |
 | `:platform:android-audio` | Driven adapter over Android's audio output: `AndroidMetronomeAdapter` (synthesised clicks on a low-latency `AudioTrack`, placed by `AudioTrack.getTimestamp`) and `AndroidToneAdapter` (`TonePort`: sine tones from `ToneRenderer`, for the ear screen when the piano has no MIDI output) | Logic in `commonMain` behind the `AudioSink` seam, 100% coverage on the JVM; the `AudioTrackSink` glue is excluded and checked by ear on a device |
-| `:platform:android-network` | Driven adapter for the opt-out update check: `GitHubUpdateCheckAdapter` (one anonymous GET of GitHub's latest release, `docs/protocols/update-check.md`); the only module allowed to use networking APIs (architecture test) | Request and JSON handling in `commonMain` behind the `HttpGetter` seam, 100% coverage on the JVM; the `HttpsURLConnection` glue is excluded and checked on a device |
+| `:platform:android-network` | Driven adapters for the two network features: `GitHubUpdateCheckAdapter` (the opt-out update check, one anonymous GET, `docs/protocols/update-check.md`), `DriveSyncAdapter` (`SyncPort` over Drive REST v3 in the hidden app-data folder, `docs/protocols/drive-sync.md`) and `PlayServicesAccountAdapter` (`AccountPort` over Google Play services, the one licence exception, ADR 0030); the only module allowed to use networking APIs or `com.google.android.gms` (architecture tests) | Request and JSON handling in `commonMain` behind the `HttpClient` seam, 100% coverage on the JVM; the `HttpsURLConnection` glue is excluded and checked on a device |
 | `:platform:storage` | Driven adapters over the on-device SQLite database (SQLDelight, ADR 0019): `SqlInstrumentRepositoryAdapter`, `SqlAttemptRepositoryAdapter`, `SqlSettingsRepositoryAdapter` (key-value rows), `SqlProfileRepositoryAdapter` (learner profiles), `SqlSnapshotStoreAdapter` (export and atomic update of everything sync carries), `createPianoAnchorDatabaseDriver` per platform | Adapters in `commonMain` over `SqlDriver`, tested on the JVM SQLite driver at 100% (generated code excluded); the Android driver factory is excluded |
 | `:ui:shell` | Shared Compose root, `PianoAnchorTheme` (`docs/ui/living-studio.md`), the shared navigation rail `AppNavRail`, the shared wrong-key hint text `wrongKeyHintText` and string resources | Driving adapter |
 | `:feature:monitor` | Note monitor: `MonitorViewModel`, `MonitorScreen`; records JSONL fixtures (`fixtures/SCHEMA.md`) and saves the contribution kit | Driving adapter over ports and `:engine`; Roborazzi screenshots in `fastCheck` |
@@ -98,8 +98,8 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
   `SnapshotCodec` writes it as JSON through private DTOs (ADR 0016); `SyncUseCase.sync` runs one round.
 - Two ports: `SyncPort` is the one remote file (bytes and a version tag, a conditional write), `SnapshotStorePort` the
   phone's own data (`export`, and `update`, an atomic read-modify-write of every table and the rebuilt skill states in one transaction).
-  `SqlSnapshotStoreAdapter` implements the second over the learner tables; the Drive adapter that implements the first
-  is #327, which also wires `SyncUseCase`.
+  `SqlSnapshotStoreAdapter` implements the second over the learner tables, and `rekeyProfile` gives a learner a new
+  id in one transaction (every table that holds the profile id follows). `DriveSyncAdapter` implements the first.
 - Schema 15 gave what is merged a time: `setting.changed_at_ms` (bumped only when a value changes),
   `profile.updated_at_ms` (creation and rename), `instrument.updated_at_ms` and `calibration.updated_at_ms`, and a
   `profile_tombstone` table that `SqlProfileRepositoryAdapter.delete` writes.
@@ -144,3 +144,21 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
 - An adapter that works in the background (e.g. reopening a dropped Bluetooth LE device) takes a `CoroutineScope`
   in its internal constructor; the Android factory gives it an app-lived scope and tests pass `backgroundScope`, so
   timing runs in virtual time (`docs/adr/0015-adapter-background-scope.md`).
+
+## Drive sync (M8.3, ADR 0030)
+- `AccountPort` (`:core:ports`, contract `AccountPortContractTest`, fake `FakeAccount`) is the Google account;
+  `PlayServicesAccountAdapter` implements it over a small `PlayServicesAuth` seam (commonMain, JVM-tested) whose
+  Play services glue and local email store are in `androidMain`. The consent screen is a `ConsentLauncher` the
+  composition root implements with an activity result launcher (`ActivityConsentLauncher`); the port has no Android types.
+- `SyncUseCase` (`:engine`) gains `status` (the reason of the last failed sync, for Settings' "Sync paused" line),
+  `planFirstSync` and `firstSync` (the "same learner?" question: `LearnerMatch` preselects by name, matched learners are
+  re-keyed to the Drive learner's id, then the normal merge runs) and `deleteRemote`. Until a phone has synced once
+  (`Settings.firstSyncDone`, a per-phone setting) `sync()` returns `SyncResult.Waiting` instead of uploading learners
+  Drive may already know as separate ones.
+- Triggers are composition-root code in `:app-android`: `SyncTriggers` queues one WorkManager unique work (`KEEP`,
+  `CONNECTED`, exponential backoff from `Tunables.SYNC_BACKOFF_MINUTES`) on app start and sign-in, cancels it on
+  sign-out, and is asked at a session's end (the recap, or a lone practice run's Results). Only while signed in.
+  `SyncWorker` calls `SyncUseCase.sync()` only.
+- Settings' Sync group (`SettingsViewModel`, `SyncGroup`) signs in and out, shows the pause reason and runs the
+  match dialog and "Delete my data in Drive".
+

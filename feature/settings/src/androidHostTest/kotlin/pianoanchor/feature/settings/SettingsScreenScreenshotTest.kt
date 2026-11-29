@@ -7,6 +7,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.DailyBudget
+import pianoanchor.core.model.GoogleAccount
 import pianoanchor.core.model.LearnerProfile
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.Strictness
@@ -68,6 +69,18 @@ class SettingsScreenScreenshotTest {
                 confirmingDelete = true,
             ),
         )
+
+    @Test
+    fun syncSignedInPaused() =
+        capture(
+            "sync_signed_in_paused",
+            SettingsState(
+                sync = SyncState(account = GoogleAccount("ann@example.com"), paused = SyncPause.DRIVE_FULL),
+            ),
+        )
+
+    @Test
+    fun syncUnavailable() = capture("sync_unavailable", SettingsState(sync = SyncState(available = false)))
 
     @Test
     fun storageError() = capture("storage_error", SettingsState(storageFailed = true))

@@ -36,7 +36,8 @@ public val WEEKLY_GOAL_DAYS_RANGE: IntRange = 1..MAX_WEEKLY_GOAL_DAYS
  * "continue" outside a run. [noteNames] is whether the key strips write letter names on the keys. [pausedWeeks] are the
  * Mondays of the weeks the learner paused: a paused week never breaks the weekly streak. The one-tap session keeps its
  * progress here so a restart resumes it: [sessionFinished] are the `SessionStep` keys finished on the learner day
- * [sessionDay] and [sessionCompleted] says the recap of that day was reached.
+ * [sessionDay] and [sessionCompleted] says the recap of that day was reached. [firstSyncDone] is a per-phone flag: this
+ * phone has synced with Google Drive once, so it never asks "same learner?" again (never synced between phones).
  */
 public data class Settings(
     val dailyBudget: DailyBudget = DailyBudget.MIN_20,
@@ -58,6 +59,7 @@ public data class Settings(
     val sessionDay: LocalDate? = null,
     val sessionFinished: Set<String> = emptySet(),
     val sessionCompleted: Boolean = false,
+    val firstSyncDone: Boolean = false,
 ) {
     init {
         require(weeklyGoalDays in WEEKLY_GOAL_DAYS_RANGE) {

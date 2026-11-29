@@ -107,6 +107,14 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `Google Play services imports only in platform android-network (ADR 0030)`() {
+        // The one licence exception (Google's Android SDK licence): sign-in and authorisation, in one adapter module.
+        production.files
+            .filterNot { it.path.replace('\\', '/').contains("/platform/android-network/") }
+            .assertFalse(strict = true) { file -> file.imports.any { under(it.name, "com.google.android.gms") } }
+    }
+
+    @Test
     fun `only test code uses test support (docs ARCHITECTURE - Dependency rules)`() {
         production.files
             .filterNot { under(it.packagee?.name, TESTING) }

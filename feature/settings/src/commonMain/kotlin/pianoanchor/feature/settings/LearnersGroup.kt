@@ -36,6 +36,7 @@ import pianoanchor.feature.settings.resources.settings_learner_cancel
 import pianoanchor.feature.settings.resources.settings_learner_delete
 import pianoanchor.feature.settings.resources.settings_learner_delete_confirm
 import pianoanchor.feature.settings.resources.settings_learner_delete_text
+import pianoanchor.feature.settings.resources.settings_learner_delete_text_synced
 import pianoanchor.feature.settings.resources.settings_learner_name_label
 import pianoanchor.feature.settings.resources.settings_learner_rename
 import pianoanchor.feature.settings.resources.settings_learner_rename_title
@@ -87,7 +88,15 @@ internal fun LearnersGroup(
         AlertDialog(
             onDismissRequest = actions.onCancelDeleteLearner,
             title = { Text(stringResource(Res.string.settings_learner_delete)) },
-            text = { Text(stringResource(Res.string.settings_learner_delete_text, learner.name)) },
+            text = {
+                val message =
+                    if (state.sync.account == null) {
+                        Res.string.settings_learner_delete_text
+                    } else {
+                        Res.string.settings_learner_delete_text_synced
+                    }
+                Text(stringResource(message, learner.name))
+            },
             confirmButton = {
                 TextButton(onClick = actions.onConfirmDeleteLearner) {
                     Text(stringResource(Res.string.settings_learner_delete_confirm))

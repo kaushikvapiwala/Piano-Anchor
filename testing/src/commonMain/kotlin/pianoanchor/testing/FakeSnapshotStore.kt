@@ -14,8 +14,8 @@ import pianoanchor.engine.sync.SnapshotMerge
 
 /**
  * In-memory [SnapshotStorePort]: [update] stores the replacement whole (and its [states]) or, when it breaks a rule the
- * SQL store enforces with keys (a repeated attempt id), changes nothing. [export] lists in the order the port
- * documents. Forgets everything when the process ends.
+ * SQL store enforces with keys (a repeated attempt id), changes nothing; [rekeyProfile] renames a learner. [export]
+ * lists in the order the port documents. Forgets everything when the process ends.
  */
 class FakeSnapshotStore(
     initial: ProgressSnapshot =
@@ -49,6 +49,27 @@ class FakeSnapshotStore(
             snapshot = SnapshotMerge.sorted(replacement.snapshot)
             states = replacement.states
             replaceCount++
+        }
+    }
+
+    override suspend fun rekeyProfile(
+        fromId: String,
+        toId: String,
+    ) {
+        failIfFailing("rekey")
+        updates.withLock {
+            if (snapshot.profiles.none { it.profile.id == fromId }) return
+            require(snapshot.profiles.none { it.profile.id == toId }) { "a learner $toId exists already" }
+            snapshot =
+                SnapshotMerge.sorted(
+                    snapshot.copy(
+                        profiles =
+                            snapshot.profiles.map {
+                                if (it.profile.id == fromId) it.copy(profile = it.profile.copy(id = toId)) else it
+                            },
+                    ),
+                )
+            states = states.mapKeys { (id, _) -> if (id == fromId) toId else id }
         }
     }
 

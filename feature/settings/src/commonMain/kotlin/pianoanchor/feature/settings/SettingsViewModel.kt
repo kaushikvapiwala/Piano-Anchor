@@ -11,26 +11,37 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import pianoanchor.core.model.DailyBudget
+import pianoanchor.core.model.GoogleAccount
 import pianoanchor.core.model.NoteNames
 import pianoanchor.core.model.Settings
+import pianoanchor.core.model.SignInResult
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
+import pianoanchor.core.model.SyncFailure
+import pianoanchor.core.model.SyncUnavailableException
 import pianoanchor.core.model.WEEKLY_GOAL_DAYS_RANGE
 import pianoanchor.core.model.toProfileName
+import pianoanchor.core.ports.AccountPort
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
+import pianoanchor.engine.sync.FirstSyncPlan
+import pianoanchor.engine.sync.SyncUseCase
 
 /**
  * The settings screen over [repository]. Each control stores its change at once and the screen shows what the store
  * holds, so a change that couldn't be stored snaps back and raises [SettingsState.storageFailed]. The Learners group
- * shows the active learner of [profiles]: rename, and delete after a confirm (never the last learner).
+ * shows the active learner of [profiles]: rename, and delete after a confirm (never the last learner). The Sync group
+ * signs in and out of [account] and runs the first sync through [sync]: after a sign-in it asks "same learner?" for
+ * the learners of this phone that Drive doesn't know, then syncs; sync itself runs on its own triggers.
  */
 @Suppress("TooManyFunctions") // One small function per control, as in OnboardingViewModel.
 public class SettingsViewModel(
     private val repository: SettingsRepositoryPort,
     private val profiles: ProfileRepositoryPort,
+    private val account: AccountPort,
+    private val sync: SyncUseCase,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SettingsState())
+    private val mutableState = MutableStateFlow(SettingsState(sync = SyncState(available = account.available)))
     public val state: StateFlow<SettingsState> = mutableState.asStateFlow()
 
     private var collector: Job = follow()
@@ -42,6 +53,23 @@ public class SettingsViewModel(
                     .collect { (active, count) -> mutableState.update { it.copy(learner = active, learners = count) } }
             } catch (_: StorageUnavailableException) {
                 mutableState.update { it.copy(storageFailed = true) }
+            }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            var checked = false
+            account.account.collect { signedIn ->
+                mutableState.update { it.copy(sync = it.sync.withAccount(signedIn)) }
+                // A sign-in whose question was never answered (the app was closed) asks again, once per screen.
+                if (signedIn != null && !checked) viewModelScope.launch { checkFirstSync(syncWhenReady = false) }
+                checked = checked || signedIn != null
+            }
+        }
+        viewModelScope.launch {
+            sync.status.collect { failure ->
+                mutableState.update { it.copy(sync = it.sync.copy(paused = failure?.let(::pauseOf))) }
             }
         }
     }
@@ -118,6 +146,136 @@ public class SettingsViewModel(
         }
     }
 
+    /** Signs in with Google (the consent screen); after it, asks "same learner?" if needed, then syncs. */
+    public fun signIn() {
+        viewModelScope.launch {
+            when (account.signIn()) {
+                is SignInResult.Signed -> {
+                    mutableState.update { it.copy(sync = it.sync.copy(signInFailed = false)) }
+                    checkFirstSync(syncWhenReady = true)
+                }
+
+                SignInResult.Cancelled -> {
+                    // The learner backed out: the row stays as it was.
+                }
+
+                SignInResult.Unavailable -> {
+                    mutableState.update { it.copy(sync = it.sync.copy(available = false)) }
+                }
+
+                is SignInResult.Failed -> {
+                    mutableState.update { it.copy(sync = it.sync.copy(signInFailed = true)) }
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads what Drive holds and, when learners of this phone are not in it, opens the "same learner?" dialog. With
+     * [syncWhenReady] and nothing to ask, syncs at once. A remote that can't be read stays silent: sync retries on
+     * its own.
+     */
+    private suspend fun checkFirstSync(syncWhenReady: Boolean) {
+        try {
+            val plan = sync.planFirstSync()
+            if (plan is FirstSyncPlan.Ask) {
+                setSync { it.copy(matching = MatchDialog(plan.remote, plan.proposals)) }
+            } else if (plan == FirstSyncPlan.SyncNow && syncWhenReady) {
+                sync.sync()
+            }
+        } catch (_: StorageUnavailableException) {
+            mutableState.update { it.copy(storageFailed = true) }
+        }
+    }
+
+    /**
+     * Chooses the Drive learner [remoteId] (null: "A new learner") for the learner [localId] in the open dialog. A
+     * Drive learner is one learner's, so choosing it takes it from the row that had it.
+     */
+    public fun chooseMatch(
+        localId: String,
+        remoteId: String?,
+    ) {
+        val dialog = state.value.sync.matching ?: return
+        val chosen = remoteId?.let { id -> dialog.remote.firstOrNull { it.id == id } ?: return }
+        val rows =
+            dialog.rows.map { row ->
+                when {
+                    row.local.id == localId -> row.copy(remote = chosen)
+                    chosen != null && row.remote?.id == chosen.id -> row.copy(remote = null)
+                    else -> row
+                }
+            }
+        setSync { it.copy(matching = dialog.copy(rows = rows)) }
+    }
+
+    /** "Continue" in the dialog: gives matched learners their Drive learner's id, then syncs. */
+    public fun confirmMatches() {
+        val dialog = state.value.sync.matching ?: return
+        setSync { it.copy(matching = null) }
+        viewModelScope.launch {
+            try {
+                sync.firstSync(dialog.rows)
+            } catch (_: StorageUnavailableException) {
+                mutableState.update { it.copy(storageFailed = true) }
+            }
+        }
+    }
+
+    /** "Cancel" in the dialog: signs out again and changes nothing. */
+    public fun cancelMatches() {
+        setSync { it.copy(matching = null) }
+        viewModelScope.launch { account.signOut() }
+    }
+
+    /** Asks "Sign out?". */
+    public fun requestSignOut() {
+        setSync { it.copy(confirmingSignOut = true) }
+    }
+
+    /** Closes the sign-out confirm. */
+    public fun cancelSignOut() {
+        setSync { it.copy(confirmingSignOut = false) }
+    }
+
+    /** Signs out once the confirm is open; progress stays on the phone and in Drive. */
+    public fun confirmSignOut() {
+        if (!state.value.sync.confirmingSignOut) return
+        setSync { it.copy(confirmingSignOut = false) }
+        viewModelScope.launch { account.signOut() }
+    }
+
+    /** Asks "Delete every learner's progress from Google Drive?". */
+    public fun requestDeleteRemote() {
+        setSync { it.copy(confirmingDeleteRemote = true, deleteOffline = false) }
+    }
+
+    /** Closes the delete confirm. */
+    public fun cancelDeleteRemote() {
+        setSync { it.copy(confirmingDeleteRemote = false) }
+    }
+
+    /**
+     * Deletes the Drive copy once the confirm is open, then signs out; the phone keeps its data. When Drive can't be
+     * reached nothing changes and [SyncState.deleteOffline] says to connect first.
+     */
+    public fun confirmDeleteRemote() {
+        if (!state.value.sync.confirmingDeleteRemote) return
+        viewModelScope.launch {
+            try {
+                sync.deleteRemote()
+                account.signOut()
+                setSync { it.copy(confirmingDeleteRemote = false) }
+            } catch (_: SyncUnavailableException) {
+                setSync { it.copy(confirmingDeleteRemote = false, deleteOffline = true) }
+            }
+        }
+    }
+
+    private fun setSync(change: (SyncState) -> SyncState) {
+        mutableState.update { it.copy(sync = change(it.sync)) }
+    }
+
     /** Hides the error card. */
     public fun dismissError() {
         mutableState.update { it.copy(storageFailed = false) }
@@ -136,3 +294,20 @@ public class SettingsViewModel(
         }
     }
 }
+
+/** The reasons only the learner can fix; every other failure is silent and retried. */
+private fun pauseOf(failure: SyncFailure): SyncPause? =
+    when (failure) {
+        SyncFailure.SIGNED_OUT -> SyncPause.SIGN_IN_AGAIN
+        SyncFailure.REMOTE_FULL -> SyncPause.DRIVE_FULL
+        SyncFailure.NEWER_FORMAT -> SyncPause.UPDATE_APP
+        SyncFailure.OFFLINE, SyncFailure.CLASH, SyncFailure.OTHER -> null
+    }
+
+/** [this] for the account that is signed in now; signing out closes whatever was open for the old one. */
+private fun SyncState.withAccount(signedIn: GoogleAccount?): SyncState =
+    if (signedIn == null) {
+        SyncState(available = available)
+    } else {
+        copy(account = signedIn)
+    }

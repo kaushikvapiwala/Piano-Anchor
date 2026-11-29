@@ -48,6 +48,26 @@ public class SqlSnapshotStoreAdapter(
             }
         }
 
+    override suspend fun rekeyProfile(
+        fromId: String,
+        toId: String,
+    ): Unit =
+        withContext(dispatcher) {
+            storage("rekey") {
+                database.transaction {
+                    val queries = database.profileQueries
+                    if (queries.profileExists(fromId).executeAsOne()) {
+                        require(!queries.profileExists(toId).executeAsOne()) { "a learner $toId exists already" }
+                        queries.rekeyProfileRow(toId, fromId)
+                        queries.rekeyAttempts(toId, fromId)
+                        queries.rekeyReviews(toId, fromId)
+                        queries.rekeySkillStates(toId, fromId)
+                        queries.rekeySettings(toId, fromId)
+                    }
+                }
+            }
+        }
+
     private fun read(): ProgressSnapshot {
         val settings =
             database.settingsQueries

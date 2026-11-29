@@ -4,7 +4,7 @@ How `:platform:android-network` tells the learner that a newer release exists (s
 This is the app's only network call (ADR 0004, amendment). Code:
 `platform/android-network/src/commonMain/kotlin/pianoanchor/platform/androidnetwork/GitHubUpdateCheckAdapter.kt`
 (request and response handling) and
-`platform/android-network/src/androidMain/kotlin/pianoanchor/platform/androidnetwork/HttpsUrlConnectionGetter.kt`
+`platform/android-network/src/androidMain/kotlin/pianoanchor/platform/androidnetwork/HttpsUrlConnectionClient.kt`
 (glue).
 
 ## The request

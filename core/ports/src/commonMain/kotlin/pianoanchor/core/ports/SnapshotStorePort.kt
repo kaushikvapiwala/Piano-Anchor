@@ -28,4 +28,16 @@ public interface SnapshotStorePort {
      * it must be quick and must not call this store.
      */
     public suspend fun update(change: (ProgressSnapshot) -> Replacement)
+
+    /**
+     * Gives the learner [fromId] the id [toId], moving every row that belongs to them (attempts with their events and
+     * notes, reviews, skill states, practice settings) in one transaction, so no row is left under the old id and a
+     * failure changes nothing. Which learner is active stays with the learner. Used when a learner on this phone turns
+     * out to be a learner already in Google Drive. Does nothing when [fromId] is no learner here. Throws
+     * [IllegalArgumentException] when a learner [toId] exists already (the rows would collide).
+     */
+    public suspend fun rekeyProfile(
+        fromId: String,
+        toId: String,
+    )
 }

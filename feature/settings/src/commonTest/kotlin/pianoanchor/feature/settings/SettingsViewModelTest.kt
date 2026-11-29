@@ -33,7 +33,7 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel() = SettingsViewModel(repository, FakeProfileRepository()).also { runCurrent() }
+    private fun TestScope.viewModel() = SyncKit(repository).viewModel(FakeProfileRepository()).also { runCurrent() }
 
     @Test
     fun showsTheDefaultsAtFirst() =

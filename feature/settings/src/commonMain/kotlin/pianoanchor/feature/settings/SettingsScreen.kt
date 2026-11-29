@@ -130,6 +130,7 @@ public fun SettingsScreen(
                 ) {
                     if (state.storageFailed) ErrorCard(actions.onDismissError)
                     LearnersGroup(state, actions)
+                    SyncGroup(state.sync, actions)
                     GroupTitle(Res.string.settings_group_practice)
                     BudgetRow(state.settings.dailyBudget, actions.onDailyBudget)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

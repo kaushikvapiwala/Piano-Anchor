@@ -1396,4 +1396,14 @@ public object Tunables {
      * Source: judgement.
      */
     public const val SYNC_MAX_CLASH_RETRIES: Int = 3
+
+    /**
+     * Minutes before WorkManager first retries a sync that couldn't finish (no network, a Drive hiccup); it doubles
+     * the wait after each further failure.
+     *
+     * Why: a Drive hiccup usually clears in minutes, and a retry every few minutes costs a phone nothing.
+     *
+     * Source: judgement; WorkManager's minimum backoff is 10 seconds.
+     */
+    public const val SYNC_BACKOFF_MINUTES: Long = 5
 }

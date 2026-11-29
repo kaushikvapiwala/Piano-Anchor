@@ -81,6 +81,41 @@ class SqlSnapshotStoreAdapterTest : SnapshotStorePortContractTest() {
         }
 
     @Test
+    fun rekeyProfileKeepsTheSkillStatesTheLearnerIsActiveAndThePerPhoneSettings() =
+        runTest {
+            val driver = drivers.open()
+            val store = SqlSnapshotStoreAdapter(driver, Dispatchers.Unconfined)
+            store.replace(richSnapshot(), mapOf(ME_PROFILE_ID to listOf(state)))
+            driver.exec("INSERT INTO setting(profile_id, key, text_value) VALUES ('', 'last_piano', 'usb-1')")
+            store.rekeyProfile(ME_PROFILE_ID, "from-drive")
+            assertEquals(1, driver.count("skill_state", "from-drive"))
+            assertEquals(0, driver.count("skill_state", ME_PROFILE_ID))
+            assertEquals(2, driver.count("setting", "from-drive"))
+            assertEquals(1, driver.count("setting", ""))
+            val profiles =
+                SqlProfileRepositoryAdapter(
+                    driver,
+                    Dispatchers.Unconfined,
+                    { Instant.fromEpochMilliseconds(9_000) },
+                    { "new" },
+                )
+            assertEquals("from-drive", profiles.active.first()?.id)
+            assertEquals(
+                mapOf("skill-a" to state),
+                SqlLearnerRepositoryAdapter(driver, Dispatchers.Unconfined).states(),
+            )
+        }
+
+    @Test
+    fun rekeyProfileThrowsStorageUnavailableExceptionWhenTheDriverFails() =
+        runTest {
+            val driver = FailingDriver(drivers.open()).apply { failing = true }
+            assertFailsWith<StorageUnavailableException> {
+                SqlSnapshotStoreAdapter(driver, Dispatchers.Unconfined).rekeyProfile("a", "b")
+            }
+        }
+
+    @Test
     fun replaceDropsTheOldStatesAndRowsOfEveryLearner() =
         runTest {
             val driver = drivers.open()

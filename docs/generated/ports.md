@@ -3,6 +3,20 @@
 
 Every port interface in `pianoanchor.core.ports`, from its KDoc.
 
+## `AccountPort`
+
+Driven port: the Google account sync runs under (Play services on Android). The port takes no Android types: the adapter gets the activity for the consent screen from a launcher the composition root registers. Nothing here talks to Google until [signIn] is called, so a learner who never signs in never reaches Play services. Contract: `pianoanchor.testing.AccountPortContractTest`.
+
+| Function | Description |
+|---|---|
+| `val account: Flow<GoogleAccount?>` | The signed-in account, emitted on collection and after every change; null while signed out. |
+| `val available: Boolean` | False when Play services is missing or this build's signing key isn't registered with Google. |
+| `suspend fun signIn(): SignInResult` | Asks the learner to sign in and allow the app's hidden Drive folder. A cancel leaves the account as it was. |
+| `suspend fun signOut()` | Signs out and revokes the token; the data on the phone and the copy in Drive stay. |
+| `suspend fun accessToken(): String` | A bearer token for Drive. Throws [SyncUnavailableException] (reason `SIGNED_OUT`) when there is no account or Google revoked it. |
+
+Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/AccountPortContractTest.kt`
+
 ## `AttemptRepositoryPort`
 
 Driven port: the learner's completed attempts, kept across app restarts and keyed by [Attempt.id]. Contract: `pianoanchor.testing.AttemptRepositoryPortContractTest`.
@@ -154,6 +168,7 @@ Driven port: the learner and per-phone data that sync carries, read out as one [
 |---|---|
 | `suspend fun export(): ProgressSnapshot` | Every learner with their attempts, reviews and practice settings, every piano and calibration and the tombstones of deleted learners, in one consistent read. The snapshot is in [pianoanchor.core.model.SNAPSHOT_FORMAT]. Skill states are not part of it. |
 | `suspend fun update(change: (ProgressSnapshot) -> Replacement)` | Atomic read-modify-write, like `SettingsRepositoryPort.update`: reads the current data as a snapshot, passes it to [change] and replaces all learner and per-phone data with the [Replacement] it returns, all in one transaction, so nothing saved meanwhile is lost: no other write interleaves between the read and the write. When [change] or the write throws, nothing changes and the exception is rethrown. [Replacement.states] are stored in the same transaction, so no profile has reviews without states. Which learner is active, when each was last active and the per-phone settings (the last piano, the update check) stay as they are; when the active learner is no longer in the new snapshot the oldest remaining one becomes active. [change] runs inside the transaction: it must be quick and must not call this store. |
+| `suspend fun rekeyProfile(fromId: String, toId: String)` | Gives the learner [fromId] the id [toId], moving every row that belongs to them (attempts with their events and notes, reviews, skill states, practice settings) in one transaction, so no row is left under the old id and a failure changes nothing. Which learner is active stays with the learner. Used when a learner on this phone turns out to be a learner already in Google Drive. Does nothing when [fromId] is no learner here. Throws [IllegalArgumentException] when a learner [toId] exists already (the rows would collide). |
 
 Contract test: `testing/src/commonMain/kotlin/pianoanchor/testing/SnapshotStorePortContractTest.kt`
 

@@ -28,18 +28,20 @@ private class LatestRelease(
  * Contract: `UpdateCheckPortContractTest`; details in `docs/protocols/update-check.md`.
  */
 public class GitHubUpdateCheckAdapter internal constructor(
-    private val getter: HttpGetter,
+    private val getter: HttpClient,
     private val appVersion: String,
     private val repository: String,
 ) : UpdateCheckPort {
     override suspend fun latest(): Release? =
         try {
             val response =
-                getter.get(
-                    "https://api.github.com/repos/$repository/releases/latest",
-                    mapOf("Accept" to ACCEPT, "User-Agent" to "PianoAnchor/$appVersion"),
+                getter.send(
+                    getRequest(
+                        "https://api.github.com/repos/$repository/releases/latest",
+                        mapOf("Accept" to ACCEPT, "User-Agent" to "PianoAnchor/$appVersion"),
+                    ),
                 )
-            if (response.status == HTTP_OK) release(json.decodeFromString<LatestRelease>(response.body)) else null
+            if (response.status == HTTP_OK) release(json.decodeFromString<LatestRelease>(response.text)) else null
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
