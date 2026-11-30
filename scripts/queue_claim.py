@@ -3,8 +3,8 @@
 
 Each spec has its own claim file, `.piano-anchor-queue-claims/spec-<N>.json` on the coordination branch, so
 runners work on different independent specs at the same time. Commands: `acquire|verify|heartbeat|release
-<runner|token> <spec>`, `status` (every claim), `next <runner>` (claim the first claimable "Next up" item of
-`docs/ROADMAP.md` on origin/main and print `<spec> <token>`, plus a third field, the open PR to continue, when
+<runner|claim-id> <spec>`, `status` (every claim), `next <runner>` (claim the first claimable "Next up" item of
+`docs/ROADMAP.md` on origin/main and print `<spec> <claim_id>`, plus a third field, the open PR to continue, when
 that PR has red CI or conflicts; exit 3 when nothing is claimable), `prune` (print "Next up" lines whose spec issue
 is closed, for the roadmap cleanup PR) and `acquire-roadmap|release-roadmap` (the one claim that guards that
 cleanup PR, at `.piano-anchor-queue-claims/roadmap.json`). While the old global
@@ -111,9 +111,11 @@ def read_claim(request: Request, spec: "int | str") -> tuple[dict, str] | None:
         raise
     try:
         claim = json.loads(base64.b64decode(file["content"]))
+        if "claim_id" not in claim and "token" in claim:
+            claim["claim_id"] = claim.pop("token")  # Claims written before the key was renamed.
         sha = file["sha"]
         if not isinstance(sha, str) or not sha or not all(
-            isinstance(claim[name], str) and claim[name] for name in ("runner", "token", "started_at")
+            isinstance(claim[name], str) and claim[name] for name in ("runner", "claim_id", "started_at")
         ):
             raise ValueError("incomplete claim")
     except (KeyError, TypeError, ValueError) as error:
@@ -163,14 +165,14 @@ def refuse_legacy(request: Request) -> None:
 
 def acquire(request: Request, runner: str, spec: "int | str", now: Clock = utc_now) -> str:
     refuse_legacy(request)
-    token = uuid4().hex
-    claim = {"runner": runner, "token": token, "started_at": now().isoformat()}
+    claim_id = uuid4().hex
+    claim = {"runner": runner, "claim_id": claim_id, "started_at": now().isoformat()}
     if isinstance(spec, int):
         claim["spec"] = spec
     for attempt in range(2):
         try:
             create(request, claim, spec)
-            return token
+            return claim_id
         except ApiError as error:
             current = read_claim(request, spec)
             if current is None:
@@ -178,8 +180,8 @@ def acquire(request: Request, runner: str, spec: "int | str", now: Clock = utc_n
                     continue  # Released between our create and read: try once more.
                 raise error
             held, sha = current
-            if held["token"] == token:
-                return token  # The operation reached GitHub even though the response was lost.
+            if held["claim_id"] == claim_id:
+                return claim_id  # The operation reached GitHub even though the response was lost.
             if attempt == 1 or not is_stale(held, now()):
                 raise busy(held, spec) from error
             try:
@@ -190,46 +192,46 @@ def acquire(request: Request, runner: str, spec: "int | str", now: Clock = utc_n
     raise AssertionError("unreachable")
 
 
-def heartbeat(request: Request, token: str, spec: "int | str", now: Clock = utc_now) -> None:
+def heartbeat(request: Request, claim_id: str, spec: "int | str", now: Clock = utc_now) -> None:
     """Refreshes `heartbeat_at` on our own claim (checked update), so it does not go stale."""
     current = read_claim(request, spec)
     if current is None:
         raise ClaimError("No GitHub claim found. Do not start or publish implementation work.")
     claim, sha = current
-    if claim["token"] != token:
+    if claim["claim_id"] != claim_id:
         raise busy(claim, spec)
     content = encode({**claim, "heartbeat_at": now().isoformat()})
     try:
         request("PUT", claim_path(spec), {"message": f"chore(queue): heartbeat on spec {spec}", "content": content, "sha": sha, "branch": CLAIM_BRANCH})
     except ApiError:
         current = read_claim(request, spec)
-        if current is None or current[0]["token"] != token or current[1] == sha:
+        if current is None or current[0]["claim_id"] != claim_id or current[1] == sha:
             raise
 
 
-def verify(request: Request, token: str, spec: "int | str") -> str:
+def verify(request: Request, claim_id: str, spec: "int | str") -> str:
     current = read_claim(request, spec)
     if current is None:
         raise ClaimError("No GitHub claim found. Do not start or publish implementation work.")
     claim, sha = current
-    if claim["token"] != token:
+    if claim["claim_id"] != claim_id:
         raise busy(claim, spec)
     return sha
 
 
-def release(request: Request, token: str, spec: "int | str") -> None:
+def release(request: Request, claim_id: str, spec: "int | str") -> None:
     current = read_claim(request, spec)
     if current is None:
         return
     claim, sha = current
-    if claim["token"] != token:
+    if claim["claim_id"] != claim_id:
         raise busy(claim, spec)
     try:
         # GitHub rejects the deletion if the blob changed after we read it.
         request("DELETE", claim_path(spec), {"message": f"chore(queue): release claim on spec {spec}", "sha": sha, "branch": CLAIM_BRANCH})
     except ApiError:
         current = read_claim(request, spec)
-        if current is not None and current[0]["token"] == token:
+        if current is not None and current[0]["claim_id"] == claim_id:
             raise
 
 
@@ -328,7 +330,7 @@ def next_claim(
 ) -> tuple[tuple | None, list[str]]:
     """Claims the first claimable "Next up" item.
 
-    Returns (spec, token) or (spec, token, pr) or None, and why items were skipped. The PR is an open PR for
+    Returns (spec, claim_id) or (spec, claim_id, pr) or None, and why items were skipped. The PR is an open PR for
     the spec with red CI or conflicts: the session continues it.
     """
     refuse_legacy(request)
@@ -340,7 +342,7 @@ def next_claim(
         reason, pr = ("no spec number", None) if spec is None else assess(spec, deps, issues, prs)
         if reason is None:
             try:
-                token = acquire(request, runner, spec, now)
+                claim_id = acquire(request, runner, spec, now)
             except ClaimBusy:
                 reason = "another runner holds its claim"
             except ClaimError as error:
@@ -352,9 +354,9 @@ def next_claim(
                 except ClaimError as error:
                     reason = f"it could not be rechecked ({error})"
                 if reason is None:
-                    return ((spec, token, pr) if pr else (spec, token)), skipped
+                    return ((spec, claim_id, pr) if pr else (spec, claim_id)), skipped
                 try:
-                    release(request, token, spec)
+                    release(request, claim_id, spec)
                 except ClaimError as error:
                     skipped.append(f"Could not release the claim on spec #{spec}: {error}")
                 reason = f"{reason} after claiming"
@@ -403,11 +405,11 @@ def main() -> int:
     commands.add_parser("acquire").add_argument("runner", choices=RUNNERS)
     commands.choices["acquire"].add_argument("spec", type=int)
     for name in ("verify", "heartbeat", "release"):
-        commands.add_parser(name).add_argument("token")
+        commands.add_parser(name).add_argument("claim_id")
         commands.choices[name].add_argument("spec", type=int)
     commands.add_parser("next").add_argument("runner", choices=RUNNERS)
     commands.add_parser("acquire-roadmap").add_argument("runner", choices=RUNNERS)
-    commands.add_parser("release-roadmap").add_argument("token")
+    commands.add_parser("release-roadmap").add_argument("claim_id")
     commands.add_parser("prune")
     commands.add_parser("status")
     args = parser.parse_args()
@@ -415,15 +417,15 @@ def main() -> int:
         if args.action == "acquire":
             print(acquire(github_request, args.runner, args.spec))
         elif args.action == "verify":
-            verify(github_request, args.token, args.spec)
+            verify(github_request, args.claim_id, args.spec)
         elif args.action == "heartbeat":
-            heartbeat(github_request, args.token, args.spec)
+            heartbeat(github_request, args.claim_id, args.spec)
         elif args.action == "release":
-            release(github_request, args.token, args.spec)
+            release(github_request, args.claim_id, args.spec)
         elif args.action == "acquire-roadmap":
             print(acquire(github_request, args.runner, "roadmap"))
         elif args.action == "release-roadmap":
-            release(github_request, args.token, "roadmap")
+            release(github_request, args.claim_id, "roadmap")
         elif args.action == "next":
             claimed, skipped = next_claim(github_request, github_lookup, args.runner, read_roadmap())
             for reason in skipped:

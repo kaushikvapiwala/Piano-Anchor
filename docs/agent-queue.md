@@ -9,9 +9,9 @@ page covers claims and the roadmap cleanup.
 ## Select and finish one item
 
 1. Claim a spec before editing or changing an implementation PR. `python3 -I scripts/queue_claim.py next <runner>`
-   reads “Next up” from origin/main, picks and claims the first claimable item and prints `<spec> <token>`, or
-   `<spec> <token> <pr>` when that spec has an open PR to continue. The Claude `run-loop.sh` wrapper
-   does this once per session and passes `PIANO_ANCHOR_QUEUE_CLAIM` (the token), `PIANO_ANCHOR_QUEUE_SPEC`
+   reads “Next up” from origin/main, picks and claims the first claimable item and prints `<spec> <claim-id>`, or
+   `<spec> <claim-id> <pr>` when that spec has an open PR to continue. The Claude `run-loop.sh` wrapper
+   does this once per session and passes `PIANO_ANCHOR_QUEUE_CLAIM` (the claim id), `PIANO_ANCHOR_QUEUE_SPEC`
    (the spec) and `PIANO_ANCHOR_QUEUE_PR` (the PR, often empty). A direct session runs `next` itself. Dry runs, grilling and review with no changes to the PR or
    branch need no claim.
 2. An item is claimable when its spec issue is open, labelled ready and not labelled needs-owner. Each bracketed
@@ -38,7 +38,7 @@ titled `chore(roadmap): drop finished items`.
   whose spec issue is closed.
 - If it prints lines, the session takes the cleanup claim with `acquire-roadmap <runner>` (one fixed file,
   `.piano-anchor-queue-claims/roadmap.json`; busy means skip the cleanup) and releases it with
-  `release-roadmap <token>` after opening the PR.
+  `release-roadmap <claim-id>` after opening the PR.
 - With that claim, if no open PR has a `chore(roadmap)` title, the session removes those lines (renumbering
   the rest), adds follow-ups from merged PRs' “Follow-ups” sections, flips phase statuses, and opens that PR
   with auto-merge. Then it continues with its own spec.
@@ -46,10 +46,10 @@ titled `chore(roadmap): drop finished items`.
 
 ## Claim via GitHub CLI
 
-Run from the repo. Save the token locally for this session.
+Run from the repo. Save the claim id locally for this session.
 
 ```sh
-# Before implementation: first claimable spec; prints "<spec> <token>" or "<spec> <token> <pr>"
+# Before implementation: first claimable spec; prints "<spec> <claim-id>" or "<spec> <claim-id> <pr>"
 picked=$(python3 -I scripts/queue_claim.py next codex) || exit $?
 read -r spec claim pr <<<"$picked"
 # Or claim a spec you already know
@@ -72,9 +72,9 @@ For sessions that have GitHub tools but no working CLI, pick the spec by hand wi
 `chore/queue-coordination` and path `.piano-anchor-queue-claims/spec-<N>.json`, one file per spec.
 
 - Acquire with **Create file** on the coordination branch. The JSON content contains `runner` (`codex` or
-  `claude-code`), `spec` (the number), a new unique `token` and a UTC `started_at` timestamp. Use a create-only
+  `claude-code`), `spec` (the number), a new unique `claim_id` (a random UUID that only marks the holder and grants no access; older claims used the key `token`, still read) and a UTC `started_at` timestamp. Use a create-only
   operation without an existing blob SHA. If the call conflicts or its outcome is unclear, read the file.
-  Proceed only when it contains your exact token. A different token or an unconfirmed result means skip that
+  Proceed only when it contains your exact claim id. A different claim id or an unconfirmed result means skip that
   spec (or stop).
 - Verify ownership with **Fetch file** from the coordination branch. To release your own claim, fetch it
   again and use **Delete file** with the SHA of the matching blob. If the blob changes, do not delete the
@@ -82,7 +82,7 @@ For sessions that have GitHub tools but no working CLI, pick the spec by hand wi
 
 The path exists only while held. GitHub rejects a second create at the occupied path and checks the
 blob SHA on deletion. The coordination branch carries claim commits, outside the app and implementation PRs.
-Use only the runner name, spec, token and time in the public claim. See [GitHub Contents API](https://docs.github.com/en/rest/repos/contents).
+Use only the runner name, spec, claim id and time in the public claim. See [GitHub Contents API](https://docs.github.com/en/rest/repos/contents).
 
 ## Recover a stale claim
 

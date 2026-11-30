@@ -5,6 +5,10 @@
 # Install once per clone: ./gradlew installGitHooks
 set -eu
 cd "$(git rev-parse --show-toplevel)"
+# Codex cloud shells may not read ~/.bashrc: load the JDK and Gradle settings the setup script wrote.
+if [ "${PIANO_ANCHOR_CLOUD:-}" = "true" ] && [ -f /workspace/.piano-anchor-tools/activate.sh ]; then
+  . /workspace/.piano-anchor-tools/activate.sh
+fi
 
 staged="$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt' '*.kts')"
 if [ -n "$staged" ]; then

@@ -98,3 +98,47 @@ tasks.register("ciBuild") {
     dependsOn("fastCheck", "check", ":app-android:assembleDebug")
     dependsOn(modulePaths.flatMap { listOf("$it:fastCheck", "$it:check") })
 }
+
+// Resolves every resolvable configuration of the project (Android test classpaths included, which `fastCheck`
+// never resolves) so all artifacts land in the Gradle cache for offline builds. Each project resolves its own
+// configurations (Gradle refuses resolution from another project without its lock); `./gradlew warmDependencies`
+// runs it in every project. A configuration that fails to resolve is reported as a warning and skipped; the task
+// still succeeds, so a configuration with no usable variant cannot block the warm-up.
+allprojects {
+    tasks.register("warmDependencies") {
+        group = "build setup"
+        description = "Downloads every resolvable dependency into the Gradle cache, skipping failures."
+        notCompatibleWithConfigurationCache("Walks the project's configurations at execution time.")
+        doLast {
+            var resolved = 0
+            val failed = mutableListOf<String>()
+            project.configurations.filter { it.isCanBeResolved }.forEach { configuration ->
+                try {
+                    // The dependency graph resolves strictly (an unresolvable dependency is a failure); the artifact
+                    // view is lenient because Android classpaths hold variants the plain view cannot pick between.
+                    val unresolved =
+                        configuration.incoming.resolutionResult.allDependencies
+                            .filterIsInstance<UnresolvedDependencyResult>()
+                    check(
+                        unresolved.isEmpty(),
+                    ) { "unresolved: ${unresolved.joinToString { it.requested.displayName }}" }
+                    configuration.incoming
+                        .artifactView { isLenient = true }
+                        .files.files
+                    resolved++
+                } catch (e: Exception) {
+                    failed += configuration.name
+                    logger.info("warmDependencies: ${project.path}:${configuration.name} failed: ${e.message}")
+                }
+            }
+            logger.lifecycle(
+                "warmDependencies ${project.path}: resolved $resolved configurations, ${failed.size} failed",
+            )
+            if (failed.isNotEmpty()) {
+                logger.warn(
+                    "warmDependencies ${project.path}: not resolved: ${failed.joinToString()}",
+                )
+            }
+        }
+    }
+}

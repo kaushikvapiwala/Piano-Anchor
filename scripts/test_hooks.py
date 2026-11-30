@@ -352,9 +352,18 @@ class PrePushHookTest(TempRepo):
         self.assertEqual(self.builds(), [])
 
     def test_documented_codex_setup_marks_the_cloud_and_warms_the_build(self) -> None:
-        doc = (ROOT / "docs" / "cloud-environment.md").read_text()
-        self.assertIn("export PIANO_ANCHOR_CLOUD=true", doc)
-        self.assertIn("fastCheck", doc[doc.index("## Codex cloud"):])
+        script = (ROOT / "scripts" / "codex_setup.sh").read_text()
+        self.assertIn("export PIANO_ANCHOR_CLOUD=true", script)
+        self.assertIn("fastCheck", script)
+        self.assertIn("timeout 600 ./gradlew --console=plain -q warmDependencies", script)
+        self.assertIn("timeout 1200 ./gradlew --console=plain --continue -q fastCheck", script)
+        self.assertIn("scripts/codex_setup.sh", (ROOT / "docs" / "cloud-environment.md").read_text())
+
+    def test_hooks_load_the_codex_tools_when_the_shell_skipped_bashrc(self) -> None:
+        for hook in ("pre-commit", "pre-push"):
+            text = (ROOT / ".githooks" / hook).read_text()
+            self.assertIn('[ "${PIANO_ANCHOR_CLOUD:-}" = "true" ] && [ -f /workspace/.piano-anchor-tools/activate.sh ]', text)
+            self.assertIn(". /workspace/.piano-anchor-tools/activate.sh", text)
 
     def builds(self) -> list[str]:
         log = self.repo / "runs.log"
@@ -400,6 +409,7 @@ class CloudSetupTest(TempRepo):
         self.assertIn("${ENV_SETUP_BUDGET:-270}", text)
         self.assertIn('timeout "$budget" ./gradlew fastCheck', text)
         self.assertIn("./gradlew --stop", text)
+        self.assertIn("./gradlew warmDependencies", text)
 
     def test_does_nothing_outside_the_cloud(self) -> None:
         before = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
@@ -410,7 +420,7 @@ class CloudSetupTest(TempRepo):
         after = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
         self.assertEqual(before, after)
 
-    def test_gradle_retry_settings_are_written_once(self) -> None:
+    def test_gradle_retry_and_cloud_memory_settings_are_written_once(self) -> None:
         for _ in range(2):
             self.setup_run(CLAUDE_CODE_REMOTE="true", ANDROID_REPO_BASE="http://127.0.0.1:1")
         lines = (self.repo / ".gradle" / "gradle.properties").read_text().splitlines()
@@ -419,6 +429,9 @@ class CloudSetupTest(TempRepo):
             [
                 "systemProp.org.gradle.internal.repository.max.retries=6",
                 "systemProp.org.gradle.internal.repository.initial.backoff=2000",
+                "kotlin.compiler.execution.strategy=in-process",
+                "org.gradle.workers.max=2",
+                "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8",
             ],
         )
 
@@ -868,9 +881,19 @@ class QueueClaimTest(unittest.TestCase):
             queue_claim.verify(unavailable, "token", SPEC)
 
     def held(self, started_at: str, spec: int = SPEC) -> None:
-        claim = {"runner": "codex", "spec": spec, "token": "old", "started_at": started_at}
+        claim = {"runner": "codex", "spec": spec, "claim_id": "old", "started_at": started_at}
         content = base64.b64encode(json.dumps(claim).encode()).decode()
         self.github.files[queue_claim.claim_path(spec)] = {"sha": "1", "content": content}
+
+    def test_claim_file_with_the_old_token_key_is_still_read(self) -> None:
+        claim = {"runner": "codex", "spec": SPEC, "token": "old", "started_at": START.isoformat()}
+        content = base64.b64encode(json.dumps(claim).encode()).decode()
+        self.github.files[queue_claim.claim_path(SPEC)] = {"sha": "1", "content": content}
+        queue_claim.verify(self.github.request, "old", SPEC)
+        queue_claim.heartbeat(self.github.request, "old", SPEC, now=lambda: START)
+        written = json.loads(base64.b64decode(self.github.file(SPEC)["content"]))
+        self.assertEqual(written["claim_id"], "old")
+        self.assertNotIn("token", written)
 
     def test_recent_claim_is_not_taken_over(self) -> None:
         self.held(START.isoformat())

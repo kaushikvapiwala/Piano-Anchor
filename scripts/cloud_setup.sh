@@ -41,6 +41,14 @@ for prop in "systemProp.org.gradle.internal.repository.max.retries=6" \
   grep -qs "^${prop%%=*}=" "$HOME/.gradle/gradle.properties" || echo "$prop" >>"$HOME/.gradle/gradle.properties"
 done
 
+# Cloud machines are small (8 GiB) and the home directory may be read-only below ~/.local/share: compile Kotlin inside
+# the Gradle JVM (the Kotlin daemon fails writing under ~/.local/share/kotlin), cap the workers (four Robolectric
+# test JVMs ran out of memory) and the Gradle heap. Appended once; other keys in the file stay untouched.
+for prop in "kotlin.compiler.execution.strategy=in-process" "org.gradle.workers.max=2" \
+  "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"; do
+  grep -qs "^${prop%%=*}=" "$HOME/.gradle/gradle.properties" || echo "$prop" >>"$HOME/.gradle/gradle.properties"
+done
+
 # Maven Central answers 429 on the cloud's shared egress IP, so route it to Google's public mirror (outside the repo).
 mkdir -p "$HOME/.gradle/init.d"
 cat >"$HOME/.gradle/init.d/cloud-maven-mirror.init.gradle.kts" <<'KTS'
@@ -134,6 +142,15 @@ if [ "$MODE" = env ]; then
       say "warm-up build stopped or failed after ${SECONDS}s; the cache keeps what finished"
   else
     say "no time left for the warm-up build (${SECONDS}s used)"
+  fi
+  # `warmDependencies` with what is left: it resolves what `fastCheck` never does (the Android test classpaths), so an
+  # offline build later does not fail on a missing artifact. It only downloads, so it is quick once the cache is warm.
+  budget=$((${ENV_SETUP_BUDGET:-270} - SECONDS))
+  if [ "$budget" -gt 30 ]; then
+    (cd "$ROOT" && timeout "$budget" ./gradlew warmDependencies --continue -q >/dev/null 2>&1) ||
+      say "dependency warm-up stopped or failed after ${SECONDS}s"
+  else
+    say "no time left for the dependency warm-up (${SECONDS}s used)"
   fi
   (cd "$ROOT" && ./gradlew --stop >/dev/null 2>&1) || true
   pkill -f KotlinCompileDaemon 2>/dev/null || true

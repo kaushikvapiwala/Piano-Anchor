@@ -75,11 +75,15 @@ nothing after it.
   given test looks wrong, stop and ask on the spec instead of editing it.
 - Follow the order in `AGENTS.md` "Before writing code". Commits: `git commit -s`, Conventional Commit
   message, the co-author trailer for the current model.
+- Only the main session runs Gradle, and only once edits have stopped: never compile or test while a subagent
+  is still editing.
 - A question or deviation from the spec: answer it from the roadmap, ADRs or code (owner only if needed),
   **edit the issue** so the spec stays the source of truth, and add a line to `docs/spec-writing.md` or
   `AGENTS.md` so the next spec covers it (ratchet rule).
 
 ## 5. Check
+First run the changed modules' tests plus `spotlessCheck` and detekt for them, then the full `./gradlew fastCheck`.
+Merge `origin/main` before that final `fastCheck`, and again right before pushing if main moved.
 Run `./gradlew fastCheck` (or `python3 .claude/hooks/stop_fastcheck.py pre-commit` in Claude Code, which skips
 when the hooks recorded a pass for this exact tree). Never trust a green that someone only reports.
 
@@ -101,6 +105,8 @@ Fixes go in **new commits**; never amend or force-push. Run `fastCheck` again af
   spec issue); the roadmap cleanup PR picks them up.
 - Push, open a ready (not draft) PR with a Conventional Commit title and `Closes #N`. Auto-merge and review
   differ by harness: see the skill. **Don't wait for CI or the merge;** the next session checks with one call.
+  Read CI with `gh pr checks` or `gh pr view --json statusCheckRollup`; never call the branch-protection API
+  (the token cannot read it).
   If CI failed, pull only the failing step and error lines from the failed run's log; fix with new commits.
 
 ## 8. Limits

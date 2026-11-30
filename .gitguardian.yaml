@@ -1,0 +1,7 @@
+version: 2
+# The claim files hold a random UUID (`claim_id`) that only marks which runner holds a spec. It grants no access to
+# anything, so the generic-secret detector's hits on it are false positives.
+secret:
+  ignored_paths:
+    - ".piano-anchor-queue-claims/*.json"
+    - ".piano-anchor-queue-claim.json"
