@@ -22,8 +22,9 @@ exit 0
 ```
 
 The script clones `main` itself, so it does not depend on where or whether the session's checkout exists yet.
-`--env-setup` installs the SDK, writes the Gradle mirror, retry and memory settings, runs `warmDependencies`, then runs `fastCheck` until
-`ENV_SETUP_BUDGET` seconds (default 270) have passed, and stops every daemon. Every task that finished is in the
+`--env-setup` installs the SDK, writes the Gradle mirror, retry and memory settings, runs `fastCheck` until
+`ENV_SETUP_BUDGET` seconds (default 270) have passed, then `warmDependencies` with the time left (skipped under
+30 seconds), and stops every daemon. Every task that finished is in the
 Gradle build cache, so a session's first build reuses it for modules that have not changed since.
 
 ## GitHub access
@@ -47,7 +48,7 @@ issues. Never commit it. If `gh auth status` fails, Claude falls back to the Git
 `/workspace/.piano-anchor-tools` (all checksum-verified), an `activate.sh` there that sets `JAVA_HOME`,
 `ANDROID_HOME`, `GRADLE_USER_HOME` and `PIANO_ANCHOR_CLOUD=true` and rewrites the Gradle user properties
 (`org.gradle.workers.max=2`, `kotlin.compiler.execution.strategy=in-process`,
-`org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8`, trust store and proxy), a line in `~/.bashrc` and
+`org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8`, trust store and proxy), a line in `~/.bashrc` and
 `~/.profile` that sources `activate.sh` for later shells, `installGitHooks`, then `warmDependencies` and a timed
 `fastCheck` warm-up. Set in the Codex environment:
 
@@ -56,8 +57,12 @@ issues. Never commit it. If `gh auth status` fails, Claude falls back to the Git
 - Maintenance script (runs on a cached container): `bash scripts/codex_setup.sh --refresh`. It rewrites
   `activate.sh`, ensures the shell lines, installs the git hooks and re-runs `warmDependencies` (quick when cached);
   it skips the `fastCheck` warm-up.
-- Environment variables: `PIANO_ANCHOR_CLOUD=true` (set here too, since `git push` may run in a shell that did not
-  source `activate.sh`; pre-push then skips `ciBuild`, which CI runs) and `GH_TOKEN`.
+- Environment variables: `PIANO_ANCHOR_CLOUD=true` (pre-push then skips `ciBuild`, which CI runs) and `GH_TOKEN`.
+  Also set the paths `activate.sh` exports, since a shell that reads neither `~/.bashrc` nor `~/.profile` misses it
+  (the git hooks source `activate.sh` themselves when `PIANO_ANCHOR_CLOUD=true`, but other commands do not):
+  `JAVA_HOME=/workspace/.piano-anchor-tools/jdk-25`, `ANDROID_HOME=/workspace/.piano-anchor-tools/android-sdk`,
+  `ANDROID_USER_HOME=/workspace/.piano-anchor-tools/android-user` and
+  `GRADLE_USER_HOME=/workspace/.piano-anchor-tools/gradle-home`.
 
 The Kotlin daemon fails writing under a read-only `~/.local/share/kotlin`, and four Robolectric workers exhausted
 8 GiB, hence the in-process compiler and two workers. Test tasks set no `maxParallelForks` or `maxHeapSize`, so each

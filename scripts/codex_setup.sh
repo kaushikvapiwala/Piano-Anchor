@@ -40,7 +40,7 @@ from urllib.parse import urlsplit
 props = [
     "org.gradle.workers.max=2",
     "kotlin.compiler.execution.strategy=in-process",
-    "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8",
+    "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8",
     "systemProp.javax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts",
 ]
 for scheme in ("http", "https"):
@@ -50,6 +50,10 @@ for scheme in ("http", "https"):
             f"systemProp.{scheme}.proxyHost={proxy.hostname}",
             f"systemProp.{scheme}.proxyPort={proxy.port or 80}",
         ])
+no_proxy = os.getenv("no_proxy") or os.getenv("NO_PROXY") or ""
+hosts = "|".join(host.strip() for host in no_proxy.split(",") if host.strip())
+if hosts:
+    props.extend([f"systemProp.http.nonProxyHosts={hosts}", f"systemProp.https.nonProxyHosts={hosts}"])
 home = Path(os.environ["GRADLE_USER_HOME"])
 home.mkdir(parents=True, exist_ok=True)
 config = home / "gradle.properties"
@@ -69,6 +73,7 @@ if [ ! -x "$sdkmanager" ]; then
     curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip -o "$tmp/android-tools.zip"
     printf '%s  %s\n' e025545c62a8e64c7559119566a569fb1dec5f60 "$tmp/android-tools.zip" | sha1sum -c -
     mkdir -p "$ANDROID_HOME/cmdline-tools"
+    rm -rf "$ANDROID_HOME/cmdline-tools/latest"
     unzip -q "$tmp/android-tools.zip" -d "$tmp"
     mv "$tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 fi
@@ -115,7 +120,7 @@ fi
 ./gradlew --console=plain installGitHooks
 
 # Every dependency, the Android test classpaths included (fastCheck never resolves them), then the build cache.
-./gradlew --console=plain -q warmDependencies ||
+timeout 600 ./gradlew --console=plain -q warmDependencies ||
   echo "dependency warm-up failed; fastCheck below still fetches what it needs"
 if [ "$MODE" = setup ]; then
     timeout 1200 ./gradlew --console=plain --continue -q fastCheck ||

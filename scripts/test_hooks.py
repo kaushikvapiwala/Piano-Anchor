@@ -355,7 +355,15 @@ class PrePushHookTest(TempRepo):
         script = (ROOT / "scripts" / "codex_setup.sh").read_text()
         self.assertIn("export PIANO_ANCHOR_CLOUD=true", script)
         self.assertIn("fastCheck", script)
+        self.assertIn("timeout 600 ./gradlew --console=plain -q warmDependencies", script)
+        self.assertIn("timeout 1200 ./gradlew --console=plain --continue -q fastCheck", script)
         self.assertIn("scripts/codex_setup.sh", (ROOT / "docs" / "cloud-environment.md").read_text())
+
+    def test_hooks_load_the_codex_tools_when_the_shell_skipped_bashrc(self) -> None:
+        for hook in ("pre-commit", "pre-push"):
+            text = (ROOT / ".githooks" / hook).read_text()
+            self.assertIn('[ "${PIANO_ANCHOR_CLOUD:-}" = "true" ] && [ -f /workspace/.piano-anchor-tools/activate.sh ]', text)
+            self.assertIn(". /workspace/.piano-anchor-tools/activate.sh", text)
 
     def builds(self) -> list[str]:
         log = self.repo / "runs.log"
@@ -423,7 +431,7 @@ class CloudSetupTest(TempRepo):
                 "systemProp.org.gradle.internal.repository.initial.backoff=2000",
                 "kotlin.compiler.execution.strategy=in-process",
                 "org.gradle.workers.max=2",
-                "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8",
+                "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8",
             ],
         )
 
