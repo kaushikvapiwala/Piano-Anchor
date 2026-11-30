@@ -76,6 +76,14 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 34. **Chord fit** (spec #426): judge a free left hand against chord symbols.
 35. **Chord symbols on lead sheets** (spec #427) [#426]: draw the symbols above the staff.
 36. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
+37. **Sight level 16 and Daisy Bell in placement** (spec #430) [#421, #422]: a 3/4 tune in G over a waltz bass.
+38. **Sight level 17 and Silent Night in placement** (spec #431) [#425, #430]: a C-position tune in 6/8.
+39. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
+40. **Ledger-notes check** (spec #433) [#418, #357, #366]: a later-day check on a new high walk.
+41. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
+42. **Card scenes, Units 8 and 9** (spec #435) [#418, #421]: looping animations for concepts 43-51.
+43. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
+44. **Course 4 map** (spec #437): record course 4's units, concepts and candidate pieces.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
