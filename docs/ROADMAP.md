@@ -61,6 +61,13 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 19. **Per-piano pedal setting** (spec #407): store and sync whether each piano has a sustain pedal.
 20. **Today and Songs follow the pedal setting** (spec #408) [#406, #407, #385]: skip the pedal lessons on a piano set to No pedal.
 21. **Set the pedal on Pianos and in a lesson** (spec #409) [#408]: a Pianos switch, "No pedal on this piano", and a pedal press turns it back on.
+22. **Record pedal presses** (spec #412): every attempt saves how many times the sustain pedal went down.
+23. **Pedal concepts need the pedal** (spec #413) [#412, #406]: a pedal concept passes only with a press at each pedal mark.
+24. **Results asks for the pedal** (spec #414) [#413]: one line when a clean run missed the pedal marks.
+25. **Second song between steps** (spec #415) [#351]: offer an equally good unplayed piece as "Or play".
+26. **Week recap follows the pedal setting** (spec #416) [#406, #408]: the week's Next skips pedal concepts without a pedal.
+27. **Course 3 map** (spec #417): record course 3's units, concepts and candidate songs.
+28. **Unit 8, moving the hand** (spec #418) [#406]: middle C position, hand shifts, ledger notes and Twinkle, Twinkle.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
