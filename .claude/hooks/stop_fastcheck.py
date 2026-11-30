@@ -9,6 +9,8 @@ a different caller is still blocked.
 Outside a usable git repo the hook allows the stop with a warning.
 `PIANO_ANCHOR_STOP_HOOK=subagent-only` turns the main-session Stop check off (the cloud dispatcher sets it, so it
 doesn't build under its subagents); SubagentStop still checks. A running Gradle build in the repo skips the check.
+`stop_fastcheck.py pre-commit` is the git pre-commit gate: it shares the "pass" record, so a tree that already
+passed (in a Stop hook or an earlier commit) is not checked again, and a pass it records lets the Stop hook skip.
 """
 from __future__ import annotations
 
@@ -87,15 +89,35 @@ def other_build_running(root: Path) -> bool:
     return False
 
 
+def state_path(root: Path) -> Path:
+    return root / git(root, "rev-parse", "--git-path", "claude-fastcheck").decode().strip()
+
+
+def pre_commit(root: Path) -> int:
+    """Runs fastCheck with its output shown unless this exact working tree already passed."""
+    try:
+        state, current = state_path(root), fingerprint(root)
+    except (subprocess.CalledProcessError, OSError):
+        return subprocess.run(["./gradlew", "--quiet", "fastCheck"], cwd=root).returncode
+    if state.exists() and state.read_text() == f"pass {current}":
+        print("pre-commit: fastCheck already passed on this tree; skipping")
+        return 0
+    code = subprocess.run(["./gradlew", "--quiet", "fastCheck"], cwd=root).returncode
+    if code == 0:
+        state.write_text(f"pass {current}")
+    return code
+
+
 def main() -> int:
+    if sys.argv[1:] == ["pre-commit"]:
+        return pre_commit(Path(git(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip()))
     event = json.load(sys.stdin)
     is_main_stop = event.get("hook_event_name", "Stop" if not event.get("agent_id") else "") == "Stop"
     if is_main_stop and os.environ.get("PIANO_ANCHOR_STOP_HOOK") == "subagent-only":
         return 0
     root = project_root(event)
     try:
-        state = root / git(root, "rev-parse", "--git-path", "claude-fastcheck").decode().strip()
-        current = fingerprint(root)
+        state, current = state_path(root), fingerprint(root)
     except (subprocess.CalledProcessError, OSError) as error:
         return warn(f"Stop hook skipped fastCheck: no usable git repository ({error}).")
 

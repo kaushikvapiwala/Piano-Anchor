@@ -16,6 +16,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier, Lock
 from unittest import mock
@@ -192,6 +193,28 @@ class StopFastCheckTest(TempRepo):
         self.assertEqual(self.runs(), 1)
         self.assertTrue(self.state_file().exists())
 
+    def pre_commit(self) -> int:
+        with mock.patch("sys.argv", ["stop_fastcheck.py", "pre-commit"]), mock.patch("os.getcwd", return_value=str(self.repo)):
+            with mock.patch.object(Path, "cwd", return_value=self.repo), redirect_stdout(io.StringIO()):
+                return stop_fastcheck.main()
+
+    def test_pre_commit_skips_a_tree_that_already_passed(self) -> None:
+        self.assertEqual(self.stop()[0], 0)
+        self.assertEqual(self.pre_commit(), 0)
+        self.assertEqual(self.runs(), 1)
+
+    def test_pre_commit_pass_lets_the_stop_hook_skip(self) -> None:
+        self.assertEqual(self.pre_commit(), 0)
+        self.assertEqual(self.stop()[0], 0)
+        self.assertEqual(self.runs(), 1)
+
+    def test_pre_commit_reruns_after_a_change_and_blocks_on_failure(self) -> None:
+        self.assertEqual(self.pre_commit(), 0)
+        (self.repo / "FAIL").write_text("")
+        self.assertNotEqual(self.pre_commit(), 0)
+        self.assertNotEqual(self.pre_commit(), 0)
+        self.assertEqual(self.runs(), 3)
+
     def test_running_gradle_build_skips_the_check_without_state(self) -> None:
         self.assertEqual(self.stop(build_running=True)[0], 0)
         self.assertIn("another Gradle build is running", self.stdout.getvalue())
@@ -343,6 +366,17 @@ class CloudSetupTest(TempRepo):
     def test_points_git_at_the_repo_hooks_in_the_cloud(self) -> None:
         # The cloud path installs the Android SDK, too heavy for a unit test; guard the line that matters.
         self.assertIn('git -C "$ROOT" config core.hooksPath .githooks', Path(self.script).read_text())
+
+    def test_documented_setup_script_runs_the_env_setup_mode(self) -> None:
+        # The setup script lives in the cloud environment settings; the doc carries the text to paste.
+        self.assertIn("scripts/cloud_setup.sh\" --env-setup", (ROOT / "docs" / "cloud-environment.md").read_text())
+
+    def test_env_setup_stays_inside_the_snapshot_window_and_stops_daemons(self) -> None:
+        # The cloud caches the setup only when it ends within about five minutes, with no process writing caches.
+        text = Path(self.script).read_text()
+        self.assertIn("${ENV_SETUP_BUDGET:-270}", text)
+        self.assertIn('timeout "$budget" ./gradlew fastCheck', text)
+        self.assertIn("./gradlew --stop", text)
 
     def test_does_nothing_outside_the_cloud(self) -> None:
         before = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
@@ -665,8 +699,11 @@ class ClaudeSettingsEnvTest(unittest.TestCase):
         self.assertIn("-Dorg.gradle.logging.level=quiet", env["GRADLE_OPTS"].split())
 
 
+START = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
 class FakeGitHubClaim:
-    """Models a create-only path and version-checked deletion on a single GitHub branch."""
+    """Models a create-only path with version-checked update and deletion on a single GitHub branch."""
 
     def __init__(self) -> None:
         self.file: dict | None = None
@@ -684,8 +721,13 @@ class FakeGitHubClaim:
             assert body is not None
             assert endpoint == queue_claim.CLAIM_PATH
             assert body["branch"] == queue_claim.CLAIM_BRANCH
+            if method == "PUT" and "sha" in body:
+                if self.file is None or body["sha"] != self.file["sha"]:
+                    raise queue_claim.ApiError(409, "version changed")
+                self.sequence += 1
+                self.file = {"sha": str(self.sequence), "content": body["content"]}
+                return {"content": dict(self.file)}
             if method == "PUT":
-                assert "sha" not in body
                 if self.file is not None:
                     raise queue_claim.ApiError(409, "already occupied")
                 self.sequence += 1
@@ -758,12 +800,51 @@ class QueueClaimTest(unittest.TestCase):
         with self.assertRaises(queue_claim.ApiError):
             queue_claim.verify(unavailable, "token")
 
-    def test_old_claim_does_not_expire(self) -> None:
-        claim = {"runner": "codex", "token": "old", "started_at": "2000-01-01T00:00:00+00:00"}
+    def held(self, started_at: str) -> None:
+        claim = {"runner": "codex", "token": "old", "started_at": started_at}
         self.github.file = {"sha": "1", "content": base64.b64encode(json.dumps(claim).encode()).decode()}
+
+    def test_recent_claim_is_not_taken_over(self) -> None:
+        self.held(START.isoformat())
         with self.assertRaises(queue_claim.ClaimBusy):
-            queue_claim.acquire(self.github.request, "claude-code")
+            queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=89))
         queue_claim.verify(self.github.request, "old")
+
+    def test_stale_claim_is_taken_over_and_its_owner_stops(self) -> None:
+        self.held(START.isoformat())
+        new = queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=91))
+        queue_claim.verify(self.github.request, new)
+        for operation in (queue_claim.verify, queue_claim.heartbeat, queue_claim.release):
+            with self.assertRaises(queue_claim.ClaimBusy):
+                operation(self.github.request, "old")
+
+    def test_heartbeat_keeps_a_long_claim_fresh(self) -> None:
+        token = queue_claim.acquire(self.github.request, "codex", now=lambda: START)
+        queue_claim.heartbeat(self.github.request, token, now=lambda: START + timedelta(minutes=80))
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=160))
+        queue_claim.verify(self.github.request, token)
+
+    def test_unreadable_time_counts_as_stale(self) -> None:
+        self.held("not a time")
+        new = queue_claim.acquire(self.github.request, "claude-code")
+        queue_claim.verify(self.github.request, new)
+
+    def test_one_of_two_runners_takes_over_a_stale_claim(self) -> None:
+        self.held(START.isoformat())
+        start = Barrier(2)
+
+        def acquire(runner: str) -> str | None:
+            start.wait()
+            try:
+                return queue_claim.acquire(self.github.request, runner, now=lambda: START + timedelta(hours=3))
+            except queue_claim.ClaimBusy:
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tokens = list(pool.map(acquire, ("codex", "claude-code")))
+        self.assertEqual(sum(token is not None for token in tokens), 1)
+        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None))
 
     def test_release_is_conditioned_on_the_version_just_verified(self) -> None:
         old = queue_claim.acquire(self.github.request, "codex")

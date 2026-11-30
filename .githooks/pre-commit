@@ -1,5 +1,6 @@
 #!/bin/sh
-# Pre-commit: auto-format staged Kotlin files, then run the fast gate (which also blocks gitlinks).
+# Pre-commit: auto-format staged Kotlin files, then run the fast gate (which also blocks gitlinks)
+# unless this exact working tree already passed it.
 # Checks run on the working tree (fast, no stashing); pre-push and CI check exactly what is committed.
 # Install once per clone: ./gradlew installGitHooks
 set -eu
@@ -18,4 +19,5 @@ if [ -n "$staged" ]; then
   fi
 fi
 
-./gradlew --quiet fastCheck
+# Skips the run when this exact working tree already passed (shared with the Claude Code Stop hook).
+python3 .claude/hooks/stop_fastcheck.py pre-commit

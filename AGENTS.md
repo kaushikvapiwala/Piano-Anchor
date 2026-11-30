@@ -7,7 +7,7 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 ## Commands
 - `./gradlew fastCheck` — the gate: formatting, detekt, unit tests, 100% coverage, architecture rules, docs and hook tests
 - `./gradlew installGitHooks` — once per clone: git hooks format, run `fastCheck` and check sign-off (`.githooks/`)
-- Claude Code cloud sessions: the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
+- Claude Code cloud sessions: the environment's setup script (`docs/cloud-environment.md`) pre-installs and caches the toolchain; the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
 - `./gradlew generateDocs` — regenerate `docs/generated/` from the code. Generated docs are regenerated, never hand-edited (`GeneratedDocsTest` fails when they are stale)
 - `./gradlew spotlessApply` — auto-format (ktlint official style). Never hand-format.
   Neither ktlint 1.8 nor plain `detekt` flags unused imports: remove them yourself when you move code.
@@ -75,6 +75,9 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
   writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and the cloud dispatcher sets `PIANO_ANCHOR_STOP_HOOK=subagent-only` so only subagent stops run it); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
+- **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
+  specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
+  CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 

@@ -57,7 +57,13 @@ Use only the runner name, token and time in the public claim. See [GitHub Conten
 
 ## Recover a stale claim
 
-There is no automatic expiry. An agent can pause for CI, approval or a transient disconnect and later resume.
-Only clear a stale claim after confirming the named run, including any background implementer, has stopped.
-Use `python3 -I scripts/queue_claim.py status` or view the claim file on GitHub. Then release with its exact
-token or delete the matching blob through the connector. A runner that cannot confirm ownership must stop.
+A claim goes stale 90 minutes after its newer of `started_at` and `heartbeat_at`. The next `acquire` clears a
+stale claim with a checked deletion and takes the queue. A runner that is still alive then fails its next
+`verify` and must stop without publishing.
+
+- A CLI runner whose session can run longer refreshes its claim every 10 minutes or so with
+  `python3 -I scripts/queue_claim.py heartbeat "$claim"`. The Claude `run-loop.sh` wrapper does this itself.
+- Connector-only sessions cannot send heartbeats (they never update the claim file), so they finish or hand off
+  within 90 minutes, or verify and stop.
+- `python3 -I scripts/queue_claim.py status` shows the holder, when it was last seen and whether it is stale.
+  To clear a live claim by hand, first confirm its run (and any background implementer) has stopped.

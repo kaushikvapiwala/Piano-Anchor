@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Acquire and release the shared Piano Anchor implementation claim using GitHub Contents."""
+"""Acquire and release the shared Piano Anchor implementation claim using GitHub Contents.
+
+A claim goes stale when neither `started_at` nor `heartbeat_at` is newer than STALE_AFTER. The next `acquire`
+deletes a stale claim (checked against its blob SHA) and creates its own, so a runner that crashed or hung no
+longer blocks the queue. A runner that is still alive learns it lost the claim at its next `verify` and stops.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -19,6 +24,13 @@ CLAIM_PATH = "repos/kaushikvapiwala/Piano-Anchor/contents/.piano-anchor-queue-cl
 CLAIM_GET = f"{CLAIM_PATH}?{urlencode({'ref': CLAIM_BRANCH})}"
 RUNNERS = ("codex", "claude-code")
 Request = Callable[..., dict]
+Clock = Callable[[], datetime]
+# Long enough for one task between heartbeats; run-loop.sh sends one every 10 minutes.
+STALE_AFTER = timedelta(minutes=90)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class ClaimError(RuntimeError):
@@ -75,25 +87,76 @@ def read_claim(request: Request) -> tuple[dict, str] | None:
     return claim, sha
 
 
+def last_seen(claim: dict) -> datetime:
+    """The newer of `started_at` and `heartbeat_at`; an unreadable time counts as long ago (stale)."""
+    seen = datetime.min.replace(tzinfo=timezone.utc)
+    for name in ("started_at", "heartbeat_at"):
+        try:
+            stamp = datetime.fromisoformat(claim[name])
+        except (KeyError, TypeError, ValueError):
+            continue
+        seen = max(seen, stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc))
+    return seen
+
+
+def is_stale(claim: dict, now: datetime) -> bool:
+    return now - last_seen(claim) > STALE_AFTER
+
+
 def busy(claim: dict) -> ClaimBusy:
-    return ClaimBusy(f"Queue held by {claim['runner']} since {claim['started_at']}")
+    return ClaimBusy(f"Queue held by {claim['runner']} since {claim['started_at']}, last seen {last_seen(claim).isoformat()}")
 
 
-def acquire(request: Request, runner: str) -> str:
+def encode(claim: dict) -> str:
+    return base64.b64encode((json.dumps(claim) + "\n").encode()).decode()
+
+
+def create(request: Request, claim: dict) -> None:
+    # No blob SHA. GitHub accepts this only while the path is absent.
+    request("PUT", CLAIM_PATH, {"message": "chore(queue): acquire claim", "content": encode(claim), "branch": CLAIM_BRANCH})
+
+
+def acquire(request: Request, runner: str, now: Clock = utc_now) -> str:
     token = uuid4().hex
-    claim = {"runner": runner, "token": token, "started_at": datetime.now(timezone.utc).isoformat()}
-    content = base64.b64encode((json.dumps(claim) + "\n").encode()).decode()
+    claim = {"runner": runner, "token": token, "started_at": now().isoformat()}
+    for attempt in range(2):
+        try:
+            create(request, claim)
+            return token
+        except ApiError as error:
+            current = read_claim(request)
+            if current is None:
+                if attempt == 0 and error.status is not None:
+                    continue  # Released between our create and read: try once more.
+                raise error
+            held, sha = current
+            if held["token"] == token:
+                return token  # The operation reached GitHub even though the response was lost.
+            if attempt == 1 or not is_stale(held, now()):
+                raise busy(held) from error
+            try:
+                # Checked deletion: GitHub rejects it if the stale claim was replaced after we read it.
+                request("DELETE", CLAIM_PATH, {"message": "chore(queue): clear stale claim", "sha": sha, "branch": CLAIM_BRANCH})
+            except ApiError:
+                pass  # Another runner cleared or replaced it; the next create decides.
+    raise AssertionError("unreachable")
+
+
+def heartbeat(request: Request, token: str, now: Clock = utc_now) -> None:
+    """Refreshes `heartbeat_at` on our own claim (checked update), so it does not go stale."""
+    current = read_claim(request)
+    if current is None:
+        raise ClaimError("No GitHub claim found. Do not start or publish implementation work.")
+    claim, sha = current
+    if claim["token"] != token:
+        raise busy(claim)
+    content = encode({**claim, "heartbeat_at": now().isoformat()})
     try:
-        # No blob SHA. GitHub accepts this only while the path is absent.
-        request("PUT", CLAIM_PATH, {"message": "chore(queue): acquire claim", "content": content, "branch": CLAIM_BRANCH})
-    except ApiError as error:
+        request("PUT", CLAIM_PATH, {"message": "chore(queue): claim heartbeat", "content": content, "sha": sha, "branch": CLAIM_BRANCH})
+    except ApiError:
         current = read_claim(request)
-        if current is None:
-            raise error
-        if current[0]["token"] != token:
-            raise busy(current[0]) from error
-        # The operation reached GitHub even though the response was lost.
-    return token
+        if current is None or current[0]["token"] != token or current[1] == sha:
+            raise
 
 
 def verify(request: Request, token: str) -> str:
@@ -127,6 +190,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("acquire").add_argument("runner", choices=RUNNERS)
     commands.add_parser("verify").add_argument("token")
+    commands.add_parser("heartbeat").add_argument("token")
     commands.add_parser("release").add_argument("token")
     commands.add_parser("status")
     args = parser.parse_args()
@@ -135,11 +199,16 @@ def main() -> int:
             print(acquire(github_request, args.runner))
         elif args.action == "verify":
             verify(github_request, args.token)
+        elif args.action == "heartbeat":
+            heartbeat(github_request, args.token)
         elif args.action == "release":
             release(github_request, args.token)
         else:
             current = read_claim(github_request)
-            print(str(busy(current[0])) if current else "Queue is unclaimed.")
+            if current is None:
+                print("Queue is unclaimed.")
+            else:
+                print(f"{busy(current[0])}{' (stale: the next acquire clears it)' if is_stale(current[0], utc_now()) else ''}")
     except ClaimBusy as error:
         print(error, file=sys.stderr)
         return 3
