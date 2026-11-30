@@ -352,9 +352,10 @@ class PrePushHookTest(TempRepo):
         self.assertEqual(self.builds(), [])
 
     def test_documented_codex_setup_marks_the_cloud_and_warms_the_build(self) -> None:
-        doc = (ROOT / "docs" / "cloud-environment.md").read_text()
-        self.assertIn("export PIANO_ANCHOR_CLOUD=true", doc)
-        self.assertIn("fastCheck", doc[doc.index("## Codex cloud"):])
+        script = (ROOT / "scripts" / "codex_setup.sh").read_text()
+        self.assertIn("export PIANO_ANCHOR_CLOUD=true", script)
+        self.assertIn("fastCheck", script)
+        self.assertIn("scripts/codex_setup.sh", (ROOT / "docs" / "cloud-environment.md").read_text())
 
     def builds(self) -> list[str]:
         log = self.repo / "runs.log"
@@ -400,6 +401,7 @@ class CloudSetupTest(TempRepo):
         self.assertIn("${ENV_SETUP_BUDGET:-270}", text)
         self.assertIn('timeout "$budget" ./gradlew fastCheck', text)
         self.assertIn("./gradlew --stop", text)
+        self.assertIn("./gradlew warmDependencies", text)
 
     def test_does_nothing_outside_the_cloud(self) -> None:
         before = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
@@ -410,7 +412,7 @@ class CloudSetupTest(TempRepo):
         after = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
         self.assertEqual(before, after)
 
-    def test_gradle_retry_settings_are_written_once(self) -> None:
+    def test_gradle_retry_and_cloud_memory_settings_are_written_once(self) -> None:
         for _ in range(2):
             self.setup_run(CLAUDE_CODE_REMOTE="true", ANDROID_REPO_BASE="http://127.0.0.1:1")
         lines = (self.repo / ".gradle" / "gradle.properties").read_text().splitlines()
@@ -419,6 +421,9 @@ class CloudSetupTest(TempRepo):
             [
                 "systemProp.org.gradle.internal.repository.max.retries=6",
                 "systemProp.org.gradle.internal.repository.initial.backoff=2000",
+                "kotlin.compiler.execution.strategy=in-process",
+                "org.gradle.workers.max=2",
+                "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8",
             ],
         )
 

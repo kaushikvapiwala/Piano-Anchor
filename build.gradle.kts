@@ -98,3 +98,31 @@ tasks.register("ciBuild") {
     dependsOn("fastCheck", "check", ":app-android:assembleDebug")
     dependsOn(modulePaths.flatMap { listOf("$it:fastCheck", "$it:check") })
 }
+
+// Resolves every resolvable configuration of the project (Android test classpaths included, which `fastCheck`
+// never resolves) so all artifacts land in the Gradle cache for offline builds. Each project resolves its own
+// configurations (Gradle refuses resolution from another project without its lock); `./gradlew warmDependencies`
+// runs it in every project. Lenient: a configuration that cannot resolve is skipped.
+allprojects {
+    tasks.register("warmDependencies") {
+        group = "build setup"
+        description = "Downloads every resolvable dependency into the Gradle cache, skipping failures."
+        notCompatibleWithConfigurationCache("Walks the project's configurations at execution time.")
+        doLast {
+            var resolved = 0
+            var skipped = 0
+            project.configurations.filter { it.isCanBeResolved }.forEach { configuration ->
+                try {
+                    configuration.incoming
+                        .artifactView { isLenient = true }
+                        .files.files
+                    resolved++
+                } catch (e: Exception) {
+                    skipped++
+                    logger.info("warmDependencies: skipped ${configuration.name}: ${e.message}")
+                }
+            }
+            logger.lifecycle("warmDependencies ${project.path}: resolved $resolved configurations, skipped $skipped")
+        }
+    }
+}

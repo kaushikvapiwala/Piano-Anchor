@@ -22,7 +22,7 @@ exit 0
 ```
 
 The script clones `main` itself, so it does not depend on where or whether the session's checkout exists yet.
-`--env-setup` installs the SDK, writes the Gradle mirror and retry settings, then runs `fastCheck` until
+`--env-setup` installs the SDK, writes the Gradle mirror, retry and memory settings, runs `warmDependencies`, then runs `fastCheck` until
 `ENV_SETUP_BUDGET` seconds (default 270) have passed, and stops every daemon. Every task that finished is in the
 Gradle build cache, so a session's first build reuses it for modules that have not changed since.
 
@@ -43,29 +43,32 @@ issues. Never commit it. If `gh auth status` fails, Claude falls back to the Git
 
 ## Codex cloud
 
-The Codex environment's own setup script installs JDK 25, the Android SDK and the Gradle distribution under
-`/workspace/.piano-anchor-tools` (checksum-verified, with the proxy and `org.gradle.workers.max=4` written by
-`activate.sh`), and runs `installGitHooks`. Keep that script; `cloud_setup.sh` is for Claude Code machines.
-Codex caches the container after setup, so add two things to it:
+`scripts/codex_setup.sh` does the whole Codex setup: JDK 25, the Android SDK and the Gradle distribution under
+`/workspace/.piano-anchor-tools` (all checksum-verified), an `activate.sh` there that sets `JAVA_HOME`,
+`ANDROID_HOME`, `GRADLE_USER_HOME` and `PIANO_ANCHOR_CLOUD=true` and rewrites the Gradle user properties
+(`org.gradle.workers.max=2`, `kotlin.compiler.execution.strategy=in-process`,
+`org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8`, trust store and proxy), a line in `~/.bashrc` and
+`~/.profile` that sources `activate.sh` for later shells, `installGitHooks`, then `warmDependencies` and a timed
+`fastCheck` warm-up. Set in the Codex environment:
 
-1. Mark the machine as a cloud machine, so pre-push skips `ciBuild` (CI runs it on every PR). Add the line to the
-   `activate.sh` heredoc, and also set `PIANO_ANCHOR_CLOUD=true` as an environment variable in the Codex
-   environment, since `git push` may run in a shell that did not source `activate.sh`:
+- Setup script: `bash scripts/codex_setup.sh   # v1`. After a merged change to the script, a dependency or a
+  toolchain upgrade, bump the comment number so Codex rebuilds the cached container.
+- Maintenance script (runs on a cached container): `bash scripts/codex_setup.sh --refresh`. It rewrites
+  `activate.sh`, ensures the shell lines, installs the git hooks and re-runs `warmDependencies` (quick when cached);
+  it skips the `fastCheck` warm-up.
+- Environment variables: `PIANO_ANCHOR_CLOUD=true` (set here too, since `git push` may run in a shell that did not
+  source `activate.sh`; pre-push then skips `ciBuild`, which CI runs) and `GH_TOKEN`.
 
-   ```bash
-   export PIANO_ANCHOR_CLOUD=true
-   ```
+The Kotlin daemon fails writing under a read-only `~/.local/share/kotlin`, and four Robolectric workers exhausted
+8 GiB, hence the in-process compiler and two workers. Test tasks set no `maxParallelForks` or `maxHeapSize`, so each
+worker runs one test JVM and the worker cap alone bounds memory.
 
-2. Warm the Gradle dependencies and build cache at the end, after `installGitHooks`. Otherwise every task
-   downloads about 1.3 GB of dependencies and compiles every module before its first useful `fastCheck`, and
-   fails if the agent phase has no internet access:
+## After an interrupted build
 
-   ```bash
-   # Warm dependencies (Robolectric's Android jar too) and the build cache; the cached container keeps them.
-   timeout 1200 ./gradlew --console=plain --continue -q fastCheck ||
-     echo "warm-up stopped or failed; the build cache keeps what finished"
-   ./gradlew --stop
-   ```
+A cancelled or timed-out build can leave orphaned Gradle and test JVMs that hold memory. Free them before the next
+build:
 
-   Lower the timeout if setup hits Codex's own limit. Edit the script (a comment is enough) after a dependency
-   or toolchain upgrade lands on `main`, so Codex rebuilds the cached container.
+```bash
+./gradlew --stop
+pkill -f GradleWorkerMain
+```
