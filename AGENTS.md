@@ -82,7 +82,9 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
   after a hook passed it; the pass is recorded per tree, so pre-commit skips it too. Builds need no `--max-workers=1`.
 - **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
   specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
-  CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.
+  CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps (Claude:
+  orchestration at `--effort medium`, `/code-review medium`; Codex: medium reasoning effort unless a spec is
+  decision-heavy). On a usage limit, stop and release the claim; never move the implementation to the top model.
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 
