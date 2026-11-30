@@ -101,7 +101,11 @@ adds an ADR. Build only with a stated reason. `core/*` and `engine` stay free of
   composition root (`app-*`, Koin wiring only). Dependencies point inward only
 - Public API: exact Kotlin signatures (types, nullability, suspend/Flow, error model)
 - Behaviour rules + named `Tunables` entries (value, unit, why, source)
-- Tests: named cases with input → expected output; contract tests for any port/adapter
+- Tests: named cases with input → expected output; contract tests for any port/adapter. For pure logic
+  (engine, model, ports), write the test code itself in a Kotlin block, ready to paste; the implementer starts
+  by adding it unchanged and making it pass
+- **Size:** split any spec likely to change more than about 400 lines or more than 3 modules into specs that
+  each ship on their own (dependencies in brackets)
 - **Build vs. buy:** pieces, candidates considered, choice and why
 - Repo docs to add or update (algorithm and protocol notes under `docs/`, ADR for a new dependency)
 - **Data-flow check:** for every output (file, UI, request), an existing port or type carries the data it needs

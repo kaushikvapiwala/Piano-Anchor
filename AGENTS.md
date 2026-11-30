@@ -97,6 +97,12 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 
 ## Shared implementation queue
 
+- **Time limit per spec:** after about 90 minutes on one spec, or the same `fastCheck` failure three times in
+  a row, stop. Comment on the spec with what is done, what blocks and a proposed split; swap its `ready` label
+  for `needs-split`; release the claim. Don't push a red branch. The next spec-writing session splits it.
+- When a spec carries test code, add it unchanged first. If a given test looks wrong, stop and ask on the
+  spec instead of editing it.
+
 - Codex and Claude Code share the “Next up” list in `docs/ROADMAP.md`, but each spec has its own GitHub claim, so
   they work on different independent specs at the same time. Follow `docs/agent-queue.md`.
 - An unattended implementer claims a spec (`python3 -I scripts/queue_claim.py next <runner>`: the first claimable
