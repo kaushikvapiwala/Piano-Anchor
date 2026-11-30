@@ -113,7 +113,7 @@ internal fun StaffArea(
 }
 
 /** Where the staff is: sliding in Wait, scrolling on the clock in a timed lead-in or run, else still. */
-private fun PracticeState.scrollRun(): ScrollRun {
+internal fun PracticeState.scrollRun(): ScrollRun {
     val anchor = anchorNanos
     val tempo = quarterBpm
     return when {

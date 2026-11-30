@@ -79,6 +79,9 @@ internal sealed interface ScrollRun {
  * recomposing; a Wait run slides over `Tunables.WAIT_SLIDE_MS`, starting from the offset last drawn. Only what is on
  * screen is drawn. [bpm] is the quarter-note tempo that scales a Ready or Wait layout. TalkBack reads the same
  * description as the static staff and ignores the line.
+ *
+ * The frame time needs no mapping onto the run's clock: on Android both the frame clock (Choreographer) and
+ * `AndroidClockAdapter` read `System.nanoTime()`, so `RunTimebase.tickAt(frameNanos)` is the judge's position.
  */
 @Composable
 internal fun ScrollingStaff(
@@ -145,7 +148,7 @@ internal fun ScrollingStaff(
 }
 
 /** The [StaffPosition] of this run: [slid] is the Wait slide, [timebase] and [now] place a timed run. */
-private fun ScrollRun.position(
+internal fun ScrollRun.position(
     slid: Float,
     timebase: RunTimebase?,
     now: () -> Long,

@@ -236,11 +236,10 @@ internal class StaffPainter(
     private val measurer: TextMeasurer,
     private val notation: FontFamily,
     private val engraved: Engraved,
-    private val layoutOf: StaffLayout,
+    val layout: StaffLayout,
     private val glyphs: MutableMap<Triple<String, Color, Float>, TextLayoutResult>,
 ) {
     private val gap = with(scope) { LINE_GAP.toPx() }
-    val layout: StaffLayout get() = layoutOf
     private val staves = Staff.entries.filter { staff -> engraved.chords.any { it.staff == staff } }
     private val top = if (Staff.TREBLE in staves) TREBLE_TOP else BASS_TOP
     private val bottom = if (Staff.BASS in staves) BASS_BOTTOM else TREBLE_BOTTOM

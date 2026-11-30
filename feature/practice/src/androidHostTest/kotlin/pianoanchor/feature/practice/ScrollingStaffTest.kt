@@ -26,13 +26,11 @@ class ScrollingStaffTest {
                 ScrollingStaff(passage, steps, run, bpm = 60, timed = true, nowNanos = now)
             }
         }
-        onNodeWithContentDescription("Treble staff", substring = true).assertExistsOrDescribed()
+        onNodeWithContentDescription("Treble staff", substring = true).assertExists()
     }
 
-    private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertExistsOrDescribed() = assertExists()
-
     @Test
-    fun drawsTheFirstNoteMeetingTheLineAtTheAnchor() =
+    fun drawsATimedRunAtItsAnchor() =
         show(ScrollRun.Timed(anchorNanos = 1_000L, quarterBpm = 60), now = {
             1_000L
         })
