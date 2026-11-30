@@ -43,17 +43,18 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 1. **Guided Wait-to-tempo handoff** (spec #356) [#343]: stay on the score and start the prepared tempo with pedal or Start.
 2. **Shared musical clock** (spec #358): align the audible lead-in, written onsets and judging, including meter.
 3. **Scrolling staff** (spec #362) [#358]: move notes toward the fixed plum line in Living Studio, with a reduced-motion option.
-4. **Listen, tap and play** (spec #347) [#343, #362, #356]: teach new rhythms and rests on any MIDI key before adding pitch.
-5. **Selected MIDI readiness** (spec #359) [#342]: verify the selected playable input over BLE or USB.
-6. **Bluetooth discovery and Forget** (spec #360) [#359]: support an empty service cache and remember the app-local Forget choice.
-7. **Resume the interrupted phrase** (spec #361) [#359, #356]: restore the checkpoint and prepare a fresh count-in after reconnect.
-8. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
-9. **Optional key shortcut** (spec #364) [#356]: offer an opt-in, stage-scoped starter where input cannot collide with playing.
-10. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
-11. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
-12. **Pulse-through-a-rest lesson** (spec #368) [#347, #362, #366]: pilot the complete lesson and later-day transfer.
-13. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
-14. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
+4. **Memory mode** (spec #373) [#362]: play a piece with the notes hidden ahead of the line, earn a Memorised badge on a later day, and keep the key band to Wait.
+5. **Listen, tap and play** (spec #347) [#343, #362, #356]: teach new rhythms and rests on any MIDI key before adding pitch.
+6. **Selected MIDI readiness** (spec #359) [#342]: verify the selected playable input over BLE or USB.
+7. **Bluetooth discovery and Forget** (spec #360) [#359]: support an empty service cache and remember the app-local Forget choice.
+8. **Resume the interrupted phrase** (spec #361) [#359, #356]: restore the checkpoint and prepare a fresh count-in after reconnect.
+9. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
+10. **Optional key shortcut** (spec #364) [#356]: offer an opt-in, stage-scoped starter where input cannot collide with playing.
+11. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
+12. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
+13. **Pulse-through-a-rest lesson** (spec #368) [#347, #362, #366]: pilot the complete lesson and later-day transfer.
+14. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
+15. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
