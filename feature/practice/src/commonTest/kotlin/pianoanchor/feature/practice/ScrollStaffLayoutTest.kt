@@ -198,4 +198,61 @@ class ScrollStaffLayoutTest {
         assertEquals(layout.noteX, layout.asStaffLayout().noteX)
         assertEquals(layout.x(2.0 * Q).toDouble(), 2.0 * Q * layout.dpPerTick, 0.01)
     }
+
+    @Test
+    fun `still start puts the marker on the line`() {
+        val layout = scrollStaffLayout(passage(0, Q, 2 * Q), quarterBpm = 60, viewWidthDp = VIEW)
+        val scroll = layout.stillStartDp(0.0)
+
+        assertNear(layout.lineX, layout.x(0.0) - scroll)
+    }
+
+    @Test
+    fun `no turn before the fraction`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), quarterBpm = 60, viewWidthDp = VIEW)
+        val startScroll = layout.stillStartDp(0.0)
+        // Pick a tick whose marker sits just before STILL_STAFF_TURN_FRACTION * VIEW.
+        val limitX = 0.85f * VIEW + startScroll
+        val tickBefore = ((limitX - 1f) / layout.dpPerTick).toDouble()
+
+        assertEquals(startScroll, layout.stillScrollDp(startScroll, tickBefore))
+    }
+
+    @Test
+    fun `a turn at the fraction brings the marker to lineX`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q, 8 * Q), quarterBpm = 60, viewWidthDp = VIEW)
+        val startScroll = layout.stillStartDp(0.0)
+        val limitX = 0.85f * VIEW + startScroll
+        val tickPast = ((limitX + 1f) / layout.dpPerTick).toDouble()
+
+        val turned = layout.stillScrollDp(startScroll, tickPast)
+
+        assertNear(layout.lineX, layout.x(tickPast) - turned)
+    }
+
+    @Test
+    fun `a jump of two pages in one frame turns once to the marker`() {
+        val layout = scrollStaffLayout(passage(0, 16 * Q), quarterBpm = 60, viewWidthDp = VIEW)
+        val startScroll = layout.stillStartDp(0.0)
+        val farTick = 12.0 * Q
+
+        val turned = layout.stillScrollDp(startScroll, farTick)
+
+        assertNear(layout.lineX, layout.x(farTick) - turned)
+    }
+
+    @Test
+    fun `the lead-in marker reaches the first note at tick 0`() {
+        val layout = scrollStaffLayout(passage(0, 4 * Q), quarterBpm = 60, viewWidthDp = VIEW)
+        val leadInStart = -4.0 * Q
+        var pageScroll = layout.stillStartDp(leadInStart)
+
+        assertNear(layout.lineX, layout.x(leadInStart) - pageScroll)
+        for (pulse in 1..4) {
+            pageScroll = layout.stillScrollDp(pageScroll, leadInStart + pulse * Q)
+        }
+        val markerAtTickZero = layout.x(0.0) - pageScroll
+        assertTrue(markerAtTickZero >= layout.lineX - TOLERANCE && markerAtTickZero <= 0.85f * VIEW + TOLERANCE)
+        assertEquals(layout.noteX[0] - pageScroll, markerAtTickZero)
+    }
 }

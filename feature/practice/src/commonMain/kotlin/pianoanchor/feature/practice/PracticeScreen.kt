@@ -73,6 +73,7 @@ import pianoanchor.feature.practice.resources.practice_tempo_wait
 import pianoanchor.ui.shell.BackButton
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
+import pianoanchor.ui.shell.rememberReduceMotion
 
 /**
  * The practice screen (Living Studio mock, `docs/ui/living-studio.md`): top bar with the tempo ladder, the Hint
@@ -113,6 +114,8 @@ public fun PracticeScreen(
     preparedPedalHint: Boolean = false,
     onSlowerLoop: () -> Unit = {},
     onFinishForNow: () -> Unit = {},
+    reduceMotion: Boolean = rememberReduceMotion(),
+    nowNanos: (() -> Long)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -134,7 +137,7 @@ public fun PracticeScreen(
                     onSlowerLoop,
                     onFinishForNow,
                 )
-                StaffArea(state, onKeepLooping)
+                StaffArea(state, onKeepLooping, reduceMotion, nowNanos)
                 val statusModifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
                 if (state.phase == RunPhase.PREPARED) {
                     PreparedRunStatus(state.rung, state.repair, onStartPreparedRun, preparedPedalHint, statusModifier)

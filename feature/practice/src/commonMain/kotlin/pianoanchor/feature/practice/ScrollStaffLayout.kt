@@ -136,3 +136,12 @@ internal fun ScrollStaffLayout.scrollDp(position: StaffPosition): Float =
 /** The layout x (dp) worth drawing at scroll [scrollDp]: the view and a margin either side. */
 internal fun ScrollStaffLayout.visibleRange(scrollDp: Float): ClosedFloatingPointRange<Float> =
     scrollDp - DRAW_MARGIN_DP..scrollDp + viewWidthDp + DRAW_MARGIN_DP
+
+/** The page scroll when a still run starts at [startTick] (negative in the lead-in): the marker stands at lineX. */
+internal fun ScrollStaffLayout.stillStartDp(startTick: Double): Float = x(startTick) - lineX
+
+/** The page scroll after the marker moved to [tick]: [previousDp], or a page turn that puts the marker at lineX. */
+internal fun ScrollStaffLayout.stillScrollDp(
+    previousDp: Float,
+    tick: Double,
+): Float = if (x(tick) - previousDp > Tunables.STILL_STAFF_TURN_FRACTION * viewWidthDp) x(tick) - lineX else previousDp

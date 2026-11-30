@@ -1,5 +1,14 @@
 package pianoanchor.feature.practice
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -274,7 +283,141 @@ class PracticeScreenScreenshotTest {
                 saveFailed = true,
             ),
         )
+
+    private val longPassage = Curriculum.passage("builtin:ode-to-joy-held-bass")!!
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun captureStillTimed(
+        name: String,
+        state: PracticeState,
+        times: List<Long>,
+    ) {
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            runComposeUiTest {
+                var now by mutableLongStateOf(times.first())
+                setContent {
+                    PianoAnchorTheme(darkTheme = dark) {
+                        PracticeScreen(
+                            state,
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                            reduceMotion = true,
+                            nowNanos = { now },
+                        )
+                    }
+                }
+                waitForIdle()
+                onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage()
+                times.drop(1).forEach { next ->
+                    now = next
+                    waitForIdle()
+                    onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage()
+                }
+                onRoot().captureRoboImage("screenshots/PracticeScreen_${name}_$theme.png")
+            }
+        }
+    }
+
+    @Test
+    fun stillStaffMidPage() {
+        val anchor = 4_000_000_000L
+        // 100% of Ode to Joy (66 BPM): 3.3 beats fit right of lineX. From the 4-beat lead-in, beat 4 turns once and
+        // beat 2 (step 1) sits mid-page.
+        val timedStill =
+            PracticeState.start(longPassage).copy(
+                rung = TempoRung.P100,
+                phase = RunPhase.PLAYING,
+                beat = 2,
+                anchorNanos = anchor,
+                quarterBpm = longPassage.tempoBpm,
+                positionTicks = 960.0,
+                currentStep = 1,
+                steps =
+                    longPassage.steps.mapIndexed { i, step ->
+                        stepView(step.pitches, i, current = 1)
+                    },
+            )
+        val beatNanos = 60_000_000_000L / longPassage.tempoBpm
+        captureStillTimed(
+            "still_mid_page",
+            timedStill,
+            listOf(anchor - 4 * beatNanos, anchor - beatNanos, anchor + beatNanos),
+        )
+    }
+
+    @Test
+    fun stillStaffRightAfterATurn() {
+        val anchor = 4_000_000_000L
+        val afterTurn =
+            PracticeState.start(longPassage).copy(
+                rung = TempoRung.P100,
+                phase = RunPhase.PLAYING,
+                beat = 3,
+                anchorNanos = anchor,
+                quarterBpm = longPassage.tempoBpm,
+                positionTicks = 1920.0,
+                currentStep = 2,
+                steps =
+                    longPassage.steps.mapIndexed { i, step ->
+                        stepView(step.pitches, i, current = 2)
+                    },
+            )
+        val beatNanos = 60_000_000_000L / longPassage.tempoBpm
+        captureStillTimed(
+            "still_after_turn",
+            afterTurn,
+            listOf(anchor - 4 * beatNanos, anchor - beatNanos, anchor + beatNanos, anchor + 2 * beatNanos),
+        )
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun stillStaffInWait() {
+        val afterStep0 =
+            start.copy(
+                currentStep = 1,
+                steps =
+                    start.steps.mapIndexed { i, step ->
+                        step.copy(status = listOf(StepStatus.DONE, StepStatus.WAITING, StepStatus.UPCOMING)[i])
+                    },
+            )
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            runComposeUiTest {
+                var shown by mutableStateOf(start)
+                setContent {
+                    PianoAnchorTheme(darkTheme = dark) {
+                        PracticeScreen(shown, {}, {}, {}, {}, {}, reduceMotion = true)
+                    }
+                }
+                waitForIdle()
+                onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage()
+                shown = afterStep0
+                waitForIdle()
+                onRoot().captureRoboImage("screenshots/PracticeScreen_still_wait_$theme.png")
+            }
+        }
+    }
 }
+
+private fun stepView(
+    pitches: Set<pianoanchor.core.model.MidiNote>,
+    index: Int,
+    current: Int,
+): StepView =
+    StepView(
+        notes = pitches,
+        status =
+            when {
+                index < current -> StepStatus.DONE
+                index == current -> StepStatus.WAITING
+                else -> StepStatus.UPCOMING
+            },
+    )
 
 /** Android API level the Robolectric tests run with (the newest Robolectric supports). */
 internal const val SDK = 36

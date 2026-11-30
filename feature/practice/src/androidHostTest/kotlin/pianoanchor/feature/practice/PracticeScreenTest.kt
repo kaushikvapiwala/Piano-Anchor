@@ -3,9 +3,11 @@ package pianoanchor.feature.practice
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ChordMark
 import pianoanchor.core.model.ChordQuality
@@ -47,11 +51,13 @@ import pianoanchor.ui.shell.PianoAnchorTheme
 import pianoanchor.ui.shell.pianoAnchorColors
 import kotlin.math.abs
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The practice screen's accessibility text, on Robolectric. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [SDK], qualifiers = "w915dp-h412dp-land")
 class PracticeScreenTest {
     @Test
@@ -690,6 +696,113 @@ class PracticeScreenTest {
             assertEquals(2, colors.size)
             colors.forEach {
                 assertTrue(abs(it.red - it.green) < GREY_TOLERANCE && abs(it.green - it.blue) < GREY_TOLERANCE)
+            }
+        }
+}
+
+/** Practice screen with reduced motion: still staff, moving marker, page turns and Wait verdicts. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [SDK], qualifiers = "w915dp-h412dp-land")
+class PracticeScreenReducedMotionTest {
+    private val start = PracticeState.start(Passages.CDE)
+
+    @Test
+    fun staffDoesNotScrollBetweenFramesUntilTheTurn() =
+        runComposeUiTest {
+            val longPassage = Curriculum.passage("builtin:ode-to-joy-held-bass")!!
+            val anchor = 4_000_000_000L
+            var now by mutableLongStateOf(anchor)
+            val timed =
+                PracticeState.start(longPassage).copy(
+                    rung = TempoRung.P60,
+                    phase = RunPhase.PLAYING,
+                    anchorNanos = anchor,
+                    quarterBpm = 60,
+                    beat = 1,
+                )
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(
+                        timed,
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        reduceMotion = true,
+                        nowNanos = { now },
+                    )
+                }
+            }
+            waitForIdle()
+            val frame0 = staffPixels()
+
+            // One beat later, still before the turn fraction: only the marker columns move.
+            now = anchor + 1_000_000_000L
+            waitForIdle()
+            val frame1 = staffPixels()
+            assertFalse(frame0.contentEquals(frame1))
+            val bitmap = onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage().asAndroidBitmap()
+            val changedBeforeTurn = changedColumns(frame0, frame1, bitmap.width, bitmap.height)
+            assertTrue(
+                changedBeforeTurn.size <= 30,
+                "expected only the marker to move, changed=${changedBeforeTurn.size}",
+            )
+
+            // Advancing past the turn fraction jumps the page, redrawing columns across the staff.
+            now = anchor + 3_000_000_000L
+            waitForIdle()
+            val frameTurn = staffPixels()
+            val changedOnTurn = changedColumns(frame1, frameTurn, bitmap.width, bitmap.height)
+            assertTrue(changedOnTurn.size > 50, "expected a page turn redraw, changed=${changedOnTurn.size}")
+        }
+
+    @Test
+    fun markerFollowsWaitVerdicts() =
+        runComposeUiTest {
+            var state by mutableStateOf(start)
+            setContent {
+                PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}, reduceMotion = true) }
+            }
+            waitForIdle()
+            val atStep0 = staffPixels()
+
+            onNodeWithContentDescription("Treble staff, 4/4. Notes C4, D4, E4. Waiting for C4.").assertExists()
+            state =
+                start.copy(
+                    currentStep = 1,
+                    steps =
+                        start.steps.mapIndexed { i, step ->
+                            step.copy(status = listOf(StepStatus.DONE, StepStatus.WAITING, StepStatus.UPCOMING)[i])
+                        },
+                )
+            waitForIdle()
+            val atStep1 = staffPixels()
+            assertFalse(atStep0.contentEquals(atStep1))
+            onNodeWithContentDescription("Treble staff, 4/4. Notes C4, D4, E4. Waiting for D4.").assertExists()
+        }
+
+    private fun ComposeUiTest.staffPixels(): IntArray {
+        val bitmap = onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage().asAndroidBitmap()
+        return IntArray(bitmap.width * bitmap.height).also {
+            bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
+    }
+
+    private fun changedColumns(
+        before: IntArray,
+        after: IntArray,
+        width: Int,
+        height: Int,
+    ): Set<Int> =
+        buildSet {
+            for (y in 0 until height) {
+                val row = y * width
+                for (x in 0 until width) {
+                    if (before[row + x] != after[row + x]) add(x)
+                }
             }
         }
 }
