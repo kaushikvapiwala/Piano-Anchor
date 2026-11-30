@@ -8,6 +8,8 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - `./gradlew fastCheck` — the gate: formatting, detekt, unit tests, 100% coverage, architecture rules, docs and hook tests
 - `./gradlew installGitHooks` — once per clone: git hooks format, run `fastCheck` and check sign-off (`.githooks/`)
 - Claude Code cloud sessions: the environment's setup script (`docs/cloud-environment.md`) pre-installs and caches the toolchain; the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
+- Codex cloud tasks: the Codex environment's own setup script, plus a Gradle warm-up and `PIANO_ANCHOR_CLOUD=true`
+  so pre-push skips `ciBuild` (`docs/cloud-environment.md`).
 - `./gradlew generateDocs` — regenerate `docs/generated/` from the code. Generated docs are regenerated, never hand-edited (`GeneratedDocsTest` fails when they are stale)
 - `./gradlew spotlessApply` — auto-format (ktlint official style). Never hand-format.
   Neither ktlint 1.8 nor plain `detekt` flags unused imports: remove them yourself when you move code.
@@ -73,8 +75,11 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
   for unattended auto-mode runs and denies force-push, push to `main` and `--amend`). Never commit secrets, `local.properties`,
   build output or `.claude/worktrees/`.
 - AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
-  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and the cloud dispatcher sets `PIANO_ANCHOR_STOP_HOOK=subagent-only` so only subagent stops run it); Haiku
+  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
+- While a subagent works, end the turn and wait for its notification: no `sleep` poll loops (each wakeup re-reads
+  the whole context) and no Gradle build of your own in the same checkout. Don't re-run `fastCheck` by hand
+  after a hook passed it; the pass is recorded per tree, so pre-commit skips it too. Builds need no `--max-workers=1`.
 - **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
   specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
   CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.

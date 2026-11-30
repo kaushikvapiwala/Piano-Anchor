@@ -7,8 +7,10 @@ A tree that already failed and was reported to the same caller (main session or 
 re-checked or blocked again, so a failure Claude can't fix (e.g. a broken toolchain) can't loop forever;
 a different caller is still blocked.
 Outside a usable git repo the hook allows the stop with a warning.
-`PIANO_ANCHOR_STOP_HOOK=subagent-only` turns the main-session Stop check off (the cloud dispatcher sets it, so it
-doesn't build under its subagents); SubagentStop still checks. A running Gradle build in the repo skips the check.
+`PIANO_ANCHOR_STOP_HOOK=subagent-only` turns the main-session Stop check off, so it doesn't build under a background
+implementer (two builds in one checkout crash Robolectric tests); SubagentStop and pre-commit still check. Cloud
+sessions (CLAUDE_CODE_REMOTE=true) default to it; `PIANO_ANCHOR_STOP_HOOK=all` turns the main check back on.
+A running Gradle build in the repo skips the check.
 `stop_fastcheck.py pre-commit` is the git pre-commit gate: it shares the "pass" record, so a tree that already
 passed (in a Stop hook or an earlier commit) is not checked again, and a pass it records lets the Stop hook skip.
 """
@@ -108,12 +110,17 @@ def pre_commit(root: Path) -> int:
     return code
 
 
+def stop_mode() -> str:
+    default = "subagent-only" if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else "all"
+    return os.environ.get("PIANO_ANCHOR_STOP_HOOK") or default
+
+
 def main() -> int:
     if sys.argv[1:] == ["pre-commit"]:
         return pre_commit(Path(git(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip()))
     event = json.load(sys.stdin)
     is_main_stop = event.get("hook_event_name", "Stop" if not event.get("agent_id") else "") == "Stop"
-    if is_main_stop and os.environ.get("PIANO_ANCHOR_STOP_HOOK") == "subagent-only":
+    if is_main_stop and stop_mode() == "subagent-only":
         return 0
     root = project_root(event)
     try:
