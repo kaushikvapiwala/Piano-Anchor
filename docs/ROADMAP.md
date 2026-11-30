@@ -57,6 +57,11 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 15. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
 16. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
 17. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
+18. **Today's song applies a taught skill** (spec #351): offer only a piece whose skills are all taught, newest concept first, and name it.
+19. **Pedal-free legato song** (spec #406): a new *Evening song* concept opens Unit 7 on a piano without a pedal.
+20. **Per-piano pedal setting** (spec #407): store and sync whether each piano has a sustain pedal.
+21. **Today and Songs follow the pedal setting** (spec #408) [#406, #407, #385]: skip the pedal lessons on a piano set to No pedal.
+22. **Set the pedal on Pianos and in a lesson** (spec #409) [#408]: a Pianos switch, "No pedal on this piano", and a pedal press turns it back on.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
