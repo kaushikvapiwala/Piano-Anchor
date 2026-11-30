@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# SessionStart hook for Claude Code cloud sessions: installs the Android SDK so `./gradlew fastCheck` can run.
-# Does nothing outside the cloud (CLAUDE_CODE_REMOTE != true). Never blocks the session: failures print a
-# message and exit 0, and fastCheck then fails with its own clear error.
+# Prepares a Claude Code cloud machine so `./gradlew fastCheck` runs: Android SDK, Gradle mirror and retries,
+# git hooks, and a warm Gradle (JDK 25, dependencies, build cache). Two modes:
+# - SessionStart hook (no argument): does nothing outside the cloud (CLAUDE_CODE_REMOTE != true). On a machine
+#   restored from a cached environment everything is already there, so it only checks and starts the daemon.
+# - `--env-setup`: the cloud environment's setup script (docs/cloud-environment.md). The cloud snapshots its
+#   result for about 7 days, but only when setup ends within about 5 minutes, so the warm-up build stops at
+#   ENV_SETUP_BUDGET seconds (default 270) whatever it reached; the build cache keeps every finished task.
+# Never blocks the session: failures print a message and exit 0, and fastCheck then fails with its own clear error.
 set -euo pipefail
 
-[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
+MODE=hook
+if [ "${1:-}" = "--env-setup" ]; then
+  MODE=env
+elif [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
+  exit 0
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Use the repo's git hooks (pre-commit fastCheck, sign-off check), as `./gradlew installGitHooks` does for clones.
@@ -115,13 +125,28 @@ fi
 if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qs "ANDROID_HOME=$SDK" "$CLAUDE_ENV_FILE"; then
   echo "export ANDROID_HOME=$SDK" >>"$CLAUDE_ENV_FILE"
 fi
-# Warm the Gradle cache (plugins, toolchain resolver) so the first fastCheck does not hit a transient 429.
-warmed=0
-for delay in 0 20; do
-  sleep "$delay"
-  if (cd "$ROOT" && ./gradlew help --no-daemon -q >/dev/null 2>&1); then warmed=1; break; fi
-done
-[ "$warmed" -eq 1 ] || say "Gradle warm-up failed (likely Maven Central 429), fastCheck may fail; retry later"
+if [ "$MODE" = env ]; then
+  # Compile and test as much as the budget allows: finished tasks land in the build cache, which the snapshot
+  # keeps. Stop every Gradle and Kotlin daemon afterwards so nothing writes to the caches while they are saved.
+  budget=$((${ENV_SETUP_BUDGET:-270} - SECONDS))
+  if [ "$budget" -gt 30 ]; then
+    (cd "$ROOT" && timeout "$budget" ./gradlew fastCheck --continue -q >/dev/null 2>&1) ||
+      say "warm-up build stopped or failed after ${SECONDS}s; the cache keeps what finished"
+  else
+    say "no time left for the warm-up build (${SECONDS}s used)"
+  fi
+  (cd "$ROOT" && ./gradlew --stop >/dev/null 2>&1) || true
+  pkill -f KotlinCompileDaemon 2>/dev/null || true
+else
+  # Resolve plugins and the toolchain now (a no-op on a cached environment) and leave the daemon running for the
+  # first real build. A retry covers a transient 429 from Maven Central.
+  warmed=0
+  for delay in 0 20; do
+    sleep "$delay"
+    if (cd "$ROOT" && ./gradlew help -q >/dev/null 2>&1); then warmed=1; break; fi
+  done
+  [ "$warmed" -eq 1 ] || say "Gradle warm-up failed (likely Maven Central 429), fastCheck may fail; retry later"
+fi
 if platform_dir; then
   say "Android SDK ready at $SDK (platform android-$SDK_API)"
 else
