@@ -248,6 +248,7 @@ public class TodayViewModel(
                     sightLevel = SightStaircase.level(sightAttempts, SightLevels.open(learned)),
                     sightDoneToday = sightAttempts.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
                     placed = placed,
+                    zone = zone,
                 )
             val path =
                 CoursePath.build(

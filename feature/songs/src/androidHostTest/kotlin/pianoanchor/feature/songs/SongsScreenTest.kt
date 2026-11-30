@@ -53,6 +53,30 @@ class SongsScreenTest {
         }
 
     @Test
+    fun aMemoryReadyPieceOffersPlayingItFromMemory() =
+        runComposeUiTest {
+            val ready = pieces.first().copy(memoryReady = true)
+            setContent {
+                PianoAnchorTheme { SongsScreen(SongsState(pieces = listOf(ready) + pieces.drop(1)), SongsActions()) }
+            }
+
+            onNodeWithText("Play it from memory", useUnmergedTree = true).assertExists()
+            onNodeWithContentDescription("${ready.passage.title}. New. Play it from memory").assertExists()
+        }
+
+    @Test
+    fun aMemorisedBadgeIsPartOfThePieceDescription() =
+        runComposeUiTest {
+            val piece = pieces.first().copy(memorised = true)
+            setContent {
+                PianoAnchorTheme { SongsScreen(SongsState(pieces = listOf(piece) + pieces.drop(1)), SongsActions()) }
+            }
+
+            onNodeWithText("Memorised", useUnmergedTree = true).assertExists()
+            onNodeWithContentDescription("${piece.passage.title}. New. Memorised").assertExists()
+        }
+
+    @Test
     fun everyRowOpensAndNoRowIsLocked() =
         runComposeUiTest {
             val opened = mutableListOf<String>()

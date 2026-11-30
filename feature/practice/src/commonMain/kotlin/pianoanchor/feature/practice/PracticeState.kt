@@ -86,6 +86,8 @@ public data class PracticeState(
     val hintLevel: HintLevel = HintLevel.FULL,
     val hintVisible: Boolean = true,
     val mode: RunMode = RunMode.PRACTICE,
+    val memoryOpen: Boolean = false,
+    val memoryStuck: Boolean = false,
     val spotLoop: SpotLoopState? = null,
     val linkResumed: Boolean = false,
     val climb: ClimbBanner? = null,
@@ -119,6 +121,20 @@ public data class PracticeState(
 
     /** Whether the screen shows live verdicts (colours, timing tags, the last key's text) and the Hint button. */
     val showsVerdicts: Boolean get() = mode == RunMode.PRACTICE
+
+    /** Whether to hide the score and its cues until the learner recalls a note. */
+    val memory: Boolean get() = mode == RunMode.MEMORY
+
+    /** Whether the learner can choose the key band for the current step. */
+    val showsHintButton: Boolean get() = showsVerdicts && !sightReading && !unaided
+
+    /** Whether a mode is selectable for this take. */
+    internal fun allows(mode: RunMode): Boolean =
+        when (mode) {
+            RunMode.PRACTICE -> true
+            RunMode.PERFORM -> rung.canPerform
+            RunMode.MEMORY -> memoryOpen && !unaided && !staffHidden && !sightReading
+        }
 
     /** The keys of the waiting step, empty when no step waits. */
     val waitingNotes: Set<MidiNote>
@@ -160,7 +176,7 @@ public data class PracticeState(
      */
     val showsLinePrompt: Boolean
         get() =
-            !staffHidden && rung != TempoRung.WAIT && !listening &&
+            !memory && !staffHidden && rung != TempoRung.WAIT && !listening &&
                 when (phase) {
                     RunPhase.READY, RunPhase.PREPARED, RunPhase.COUNT_IN -> true
                     RunPhase.PLAYING -> (positionTicks ?: 0.0) < passage.steps.first().onsetTicks
@@ -174,7 +190,7 @@ public data class PracticeState(
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
         get() =
-            canListen && !listening && !played && phase == RunPhase.READY && currentStep == 0 &&
+            !memory && canListen && !listening && !played && phase == RunPhase.READY && currentStep == 0 &&
                 !saveFailed && finishedAttemptId == null && connection == PracticeConnection.CONNECTED
 
     public companion object {
@@ -273,6 +289,7 @@ internal fun PracticeState.resetForRun(
         rung = rung,
         mode = mode,
         doneRungs = doneRungs,
+        memoryOpen = memoryOpen || mode == RunMode.MEMORY,
         clickOn = clickOn,
         backingOn = backingOn,
         spotLoop = spotLoop,

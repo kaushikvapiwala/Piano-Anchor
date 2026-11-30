@@ -10,6 +10,7 @@ import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.isFullRun
 import pianoanchor.core.model.summary
@@ -81,8 +82,35 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         return attempts.value.values
             .filter {
                 it.passageId == passageId && it.band == Band.CLEAN && it.tempoBpm == null && it.spot == null &&
-                    !it.hintShown
+                    !it.hintShown && it.mode != RunMode.MEMORY
             }.minOfOrNull { it.startedAt }
+    }
+
+    override suspend fun firstCleanRun(passageId: String): Instant? {
+        failIfFailing("firstCleanRun")
+        return completedTakes(passageId)
+            .filter { it.band == Band.CLEAN && it.mode != RunMode.MEMORY }
+            .minOfOrNull { it.startedAt }
+    }
+
+    override suspend fun cleanMemoryRuns(passageId: String): List<Instant> {
+        failIfFailing("cleanMemoryRuns")
+        return completedTakes(passageId)
+            .filter { it.band == Band.CLEAN && it.mode == RunMode.MEMORY && !it.hintShown }
+            .map { it.startedAt }
+            .sorted()
+    }
+
+    private fun completedTakes(passageId: String) =
+        attempts.value.values.filter {
+            it.passageId == passageId && it.spot == null && (it.tempoBpm != null || it.isFullRun)
+        }
+
+    override suspend fun lastMemoryRun(passageId: String): Instant? {
+        failIfFailing("lastMemoryRun")
+        return attempts.value.values
+            .filter { it.passageId == passageId && it.mode == RunMode.MEMORY }
+            .maxOfOrNull { it.startedAt }
     }
 
     override suspend fun lastPlayed(passageId: String): Instant? {

@@ -3,6 +3,7 @@ package pianoanchor.feature.songs
 import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.PieceView
 import pianoanchor.engine.lesson.CourseProgress
@@ -76,6 +77,7 @@ public sealed interface SongsTarget {
         val device: MidiDevice,
         val passageId: String,
         val rung: TempoRung,
+        val mode: RunMode = RunMode.PRACTICE,
     ) : SongsTarget
 
     /** No piano is connected: the Pianos screen. */

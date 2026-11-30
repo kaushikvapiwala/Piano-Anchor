@@ -18,6 +18,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.PieceStatus
 import pianoanchor.engine.content.PieceView
@@ -64,6 +65,8 @@ class SongsViewModelTest {
         passageId: String,
         rung: TempoRung?,
         hintShown: Boolean = false,
+        mode: RunMode = RunMode.PRACTICE,
+        startedAt: Instant = Instant.parse("2026-11-15T09:00:00Z"),
     ) {
         val passage = checkNotNull(Curriculum.passage(passageId))
         attempts.save(
@@ -71,7 +74,7 @@ class SongsViewModelTest {
                 id = id,
                 passageId = passageId,
                 deviceId = "usb-1",
-                startedAt = Instant.parse("2026-11-15T09:00:00Z"),
+                startedAt = startedAt,
                 durationNanos = 1,
                 stepCount = 1,
                 wrongNotes = 0,
@@ -82,6 +85,7 @@ class SongsViewModelTest {
                 tempoBpm = rung?.bpm(passage),
                 playedNotes = emptyList(),
                 hintShown = hintShown,
+                mode = mode,
             ),
         )
     }
@@ -122,6 +126,17 @@ class SongsViewModelTest {
         }
 
     @Test
+    fun aPieceCleanAtFullTempoWithUnstarredSkillsIsMemoryReady() =
+        runTest(dispatcher) {
+            playClean("a", "builtin:ode-to-joy", TempoRung.P100)
+            playClean("b", "builtin:au-clair-de-la-lune", TempoRung.P60)
+            val vm = viewModel()
+
+            assertTrue(vm.piece("ode-to-joy").memoryReady)
+            assertFalse(vm.piece("au-clair-de-la-lune").memoryReady)
+        }
+
+    @Test
     fun aTapOpensPracticeWithPassageAndRung() =
         runTest(dispatcher) {
             playClean("a", "builtin:ode-to-joy", TempoRung.P70)
@@ -136,11 +151,23 @@ class SongsViewModelTest {
                 SongsTarget.Practice(piano.device, "builtin:hot-cross-buns", TempoRung.WAIT),
                 vm.target(vm.piece("hot-cross-buns")),
             )
-            // Mastered: back to the top rung.
             assertEquals(
-                SongsTarget.Practice(piano.device, "builtin:au-clair-de-la-lune", TempoRung.P100),
+                SongsTarget.Practice(piano.device, "builtin:au-clair-de-la-lune", TempoRung.WAIT, RunMode.MEMORY),
                 vm.target(vm.piece("au-clair-de-la-lune")),
             )
+
+            playClean(
+                "recall",
+                "builtin:au-clair-de-la-lune",
+                TempoRung.P60,
+                mode = RunMode.MEMORY,
+                startedAt = Instant.parse("2026-11-16T09:00:00Z"),
+            )
+            vm.refresh()
+            runCurrent()
+            val memorised = vm.piece("au-clair-de-la-lune")
+            assertTrue(memorised.memorised)
+            assertEquals(SongsTarget.Practice(piano.device, memorised.passage.id, TempoRung.P100), vm.target(memorised))
 
             piano.unplug()
             runCurrent()

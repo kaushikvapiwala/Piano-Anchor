@@ -66,6 +66,7 @@ public sealed interface ResultsState {
         val nextRung: TempoRung? = null,
         val slowerRung: TempoRung? = null,
         val ladderDone: Boolean = false,
+        val memoryReady: Boolean = false,
     ) : ResultsState
 }
 

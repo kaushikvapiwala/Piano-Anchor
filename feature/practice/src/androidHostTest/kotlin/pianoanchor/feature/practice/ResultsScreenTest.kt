@@ -466,17 +466,21 @@ class ResultsScreenTest {
                 ready.copy(
                     rung = TempoRung.P100,
                     ladderDone = true,
+                    memoryReady = true,
                     words = ResultsWords(listOf(Observation.CLEAN), null),
                 ),
             )
             setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
 
             onNodeWithText("Ladder done").assertExists()
-            onNodeWithText("Every tempo clean. Try Perform.").assertExists()
+            onNodeWithText("Every tempo clean. Try Perform or play it from memory tomorrow.").assertExists()
             onNodeWithText("Every note right.").assertDoesNotExist()
+
+            state = state.copy(memoryReady = false)
+            onNodeWithText("Every tempo clean. Try Perform.").assertExists()
 
             state = state.copy(mode = RunMode.PERFORM)
             onNodeWithText("Ladder done").assertExists()
-            onNodeWithText("Every tempo clean. Try Perform.").assertDoesNotExist()
+            onNodeWithText("Every tempo clean. Try Perform or play it from memory tomorrow.").assertDoesNotExist()
         }
 }

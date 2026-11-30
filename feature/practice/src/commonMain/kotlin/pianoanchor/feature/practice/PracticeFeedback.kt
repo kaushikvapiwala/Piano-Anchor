@@ -107,6 +107,7 @@ internal fun StaffArea(
                     liveMarks = state.liveMarks,
                     legend = state.showsVerdicts,
                     timed = timed,
+                    memory = state.memory,
                     nowNanos = nowNanos,
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().height(staffHeight),
@@ -162,7 +163,7 @@ private fun LeadInDots(
 @Composable
 private fun PracticeState.nextKeyDescription(): String =
     when {
-        waitingNotes.isNotEmpty() -> stringResource(Res.string.practice_next_key, waitingNotes.chordName())
+        !memory && waitingNotes.isNotEmpty() -> stringResource(Res.string.practice_next_key, waitingNotes.chordName())
         steps.all { it.status == StepStatus.DONE } -> stringResource(Res.string.practice_next_key_done)
         else -> ""
     }

@@ -23,6 +23,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class SessionComposerTest {
@@ -94,7 +95,7 @@ class SessionComposerTest {
     private fun played(
         epochSecond: Long?,
         vararg tempos: Int,
-    ) = PassageHistory(epochSecond?.let(Instant::fromEpochSeconds), tempos.toSet())
+    ) = PassageHistory(epochSecond?.let { Instant.parse("2026-11-15T08:00:00Z") + it.seconds }, tempos.toSet())
 
     private val unaidedClean =
         PassageHistory(null, emptySet(), cleanWait = true, firstCleanUnaidedWait = Instant.fromEpochSeconds(1))
@@ -143,7 +144,7 @@ class SessionComposerTest {
         val history = mapOf(up.id to played(100), down.id to played(75), which.id to played(50))
         val cold = assertIs<Card.ColdOpen>(compose(plan, history).cards.first())
         assertEquals(which, cold.passage)
-        assertEquals(Instant.fromEpochSeconds(50), cold.lastPlayed)
+        assertEquals(Instant.parse("2026-11-15T08:00:50Z"), cold.lastPlayed)
         // Never played beats played; a tie goes to curriculum order.
         val someUnplayed = mapOf(down.id to played(75), which.id to played(50))
         assertEquals(up, assertIs<Card.ColdOpen>(compose(plan, someUnplayed).cards.first()).passage)
@@ -354,7 +355,7 @@ class SessionComposerTest {
     }
 
     @Test
-    fun aPieceCleanAtFullTempoIsNotOffered() {
+    fun aPieceCleanAtFullTempoIsNotOfferedOnTheSameDay() {
         val hot = passage("hot-cross-buns")
         val history = mapOf(hot.id to played(1, TempoRung.P100.bpm(hot)!!))
         val song = songOf(compose(DailyPlan(emptyList(), emptyList()), history, learned = oneLearnedSkill))

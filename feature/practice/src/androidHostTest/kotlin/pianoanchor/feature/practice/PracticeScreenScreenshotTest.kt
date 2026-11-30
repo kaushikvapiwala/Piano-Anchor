@@ -46,13 +46,25 @@ class PracticeScreenScreenshotTest {
         name: String,
         state: PracticeState,
         preparedPedalHint: Boolean = false,
+        nowNanos: (() -> Long)? = null,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureRoboImage("screenshots/PracticeScreen_${name}_$theme.png") {
                 PianoAnchorTheme(
                     darkTheme = dark,
-                ) { PracticeScreen(state, {}, {}, {}, {}, {}, preparedPedalHint = preparedPedalHint) }
+                ) {
+                    PracticeScreen(
+                        state,
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        preparedPedalHint = preparedPedalHint,
+                        nowNanos = nowNanos,
+                    )
+                }
             }
         }
     }
@@ -238,6 +250,64 @@ class PracticeScreenScreenshotTest {
                     },
                 keysDown = setOf(MidiNote(60), f4),
             ),
+        )
+
+    private val memoryTimed =
+        timed.copy(
+            rung = TempoRung.P60,
+            mode = RunMode.MEMORY,
+            hintVisible = false,
+            memoryOpen = true,
+        )
+
+    @Test
+    fun memoryUnavailableUntilACleanRun() = capture("memory_disabled", start.copy(memoryOpen = false))
+
+    @Test
+    fun memoryMidRunShowsOnlyTheNotesAlreadyPlayed() =
+        capture(
+            "memory_playing",
+            memoryTimed.copy(
+                phase = RunPhase.PLAYING,
+                beat = 1,
+                anchorNanos = 4_000_000_000L,
+                quarterBpm = 48,
+                positionTicks = 192.0,
+                currentStep = 0,
+                steps = start.steps.map { it.copy(status = StepStatus.UPCOMING) },
+                liveMarks = mapOf(ScoreNoteRef(0, MidiNote(60)) to LiveMark.Correct),
+                keysDown = setOf(MidiNote(60)),
+                lastKey = KeyFlash(MidiNote(60), correct = true),
+            ),
+            nowNanos = { 4_250_000_000L },
+        )
+
+    @Test
+    fun memoryInWaitModeAfterOneNoteWithAWrongKeyGrey() =
+        capture(
+            "memory_wait",
+            start.copy(
+                mode = RunMode.MEMORY,
+                memoryOpen = true,
+                hintVisible = false,
+                steps =
+                    start.steps.mapIndexed { i, step ->
+                        step.copy(status = listOf(StepStatus.DONE, StepStatus.WAITING, StepStatus.UPCOMING)[i])
+                    },
+                currentStep = 1,
+                keysDown = setOf(f4),
+                liveMarks = mapOf(ScoreNoteRef(0, MidiNote(60)) to LiveMark.Correct),
+                wrongKeys = setOf(f4),
+                flash = KeyFlash(f4, correct = false),
+                lastKey = KeyFlash(f4, correct = false),
+            ),
+        )
+
+    @Test
+    fun memoryStuckOffersPractice() =
+        capture(
+            "memory_stuck",
+            start.copy(mode = RunMode.MEMORY, memoryOpen = true, hintVisible = false, memoryStuck = true),
         )
 
     private val loop = start.copy(spotLoop = SpotLoopState(BarRange(5, 6), fullRung = TempoRung.P85))

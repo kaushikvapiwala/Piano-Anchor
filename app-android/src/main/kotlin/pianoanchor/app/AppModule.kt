@@ -197,6 +197,7 @@ val appModule =
                 device,
                 get(),
                 ladderDone = start.ladderDone,
+                zone = get(),
             )
         }
         viewModel { SettingsViewModel(get(), get(), get(), get()) }

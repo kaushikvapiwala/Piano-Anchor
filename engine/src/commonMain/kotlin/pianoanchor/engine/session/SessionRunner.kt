@@ -1,5 +1,6 @@
 package pianoanchor.engine.session
 
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.Tunables
 
 /** One step of the one-tap session: a [card] run for about [minutes] (`docs/algorithms/session-composer.md`). */
@@ -68,7 +69,14 @@ public object SessionRunner {
 
     /** A song with chords splits into Practise and a play-along, unless its share is too short to leave a minute. */
     private fun stepsOf(card: Card): List<SessionStep> {
-        val along = if (card is Card.Song && card.passage.chords.isNotEmpty()) playAlongMinutes(card) else 0
+        val along =
+            if (card is Card.Song && card.mode != RunMode.MEMORY &&
+                card.passage.chords.isNotEmpty()
+            ) {
+                playAlongMinutes(card)
+            } else {
+                0
+            }
         return if (card is Card.Song && along > 0) {
             listOf(SessionStep.Practise(card, card.minutes - along), SessionStep.PlayAlong(card, along))
         } else {

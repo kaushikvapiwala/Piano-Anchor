@@ -143,6 +143,35 @@ public class SqlAttemptRepositoryAdapter(
             }
         }
 
+    override suspend fun firstCleanRun(passageId: String): Instant? =
+        withContext(dispatcher) {
+            storage("firstCleanRun") {
+                queries
+                    .selectFirstCleanStart(passageId)
+                    .executeAsOne()
+                    .MIN
+                    ?.let(Instant::fromEpochMilliseconds)
+            }
+        }
+
+    override suspend fun cleanMemoryRuns(passageId: String): List<Instant> =
+        withContext(dispatcher) {
+            storage("cleanMemoryRuns") {
+                queries.selectCleanMemoryStarts(passageId).executeAsList().map(Instant::fromEpochMilliseconds)
+            }
+        }
+
+    override suspend fun lastMemoryRun(passageId: String): Instant? =
+        withContext(dispatcher) {
+            storage("lastMemoryRun") {
+                queries
+                    .selectLastMemoryStart(passageId)
+                    .executeAsOne()
+                    .MAX
+                    ?.let(Instant::fromEpochMilliseconds)
+            }
+        }
+
     override suspend fun lastPlayed(passageId: String): Instant? =
         withContext(dispatcher) {
             storage("lastPlayed") {

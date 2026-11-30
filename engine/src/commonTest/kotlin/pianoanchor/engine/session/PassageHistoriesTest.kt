@@ -64,7 +64,12 @@ class PassageHistoriesTest {
             val histories = attempts.passageHistories(listOf(passage, other))
 
             assertEquals(
-                PassageHistory(startedAt, setOf(checkNotNull(TempoRung.P60.bpm(passage))), cleanWait = true),
+                PassageHistory(
+                    startedAt,
+                    setOf(checkNotNull(TempoRung.P60.bpm(passage))),
+                    cleanWait = true,
+                    firstCleanRun = startedAt,
+                ),
                 histories[passage.id],
             )
             assertEquals(PassageHistory(null, emptySet(), cleanWait = false), histories[other.id])

@@ -75,6 +75,13 @@ class SessionRunnerTest {
     }
 
     @Test
+    fun `a memory song with chords stays in one step`() {
+        val memory = chordSong.copy(rung = TempoRung.WAIT, mode = RunMode.MEMORY)
+
+        assertEquals(listOf(SessionStep.Practise(memory, memory.minutes)), SessionRunner.steps(session(memory)))
+    }
+
+    @Test
     fun `a short song gives half of its minutes to the play-along`() {
         val short = chordSong.copy(minutes = 5)
 

@@ -93,6 +93,24 @@ SELECT * FROM attempt WHERE passage_id = ? AND spot_first_bar IS NULL AND profil
 countStartedBefore:
 SELECT COUNT(*) FROM attempt WHERE passage_id = ? AND spot_first_bar IS NULL AND started_at_ms < ? AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
+-- Timed takes are saved only after the clock ends and carry no match events. A Wait take ends with PassageComplete.
+selectFirstCleanStart:
+SELECT MIN(started_at_ms) FROM attempt
+WHERE passage_id = ? AND band = 'CLEAN' AND mode != 'MEMORY' AND spot_first_bar IS NULL
+  AND profile_id = (SELECT id FROM profile WHERE active = 1)
+  AND (tempo_bpm IS NOT NULL OR EXISTS (SELECT 1 FROM attempt_event e WHERE e.attempt_id = attempt.id AND e.kind = 'passage_complete'));
+
+selectCleanMemoryStarts:
+SELECT started_at_ms FROM attempt
+WHERE passage_id = ? AND band = 'CLEAN' AND mode = 'MEMORY' AND hint_shown = 0 AND spot_first_bar IS NULL
+  AND profile_id = (SELECT id FROM profile WHERE active = 1)
+  AND (tempo_bpm IS NOT NULL OR EXISTS (SELECT 1 FROM attempt_event e WHERE e.attempt_id = attempt.id AND e.kind = 'passage_complete'))
+ORDER BY started_at_ms;
+
+selectLastMemoryStart:
+SELECT MAX(started_at_ms) FROM attempt
+WHERE passage_id = ? AND mode = 'MEMORY' AND profile_id = (SELECT id FROM profile WHERE active = 1);
+
 selectLastStarted:
 SELECT MAX(started_at_ms) FROM attempt WHERE passage_id = ? AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
@@ -106,7 +124,7 @@ SELECT COUNT(*) FROM attempt WHERE passage_id = ? AND band = 'CLEAN' AND tempo_b
 -- The earliest start of a CLEAN wait-mode run that showed no hint (the run that passes a lesson's concept).
 selectFirstCleanUnaidedWaitStart:
 SELECT MIN(started_at_ms) FROM attempt
-WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND profile_id = (SELECT id FROM profile WHERE active = 1);
+WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND mode != 'MEMORY' AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 -- Summaries of the attempts whose passage id starts with :prefix, as a range (:prefix <= id < :upper, :upper being the
 -- prefix with its last character incremented) that the attempt_passage_started index serves. No LIKE: % and _ stay literal.

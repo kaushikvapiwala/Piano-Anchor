@@ -37,7 +37,7 @@ internal class PracticeDemo(
 
     /** Plays a passage with no history once per screen, before its first run. */
     suspend fun hearFirst() {
-        if (!hearFirstPending || player == null) return
+        if (!hearFirstPending || player == null || state.value.memory) return
         hearFirstPending = false
         val neverPlayed =
             try {

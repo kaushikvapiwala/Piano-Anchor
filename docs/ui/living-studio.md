@@ -165,6 +165,10 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   `lineX`. In the lead-in the marker starts one lead-in left of the first note (at `lineX`) and walks to tick 0 with
   the clicks under the same prompt. In Wait the marker sits on the current step's note and turns pages by the same
   rule.
+- **Memory** is the third mode in Practice. The play line or reduced-motion marker stays visible alongside the clef,
+  key, meter and bar lines. Correctly recalled notes appear on the staff, and wrong keys flash grey. On Wait, the
+  "Back to Practice" prompt appears after a pause once the learner has played the first key. Songs uses a
+  **Memorised** badge for a later-day clean recall.
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
   a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
   "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them

@@ -73,7 +73,9 @@ Rules:
   hints off (no amber band, no Unit 0 glow, no Hint button), is played clean once in wait mode: that **passes** the
   concept. The pass enters review, so the concept comes back as a quiz on a later day; passing that quiz unaided makes
   it **Learned** (a star beside its tick). A failed quiz keeps it passed. Skip still moves on without passing. Tempo
-  is not part of passing. Songs' own "Mastered" rule is unchanged.
+  is not part of passing.
+- **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
+  the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from
   E", "hold C for 2 clicks"), scheduled by the existing review planner into the warm-up.
 - **Results in words:** say what happened and give one tip, for example "You started a beat late. Notes were short:
