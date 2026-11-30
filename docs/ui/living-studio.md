@@ -100,8 +100,8 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Unit 0 layout**: a passage whose skills all belong to Unit 0 has no staff; its room goes to the key strip (240 dp
   white keys), and the next key glows at every hint level, but only while a run is under way (wait mode not
   listening, or a timed run once it plays), not during the count-in or hear-it-first. With no staff to read, a polite
-  live region in its place says "Waiting for D4." (or "Done."). The count-in numeral floats over the whole screen, so
-  it is never clipped.
+  live region in its place says "Waiting for D4." (or "Done."). In a timed lead-in, `countInPulses` small dots stand in
+  the numeral, one more filling per click.
 - **Accessibility**: the staff reads as "Treble staff, 4/4. Notes C4, D4, E4. Waiting for D4." (or "… Done."); each key is named; the
   verdict is a polite live region announcing "Correct". A wrong key in wait mode announces the hint line instead of
   "Wrong, F4" (which stays for a timed run, and for a wrong key that has no hint, with the old "F4 · waiting for E4"
@@ -148,10 +148,17 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   label and its selected state.
 - **Status line** (36 dp, between staff and keys, timed rungs only): "Get ready…" while the run arms itself (link delay measured, then
   `TEMPO_AUTO_START_DELAY_MS`; keys pressed then are not judged); then one pulse dot per beat of the bar (the accent beat larger, the current beat filled), and during the count-in the
-  word "Count-in". The last three beats of the count-in show a large numeral, 96 sp in the primary colour, centred over
-  the staff: "3", "2", "1" (a count-in of two beats shows "2", "1"; earlier beats are the pulse dots only), then
-  "Play!" for the first beat of the run. Each is announced by TalkBack. The pulse is read as "Beat 2 of 4" and is not a live region (it would
+  word "Count-in". There is no countdown numeral and no "Play!" overlay: the staff itself is the cue (see "Scrolling staff").
+  The pulse is read as "Beat 2 of 4" and is not a live region (it would
   chatter). The cursor moves in quarter-beat steps, not smoothly, so screenshots stay still.
+- **Scrolling staff** (timed and Wait runs on a staff; Results, lessons and sight reading keep the still staff): notes
+  move right to left toward a fixed 2 dp plum play line (`primary`, full staff height) at `layout.lineX`; the line sits
+  `PLAY_LINE_FRACTION` across the space right of the pinned clef, key and time signature, and `STAFF_LOOKAHEAD_S` of
+  music fills the width right of it (a dense passage scales up to the 28 dp minimum gap). In a timed run the position is
+  read from the frame clock each frame; the first note meets the line at the first written onset, so the lead-in is the
+  notes sliding in under the prompt "Play each note as it reaches the plum line." (a polite live region, shown from
+  Ready until the first onset, never in Wait). In Wait the staff slides over `WAIT_SLIDE_MS` when the right note or
+  chord arrives. Only notes in the visible range are drawn.
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
   a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
   "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them

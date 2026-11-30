@@ -2,7 +2,9 @@ package pianoanchor.feature.practice
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,15 +51,16 @@ import pianoanchor.feature.practice.resources.practice_climb_whole_bars
 import pianoanchor.feature.practice.resources.practice_listen
 import pianoanchor.feature.practice.resources.practice_next_key
 import pianoanchor.feature.practice.resources.practice_next_key_done
-import pianoanchor.feature.practice.resources.practice_play_now
+import pianoanchor.feature.practice.resources.practice_play_line_prompt
 import pianoanchor.feature.practice.resources.practice_skip
 import pianoanchor.feature.practice.resources.practice_spot_keep_looping
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.wrongKeyHintText
 
 private val HIDDEN_STAFF_HEIGHT = 72.dp
-private val COUNT_IN_SIZE = 96.sp
-private const val NUMERAL_BACKDROP_ALPHA = 0.9f
+
+/** The quarter-note tempo that scales the staff in Wait mode, where no rung sets one. */
+private const val DEFAULT_WAIT_BPM = 60
 
 /**
  * The staff or, in Unit 0, a short gap that only speaks: a polite live region reads which key comes next, since there
@@ -67,31 +73,83 @@ internal fun StaffArea(
 ) {
     val next = state.nextKeyDescription()
     val staffHeight = remember(state.passage) { staffHeightDp(Engraving.engrave(state.passage)).dp }
-    Box(
-        Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 6.dp)
-            .fillMaxWidth()
-            .height(if (state.staffHidden) HIDDEN_STAFF_HEIGHT else staffHeight),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state.staffHidden) {
-            Spacer(
-                Modifier.fillMaxSize().semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = next
-                },
-            )
-        } else {
-            StaffView(
-                passage = state.passage,
-                steps = state.shownSteps,
-                liveMarks = state.liveMarks,
-                timed = state.rung != TempoRung.WAIT,
-                legend = state.showsVerdicts,
-                modifier = Modifier.fillMaxWidth().height(staffHeight),
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp).fillMaxWidth()) {
+        if (state.showsLinePrompt) {
+            Text(
+                stringResource(Res.string.practice_play_line_prompt),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        state.climb?.let { ClimbBannerView(it, onKeepLooping) }
+        Box(
+            Modifier.fillMaxWidth().height(if (state.staffHidden) HIDDEN_STAFF_HEIGHT else staffHeight),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (state.staffHidden) {
+                Spacer(
+                    Modifier.fillMaxSize().semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = next
+                    },
+                )
+                state.leadInDots?.let { LeadInDots(state.countInPulses, it) }
+            } else {
+                val timed = state.rung != TempoRung.WAIT
+                ScrollingStaff(
+                    passage = state.passage,
+                    steps = state.shownSteps,
+                    run = state.scrollRun(),
+                    bpm = state.rung.bpm(state.passage) ?: DEFAULT_WAIT_BPM,
+                    liveMarks = state.liveMarks,
+                    legend = state.showsVerdicts,
+                    timed = timed,
+                    modifier = Modifier.fillMaxWidth().height(staffHeight),
+                )
+            }
+            state.climb?.let { ClimbBannerView(it, onKeepLooping) }
+        }
+    }
+}
+
+/** Where the staff is: sliding in Wait, scrolling on the clock in a timed lead-in or run, else still. */
+internal fun PracticeState.scrollRun(): ScrollRun {
+    val anchor = anchorNanos
+    val tempo = quarterBpm
+    return when {
+        rung == TempoRung.WAIT -> {
+            ScrollRun.Wait(currentStep)
+        }
+
+        phase == RunPhase.FINISHED -> {
+            ScrollRun.Ended(positionTicks ?: 0.0)
+        }
+
+        anchor != null && tempo != null && (phase == RunPhase.COUNT_IN || phase == RunPhase.PLAYING) -> {
+            ScrollRun.Timed(anchor, tempo)
+        }
+
+        else -> {
+            ScrollRun.Ready
+        }
+    }
+}
+
+/** One small dot per lead-in pulse of a run with no staff; [filled] of them are filled, one more per click. */
+@Composable
+private fun LeadInDots(
+    pulses: Int,
+    filled: Int,
+) {
+    val on = MaterialTheme.colorScheme.primary
+    val off = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(pulses) { i ->
+            Box(Modifier.size(12.dp).background(if (i < filled) on else off, CircleShape).testTag("lead-in-dot-$i"))
+        }
     }
 }
 
@@ -130,32 +188,6 @@ internal fun HintRow(
             TextButton(onClick = onListen) { Text(stringResource(Res.string.practice_listen)) }
         }
     }
-}
-
-/**
- * The big centred count-in numeral ("3", "2", "1") and "Play!" on the run's first beat; TalkBack announces each. It
- * floats over the screen, so no layout area clips it, whatever the font scale.
- */
-@Composable
-internal fun CountInNumeral(state: PracticeState) {
-    val text =
-        state.countInNumeral?.toString()
-            ?: stringResource(Res.string.practice_play_now).takeIf { state.phase == RunPhase.PLAYING && state.playNow }
-            ?: return
-    Text(
-        text,
-        fontFamily = displayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = COUNT_IN_SIZE,
-        color = MaterialTheme.colorScheme.primary,
-        modifier =
-            Modifier
-                .background(
-                    MaterialTheme.colorScheme.background.copy(alpha = NUMERAL_BACKDROP_ALPHA),
-                    RoundedCornerShape(24.dp),
-                ).padding(horizontal = 32.dp)
-                .semantics { liveRegion = LiveRegionMode.Assertive },
-    )
 }
 
 /**

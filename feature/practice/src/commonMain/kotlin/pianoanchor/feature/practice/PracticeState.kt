@@ -14,8 +14,6 @@ import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 
-private const val COUNT_IN_NUMERALS = 3
-
 /**
  * What the wait-mode practice screen shows. [passage] is the music practised (title, rhythm and time signature for
  * the staff); [steps] mirror its steps with each step's status; [currentStep] is the
@@ -29,10 +27,10 @@ private const val COUNT_IN_NUMERALS = 3
  * Tempo mode: [rung] is the selected rung of the tempo ladder and [doneRungs] those already played clean. [phase] is
  * where a timed run is (always [RunPhase.READY] in wait mode); [beat] is the beat in the bar for the pulse (1-based, 0
  * before the first click and outside a run; a pulse of the meter, so 1..2 in 6/8); [countInLeft] is the lead-in pulses
- * still to sound, counting the one sounding now (the large numeral shows the last three); [anchorNanos] is when the
- * written tick 0 sounds and [positionTicks] the continuous score position at the last update (negative in the lead-in)
- * for the renderer, both null outside a timed run; [clickOn] is whether the metronome clicks; [liveMarks] are the live
- * judge's verdicts so far. In a timed run [currentStep] is the cursor and only that step is [StepStatus.WAITING].
+ * still to sound, counting the one sounding now ([countInPulses] is how many the lead-in has in all); [anchorNanos]
+ * is when the written tick 0 sounds and [positionTicks] the continuous score position at the last update (negative
+ * in the lead-in) for the renderer, and the run's [quarterBpm] tempo, all null outside a timed run; [clickOn] is
+ * whether the metronome clicks; [liveMarks] are the live judge's verdicts so far. In a timed run [currentStep] is the cursor and only that step is [StepStatus.WAITING].
  *
  * Key hints (`docs/algorithms/guidance.md`): [hintLevel] is the level the run started at and [hintVisible] whether the
  * amber band shows on the waiting step's keys right now (the screen keeps it false until the run's level is read).
@@ -80,6 +78,8 @@ public data class PracticeState(
     val beat: Int = 0,
     val countInLeft: Int = 0,
     val anchorNanos: Long? = null,
+    val quarterBpm: Int? = null,
+    val countInPulses: Int = 0,
     val positionTicks: Double? = null,
     val clickOn: Boolean = true,
     val liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
@@ -154,9 +154,22 @@ public data class PracticeState(
             }
         }
 
-    /** The large count-in numeral ("3", "2", "1" on the last three beats of the count-in), null outside them. */
-    val countInNumeral: Int?
-        get() = if (phase == RunPhase.COUNT_IN) countInLeft.takeIf { it in 1..COUNT_IN_NUMERALS } else null
+    /**
+     * Whether the prompt "Play each note as it reaches the plum line." shows: on a staff in a timed run from before it
+     * arms until the first written onset (never in Wait).
+     */
+    val showsLinePrompt: Boolean
+        get() =
+            !staffHidden && rung != TempoRung.WAIT && !listening &&
+                when (phase) {
+                    RunPhase.READY, RunPhase.PREPARED, RunPhase.COUNT_IN -> true
+                    RunPhase.PLAYING -> (positionTicks ?: 0.0) < passage.steps.first().onsetTicks
+                    else -> false
+                }
+
+    /** With no staff, the lead-in pulses already clicked (one dot fills per click); null outside a timed lead-in. */
+    val leadInDots: Int?
+        get() = if (staffHidden && phase == RunPhase.COUNT_IN) countInPulses - countInLeft + 1 else null
 
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean

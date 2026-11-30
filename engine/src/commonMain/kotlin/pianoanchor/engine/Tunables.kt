@@ -392,6 +392,16 @@ public object Tunables {
     public const val STAFF_LOOKAHEAD_S: Float = 3.0f
 
     /**
+     * How long the scrolling staff takes to slide to the next step in Wait mode, in milliseconds.
+     *
+     * Why: long enough to follow with the eye as the right note or chord arrives, short enough to be settled before the
+     * next note is read.
+     *
+     * Source: owner decision 2026-11-30 (port of the reference slide in #371).
+     */
+    public const val WAIT_SLIDE_MS: Int = 300
+
+    /**
      * How many times per beat a tempo run moves the practice cursor and checks the clock (4 = every quarter beat).
      *
      * Why: fine enough that the cursor never looks late against a click, coarse enough to stay a few redraws per second
