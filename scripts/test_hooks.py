@@ -1244,25 +1244,73 @@ class QueueNextTest(unittest.TestCase):
             [["git", "fetch", "-q", "origin", "main"], ["git", "show", "origin/main:docs/ROADMAP.md"]],
         )
 
-    def test_github_lookup_batches_issues_into_one_graphql_call(self) -> None:
-        calls: list[tuple[str, ...]] = []
-        graphql = {"data": {"repository": {
-            "i10": {"number": 10, "state": "CLOSED", "stateReason": "COMPLETED", "labels": {"nodes": [{"name": "spec"}]}},
-            "i11": None,
-        }}}
+    def fake_rest(self, routes: dict) -> tuple[list[str], object]:
+        calls: list[str] = []
 
-        def fake_gh(*args: str) -> str:
-            calls.append(args)
-            return json.dumps(graphql) if args[0] == "api" else json.dumps(PRS)
+        def request(method: str, path: str, body: dict | None = None) -> object:
+            calls.append(path)
+            for prefix, answer in routes.items():
+                if path.startswith(prefix):
+                    if isinstance(answer, Exception):
+                        raise answer
+                    return answer
+            raise queue_claim.ApiError(404, "not found")
 
-        with mock.patch.object(queue_claim, "gh", fake_gh):
-            issues, prs = queue_claim.github_lookup([10, 11])
+        return calls, request
+
+    def test_github_lookup_reads_issues_and_linked_prs_over_rest_only(self) -> None:
+        api = queue_claim.REPO_API
+        calls, request = self.fake_rest({
+            f"{api}/issues/10": {"number": 10, "state": "closed", "state_reason": "completed", "labels": [{"name": "spec"}]},
+            f"{api}/issues/12": {"number": 12, "state": "open", "state_reason": None, "labels": [], "pull_request": {}},
+            f"{api}/pulls?": [
+                {"number": 90, "body": "Adds it.\n\nCloses #10", "head": {"sha": "abc"}, "labels": [{"name": "awaiting-review"}]},
+                {"number": 91, "body": "Fixes #99", "head": {"sha": "def"}, "labels": []},
+                {"number": 92, "body": None, "head": {"sha": "ghi"}, "labels": []},
+            ],
+            f"{api}/pulls/90": {"mergeable": False, "mergeable_state": "dirty"},
+            f"{api}/commits/abc/check-runs": {"check_runs": [{"conclusion": "failure"}, {"conclusion": None}]},
+            f"{api}/commits/abc/status": {"statuses": [{"state": "success"}]},
+        })
+        with mock.patch.object(queue_claim, "github_request", request):
+            issues, prs = queue_claim.github_lookup([10, 11, 12])
         self.assertEqual(issues, {10: {"state": "CLOSED", "reason": "COMPLETED", "labels": {"spec"}}})
-        self.assertEqual(prs, PRS)
-        self.assertEqual(len(calls), 2)
-        self.assertIn("i10: issue(number: 10)", calls[0][3])
-        self.assertIn("closingIssuesReferences", calls[1][5])
-        self.assertIn("labels", calls[1][5])
+        self.assertEqual(prs, [{
+            "number": 90,
+            "closingIssuesReferences": [{"number": 10}],
+            "mergeable": "CONFLICTING",
+            "statusCheckRollup": [{"conclusion": "FAILURE"}, {"conclusion": None}, {"state": "SUCCESS"}],
+            "labels": [{"name": "awaiting-review"}],
+        }])
+        self.assertTrue(queue_claim.needs_attention(prs[0]))
+        self.assertFalse(any("graphql" in path for path in calls))
+
+    def test_closing_reference_matches_github_keywords_only(self) -> None:
+        body = "Closes #1, fixes: kaushikvapiwala/Piano-Anchor#2, Resolved #3. See #4; other/repo#5; prefixes #6"
+        self.assertEqual(queue_claim.CLOSING_REFERENCE.findall(body), ["1", "2", "3"])
+
+    def test_github_lookup_pages_through_open_pulls(self) -> None:
+        pull = {"number": 1, "body": "", "head": {"sha": "s"}, "labels": []}
+        pages = [[pull] * queue_claim.PAGE_SIZE, [pull]]
+
+        def request(method: str, path: str, body: dict | None = None) -> object:
+            return pages.pop(0)
+
+        with mock.patch.object(queue_claim, "github_request", request):
+            self.assertEqual(queue_claim.github_lookup([]), ({}, []))
+        self.assertEqual(pages, [])
+
+    def test_github_lookup_reports_unreadable_or_failed_reads(self) -> None:
+        api = queue_claim.REPO_API
+        for routes in (
+            {f"{api}/issues/10": {"state": None, "labels": []}},
+            {f"{api}/issues/10": queue_claim.ApiError(500, "boom")},
+            {f"{api}/pulls?": {"message": "odd"}},
+        ):
+            with self.subTest(routes=routes), mock.patch.object(
+                queue_claim, "github_request", self.fake_rest(routes)[1]
+            ), self.assertRaises(queue_claim.ClaimError):
+                queue_claim.github_lookup([10])
 
 
 if __name__ == "__main__":
