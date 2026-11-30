@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -103,13 +104,33 @@ class CourseStripTest {
     @Test
     fun theFullPathOpensAtTheCurrentConceptAndBacktrackingBringsItBack() =
         runComposeUiTest {
-            setContent { PianoAnchorTheme { TodayScreen(state(path(course.size - 2)), TodayActions()) } }
+            val current = course.size - 2
+            setContent { PianoAnchorTheme { TodayScreen(state(path(current)), TodayActions()) } }
+            val unit = Curriculum.units.indexOfFirst { course[current].id in it.skills }
+            val row = "Unit $unit, ${course[current].title}, Next"
 
             onNodeWithText("Full path").performClick()
+            onAllNodesWithContentDescription(row).onLast().assertIsDisplayed()
+
+            onNodeWithText("Hide full path").performScrollTo()
+            onAllNodesWithContentDescription("Unit 0, ${course[0].title}, Practised").onLast().performScrollTo()
             onNodeWithText("Back to current concept").performScrollTo().performClick()
 
+            onAllNodesWithContentDescription(row).onLast().assertIsDisplayed()
             onNodeWithText("Hide full path").performScrollTo().performClick()
             onNodeWithText("Full path").performScrollTo().assertIsDisplayed()
+        }
+
+    @Test
+    fun aSavedLessonStepSaysInProgressEvenOnAPassedConcept() =
+        runComposeUiTest {
+            val progress = path(passed = 2, learned = 1, inProgress = setOf(course[0].id, course[1].id))
+            setContent { PianoAnchorTheme { TodayScreen(state(progress), TodayActions()) } }
+
+            onNodeWithText("Full path").performClick()
+
+            onAllNodesWithContentDescription("Unit 0, ${course[0].title}, In progress").onFirst().assertExists()
+            onAllNodesWithContentDescription("Unit 0, ${course[1].title}, In progress").onFirst().assertExists()
         }
 
     @Test

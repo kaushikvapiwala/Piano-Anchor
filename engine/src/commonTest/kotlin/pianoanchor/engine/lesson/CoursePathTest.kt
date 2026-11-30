@@ -120,6 +120,14 @@ class CoursePathTest {
     @Test
     fun anEmptyPathHasNoStrip() {
         assertEquals(null, CoursePath.strip(emptyList()))
-        assertEquals(null, CoursePath.strip(listOf(PathUnit("empty", "Empty", emptyList()))))
+        assertEquals(null, CoursePath.strip(listOf(PathUnit(0, "empty", "Empty", emptyList()))))
+    }
+
+    @Test
+    fun eachUnitCarriesItsNumberFromTheCurriculum() {
+        val path = build(CourseMarks(emptySet(), emptySet(), course.first()))
+
+        assertEquals(path.map { unit -> Curriculum.units.indexOfFirst { it.id == unit.id } }, path.map { it.number })
+        assertEquals(0, path.first().number)
     }
 }

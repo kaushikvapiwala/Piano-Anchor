@@ -510,7 +510,9 @@ error card (always first), the greeting and the session hero; the side pane hold
   the one after, each a chip with a mark, the concept's title and a state word, and a **Full path** text button.
   States are words and marks, never colour alone: Learned (★), Practised (✓, passed), In progress (a lesson left
   mid-way), Next (●, the concept to learn) and Not started (○). **Review due** follows the state word in the tertiary
-  colour: a review is not a position on the path, so a practised concept can be due. TalkBack reads one description
+  colour: a review is not a position on the path, so a practised concept can be due. A saved lesson step wins over
+  Learned and Practised ("In progress": the lesson can be resumed). The current chip is twice as wide as its
+  neighbours, so its full title shows. TalkBack reads one description
   per chip, "Unit 0, Steady beat, Practised, review due". Full path opens every unit and concept as rows inside the
   card (the plan scrolls); it comes into view at the current concept, and **Back to current concept** returns to it
   after exploring; **Hide full path** closes it; **More songs** opens Songs, the route to the optional repertoire.

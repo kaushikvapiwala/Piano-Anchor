@@ -21,7 +21,8 @@ public enum class NodeState {
 
 /**
  * One concept on the path. [review] is true when it is due for recall today; [inProgress] when a lesson of it was left
- * mid-way.
+ * mid-way (a saved lesson step: the lesson can be resumed). In the words shown, in progress wins over [state] (a
+ * practised or learned concept with a saved step reads "In progress"); [review] is shown beside, never instead.
  */
 public data class PathNode(
     val skill: Skill,
@@ -30,8 +31,12 @@ public data class PathNode(
     val inProgress: Boolean,
 )
 
-/** One unit of the course path: its [title] and its concepts in teaching order. */
+/**
+ * One unit of the course path: its [number] in the curriculum (Unit 0 to 7), [title] and its concepts in teaching
+ * order.
+ */
 public data class PathUnit(
+    val number: Int,
     val id: String,
     val title: String,
     val nodes: List<PathNode>,
@@ -53,8 +58,9 @@ public object CoursePath {
     ): List<PathUnit> {
         val course = CourseProgress.skills(curriculum).associateBy { it.id }
         return curriculum.units
-            .map { unit ->
+            .mapIndexed { number, unit ->
                 PathUnit(
+                    number,
                     unit.id,
                     unit.title,
                     unit.skills.mapNotNull { course[it] }.map { skill ->
@@ -76,12 +82,13 @@ public object CoursePath {
         }
 }
 
-/** One concept of the path with its place: the [unitNumber] (0-based, as the course names units) and its [unit]. */
+/** One concept of the path with its place: its [unit] (numbered as the course names units) and the [node]. */
 public data class PathSpot(
-    val unitNumber: Int,
     val unit: PathUnit,
     val node: PathNode,
-)
+) {
+    val unitNumber: Int get() = unit.number
+}
 
 /**
  * The compact view of the path around the current concept: the [spots] near it in teaching order, the [current] one
@@ -100,7 +107,7 @@ public data class PathStrip(
  */
 public fun CoursePath.strip(path: List<PathUnit>): PathStrip? {
     val spots = ArrayList<PathSpot>()
-    for ((number, unit) in path.withIndex()) unit.nodes.mapTo(spots) { PathSpot(number, unit, it) }
+    for (unit in path) unit.nodes.mapTo(spots) { PathSpot(unit, it) }
     if (spots.isEmpty()) return null
     val here = spots.indexOfFirst { it.node.state == NodeState.HERE }
     val at = if (here >= 0) here else spots.lastIndex

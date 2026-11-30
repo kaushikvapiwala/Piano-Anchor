@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -73,8 +74,9 @@ import pianoanchor.feature.today.resources.today_path_unit
 private val ChipShape = RoundedCornerShape(12.dp)
 private val ChipBorder = 1.dp
 private val CurrentBorder = 2.dp
-private val RowHeight = 44.dp
-private const val REVIEW_CHIP_WEIGHT = 1.5f
+private const val CURRENT_CHIP_WEIGHT = 2.2f
+private const val PLAIN_CHIP_WEIGHT = 0.8f
+private const val REVIEW_CHIP_WEIGHT = 1.8f
 
 /**
  * The compact course strip under the session hero: the unit and its title, the concepts around the current one (what
@@ -92,7 +94,13 @@ internal fun CourseStrip(
     var expanded by remember { mutableStateOf(false) }
     val currentView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(expanded) { if (expanded) currentView.bringIntoView() }
+    LaunchedEffect(expanded) {
+        if (expanded) {
+            // The rows are laid out in the next frame; asking before that scrolls to nowhere.
+            withFrameNanos {}
+            currentView.bringIntoView()
+        }
+    }
     OutlinedCard(
         shape = CardShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -100,7 +108,7 @@ internal fun CourseStrip(
     ) {
         Column(modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 4.dp)) {
             Text(
-                heading(strip.current.unitNumber, strip.current.unit, strip.complete),
+                heading(strip.current.unit, strip.complete),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -113,8 +121,13 @@ internal fun CourseStrip(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             ) {
                 for (spot in strip.spots) {
-                    // A chip that also says "Review due" gets more room than the plain ones.
-                    val share = if (spot.node.review) REVIEW_CHIP_WEIGHT else 1f
+                    // The current concept gets room for its full title, a "Review due" chip a bit more.
+                    val share =
+                        when {
+                            spot == strip.current -> CURRENT_CHIP_WEIGHT
+                            spot.node.review -> REVIEW_CHIP_WEIGHT
+                            else -> PLAIN_CHIP_WEIGHT
+                        }
                     NodeChip(spot, spot == strip.current, onOpenLesson, Modifier.weight(share).fillMaxHeight())
                 }
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = TouchTarget)) {
@@ -139,14 +152,13 @@ internal fun CourseStrip(
 
 @Composable
 private fun heading(
-    unitNumber: Int,
     unit: PathUnit,
     complete: Boolean,
 ): String =
     if (complete) {
         stringResource(Res.string.today_path_complete)
     } else {
-        stringResource(Res.string.today_path_unit, unitNumber, unit.title)
+        stringResource(Res.string.today_path_unit, unit.number, unit.title)
     }
 
 /** One concept of the strip: its mark, title and state word; the current one has a plum outline. */
@@ -170,7 +182,7 @@ private fun NodeChip(
                 .border(outline, ChipShape)
                 .clickable { onOpenLesson(node.skill.id) }
                 .nodeSemantics(spot, onOpenLesson)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
@@ -215,14 +227,14 @@ private fun FullPath(
     onOpenLesson: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        path.forEachIndexed { number, unit ->
+        for (unit in path) {
             Text(
-                stringResource(Res.string.today_path_unit, number, unit.title),
+                stringResource(Res.string.today_path_unit, unit.number, unit.title),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() },
             )
             for (node in unit.nodes) {
-                val spot = PathSpot(number, unit, node)
+                val spot = PathSpot(unit, node)
                 val here = node.skill.id == current.node.skill.id
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +242,7 @@ private fun FullPath(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = RowHeight)
+                            .heightIn(min = TouchTarget)
                             .then(if (here) Modifier.bringIntoViewRequester(currentView) else Modifier)
                             .clickable { onOpenLesson(node.skill.id) }
                             .nodeSemantics(spot, onOpenLesson),
@@ -276,14 +288,14 @@ private fun Modifier.nodeSemantics(
     }
 }
 
-/** Learned, Practised, In progress (a lesson left mid-way), Next (the concept to learn) or Not started. */
+/** In progress (a lesson left mid-way: it wins), else Learned, Practised, Next (to learn) or Not started. */
 @Composable
 private fun stateWord(node: PathNode): String =
     stringResource(
         when {
+            node.inProgress -> Res.string.today_path_state_in_progress
             node.state == NodeState.LEARNED -> Res.string.today_path_state_learned
             node.state == NodeState.PASSED -> Res.string.today_path_state_practised
-            node.inProgress -> Res.string.today_path_state_in_progress
             node.state == NodeState.HERE -> Res.string.today_path_state_next
             else -> Res.string.today_path_state_not_started
         },

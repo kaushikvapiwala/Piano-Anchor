@@ -101,6 +101,7 @@ Today shows the map as a compact strip under its session hero and a full path be
 the order below; nothing is locked, and a finished course reads "Course complete"). Each concept carries one of the
 words Learned, Practised, In progress, Next or Not started, and "Review due" beside it when a recall check is due
 (`docs/ui/living-studio.md`, Today screen).
+
 "Why here" is the reason for the position. The Try is what the piano checks.
 
 ### Unit 0: Meet the piano (no staff, every key lit)
