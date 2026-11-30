@@ -14,6 +14,9 @@ import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
+import pianoanchor.engine.lesson.CourseMarks
+import pianoanchor.engine.lesson.CoursePath
+import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
@@ -148,6 +151,43 @@ class TodayScreenScreenshotTest {
 
     @Test
     fun noPiano() = capture("no_piano", state(songOnly, piano = null, greeting = Greeting.AFTERNOON))
+
+    private val course = CourseProgress.skills(Curriculum)
+
+    private fun path(
+        passed: Int,
+        learned: Int,
+        due: Set<String> = emptySet(),
+        inProgress: Set<String> = emptySet(),
+    ) = CoursePath.build(
+        Curriculum,
+        CourseMarks(
+            course.take(passed).mapTo(LinkedHashSet()) { it.id },
+            course.take(learned).mapTo(LinkedHashSet()) { it.id },
+            course.getOrNull(passed),
+        ),
+        due,
+        inProgress,
+    )
+
+    @Test
+    fun courseStripForANewLearner() = capture("path_new_learner", state(threeSteps).copy(path = path(0, 0)))
+
+    @Test
+    fun courseStripMidCourseWithAReviewDue() =
+        capture(
+            "path_mid_course",
+            state(threeSteps, pedalControl = true).copy(
+                path = path(5, 3, due = setOf(course[4].id), inProgress = setOf(course[5].id)),
+            ),
+        )
+
+    @Test
+    fun courseStripWhenTheCourseIsComplete() =
+        capture(
+            "path_complete",
+            state(songOnly, doneToday = true).copy(path = path(course.size, course.size)),
+        )
 
     @Test
     fun updateBanner() =

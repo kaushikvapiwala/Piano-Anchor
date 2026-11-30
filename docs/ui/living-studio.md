@@ -504,6 +504,21 @@ error card (always first), the greeting and the session hero; the side pane hold
   "Back to the whole session". Switched-off steps are left out of that run only.
 - **Done for today**: once the recap was reached the hero says "Done for today" with "Practise more", which starts
   the session again.
+- **Course strip** (spec #345): a compact outlined card below the hero in the plan column, same shape and palette as
+  the hero, about 80 dp tall so it shows at 915 x 412 dp. A small label names the place, "Unit 1 · Five-finger tunes"
+  (or "Course complete"), then one row: the concept before the current one, the current one (plum outline, bold) and
+  the one after, each a chip with a mark, the concept's title and a state word, and a **Full path** text button.
+  States are words and marks, never colour alone: Learned (★), Practised (✓, passed), In progress (a lesson left
+  mid-way), Next (●, the concept to learn) and Not started (○). **Review due** follows the state word in the tertiary
+  colour: a review is not a position on the path, so a practised concept can be due. TalkBack reads one description
+  per chip, "Unit 0, Steady beat, Practised, review due". Full path opens every unit and concept as rows inside the
+  card (the plan scrolls); it comes into view at the current concept, and **Back to current concept** returns to it
+  after exploring; **Hide full path** closes it; **More songs** opens Songs, the route to the optional repertoire.
+  Every concept is open: a tap opens its lesson on the connected piano, or Pianos when none is connected. The strip
+  is absent while the plan can't be read. It never replaces Start: the hero keeps its single action and pedal hint.
+  Marks come from `CourseMarksLoader` and `CoursePath` (the same passed and learned rules as Songs), the due reviews of
+  the plan and `Settings.lessonSteps` for lessons left mid-way. Not built yet (follow-ups): showing the last confirmed
+  checkpoint of a paused session, and returning to a selected concept after a piano connects.
 - **Week card**: "This week · 3 of 4 days" with a dot per goal day, "3-week streak", and while the week can be paused
   "Busy week? **Pause this week**" with "Paused weeks never break your streak." Pausing asks to confirm. A paused week
   reads "This week is paused" with no button. Dots at the bottom show the pauses left (two at most, one comes back

@@ -4,6 +4,7 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.Release
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
+import pianoanchor.engine.lesson.PathUnit
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
@@ -36,7 +37,8 @@ public data class PianoChip(
  * to announce, or null.
  * [autoConnect] is what the app's automatic connect is doing: while no piano is listed the chip says "Connecting…",
  * "Can't reach <name>" or "Allow Bluetooth" accordingly. [pedalControl] is the setting that lets a pedal tap start the
- * session.
+ * session. [path] is the course as units and concept nodes, "Next" at the next concept to learn (null until loaded,
+ * or when [storageFailed]).
  */
 public data class TodayState(
     val session: Session? = null,
@@ -50,6 +52,7 @@ public data class TodayState(
     val update: Release? = null,
     val autoConnect: AutoConnectState = AutoConnectState.Idle,
     val pedalControl: Boolean = false,
+    val path: List<PathUnit>? = null,
 ) {
     /** True when the Start button shows "Tap the pedal to continue": a piano is connected and a step is due. */
     val pedalHint: Boolean get() = pedalControl && piano != null && steps.isNotEmpty() && !doneToday

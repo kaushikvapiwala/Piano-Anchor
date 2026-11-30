@@ -76,6 +76,7 @@ public fun TodayScreen(
                     }
                     if (state.steps.isNotEmpty() || state.doneToday) SessionHero(state, actions.onStartSession)
                 }
+                state.path?.let { CourseStrip(it, actions.onOpenLesson, actions.onSongs) }
                 Spacer(Modifier.height(16.dp))
             }
             Column(

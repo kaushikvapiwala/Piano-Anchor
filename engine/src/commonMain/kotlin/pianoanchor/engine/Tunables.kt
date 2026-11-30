@@ -1445,4 +1445,25 @@ public object Tunables {
      * Source: judgement; WorkManager's minimum backoff is 10 seconds.
      */
     public const val SYNC_BACKOFF_MINUTES: Long = 5
+
+    /**
+     * How many concepts before the current one the compact course strip on Today shows.
+     *
+     * Why: one look back reminds the learner what they just finished, and the strip must stay one short row in
+     * landscape under the session hero.
+     *
+     * Source: layout choice for the 412 dp landscape height (`docs/ui/living-studio.md`, Today); revisit with
+     * learner feedback.
+     */
+    public const val PATH_STRIP_BEFORE: Int = 1
+
+    /**
+     * How many concepts after the current one the compact course strip shows.
+     *
+     * Why: one step ahead shows what comes next; three chips and the Full path button fit one row in landscape.
+     *
+     * Source: layout choice for the 412 dp landscape height (`docs/ui/living-studio.md`, Today); revisit with
+     * learner feedback.
+     */
+    public const val PATH_STRIP_AFTER: Int = 1
 }
