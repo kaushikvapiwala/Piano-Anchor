@@ -513,13 +513,13 @@ class PracticeScreenTest {
     fun theCountInShowsThreeTwoOneThenPlay() =
         runComposeUiTest {
             val timed = start.copy(rung = TempoRung.P60)
-            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1))
+            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1, countInLeft = 4))
             setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
 
             onNodeWithText("3").assertDoesNotExist()
             val seen = mutableListOf<String>()
             for (beat in 2..4) {
-                state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat)
+                state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat, countInLeft = 5 - beat)
                 val numeral = (5 - beat).toString()
                 onNodeWithText(numeral)
                     .assertExists()
@@ -603,7 +603,13 @@ class PracticeScreenTest {
             val state =
                 PracticeState
                     .start(Passages.CDE)
-                    .copy(staffHidden = true, rung = TempoRung.P60, phase = RunPhase.COUNT_IN, beat = 3)
+                    .copy(
+                        staffHidden = true,
+                        rung = TempoRung.P60,
+                        phase = RunPhase.COUNT_IN,
+                        beat = 3,
+                        countInLeft = 2,
+                    )
             setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
 
             onNodeWithText("2").assertIsDisplayed()

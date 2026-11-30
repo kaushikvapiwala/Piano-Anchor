@@ -6,6 +6,13 @@ looks at one note at a time and never revisits. The performance analyser grades 
 last word; the live marks are only feedback.
 
 ## The clock
+A timed run has one musical timebase (`RunTimebase` in `:engine`, package `matcher`): the count-in clicks, the backing,
+the written onsets, the judge's windows and the position the screen draws all read it, so they cannot disagree. It is
+anchored at the first lead-in click. The click sounds the felt pulse of the meter: a quarter in 4/4 and 3/4, a dotted
+quarter in 6/8 (two a bar), accent on 1; eighth subdivision clicks are a separate option, off by default. The lead-in is
+one bar, two when the pulse is below `COUNT_IN_TWO_BARS_BELOW_PULSE_BPM`. Stored tempos stay in quarter notes; the
+tempo the learner sees is converted once to pulses a minute. An initial rest or pickup keeps its place in the bar.
+
 A run at a rung's tempo puts tick 0 at `startNanos`, the beat after the count-in. The judge turns every step's written
 onset into a time from that. `cursorStep(now)` is the last step whose onset has passed, clamped to the first and last
 step. The run ends one beat after the last note's written end (`endNanos`).

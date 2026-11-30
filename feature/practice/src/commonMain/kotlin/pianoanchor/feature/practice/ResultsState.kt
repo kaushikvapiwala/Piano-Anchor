@@ -24,9 +24,10 @@ public sealed interface ResultsState {
     /**
      * The run of [passageTitle], its [runNumber] among that passage's runs (oldest = 1), its [band], and its pitch:
      * [correctSteps] of [stepCount] (steps in wait mode, score notes in a timed run), with [wrongNotes] wrong notes,
-     * [missedNotes] missed notes and [incompleteChords] chords incomplete. A timed run has a [tempoBpm] and, when a
-     * note had its exact pitch, a [timing] and [length] tile; [hesitation] is null for a run stored before played
-     * notes were kept. [mode] is [RunMode.PERFORM] for a perform take: the caption says "Performed".
+     * [missedNotes] missed notes and [incompleteChords] chords incomplete. A timed run has a [tempoBpm] (pulses a
+     * minute of the passage's meter, as the learner counts it; the stored attempt keeps quarter notes) and, when a note
+     * had its exact pitch, a [timing] and [length] tile; [hesitation] is null for a run stored before played notes were
+     * kept. [mode] is [RunMode.PERFORM] for a perform take: the caption says "Performed".
      * [spot] is the window of bars that went worst, which Results offer to loop (null for a run with no findings, a
      * perform take or an unknown passage); [rung] is the tempo-ladder rung the run was played on. [words] are what
      * the screen says first (up to two observations and a tip); [shiftBeats] is how many beats a run that started

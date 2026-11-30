@@ -392,6 +392,17 @@ public object Tunables {
     public const val TEMPO_COUNT_IN_LEAD_MS: Long = 200
 
     /**
+     * The pulse tempo (beats per minute of the felt beat: a quarter in 4/4 and 3/4, a dotted quarter in 6/8) below
+     * which a timed run counts in two bars instead of one.
+     *
+     * Why: at a slow pulse one bar passes in a few seconds and a learner needs longer to find the hands and the feel;
+     * from 60 a bar lasts four seconds or less in 4/4 and one bar is enough to join in.
+     *
+     * Source: owner decision for the shared musical clock (2026-11-30, spec #358); revisit after learner testing.
+     */
+    public const val COUNT_IN_TWO_BARS_BELOW_PULSE_BPM: Int = 60
+
+    /**
      * How long, in milliseconds, a timed run waits after it is armed (link delay measured, screen settled) before the
      * count-in starts by itself.
      *

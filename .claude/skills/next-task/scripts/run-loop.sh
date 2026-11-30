@@ -107,7 +107,7 @@ for ((i = 1; i <= MAX; i++)); do
   # caffeinate (macOS) keeps the machine awake while the session runs; each claude -p is a brand-new session.
   # shellcheck disable=SC2086 # empty when caffeinate is missing; bash 3.2 has no safe empty arrays under set -u
   PIANO_ANCHOR_QUEUE_CLAIM="$claim" PIANO_ANCHOR_QUEUE_SPEC="$spec" PIANO_ANCHOR_QUEUE_PR="$pr" $AWAKE claude -p "/next-task $MODE" \
-    --model opus --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
+    --model opus --effort medium --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
   code=$?
   release_claim || exit 1
 
