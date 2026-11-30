@@ -99,19 +99,16 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 
 ## Shared implementation queue
 
+- The step-by-step protocol for one queue task (modes, claim, implement, check, ship, stop) is
+  `docs/agent-workflow.md`; spec writing is `docs/spec-writing.md`; claims are `docs/agent-queue.md`.
+  Claude Code uses `.claude/skills/next-task/`, Codex uses `.agents/skills/next-task/`.
 - **Time limit per spec:** after about 90 minutes on one spec, or the same `fastCheck` failure three times in
   a row, stop. Comment on the spec with what is done, what blocks and a proposed split; swap its `ready` label
   for `needs-split`; release the claim. Don't push a red branch. The next spec-writing session splits it.
-- When a spec carries test code, add it unchanged first. If a given test looks wrong, stop and ask on the
-  spec instead of editing it.
-
-- Codex and Claude Code share the “Next up” list in `docs/ROADMAP.md`, but each spec has its own GitHub claim, so
-  they work on different independent specs at the same time. Follow `docs/agent-queue.md`.
-- An unattended implementer claims a spec (`python3 -I scripts/queue_claim.py next <runner>`: the first claimable
-  item) before modifying files or an implementation PR, and verifies the claim before publishing. If nothing is
-  claimable (busy, unready, blocked by a dependency, or already has an open PR), stop.
+- Codex and Claude Code share "Next up" in `docs/ROADMAP.md`, but each spec has its own GitHub claim
+  (`python3 -I scripts/queue_claim.py next <runner>` before changing files; if nothing is claimable, stop).
 - Feature PRs never edit `docs/ROADMAP.md`; follow-ups go in the PR body under "Follow-ups". A tiny
-  `chore(roadmap): drop finished items` PR (see `docs/agent-queue.md`) removes finished items.
+  `chore(roadmap): drop finished items` PR removes finished items.
 - Read-only review can run alongside the implementer. The Claude runner's local lock covers its own checkout.
 
 ## Never

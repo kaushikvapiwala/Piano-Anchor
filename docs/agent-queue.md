@@ -3,6 +3,8 @@
 Both agents take work from the upstream Piano Anchor repository. Start each session from a current checkout of main.
 Each spec has its own claim, so runners work on different independent specs at the same time. The queue is
 “Next up” in [the roadmap](ROADMAP.md): a session takes the first item it can claim, not only the head.
+The other steps of a task (implement, check, ship, stop) are in [agent-workflow.md](agent-workflow.md); this
+page covers claims and the roadmap cleanup.
 
 ## Select and finish one item
 
