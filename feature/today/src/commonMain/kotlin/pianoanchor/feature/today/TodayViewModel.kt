@@ -38,6 +38,8 @@ import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.lesson.CourseMarksLoader
+import pianoanchor.engine.lesson.CoursePath
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.SessionComposer
@@ -228,6 +230,8 @@ public class TodayViewModel(
             val days = report.playedDays
             val sightAttempts = attempts.summariesWithPassagePrefix(SightReadingGenerator.ID_PREFIX)
             val learned = learner.learnedSkills()
+            val placed = learner.placedSkills()
+            val marks = CourseMarksLoader.load(history, placed, learner, zone)
             val session =
                 SessionComposer.compose(
                     plan,
@@ -239,7 +243,14 @@ public class TodayViewModel(
                     quizzesDone = learner.quizzesOn(learnerDay(now, zone)),
                     sightLevel = SightStaircase.level(sightAttempts, SightLevels.open(learned)),
                     sightDoneToday = sightAttempts.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
-                    placed = learner.placedSkills(),
+                    placed = placed,
+                )
+            val path =
+                CoursePath.build(
+                    Curriculum,
+                    marks,
+                    plan.due.mapTo(HashSet()) { it.skillId },
+                    stored.lessonSteps.keys,
                 )
             val day = learnerDay(now, zone)
             val finished = progress.finishedOn(day)
@@ -252,10 +263,11 @@ public class TodayViewModel(
                     week = report.status,
                     practicedDays = days.count { day -> day in windowStart..today },
                     storageFailed = false,
+                    path = path,
                 )
             }
         } catch (_: StorageUnavailableException) {
-            mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true) }
+            mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true, path = null) }
         }
     }
 

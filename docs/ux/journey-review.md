@@ -63,9 +63,10 @@ how far they have come.
 **Evidence.** One recommended path with choice inside it supports autonomy. Visible competence (what you can now play)
 motivates adults. Points, leagues and characters have small and unstable effects, and expected rewards can undercut
 intrinsic motivation.
-**Decision (#345).** Today becomes a left-to-right path through Units 0–7: one node per concept (★ learned, ✓ passed,
-"you are here", upcoming), review badges, nothing locked. The "you are here" node carries today's session; the week
-card stays beside it. No coins, leagues or characters.
+**Decision (#345).** Today keeps its layout and gains a compact course strip under the session hero: the unit, the
+current concept and its neighbours, each in words (Learned, Practised, In progress, Next, Not started, Review due),
+with a full path through Units 0–7 on demand and nothing locked. The hero keeps its single Start action. No coins,
+leagues or characters.
 
 ## 5. Making it stick
 **What went wrong.** A learner can press the lit key, move on and finish without learning to read or remember

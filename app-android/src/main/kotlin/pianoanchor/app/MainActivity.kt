@@ -366,6 +366,7 @@ private fun Navigation(
                 toProgress = { go(Destination.Progress) },
                 toPianos = { go(Destination.Monitor(from = current)) },
                 toSettings = { go(Destination.Settings(from = current)) },
+                toLesson = { device, skillId -> go(Destination.Lesson(device, skillId)) },
             )
         }
 
@@ -928,6 +929,7 @@ private fun TodayRoute(
     toProgress: () -> Unit,
     toPianos: () -> Unit,
     toSettings: () -> Unit,
+    toLesson: (MidiDevice, String) -> Unit,
 ) {
     val viewModel: TodayViewModel = koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner())
     val state by viewModel.state.collectAsState()
@@ -959,6 +961,11 @@ private fun TodayRoute(
             }
         }
     }
+    // A concept picked on the course path opens its lesson; with no piano it opens Pianos.
+    val openLesson = { skillId: String ->
+        val device = state.piano?.device
+        if (device == null) onPianos() else release { toLesson(device, skillId) }
+    }
     // A tap of the sustain pedal starts the session, as its button does.
     LaunchedEffect(viewModel) { viewModel.pedalStarts.collect { startSession(emptySet()) } }
     TodayScreen(
@@ -974,6 +981,7 @@ private fun TodayRoute(
             onSeeRelease = { release -> openInBrowser(context, release.pageUrl) },
             onDismissUpdate = viewModel::dismissUpdate,
             onPauseWeek = viewModel::pauseWeek,
+            onOpenLesson = openLesson,
         ),
     )
 }
