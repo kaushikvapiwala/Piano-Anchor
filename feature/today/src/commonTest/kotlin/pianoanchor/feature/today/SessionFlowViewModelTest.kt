@@ -103,7 +103,9 @@ class SessionFlowViewModelTest : TodayViewModelFixture() {
             vm.goNow()
             runCurrent()
 
-            assertEquals(listOf(false, true), targets.map { assertIs<TodayTarget.Practice>(it).backing })
+            val practices = targets.map { assertIs<TodayTarget.Practice>(it) }
+            assertEquals(listOf(false, true), practices.map { it.backing })
+            assertEquals(listOf(true, false), practices.map { it.guidedStep })
             vm.exit()
             runCurrent()
         }

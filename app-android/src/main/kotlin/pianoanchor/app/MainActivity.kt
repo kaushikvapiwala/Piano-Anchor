@@ -197,7 +197,7 @@ internal sealed interface Destination {
      * piece of the onboarding's placement test, hosted in the onboarding (no Results). A [flowStep] is a step of the
      * one-tap session: finishing it opens Results with "Continue" back to the session (a [backing] play-along step
      * returns to the session at once). [backing] is the session's play-along
-     * step: chords and click, on a timed rung.
+     * step: chords and click, on a timed rung. [guidedStep] lets a clean Wait take in Practise prepare a timed take.
      */
     data class Practice(
         val device: MidiDevice,
@@ -210,6 +210,7 @@ internal sealed interface Destination {
         val placement: Boolean = false,
         val flowStep: Boolean = false,
         val backing: Boolean = false,
+        val guidedStep: Boolean = false,
     ) : Destination
 
     /**
@@ -261,6 +262,19 @@ internal fun Destination.Results.practiceOn(
     rung: TempoRung = this.rung,
     mode: RunMode = practice.mode,
 ): Destination.Practice = practice.copy(rung = rung, mode = mode, spot = null)
+
+/** Opens a Today passage inside the session, carrying the handoff policy only for Practise. */
+internal fun TodayTarget.Practice.sessionDestination(): Destination.Practice =
+    Destination.Practice(
+        device,
+        passageId,
+        rung,
+        Destination.Today,
+        mode,
+        flowStep = true,
+        backing = backing,
+        guidedStep = guidedStep,
+    )
 
 @Composable
 private fun AppNavigation() {
@@ -560,10 +574,12 @@ private fun PracticeRoute(
                     practice.fromLesson != null,
                     practice.backing,
                     climbs = !practice.flowStep,
+                    guidedStep = practice.guidedStep,
                 ),
             )
         }
     val state by viewModel.state.collectAsState()
+    val preparedPedalHint by viewModel.canStartPreparedRunWithPedal.collectAsState()
     val scope = rememberCoroutineScope()
     // Leave only once the run has closed the piano, so the monitor can reopen it (one reader per input).
     val leave = { then: () -> Unit -> scope.launch { viewModel.close() }.invokeOnCompletion { then() } }
@@ -593,6 +609,8 @@ private fun PracticeRoute(
         onToggleBacking = viewModel::toggleBacking,
         onListen = viewModel::listen,
         onSkipListening = viewModel::skipListening,
+        onStartPreparedRun = viewModel::startPreparedRun,
+        preparedPedalHint = preparedPedalHint,
     )
 }
 
@@ -1007,17 +1025,7 @@ private fun SessionRoute(
             // The flow closed its piano reader before it opened the step, so the step's screen can read the piano.
             when (target) {
                 is TodayTarget.Practice -> {
-                    go(
-                        Destination.Practice(
-                            target.device,
-                            target.passageId,
-                            target.rung,
-                            Destination.Today,
-                            target.mode,
-                            flowStep = true,
-                            backing = target.backing,
-                        ),
-                    )
+                    go(target.sessionDestination())
                 }
 
                 is TodayTarget.SightReading -> {

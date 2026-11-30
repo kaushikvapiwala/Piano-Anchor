@@ -13,10 +13,13 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,7 +76,7 @@ import pianoanchor.engine.matcher.TempoJudge
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.WaitModeMatcher
 import pianoanchor.engine.matcher.pulseBpm
-import pianoanchor.engine.midi.defaultLinkLatencyNanos
+import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.measureLinkLatencyNanos
 import pianoanchor.engine.playalong.Backing
 import pianoanchor.engine.profile
@@ -154,9 +157,9 @@ public class PracticeViewModel(
     private val device: MidiDevice,
     passage: Passage,
     private val input: MidiInputPort,
-    private val output: MidiOutputPort,
+    output: MidiOutputPort,
     private val attempts: AttemptRepositoryPort,
-    private val calibration: CalibrationRepositoryPort,
+    calibration: CalibrationRepositoryPort,
     private val metronome: MetronomePort,
     private val time: ClockPort,
     private val clock: Clock,
@@ -174,6 +177,7 @@ public class PracticeViewModel(
     private val backingTone: TonePort? = null,
     initialBacking: Boolean = false,
     private val climbs: Boolean = true,
+    private val guidedStep: Boolean = false,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val newId: () -> String,
 ) : ViewModel() {
@@ -215,15 +219,18 @@ public class PracticeViewModel(
         )
     public val state: StateFlow<PracticeState> = mutableState.asStateFlow()
 
+    private val guidedRunStart = GuidedRunStart(settings)
+
+    /** True when a fresh sustain tap can start a prepared guided run. */
+    public val canStartPreparedRunWithPedal: StateFlow<Boolean> =
+        guidedRunStart.pedalHint(state).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private var run: Job? = null
-    private var linkOffset: Long? = null
+    private val linkLatency = PracticeLinkLatency(device, calibration, input, output, time)
     private var flashTimer: Job? = null
 
     /** The passage playing for the learner, if any. */
-    private var demo: Job? = null
-
-    /** True until the screen has decided whether this passage plays itself first (once per screen). */
-    private var hearFirstPending = spot == null && !plain
+    private val demo = PracticeDemo(viewModelScope, mutableState, player, attempts, pieceId, spot == null && !plain)
 
     /** The graded attempt whose save failed, until it is saved or discarded; null while a retry runs. */
     private var unsaved: Attempt? = null
@@ -269,6 +276,7 @@ public class PracticeViewModel(
         viewModelScope.launch { loadNoteLabels() }
         viewModelScope.launch { refreshDoneRungs() }
         viewModelScope.launch { seedClickOn() }
+        if (guidedStep) viewModelScope.launch { guidedRunStart.watchSettings() }
         val first = if (playsAlong && initialRung == TempoRung.WAIT) TempoRung.P60 else initialRung
         start(if (spot == null) first else first.below(), initialMode)
     }
@@ -307,95 +315,45 @@ public class PracticeViewModel(
         requested: RunMode,
         banner: ClimbBanner? = null,
     ) {
+        guidedRunStart.cancel()
         val rung = if (plain) TempoRung.WAIT else wanted
         val mode = if (!rung.canPerform || spot != null || plain) RunMode.PRACTICE else requested
         flashTimer?.cancel()
         hintTimer?.cancel()
-        demo?.cancel()
+        demo.cancel()
         unsaved = null
         ladderDone = false
         mutableState.update {
-            PracticeState
-                .start(passage)
-                .copy(
-                    rung = rung,
-                    mode = mode,
-                    doneRungs = it.doneRungs,
-                    clickOn = it.clickOn,
-                    backingOn = it.backingOn,
-                    spotLoop = it.spotLoop,
-                    canListen = player != null && !plain,
-                    sightReading = plain,
-                    unaided = unaided && spot == null && rung == TempoRung.WAIT,
-                    staffHidden = it.staffHidden,
-                    // Hidden until `loadHints` reads the run's level, so a slow store can't flash the band at FULL.
-                    hintVisible = false,
-                    climb = banner,
-                )
+            it.resetForRun(
+                passage,
+                rung,
+                mode,
+                player != null && !plain,
+                unaided && spot == null && rung == TempoRung.WAIT,
+                banner,
+            )
         }
         val previous = run
         run =
             viewModelScope.launch {
                 previous?.cancelAndJoin()
                 loadHints()
-                hearFirst()
+                demo.hearFirst()
                 val bpm = rung.bpm(passage)
                 if (bpm == null) WaitRun().play() else playTimed(bpm)
             }
     }
 
     /** Plays the passage again for the learner (the Listen button), unless a run is under way or it is playing. */
-    public fun listen() {
-        if (!mutableState.value.showsListen) return
-        demo = startDemo()
-    }
+    public fun listen(): Unit = demo.listen()
 
     /** Stops the passage playing for the learner (the Skip button). */
-    public fun skipListening() {
-        demo?.cancel()
-    }
+    public fun skipListening(): Unit = demo.cancel()
 
-    /** Hear it first: before the first run of a passage with no attempt yet, plays it once and waits for it to end. */
-    private suspend fun hearFirst() {
-        if (!hearFirstPending || player == null) return
-        hearFirstPending = false
-        val never =
-            try {
-                attempts.lastPlayed(pieceId) == null
-            } catch (_: StorageUnavailableException) {
-                false // can't tell: don't make a returning learner wait
-            }
-        if (!never) return
-        val job = startDemo()
-        demo = job
-        job.join()
-    }
-
-    /** Plays the passage with the cursor and keys following the sound; the screen is back to rest when it ends. */
-    private fun startDemo(): Job {
-        val previous = demo
-        return viewModelScope.launch {
-            previous?.cancelAndJoin()
-            mutableState.update { it.copy(listening = true) }
-            try {
-                coroutineScope {
-                    launch { followDemo() }
-                    checkNotNull(player).play(passage.tones())
-                }
-            } finally {
-                mutableState.update { it.copy(listening = false, demoStep = null, demoKeys = emptySet()) }
-            }
-        }
-    }
-
-    /** Moves the demo cursor and its lit keys to each step as its onset comes. */
-    private suspend fun followDemo() {
-        var at = 0L
-        passage.steps.forEachIndexed { i, step ->
-            val onset = step.onsetTicks.toMillis(passage.tempoBpm)
-            delay(onset - at)
-            at = onset
-            mutableState.update { it.copy(demoStep = i, demoKeys = step.pitches) }
+    /** Starts the timed rung after a clean guided Wait take; other states ignore this intent. */
+    public fun startPreparedRun() {
+        if (mutableState.value.phase == RunPhase.PREPARED && guidedRunStart.start()) {
+            mutableState.update { it.copy(phase = RunPhase.READY) }
         }
     }
 
@@ -546,33 +504,19 @@ public class PracticeViewModel(
      * A run not yet saved is discarded.
      */
     public suspend fun close() {
+        guidedRunStart.cancel()
         flashTimer?.cancel()
         hintTimer?.cancel()
-        demo?.cancelAndJoin()
+        demo.close()
         run?.cancelAndJoin()
     }
 
-    private suspend fun playTimed(bpm: Int) {
-        val stored =
-            try {
-                calibration.latencyOffsetNanos(device.id)
-            } catch (_: StorageUnavailableException) {
-                null // can't tell: measure rather than block the run
-            }
-        runTimed(bpm, stored ?: linkOffsetNanos())
-    }
-
-    /** The measured link delay, else the transport's default; found once, before the first timed run's reader opens. */
-    private suspend fun linkOffsetNanos(): Long =
-        linkOffset ?: (
-            measureLinkLatencyNanos(device, input, output, time) ?: defaultLinkLatencyNanos(device.transport)
-        ).also { linkOffset = it }
-
-    private suspend fun runTimed(
+    private suspend fun playTimed(
         bpm: Int,
-        offsetNanos: Long,
+        preparedStart: CompletableDeferred<Unit>? = null,
     ) {
-        val timed = TimedRun(bpm, offsetNanos)
+        val offsetNanos = linkLatency.offsetNanos()
+        val timed = TimedRun(bpm, offsetNanos, preparedStart)
         val outcome =
             try {
                 timed.play()
@@ -580,7 +524,10 @@ public class PracticeViewModel(
                 pattern = null
                 withContext(NonCancellable) { metronome.stop() }
             }
-        if (outcome == RunOutcome.Dropped) return mutableState.update { it.disconnected() }
+        if (outcome == RunOutcome.Dropped) {
+            if (preparedStart != null) guidedRunStart.cancel()
+            return mutableState.update { it.disconnected() }
+        }
         // A take with no key in it (nobody there) is not saved: the run arms again, or pauses when it keeps happening.
         if (timed.silent) return afterSilentTake()
         mutableState.update { it.copy(phase = RunPhase.FINISHED, beat = 0, playNow = false) }
@@ -637,7 +584,25 @@ public class PracticeViewModel(
         recordLearning(attempt)
         refreshDoneRungs()
         if (spot == null) hintCache = null // a whole run changes the history the hint level is read from
+        if (isGuidedWaitEligible() && attempt.band == Band.CLEAN) {
+            prepareGuidedRun()
+            return
+        }
         if (!climbs || !climbsFrom(attempt)) settle(attempt, saved = true)
+    }
+
+    private fun isGuidedWaitEligible(): Boolean {
+        val current = mutableState.value
+        return guidedStep && current.rung == TempoRung.WAIT && current.mode == RunMode.PRACTICE &&
+            !plain && !current.unaided && spot == null && !playsAlong
+    }
+
+    private suspend fun prepareGuidedRun() {
+        val next = checkNotNull(TempoRung.WAIT.above())
+        val start = guidedRunStart.prepare()
+        mutableState.update { it.resetForRun(passage, next).copy(noteLabels = it.noteLabels) }
+        loadHints()
+        playTimed(checkNotNull(next.bpm(passage)), start)
     }
 
     /** Whether this saved run was a full practice or perform run that climbs: [climbAfter] has then carried on. */
@@ -816,7 +781,7 @@ public class PracticeViewModel(
 
     /** The first key of a run ends any passage playing for the learner and hides the Listen button. */
     private fun keyPressedInRun() {
-        demo?.cancel()
+        demo.cancel()
         idleTakes = 0
         // The first key of the run also ends a climb banner (and a Wait run counts it as its first note).
         if (!mutableState.value.played || mutableState.value.climb != null) {
@@ -919,6 +884,7 @@ public class PracticeViewModel(
             scope: CoroutineScope,
             ended: CompletableDeferred<Unit>,
         ) {
+            guidedRunStart.trackSustain(event)
             // Events already buffered when the tail ended are ignored.
             when {
                 ended.isCompleted -> {}
@@ -1024,6 +990,7 @@ public class PracticeViewModel(
     private inner class TimedRun(
         private val bpm: Int,
         private val latencyOffsetNanos: Long,
+        private val preparedStart: CompletableDeferred<Unit>? = null,
     ) {
         var startedAt: Instant? = null
 
@@ -1058,7 +1025,13 @@ public class PracticeViewModel(
             coroutineScope {
                 launch {
                     try {
-                        input.events(device).collect { onEvent(it) }
+                        input
+                            .events(device)
+                            .onStart {
+                                if (preparedStart != null) {
+                                    mutableState.update { it.copy(phase = RunPhase.PREPARED) }
+                                }
+                            }.collect { onEvent(it) }
                     } catch (_: MidiDeviceUnavailableException) {
                         // Not listed (or gone) when the run opened it: same as a drop.
                     }
@@ -1066,6 +1039,7 @@ public class PracticeViewModel(
                 }
                 val scope = this
                 launch {
+                    preparedStart?.await()
                     if (mutableState.value.climb !=
                         null
                     ) {
@@ -1083,9 +1057,9 @@ public class PracticeViewModel(
         private fun onEvent(event: MidiEvent) {
             // A run that started over, or whose take is over, reads nothing more.
             if (finished) return
-            if (event is NoteOn) bannerEnded.complete(Unit)
-            if (event is NoteOn) keyPressedInRun()
-            if (event is NoteOn && mutableState.value.linkResumed) mutableState.update { it.copy(linkResumed = false) }
+            guidedRunStart.trackSustain(event)
+            if (mutableState.value.phase == RunPhase.PREPARED) return onPreparedEvent(event)
+            if (event is NoteOn) onKeyPressed()
             updateKeys(event)
             val judge = judge
             when {
@@ -1105,6 +1079,37 @@ public class PracticeViewModel(
                 else -> {
                     midi += event
                     if (event is NoteOn) onNoteOn(event, judge)
+                }
+            }
+        }
+
+        private fun onKeyPressed() {
+            bannerEnded.complete(Unit)
+            keyPressedInRun()
+            if (mutableState.value.linkResumed) mutableState.update { it.copy(linkResumed = false) }
+        }
+
+        private fun onPreparedEvent(event: MidiEvent) {
+            when {
+                event is LinkResumed -> {
+                    guidedRunStart.linkResumed()
+                    mutableState.update { it.releasedAll() }
+                }
+
+                event is ControlChange && event.controller == SUSTAIN_CONTROLLER -> {
+                    if (!guidedRunStart.pedalStartsRun(passage)) {
+                        midi += event
+                    } else if (guidedRunStart.tapped(event)) {
+                        startPreparedRun()
+                    }
+                }
+
+                event is NoteOn -> {
+                    mutableState.update { it.copy(keysDown = it.keysDown + event.note) }
+                }
+
+                else -> {
+                    updateKeys(event)
                 }
             }
         }

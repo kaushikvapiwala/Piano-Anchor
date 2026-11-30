@@ -222,10 +222,38 @@ public data class KeyFlash(
     val deviationMs: Int? = null,
 )
 
+/** Clears feedback from the previous take and keeps controls and practice context. */
+internal fun PracticeState.resetForRun(
+    passage: Passage,
+    rung: TempoRung,
+    mode: RunMode = this.mode,
+    canListen: Boolean = this.canListen,
+    unaided: Boolean = this.unaided,
+    climb: ClimbBanner? = null,
+): PracticeState =
+    PracticeState.start(passage).copy(
+        rung = rung,
+        mode = mode,
+        doneRungs = doneRungs,
+        clickOn = clickOn,
+        backingOn = backingOn,
+        spotLoop = spotLoop,
+        canListen = canListen,
+        sightReading = sightReading,
+        unaided = unaided,
+        staffHidden = staffHidden,
+        // Hidden until loadHints reads the previous takes, so a slow store can't flash the band.
+        hintVisible = false,
+        climb = climb,
+    )
+
 /** Where a timed run is. Wait mode stays [READY]. */
 public enum class RunPhase {
     /** Arming: the run counts in by itself shortly. */
     READY,
+
+    /** A guided Wait take was saved cleanly; the selected timed rung waits for an explicit start input. */
+    PREPARED,
 
     /** The one-bar count-in; [PracticeState.beat] counts it. */
     COUNT_IN,

@@ -88,6 +88,8 @@ import pianoanchor.ui.shell.pianoAnchorColors
  * Under the staff one line says how to find the right key after a wrong one ("landmark hint"), with the Listen button
  * ([onListen]: the passage plays for the learner) or, while it plays, Skip ([onSkipListening]). A timed run's count-in
  * shows "3, 2, 1, Play!" over the staff; a Unit 0 passage has no staff and a taller key strip.
+ * [onStartPreparedRun] starts the count-in after a clean guided Wait take. [preparedPedalHint] tells the learner
+ * when a pedal tap can start it too.
  */
 @Composable
 public fun PracticeScreen(
@@ -105,6 +107,8 @@ public fun PracticeScreen(
     onListen: () -> Unit = {},
     onSkipListening: () -> Unit = {},
     onToggleBacking: () -> Unit = {},
+    onStartPreparedRun: () -> Unit = {},
+    preparedPedalHint: Boolean = false,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -125,10 +129,15 @@ public fun PracticeScreen(
                     onKeepLooping,
                 )
                 StaffArea(state, onKeepLooping)
-                HintRow(state, onListen, onSkipListening, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
+                val statusModifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
+                if (state.phase == RunPhase.PREPARED) {
+                    PreparedRunStatus(state.rung, onStartPreparedRun, preparedPedalHint, statusModifier)
+                } else {
+                    HintRow(state, onListen, onSkipListening, statusModifier)
+                }
                 if (state.linkResumed) LinkResumedLine(Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-                if (state.rung != TempoRung.WAIT) {
-                    RunStatus(state, Modifier.padding(horizontal = 20.dp).fillMaxWidth())
+                if (state.rung != TempoRung.WAIT && state.phase != RunPhase.PREPARED) {
+                    RunStatus(state, statusModifier)
                 }
                 state.spotLoop?.lastLoop?.let {
                     LoopResultLine(
@@ -453,7 +462,7 @@ private fun RunStatus(
                 }
             }
 
-            RunPhase.FINISHED -> {
+            RunPhase.PREPARED, RunPhase.FINISHED -> {
                 // Nothing to show: the screen is about to leave for the results.
             }
         }

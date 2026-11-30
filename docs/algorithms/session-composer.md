@@ -63,6 +63,11 @@ A song whose passage has a chord line also adds a play-along step right after pr
 song's two steps share one card, so skipping the card drops both. The order differs from the card order the composer
 emits.
 
+Today's Practise step can run a Wait take and a timed take on the same screen. A saved clean Wait take prepares the
+first timed rung. The learner starts its count-in with the button or a fresh sustain-pedal tap when pedal control is
+enabled and sustain isn't part of the music. The timed take saves through the usual pipeline and opens Results, where
+Continue completes the step. The Wait take alone leaves the step unfinished for session resume.
+
 `WeekPause` keeps the weekly days goal. A week runs Monday to Sunday; its status counts the practice days of the
 current week, the pauses left and the streak in weeks. The streak is the run of weeks before this one that either
 reached the goal or were paused, plus this week if it does. A paused week counts as met whatever was played. At most

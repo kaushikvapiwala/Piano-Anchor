@@ -116,7 +116,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Tempo ladder | The practice screen's tempo rungs: Wait, then 60/70/85/100 % of the written tempo (`TempoRung`). Each timed rung starts a tempo run; clean runs climb it ("climb"). |
 | Climb | The tempo ladder moving by itself on the practice screen (`LadderClimb`, `docs/algorithms/guidance.md`, "Ladder climb"): after `LADDER_CLEAN_RUNS` clean runs in a row on a rung a banner names the next rung and it arms; a practice run with slips banners and loops its worst bars one rung slower, then plays the whole piece again. Results open only when the climb ends. |
 | Tempo rung | One step of the tempo ladder. A timed rung shows done (blue) once a clean timed attempt exists at its tempo. |
-| Tempo run | Timed practice at a rung: one key starts a count-in, then the cursor moves with the clock, each note is judged live and the take is graded afterwards by the performance analyser. |
+| Tempo run | Timed practice at a rung. When Today's Practise step prepares a timed take after Wait, Start count-in or a fresh pedal tap starts the count-in. Once playing starts, the cursor moves with the clock, each note is judged live and the performance analyser grades the saved take. |
 | Count-in | The one bar of clicks (accented first beat) before a tempo run; tick 0 falls on the beat after it. |
 | Tempo reference | What the performance analyser times a take against (`TempoReference`): a target tempo (optionally with when beat 1 fell), the tempo fitted to the take, or none (wait mode). |
 | Tick | The unit of musical time in a passage: `TICKS_PER_QUARTER` (960) ticks per quarter note, so onsets and note lengths are whole numbers. |

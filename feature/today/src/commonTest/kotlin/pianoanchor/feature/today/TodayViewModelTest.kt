@@ -73,11 +73,19 @@ class TodayViewModelTest : TodayViewModelFixture() {
                 TodayTarget.Practice(piano.device, cold.passage.id, cold.rung, RunMode.PERFORM),
                 targetOf(cold, piano.device),
             )
+            val waitingColdOpen = cold.copy(rung = TempoRung.WAIT, mode = RunMode.PRACTICE)
+            assertEquals(
+                TodayTarget.Practice(piano.device, waitingColdOpen.passage.id, TempoRung.WAIT),
+                targetOf(waitingColdOpen, piano.device),
+            )
             // The march was played least recently, and cleanly at 60%.
             assertEquals("builtin:middle-c-march", cold.passage.id)
             assertEquals(TempoRung.P60, cold.rung)
             val song = session.cards.filterIsInstance<Card.Song>().single()
-            assertEquals(TodayTarget.Practice(piano.device, song.passage.id, song.rung), targetOf(song, piano.device))
+            assertEquals(
+                TodayTarget.Practice(piano.device, song.passage.id, song.rung, guidedStep = true),
+                targetOf(song, piano.device),
+            )
             assertEquals(
                 "Middle C",
                 vm.state.value.coldOpen

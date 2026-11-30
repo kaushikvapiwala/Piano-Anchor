@@ -32,8 +32,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
@@ -46,6 +48,8 @@ class PracticeViewModelClimbTest {
     private val clock = FakeClock(5_000_000_000)
     private val piano = FakePiano(clock).apply { inputOnly = true }
     private val attempts = FakeAttemptRepository()
+    private val settings = FakeSettingsRepository()
+    private val metronome = FakeMetronome(clock)
     private val learner = LearnerModel(Curriculum.graph, FakeLearnerRepository())
     private val c4 = MidiNote(60)
     private val d4 = MidiNote(62)
@@ -66,6 +70,7 @@ class PracticeViewModelClimbTest {
     private fun TestScope.practice(
         rung: TempoRung = TempoRung.WAIT,
         mode: RunMode = RunMode.PRACTICE,
+        guidedStep: Boolean = false,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
@@ -74,15 +79,17 @@ class PracticeViewModelClimbTest {
             piano,
             attempts,
             FakeCalibrationRepository(),
-            FakeMetronome(clock),
+            metronome,
             clock,
             FakeWallClock(Instant.parse("2026-11-13T09:00:00Z")),
             learner,
             TimeZone.UTC,
-            FakeSettingsRepository(),
-            NoteLabelsUseCase(FakeSettingsRepository(), attempts, learner, TimeZone.UTC),
+            settings,
+            NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
             rung,
             mode,
+            climbs = !guidedStep,
+            guidedStep = guidedStep,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -131,6 +138,153 @@ class PracticeViewModelClimbTest {
     /** The lead and the count-in: two bars of 4/4 below 60 pulses a minute (a beat over a second), else one. */
     private fun countInMs(beatMs: Long) =
         Tunables.TEMPO_COUNT_IN_LEAD_MS + (if (beatMs > 1_000) COUNT_IN_BEATS else 4) * beatMs
+
+    @Test
+    fun `clean guided Wait prepares first timed rung and explicit start is idempotent`() =
+        runClimbs {
+            settings.update { it.copy(pedalControlOn = false) }
+            val vm = practice(guidedStep = true)
+            waitRun()
+            advance(autoStartMs + 1_000)
+
+            assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertNotNull(attempts.get("attempt-1"))
+            assertNull(metronome.running.value)
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+
+            vm.startPreparedRun()
+            vm.startPreparedRun()
+            runCurrent()
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertNull(metronome.running.value)
+
+            advance(Tunables.TEMPO_AUTO_START_DELAY_MS)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertNotNull(metronome.running.value)
+        }
+
+    @Test
+    fun `fresh pedal release starts the prepared rung without starting on the press`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            waitRun()
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertEquals(true, vm.canStartPreparedRunWithPedal.value)
+
+            piano.press(f4)
+            runCurrent()
+            piano.release(f4)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertNull(metronome.running.value)
+
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 0))
+            runCurrent()
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+        }
+
+    @Test
+    fun `a pedal held through Wait completion must release before a fresh tap can start`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            advance(300)
+            press(c4)
+            advance(300)
+            press(d4)
+            advance(300)
+            piano.press(e4)
+            runCurrent()
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
+            runCurrent()
+            piano.release(e4)
+            runCurrent()
+            advance(Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS)
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 0))
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
+            runCurrent()
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 0))
+            runCurrent()
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+        }
+
+    @Test
+    fun `dirty guided Wait keeps the existing results flow`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            waitRun(wrong = f4)
+            runCurrent()
+
+            assertEquals(TempoRung.WAIT, vm.state.value.rung)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertEquals("attempt-1", vm.state.value.finishedAttemptId)
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+        }
+
+    @Test
+    fun `retrying a clean guided Wait save enters prepared readiness`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            attempts.failing = true
+            waitRun()
+            assertTrue(vm.state.value.saveFailed)
+
+            attempts.failing = false
+            vm.retrySave()
+            runCurrent()
+
+            assertNotNull(attempts.get("attempt-1"))
+            assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+        }
+
+    @Test
+    fun `cancelling prepared readiness by changing rung ignores later start intent`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            waitRun()
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+
+            vm.selectRung(TempoRung.P70)
+            runCurrent()
+            vm.startPreparedRun()
+            runCurrent()
+
+            assertEquals(TempoRung.P70, vm.state.value.rung)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+        }
+
+    @Test
+    fun `timed attempt begins after guided Wait and alone finishes the step`() =
+        runClimbs {
+            val vm = practice(guidedStep = true)
+            waitRun()
+            runCurrent()
+            vm.startPreparedRun()
+            advance(Tunables.TEMPO_AUTO_START_DELAY_MS)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+
+            val beatMs = 1_250L
+            timedRun(vm, beatMs)
+            runCurrent()
+
+            assertEquals("attempt-2", vm.state.value.finishedAttemptId)
+            assertNull(attempts.get("attempt-1")?.tempoBpm)
+            assertEquals(48, attempts.get("attempt-2")?.tempoBpm)
+        }
 
     /** Moves on until the run's count-in begins (the run arms itself behind its banner, if any). */
     private fun TestScope.awaitCountIn(vm: PracticeViewModel) {

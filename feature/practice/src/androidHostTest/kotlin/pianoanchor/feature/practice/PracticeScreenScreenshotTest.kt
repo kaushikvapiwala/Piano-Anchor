@@ -35,13 +35,14 @@ class PracticeScreenScreenshotTest {
     private fun capture(
         name: String,
         state: PracticeState,
+        preparedPedalHint: Boolean = false,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureRoboImage("screenshots/PracticeScreen_${name}_$theme.png") {
                 PianoAnchorTheme(
                     darkTheme = dark,
-                ) { PracticeScreen(state, {}, {}, {}, {}, {}) }
+                ) { PracticeScreen(state, {}, {}, {}, {}, {}, preparedPedalHint = preparedPedalHint) }
             }
         }
     }
@@ -138,6 +139,14 @@ class PracticeScreenScreenshotTest {
 
     @Test
     fun timedRungReady() = capture("timed_ready", timed)
+
+    @Test
+    fun guidedWaitPreparesTheFirstTimedRung() =
+        capture(
+            "guided_wait_passed",
+            start.copy(rung = TempoRung.P60, phase = RunPhase.PREPARED),
+            preparedPedalHint = true,
+        )
 
     @Test
     fun climbBannerAfterACleanRun() =

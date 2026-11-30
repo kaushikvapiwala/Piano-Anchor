@@ -98,8 +98,8 @@ staff, then the next run arms (a timed rung waits its usual auto-start delay, a 
 at once). A key pressed during the banner ends it early and, on a Wait rung, counts as the first note. The count of
 clean runs resets on a run with slips, a rung or mode change and on leaving.
 
-Not climbing, they keep the old flow and end on Results: sight-reading, placement pieces, a lesson's unaided Use run,
-the session's play-along step and any step of the one-tap session (it ends on Results with Continue; Results offer
-"Next: 70 %" inside it). Results' buttons: "Try again" plays the rung just played, "Slower: 60 %" the rung below after
-a KEEP_PRACTISING run (not from Wait), "Loop bars" as before, and "Next: 70 %" after a clean run when a faster rung
-exists.
+Sight-reading, placement pieces, a lesson's unaided Use run and play-along keep their own run flow. In Today's
+Practise step, a saved clean Wait take prepares `TempoRung.above()` on the same score. Timing starts only when the
+learner presses Start count-in or makes a fresh pedal tap with pedal control enabled. The timed take ends on Results
+with Continue. Results' buttons include "Try again" for the rung just played, "Slower: 60 %" for the rung below after
+a KEEP_PRACTISING timed run, "Loop bars" and "Next: 70 %" when a clean run has a faster rung.
