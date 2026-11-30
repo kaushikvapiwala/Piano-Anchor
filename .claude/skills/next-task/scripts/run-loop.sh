@@ -8,6 +8,9 @@
 #
 # Usage: run-loop.sh [N]          (default N=3)
 #        run-loop.sh --dry-run    (one dry-run session: shows what it would pick, changes nothing)
+#        run-loop.sh review [N]   (N Opus sessions reviewing PRs labelled awaiting-review; no spec claim)
+# The model is opus (medium effort) for every mode. Sonnet implementation sessions are started by hand
+# (claude --model sonnet) until the loop gets a --model option.
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -18,8 +21,10 @@ PR_WAIT_MIN="${PR_WAIT_MIN:-45}"
 LOCK="$LOGDIR/run-loop.lock"
 MAX=3
 MODE=unattended
-if [[ "${1:-}" == "--dry-run" ]]; then MODE=dry-run; MAX=1; elif [[ -n "${1:-}" ]]; then MAX="$1"; fi
-[[ "$MAX" =~ ^[1-9][0-9]*$ ]] || { echo "Usage: run-loop.sh [N] | --dry-run   (N: positive integer)"; exit 2; }
+if [[ "${1:-}" == "--dry-run" ]]; then MODE=dry-run; MAX=1
+elif [[ "${1:-}" == "review" ]]; then MODE=review; [[ -n "${2:-}" ]] && MAX="$2"
+elif [[ -n "${1:-}" ]]; then MAX="$1"; fi
+[[ "$MAX" =~ ^[1-9][0-9]*$ ]] || { echo "Usage: run-loop.sh [N] | --dry-run | review [N]   (N: positive integer)"; exit 2; }
 
 mkdir -p "$LOGDIR"
 AWAKE=""; command -v caffeinate >/dev/null && AWAKE="caffeinate -i"
