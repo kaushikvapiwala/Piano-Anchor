@@ -53,7 +53,8 @@ Pick the cheapest model that can do a step **without lowering quality**, and kee
 Haiku locates and quotes, it never decides. Facts that go into a spec must come back **verbatim with their
 source**, and Opus checks them first. Don't spawn a subagent for something one `grep` or a short file read can
 answer: each subagent has a cold-start cost. Always use the aliases `opus`, `sonnet`, `haiku`, never pinned IDs.
-The loop runs this session at `--effort medium`; raise it only for a decision-heavy spec.
+Effort is `medium` (project `effortLevel`, so cloud sessions get it too; `run-loop.sh` passes `--effort medium`);
+raise it only for a decision-heavy spec.
 
 **Usage limit:** if the implementer (or any subagent) stops on a usage limit, don't write its code yourself on
 Opus. Commit nothing half-done, leave the branch pushed only if it is green, release the claim and stop with
