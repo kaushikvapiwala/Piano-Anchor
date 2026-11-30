@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Prepares a Claude Code or Codex cloud machine so `./gradlew fastCheck` runs: Android SDK, Gradle mirror and retries,
+# Prepares a Claude Code cloud machine so `./gradlew fastCheck` runs: Android SDK, Gradle mirror and retries,
 # git hooks, and a warm Gradle (JDK 25, dependencies, build cache). Two modes:
 # - SessionStart hook (no argument): does nothing outside the cloud (CLAUDE_CODE_REMOTE != true). On a machine
 #   restored from a cached environment everything is already there, so it only checks and starts the daemon.
-# - `--env-setup`: the cloud environment's setup script, Claude Code or Codex (docs/cloud-environment.md).
-#   Claude snapshots its result for about 7 days, but only when setup ends within about 5 minutes, so the
-#   warm-up build stops at ENV_SETUP_BUDGET seconds (default 270) whatever it reached; the build cache keeps
-#   every finished task.
+# - `--env-setup`: the cloud environment's setup script (docs/cloud-environment.md). The cloud snapshots its
+#   result for about 7 days, but only when setup ends within about 5 minutes, so the warm-up build stops at
+#   ENV_SETUP_BUDGET seconds (default 270) whatever it reached; the build cache keeps every finished task.
 # Never blocks the session: failures print a message and exit 0, and fastCheck then fails with its own clear error.
 set -euo pipefail
 

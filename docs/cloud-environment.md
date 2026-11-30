@@ -36,25 +36,29 @@ Gradle build cache, so a session's first build reuses it for modules that have n
 
 ## Codex cloud
 
-Codex cloud tasks have the same cold start: a fresh container with no Android SDK, JDK 25 or Gradle caches.
-Codex runs the environment's setup script inside the checkout and caches the resulting container, so the same
-`--env-setup` mode applies. Codex runs no Claude Code hooks; the git hooks still apply.
+The Codex environment's own setup script installs JDK 25, the Android SDK and the Gradle distribution under
+`/workspace/.piano-anchor-tools` (checksum-verified, with the proxy and `org.gradle.workers.max=4` written by
+`activate.sh`), and runs `installGitHooks`. Keep that script; `cloud_setup.sh` is for Claude Code machines.
+Codex caches the container after setup, so add two things to it:
 
-In Codex, open the environment the Piano Anchor tasks use and set:
+1. Mark the machine as a cloud machine, so pre-push skips `ciBuild` (CI runs it on every PR). Add the line to the
+   `activate.sh` heredoc, and also set `PIANO_ANCHOR_CLOUD=true` as an environment variable in the Codex
+   environment, since `git push` may run in a shell that did not source `activate.sh`:
 
-- **Environment variable** `PIANO_ANCHOR_CLOUD=true`. Pre-push then skips `ciBuild`, as in Claude cloud sessions,
-  because CI runs it on every PR. Pre-commit still runs `fastCheck`, skipping a tree that already passed.
-- **Setup script**:
+   ```bash
+   export PIANO_ANCHOR_CLOUD=true
+   ```
 
-  ```bash
-  ENV_SETUP_BUDGET=900 ./scripts/cloud_setup.sh --env-setup
-  ```
+2. Warm the Gradle dependencies and build cache at the end, after `installGitHooks`. Otherwise every task
+   downloads about 1.3 GB of dependencies and compiles every module before its first useful `fastCheck`, and
+   fails if the agent phase has no internet access:
 
-  The budget is longer than Claude's because a Codex task's agent phase may have no internet access: every
-  dependency, the JDK and the Robolectric jar must be in the container before it starts. Lower it if setup hits
-  Codex's own time limit; the build cache keeps whatever finished.
-- **Agent internet access**: allow at least Maven Central (or its Google mirror), `dl.google.com` and the
-  Gradle plugin portal, or a dependency change on `main` fails offline until the container is rebuilt.
+   ```bash
+   # Warm dependencies (Robolectric's Android jar too) and the build cache; the cached container keeps them.
+   timeout 1200 ./gradlew --console=plain --continue -q fastCheck ||
+     echo "warm-up stopped or failed; the build cache keeps what finished"
+   ./gradlew --stop
+   ```
 
-Codex rebuilds the cached container when the setup script or environment settings change, so edit the script
-(a comment is enough) after a dependency or toolchain upgrade lands on `main`.
+   Lower the timeout if setup hits Codex's own limit. Edit the script (a comment is enough) after a dependency
+   or toolchain upgrade lands on `main`, so Codex rebuilds the cached container.

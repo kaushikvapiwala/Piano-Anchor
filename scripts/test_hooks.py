@@ -351,10 +351,10 @@ class PrePushHookTest(TempRepo):
         self.assertEqual(self.push(f"refs/heads/x {self.SHA} refs/heads/x {self.ZERO}", PIANO_ANCHOR_CLOUD="true"), 0)
         self.assertEqual(self.builds(), [])
 
-    def test_documented_codex_setup_marks_the_cloud_and_runs_the_env_setup_mode(self) -> None:
+    def test_documented_codex_setup_marks_the_cloud_and_warms_the_build(self) -> None:
         doc = (ROOT / "docs" / "cloud-environment.md").read_text()
-        self.assertIn("PIANO_ANCHOR_CLOUD=true", doc)
-        self.assertIn("./scripts/cloud_setup.sh --env-setup", doc)
+        self.assertIn("export PIANO_ANCHOR_CLOUD=true", doc)
+        self.assertIn("fastCheck", doc[doc.index("## Codex cloud"):])
 
     def builds(self) -> list[str]:
         log = self.repo / "runs.log"
