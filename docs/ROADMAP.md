@@ -40,30 +40,30 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Scrolling staff** (spec #387) [#362]: move notes toward the fixed plum line, with the line prompt in place of the countdown.
-2. **Still staff for reduced motion** (spec #388) [#387]: a moving marker and page turns when the system asks for less motion.
-3. **Memory mode** (spec #373) [#387]: play a piece with the notes hidden ahead of the line, earn a Memorised badge on a later day, and keep the key band to Wait.
-4. **Listen, tap and play** (spec #347) [#343, #387, #356]: teach new rhythms and rests on any MIDI key before adding pitch.
-5. **Selected MIDI readiness** (spec #359) [#342]: verify the selected playable input over BLE or USB.
-6. **Selected piano everywhere** (spec #385) [#359]: every screen practises on the selected piano.
-7. **Choose and confirm the piano** (spec #386) [#359]: pick among connected inputs on Pianos and confirm with a first note.
-8. **Persistent Forget** (spec #360) [#359]: a forgotten piano never reconnects by itself.
-9. **Empty service cache** (spec #389) [#360]: offer paired Bluetooth devices whose MIDI service was never cached.
-10. **Pianos Forget and Try as piano** (spec #390) [#360, #389, #386]: wire Forget, Connect and Try as piano on Pianos.
-11. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
-12. **Resume the interrupted phrase** (spec #361) [#359, #356, #363]: restore the checkpoint and prepare a fresh count-in after reconnect.
-13. **Start key setting** (spec #364) [#359]: assign an optional piano key that can start a prepared run.
-14. **Start key on ready screens** (spec #396) [#364, #356]: accept a fresh tap of the Start key where it can't collide with the music.
-15. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
-16. **Rest check engine** (spec #366) [#357, #358]: a later-day rest phrase per day, its due rule and the entry words.
-17. **Rest check on Today** (spec #400) [#366, #357]: offer the check in the warm-up and run it unaided.
-18. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
-19. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
-20. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
+1. **Still staff for reduced motion** (spec #388) [#387]: a moving marker and page turns when the system asks for less motion.
+2. **Memory mode** (spec #373) [#387]: play a piece with the notes hidden ahead of the line, earn a Memorised badge on a later day, and keep the key band to Wait.
+3. **Listen, tap and play** (spec #347) [#343, #387, #356]: teach new rhythms and rests on any MIDI key before adding pitch.
+4. **Selected piano everywhere** (spec #385) [#359]: every screen practises on the selected piano.
+5. **Choose and confirm the piano** (spec #386) [#359]: pick among connected inputs on Pianos and confirm with a first note.
+6. **Persistent Forget** (spec #360) [#359]: a forgotten piano never reconnects by itself.
+7. **Empty service cache** (spec #389) [#360]: offer paired Bluetooth devices whose MIDI service was never cached.
+8. **Pianos Forget and Try as piano** (spec #390) [#360, #389, #386]: wire Forget, Connect and Try as piano on Pianos.
+9. **Resume the interrupted phrase** (spec #361) [#359, #356, #363]: restore the checkpoint and prepare a fresh count-in after reconnect.
+10. **Start key setting** (spec #364) [#359]: assign an optional piano key that can start a prepared run.
+11. **Start key on ready screens** (spec #396) [#364, #356]: accept a fresh tap of the Start key where it can't collide with the music.
+12. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
+13. **Rest check engine** (spec #366) [#357, #358]: a later-day rest phrase per day, its due rule and the entry words.
+14. **Rest check on Today** (spec #400) [#366, #357]: offer the check in the warm-up and run it unaided.
+15. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
+16. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
+17. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
+
+- **Scrolling staff alignment (#387):** on a BLE and a USB piano, check that the click, the note crossing the
+  plum line and the judging agree by ear and eye at 60% and 100%.
 
 - **Guided Wait-to-tempo handoff (#383):** on a real Android phone, start a Today Practise step at Wait over BLE
   and again over USB. Play a clean Wait take and check that the same score stays open at 60% while timing waits.
