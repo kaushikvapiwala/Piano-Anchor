@@ -114,6 +114,10 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 
 ### Tempo runs
 
+The scrolling staff layout maps score ticks to distance at a constant scale. The play line sits one quarter of the
+way across the space after the pinned clef, key and meter. At the run’s tempo, three seconds of music fit to the
+right of the line. Dense passages expand the scale to keep at least 28 dp between consecutive note or rest onsets.
+
 - **Tempo ladder**: every chip selects its rung (selecting ends and discards the run). Selected is plum; a rung with a
   clean timed attempt at its tempo is drawn blue and read as "60%, done". Chips keep their 30 dp look inside a 48 dp
   touch target. The subtitle reads "Tempo run, 56 BPM".

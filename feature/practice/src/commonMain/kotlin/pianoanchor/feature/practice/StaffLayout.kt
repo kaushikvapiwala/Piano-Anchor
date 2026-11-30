@@ -70,7 +70,7 @@ private const val LEAD_DP = 28f
 private const val END_MARGIN_DP = 24f
 
 /** The smallest gap between two steps, in dp: 19 dp noteheads stay apart (sharps and ledger lines may touch). */
-private const val MIN_GAP_DP = 28f
+internal const val MIN_GAP_DP = 28f
 
 /** The most a bar line sits before the note that starts its bar, in dp: clear of its sharp when gaps allow. */
 private const val BAR_CLEARANCE_DP = 30f
@@ -207,12 +207,7 @@ internal fun staffLayout(
         noteX = noteX,
         barLineX = barLineX,
         finalBarX = x(endTicks),
-        hollow =
-            steps.indices.map { i ->
-                engraved.chords
-                    .filter { it.stepIndex == i && it.value.ticks >= HOLLOW_MIN_TICKS }
-                    .flatMapTo(LinkedHashSet()) { chord -> chord.notes.map { it.pitch } }
-            },
+        hollow = hollowPitches(steps.size, engraved),
         keyWidth = keyWidth,
         restX = engraved.rests.map { x(it.onsetTicks) },
         chords = chords,
@@ -224,8 +219,19 @@ internal fun staffLayout(
     )
 }
 
+/** Per step, the pitches drawn hollow: those of a chord of a half note or longer. */
+internal fun hollowPitches(
+    stepCount: Int,
+    engraved: Engraved,
+): List<Set<MidiNote>> =
+    (0 until stepCount).map { i ->
+        engraved.chords
+            .filter { it.stepIndex == i && it.value.ticks >= HOLLOW_MIN_TICKS }
+            .flatMapTo(LinkedHashSet()) { chord -> chord.notes.map { it.pitch } }
+    }
+
 /** Where a rest's symbol ends: a whole rest fills its bar, whatever the metre. */
-private fun EngravedRest.endTicks(barTicks: Int): Int =
+internal fun EngravedRest.endTicks(barTicks: Int): Int =
     if (value == NoteValue.WHOLE) (onsetTicks / barTicks + 1) * barTicks else onsetTicks + value.ticks
 
 /**
@@ -233,7 +239,7 @@ private fun EngravedRest.endTicks(barTicks: Int): Int =
  * [STEM_LENGTH_HALF_SPACES] half spaces from the notehead farthest along it; the stems of a beam group all end at the
  * farthest tip of the group, where its beam runs.
  */
-private fun chordShapes(
+internal fun chordShapes(
     engraved: Engraved,
     noteX: List<Float>,
 ): Pair<List<ChordShape>, List<BeamShape>> {

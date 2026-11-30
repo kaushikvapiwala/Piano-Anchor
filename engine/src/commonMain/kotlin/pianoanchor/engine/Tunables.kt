@@ -372,6 +372,26 @@ public object Tunables {
     public const val METRONOME_CHUNK_MS: Long = 10
 
     /**
+     * Where the scrolling staff's play line sits, as a fraction of the width right of the pinned clef, key and time
+     * signature (measured from where they end).
+     *
+     * Why: some just-played notes stay visible with their marks, and most of the width shows what is coming. Measured
+     * from the end of the pinned signs, not the staff's edge, so the history left of the line isn't hidden under them.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val PLAY_LINE_FRACTION: Float = 0.25f
+
+    /**
+     * Seconds of music the scrolling staff shows to the right of the play line at the run's tempo.
+     *
+     * Why: a beginner's eye-hand span is short, about one to two bars at beginner tempos.
+     *
+     * Source: owner decision 2026-11-29.
+     */
+    public const val STAFF_LOOKAHEAD_S: Float = 3.0f
+
+    /**
      * How many times per beat a tempo run moves the practice cursor and checks the clock (4 = every quarter beat).
      *
      * Why: fine enough that the cursor never looks late against a click, coarse enough to stay a few redraws per second
