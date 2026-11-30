@@ -106,7 +106,8 @@ Fixes go in **new commits**; never amend or force-push. Run `fastCheck` again af
 - Push, open a ready (not draft) PR with a Conventional Commit title and `Closes #N`. Auto-merge and review
   differ by harness: see the skill. **Don't wait for CI or the merge;** the next session checks with one call.
   Read CI with `gh pr checks` or `gh pr view --json statusCheckRollup`; never call the branch-protection API
-  (the token cannot read it).
+  (the token cannot read it). Claude Code cloud sessions refuse GraphQL, so `gh pr` and `gh issue` fail there:
+  use the `gh api` REST calls listed in the Claude skill.
   If CI failed, pull only the failing step and error lines from the failed run's log; fix with new commits.
 
 ## 8. Limits

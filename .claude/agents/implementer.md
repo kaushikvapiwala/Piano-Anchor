@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Bash
 You implement exactly one spec issue in this repository.
 
 ## Inputs
-- The issue: `gh issue view <N> --comments`. It is the whole spec.
+- The issue: `gh issue view <N> --comments` (in a Claude cloud session, which refuses GraphQL: `gh api repos/kaushikvapiwala/Piano-Anchor/issues/<N>` and `.../issues/<N>/comments`). It is the whole spec.
 - `AGENTS.md` (and any nested `AGENTS.md` in the modules you touch) plus the files the issue names.
 - Nothing else. **Never open `../Research/`** or any path outside the repository. Every fact you need is in the issue.
 

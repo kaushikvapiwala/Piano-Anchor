@@ -21,8 +21,26 @@ Effort is `medium` (project `effortLevel`; `run-loop.sh` passes `--effort medium
 decision-heavy spec.
 
 ## GitHub access
-Use `gh` (cloud environments set `GH_TOKEN`, see `docs/cloud-environment.md`). If `gh auth status` fails, use the
-GitHub MCP tools (`create_pull_request`, `enable_pr_auto_merge`, issue and PR read tools). Same steps, other tool.
+Use `gh` (cloud environments set `GH_TOKEN`, see `docs/cloud-environment.md`). Test access with `gh api user`, not
+`gh auth status`: in Claude cloud sessions the proxy authenticates for you and `gh auth status` always reports the
+token invalid. If `gh api user` fails, use the GitHub MCP tools (`create_pull_request`, `enable_pr_auto_merge`,
+issue and PR read tools). Same steps, other tool.
+
+**Claude Code cloud sessions (scheduled `implement` and `review` too) refuse GitHub GraphQL**, so every `gh pr …`
+and `gh issue …` command and `gh api graphql` fails there with HTTP 403. `scripts/queue_claim.py` uses REST only.
+Everything else goes through `gh api` REST (`R` = `repos/kaushikvapiwala/Piano-Anchor`):
+| Instead of | Use |
+|---|---|
+| `gh issue view N --comments` | `gh api R/issues/N` and `gh api R/issues/N/comments` |
+| `gh issue comment N` / `gh pr comment N` | `gh api R/issues/N/comments -f body=…` |
+| `gh issue edit N --add-label x` / `--remove-label x` | `gh api R/issues/N/labels -f 'labels[]=x'` / `gh api -X DELETE R/issues/N/labels/x` |
+| `gh pr list --label awaiting-review` | `gh api 'R/issues?state=open&labels=awaiting-review&sort=created&direction=asc'` (entries with `pull_request`) |
+| `gh pr view N` / `gh pr diff N` | `gh api R/pulls/N` / `git fetch origin pull/N/head` and `git diff` |
+| `gh pr checks N` | `gh api R/commits/SHA/check-runs` and `gh api R/commits/SHA/status` (SHA = the PR's `head.sha`) |
+| `gh run view ID --log-failed` | `gh api R/actions/jobs/JOB/logs` for the failed job of `gh api R/actions/runs/ID/jobs` |
+| `gh pr create` | `gh api R/pulls -f title=… -f head=BRANCH -f base=main -f body=…` |
+| `gh pr merge --auto --squash` | `gh api -X PUT R/pulls/N/ccr/auto_merge -f merge_method=squash` |
+| `gh pr close N` | `gh api -X PATCH R/pulls/N -f state=closed` |
 
 ## Opus session
 - **Claimed mechanical spec:** implement it (directly or via the `implementer` subagent), run `/code-review medium`

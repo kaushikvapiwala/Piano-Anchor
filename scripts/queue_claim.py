@@ -235,39 +235,79 @@ def release(request: Request, claim_id: str, spec: "int | str") -> None:
             raise
 
 
-def gh(*args: str) -> str:
+# GitHub's closing keywords in a PR body ("Closes #12", "fixes: owner/repo#12"), as its closing references read them.
+CLOSING_REFERENCE = re.compile(
+    rf"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:{REPO[0]}/{REPO[1]})?#(\d+)\b", re.IGNORECASE
+)
+REPO_API = f"repos/{REPO[0]}/{REPO[1]}"
+PAGE_SIZE = 100
+
+
+def rest_get(path: str) -> "dict | list | None":
+    """GET over GitHub's REST API (Claude cloud sessions refuse GraphQL); None when GitHub answers 404."""
     try:
-        response = subprocess.run(["gh", *args], text=True, capture_output=True, timeout=60, check=False)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise ClaimError(f"gh could not read GitHub: {error}") from error
-    if response.returncode and not response.stdout.strip():
-        raise ClaimError(f"gh could not read GitHub: {response.stderr.strip()}")
-    return response.stdout
+        return github_request("GET", path)
+    except ApiError as error:
+        if error.status == 404:
+            return None
+        raise ClaimError(f"gh could not read GitHub ({path}): {error}") from error
+
+
+def open_pulls() -> list[dict]:
+    pulls: list[dict] = []
+    for page in range(1, 100):
+        batch = rest_get(f"{REPO_API}/pulls?{urlencode({'state': 'open', 'per_page': PAGE_SIZE, 'page': page})}")
+        if not isinstance(batch, list):
+            raise ClaimError("gh returned unreadable pull request data")
+        pulls += batch
+        if len(batch) < PAGE_SIZE:
+            break
+    return pulls
+
+
+def pull_details(pull: dict, closes: list[int]) -> dict:
+    """The fields `assess` reads, in `gh pr list --json` shape: mergeable, statusCheckRollup, labels."""
+    number, sha = pull["number"], pull["head"]["sha"]
+    detail = rest_get(f"{REPO_API}/pulls/{number}") or {}
+    runs = rest_get(f"{REPO_API}/commits/{sha}/check-runs?{urlencode({'per_page': PAGE_SIZE})}") or {}
+    statuses = rest_get(f"{REPO_API}/commits/{sha}/status") or {}
+    conflicting = detail.get("mergeable_state") == "dirty" or detail.get("mergeable") is False
+    checks = [{"conclusion": (run.get("conclusion") or "").upper() or None} for run in runs.get("check_runs", [])]
+    checks += [{"state": (status.get("state") or "").upper()} for status in statuses.get("statuses", [])]
+    return {
+        "number": number,
+        "closingIssuesReferences": [{"number": n} for n in closes],
+        "mergeable": "CONFLICTING" if conflicting else "MERGEABLE" if detail.get("mergeable") else "UNKNOWN",
+        "statusCheckRollup": checks,
+        "labels": [{"name": item["name"]} for item in pull.get("labels") or []],
+    }
 
 
 def github_lookup(numbers: list[int]) -> tuple[dict[int, dict], list[dict]]:
-    """One GraphQL call for the needed issues and one `gh pr list` call for open PRs."""
-    fields = "number state stateReason labels(first:20){nodes{name}}"
-    aliases = " ".join(f"i{n}: issue(number: {n}) {{ {fields} }}" for n in sorted(set(numbers)))
-    query = f'query {{ repository(owner: "{REPO[0]}", name: "{REPO[1]}") {{ {aliases} }} }}'
+    """The needed issues and the open PRs that close one of them, over REST only.
+
+    Claude Code cloud sessions refuse GitHub GraphQL (and with it `gh pr list` and `gh issue view`), so every read
+    here is a plain `gh api` REST call. A PR's closing references come from its body's closing keywords.
+    """
+    wanted = set(numbers)
     issues: dict[int, dict] = {}
-    if numbers:
+    for number in sorted(wanted):
+        issue = rest_get(f"{REPO_API}/issues/{number}")
+        if not isinstance(issue, dict) or "pull_request" in issue:
+            continue
         try:
-            # A missing number makes gh exit non-zero but the JSON still carries the rest.
-            repository = json.loads(gh("api", "graphql", "-f", f"query={query}"))["data"]["repository"]
-        except (KeyError, TypeError, ValueError) as error:
-            raise ClaimError(f"gh returned unreadable issue data: {error}") from error
-        for issue in filter(None, repository.values()):
-            issues[issue["number"]] = {
-                "state": issue["state"],
-                "reason": issue.get("stateReason"),
-                "labels": {node["name"] for node in issue["labels"]["nodes"]},
+            issues[number] = {
+                "state": issue["state"].upper(),
+                "reason": (issue.get("state_reason") or "").upper() or None,
+                "labels": {item["name"] for item in issue["labels"]},
             }
-    fields = "number,closingIssuesReferences,mergeable,statusCheckRollup,labels"
-    try:
-        prs = json.loads(gh("pr", "list", "--state", "open", "--json", fields, "--limit", "200"))
-    except ValueError as error:
-        raise ClaimError(f"gh returned unreadable pull request data: {error}") from error
+        except (KeyError, TypeError, AttributeError) as error:
+            raise ClaimError(f"gh returned unreadable issue data: {error}") from error
+    prs = []
+    for pull in open_pulls():
+        closes = sorted({int(n) for n in CLOSING_REFERENCE.findall(pull.get("body") or "")} & wanted)
+        if closes:
+            prs.append(pull_details(pull, closes))
     return issues, prs
 
 
