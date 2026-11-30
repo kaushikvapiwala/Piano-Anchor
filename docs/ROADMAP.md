@@ -68,6 +68,14 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 26. **Week recap follows the pedal setting** (spec #416) [#406, #408]: the week's Next skips pedal concepts without a pedal.
 27. **Course 3 map** (spec #417): record course 3's units, concepts and candidate songs.
 28. **Unit 8, moving the hand** (spec #418) [#406]: middle C position, hand shifts, ledger notes and Twinkle, Twinkle.
+29. **Unit 9, broken chords and inversions** (spec #421) [#418]: inversions, broken chords, waltz bass and Daisy Bell.
+30. **Sight level 15 and Twinkle in placement** (spec #422) [#418]: a hand shift in sight-reading; the placement test's ninth piece.
+31. **Pickup bars** (spec #423): a short first bar in the model, note text and engraving.
+32. **Draw pickup bars** (spec #424) [#423]: the staff draws them; Amazing Grace starts with a pickup.
+33. **Unit 10, pickups and 6/8** (spec #425) [#424, #421]: the pickup, 6/8's two beats, its long-short lilt and Silent Night.
+34. **Chord fit** (spec #426): judge a free left hand against chord symbols.
+35. **Chord symbols on lead sheets** (spec #427) [#426]: draw the symbols above the staff.
+36. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
