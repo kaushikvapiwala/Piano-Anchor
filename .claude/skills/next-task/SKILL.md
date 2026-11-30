@@ -53,6 +53,11 @@ Pick the cheapest model that can do a step **without lowering quality**, and kee
 Haiku locates and quotes, it never decides. Facts that go into a spec must come back **verbatim with their
 source**, and Opus checks them first. Don't spawn a subagent for something one `grep` or a short file read can
 answer: each subagent has a cold-start cost. Always use the aliases `opus`, `sonnet`, `haiku`, never pinned IDs.
+The loop runs this session at `--effort medium`; raise it only for a decision-heavy spec.
+
+**Usage limit:** if the implementer (or any subagent) stops on a usage limit, don't write its code yourself on
+Opus. Commit nothing half-done, leave the branch pushed only if it is green, release the claim and stop with
+`NEXT_TASK_STATUS: error — usage limit, resets <time>`, so Codex or a later session picks the spec up.
 
 ## 1. Orient (keep it cheap)
 0. Check the session runs **inside the repo** (repo root has `AGENTS.md`). Started elsewhere, the repo's
@@ -114,13 +119,17 @@ posting. Mechanical specs: check public-safety, post with Assumptions.
   `subagent_type: "general-purpose"`, `model: "sonnet"`, and the brief plus the body of
   `.claude/agents/implementer.md`. Never with `isolation: "worktree"` (hooks resolve the main checkout).
 - **Do it yourself only** when the change is tiny (about 20 lines), or mainly diagnosis or orchestration text.
-- Afterwards check the branch and run `./gradlew fastCheck` yourself: never trust a reported green.
+- Afterwards check the branch and run `python3 .claude/hooks/stop_fastcheck.py pre-commit`: it runs `fastCheck`
+  unless the hooks recorded a pass for this exact tree. Never trust a green the implementer only reports.
 - A question or deviation from the implementer: answer it from the roadmap, ADRs or code (owner only if
   needed), **edit the issue** so the spec stays the source of truth, re-run if needed, and add a line to the
   spec template above or `AGENTS.md` so the next spec covers it (ratchet rule).
 
 ## 3. Review on Opus (always)
-Run `/code-review` on the branch diff against `main` and fix real findings. Cleanup by what the PR touches:
+Run `/code-review medium` on the branch diff against `main` (`/code-review high` when it changes a
+`pianoanchor.kmp-library` module: the 100%-coverage code such as engine,
+model, ports and adapters) and fix real findings. Once per PR,
+plus one re-review only if the fixes were large. Cleanup by what the PR touches:
 | PR touches | Cleanup |
 |---|---|
 | Only docs, CI, config, hooks, scripts | none |
