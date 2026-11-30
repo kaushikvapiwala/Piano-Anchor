@@ -6,14 +6,18 @@ Each spec has its own claim, so runners work on different independent specs at t
 
 ## Select and finish one item
 
-1. Pull main, then claim a spec before editing or changing an implementation PR. `python3 -I scripts/queue_claim.py next <runner>`
-   picks and claims the first claimable item and prints `<spec> <token>`. The Claude `run-loop.sh` wrapper
-   does this once per session and passes `PIANO_ANCHOR_QUEUE_CLAIM` (the token) and `PIANO_ANCHOR_QUEUE_SPEC`
-   (the spec). A direct session runs `next` itself. Dry runs, grilling and review with no changes to the PR or
+1. Claim a spec before editing or changing an implementation PR. `python3 -I scripts/queue_claim.py next <runner>`
+   reads “Next up” from origin/main, picks and claims the first claimable item and prints `<spec> <token>`, or
+   `<spec> <token> <pr>` when that spec has an open PR to continue. The Claude `run-loop.sh` wrapper
+   does this once per session and passes `PIANO_ANCHOR_QUEUE_CLAIM` (the token), `PIANO_ANCHOR_QUEUE_SPEC`
+   (the spec) and `PIANO_ANCHOR_QUEUE_PR` (the PR, often empty). A direct session runs `next` itself. Dry runs, grilling and review with no changes to the PR or
    branch need no claim.
 2. An item is claimable when its spec issue is open, labelled ready and not labelled needs-owner. Each bracketed
-   dependency spec must be closed, which means it is implemented on main. No open PR may contain `Closes #N`
-   for it: that PR's own session continues the work. `next` skips every other item, one stderr line each
+   dependency spec must be closed as completed, which means it is implemented on main. If an open PR closes the
+   spec (GitHub's closing references), its own session continues the work, so the item is skipped while that PR
+   is green or pending and mergeable. When a check failed or was cancelled, or the PR conflicts, the item is
+   claimable and `next` prints the PR: continue that PR with new commits instead of starting fresh. `next`
+   skips every other item, one stderr line each
    with the reason, and also skips a spec another runner holds. It exits 3 when nothing is claimable, and the
    session stops. A draft spec, unknown GitHub state or failed claim also ends the unattended session.
 3. Before pushing or modifying the PR, verify your claim on that spec. The implementation PR closes the spec
@@ -30,7 +34,10 @@ titled `chore(roadmap): drop finished items`.
 
 - Before claiming, a session runs `python3 -I scripts/queue_claim.py prune`. It prints the “Next up” lines
   whose spec issue is closed.
-- If it prints lines and no open PR has a `chore(roadmap)` title, the session removes those lines (renumbering
+- If it prints lines, the session takes the cleanup claim with `acquire-roadmap <runner>` (one fixed file,
+  `.piano-anchor-queue-claims/roadmap.json`; busy means skip the cleanup) and releases it with
+  `release-roadmap <token>` after opening the PR.
+- With that claim, if no open PR has a `chore(roadmap)` title, the session removes those lines (renumbering
   the rest), adds follow-ups from merged PRs' “Follow-ups” sections, flips phase statuses, and opens that PR
   with auto-merge. Then it continues with its own spec.
 - `./gradlew docsCheck` passes with closed specs still listed, so a late cleanup never blocks a feature.
@@ -40,8 +47,9 @@ titled `chore(roadmap): drop finished items`.
 Run from the repo. Save the token locally for this session.
 
 ```sh
-# Before implementation: first claimable spec; prints "<spec> <token>"
-read -r spec claim < <(python3 -I scripts/queue_claim.py next codex) || exit $?
+# Before implementation: first claimable spec; prints "<spec> <token>" or "<spec> <token> <pr>"
+picked=$(python3 -I scripts/queue_claim.py next codex) || exit $?
+read -r spec claim pr <<<"$picked"
 # Or claim a spec you already know
 claim=$(python3 -I scripts/queue_claim.py acquire codex "$spec") || exit $?
 # Before publishing
@@ -57,7 +65,8 @@ or unreadable claim also stops implementation.
 ## Claim via the GitHub connector
 
 For sessions that have GitHub tools but no working CLI, pick the spec by hand with the same rules as above
-(roadmap, issue labels, dependencies, open PRs). Use the same upstream repository, branch
+(roadmap on main, issue labels, dependencies, open PRs). Do not claim while the old global file
+`.piano-anchor-queue-claim.json` exists on the coordination branch. Use the same upstream repository, branch
 `chore/queue-coordination` and path `.piano-anchor-queue-claims/spec-<N>.json`, one file per spec.
 
 - Acquire with **Create file** on the coordination branch. The JSON content contains `runner` (`codex` or

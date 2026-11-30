@@ -4,8 +4,11 @@
 Each spec has its own claim file, `.piano-anchor-queue-claims/spec-<N>.json` on the coordination branch, so
 runners work on different independent specs at the same time. Commands: `acquire|verify|heartbeat|release
 <runner|token> <spec>`, `status` (every claim), `next <runner>` (claim the first claimable "Next up" item of
-`docs/ROADMAP.md` and print `<spec> <token>`; exit 3 when none is) and `prune` (print "Next up" lines whose spec
-issue is closed, for the roadmap cleanup PR).
+`docs/ROADMAP.md` on origin/main and print `<spec> <token>`, plus a third field, the open PR to continue, when
+that PR has red CI or conflicts; exit 3 when nothing is claimable), `prune` (print "Next up" lines whose spec issue
+is closed, for the roadmap cleanup PR) and `acquire-roadmap|release-roadmap` (the one claim that guards that
+cleanup PR, at `.piano-anchor-queue-claims/roadmap.json`). While the old global
+`.piano-anchor-queue-claim.json` exists, `acquire` and `next` refuse (exit 3).
 
 A claim goes stale when neither `started_at` nor `heartbeat_at` is newer than STALE_AFTER. The next `acquire`
 deletes a stale claim (checked against its blob SHA) and creates its own, so a runner that crashed or hung no
@@ -35,19 +38,28 @@ CLAIM_DIR = "repos/kaushikvapiwala/Piano-Anchor/contents/.piano-anchor-queue-cla
 CLAIM_LIST = f"{CLAIM_DIR}?{urlencode({'ref': CLAIM_BRANCH})}"
 RUNNERS = ("codex", "claude-code")
 Request = Callable[..., "dict | list"]
-# Returns (issues, open PRs) as `gh ... --json` lists: issues carry number, state, labels; PRs number, body.
-Lookup = Callable[[], "tuple[list[dict], list[dict]]"]
-CLOSES = re.compile(r"\bcloses #(\d+)\b", re.IGNORECASE)
+# Lookup(numbers) -> (issues, open PRs). Issues map number -> {"state", "reason", "labels": set}; unknown numbers are
+# absent. PRs are `gh pr list --json` dicts: number, closingIssuesReferences, mergeable, statusCheckRollup.
+Lookup = Callable[[list[int]], "tuple[dict[int, dict], list[dict]]"]
+ReadRoadmap = Callable[[], str]
+LEGACY_PATH = "repos/kaushikvapiwala/Piano-Anchor/contents/.piano-anchor-queue-claim.json"
+REPO = ("kaushikvapiwala", "Piano-Anchor")
+BAD_CHECKS = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "ERROR"}
 Clock = Callable[[], datetime]
 # Long enough for one task between heartbeats; run-loop.sh sends one every 10 minutes.
 STALE_AFTER = timedelta(minutes=90)
 
 
-def claim_path(spec: int) -> str:
-    return f"{CLAIM_DIR}/spec-{spec}.json"
+# A claim target is a spec number, or "roadmap" for the roadmap cleanup claim.
+def claim_path(spec: "int | str") -> str:
+    return f"{CLAIM_DIR}/{'roadmap' if spec == 'roadmap' else f'spec-{spec}'}.json"
 
 
-def claim_get(spec: int) -> str:
+def label(spec: "int | str") -> str:
+    return "Roadmap cleanup" if spec == "roadmap" else f"Spec #{spec}"
+
+
+def claim_get(spec: "int | str") -> str:
     return f"{claim_path(spec)}?{urlencode({'ref': CLAIM_BRANCH})}"
 
 
@@ -90,7 +102,7 @@ def github_request(method: str, path: str, body: dict | None = None) -> dict:
         raise ApiError(None, "GitHub returned an unreadable claim response") from error
 
 
-def read_claim(request: Request, spec: int) -> tuple[dict, str] | None:
+def read_claim(request: Request, spec: "int | str") -> tuple[dict, str] | None:
     try:
         file = request("GET", claim_get(spec))
     except ApiError as error:
@@ -125,25 +137,39 @@ def is_stale(claim: dict, now: datetime) -> bool:
     return now - last_seen(claim) > STALE_AFTER
 
 
-def busy(claim: dict, spec: int) -> ClaimBusy:
-    return ClaimBusy(f"Spec #{spec} held by {claim['runner']} since {claim['started_at']}, last seen {last_seen(claim).isoformat()}")
+def busy(claim: dict, spec: "int | str") -> ClaimBusy:
+    return ClaimBusy(f"{label(spec)} held by {claim['runner']} since {claim['started_at']}, last seen {last_seen(claim).isoformat()}")
 
 
 def encode(claim: dict) -> str:
     return base64.b64encode((json.dumps(claim) + "\n").encode()).decode()
 
 
-def create(request: Request, claim: dict) -> None:
+def create(request: Request, claim: dict, spec: "int | str") -> None:
     # No blob SHA. GitHub accepts this only while the path is absent.
-    request("PUT", claim_path(claim["spec"]), {"message": f"chore(queue): acquire claim on spec {claim['spec']}", "content": encode(claim), "branch": CLAIM_BRANCH})
+    request("PUT", claim_path(spec), {"message": f"chore(queue): acquire claim on {spec}", "content": encode(claim), "branch": CLAIM_BRANCH})
 
 
-def acquire(request: Request, runner: str, spec: int, now: Clock = utc_now) -> str:
+def refuse_legacy(request: Request) -> None:
+    """The old single global claim must be gone first, or runners using it would collide with per-spec claims."""
+    try:
+        request("GET", f"{LEGACY_PATH}?{urlencode({'ref': CLAIM_BRANCH})}")
+    except ApiError as error:
+        if error.status == 404:
+            return
+        raise
+    raise ClaimBusy("The old global claim .piano-anchor-queue-claim.json still exists. Wait for it to clear.")
+
+
+def acquire(request: Request, runner: str, spec: "int | str", now: Clock = utc_now) -> str:
+    refuse_legacy(request)
     token = uuid4().hex
-    claim = {"runner": runner, "spec": spec, "token": token, "started_at": now().isoformat()}
+    claim = {"runner": runner, "token": token, "started_at": now().isoformat()}
+    if isinstance(spec, int):
+        claim["spec"] = spec
     for attempt in range(2):
         try:
-            create(request, claim)
+            create(request, claim, spec)
             return token
         except ApiError as error:
             current = read_claim(request, spec)
@@ -164,7 +190,7 @@ def acquire(request: Request, runner: str, spec: int, now: Clock = utc_now) -> s
     raise AssertionError("unreachable")
 
 
-def heartbeat(request: Request, token: str, spec: int, now: Clock = utc_now) -> None:
+def heartbeat(request: Request, token: str, spec: "int | str", now: Clock = utc_now) -> None:
     """Refreshes `heartbeat_at` on our own claim (checked update), so it does not go stale."""
     current = read_claim(request, spec)
     if current is None:
@@ -181,7 +207,7 @@ def heartbeat(request: Request, token: str, spec: int, now: Clock = utc_now) -> 
             raise
 
 
-def verify(request: Request, token: str, spec: int) -> str:
+def verify(request: Request, token: str, spec: "int | str") -> str:
     current = read_claim(request, spec)
     if current is None:
         raise ClaimError("No GitHub claim found. Do not start or publish implementation work.")
@@ -191,7 +217,7 @@ def verify(request: Request, token: str, spec: int) -> str:
     return sha
 
 
-def release(request: Request, token: str, spec: int) -> None:
+def release(request: Request, token: str, spec: "int | str") -> None:
     current = read_claim(request, spec)
     if current is None:
         return
@@ -207,21 +233,49 @@ def release(request: Request, token: str, spec: int) -> None:
             raise
 
 
-def gh_json(*args: str) -> list[dict]:
+def gh(*args: str) -> str:
     try:
         response = subprocess.run(["gh", *args], text=True, capture_output=True, timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ClaimError(f"gh could not read GitHub: {error}") from error
+    if response.returncode and not response.stdout.strip():
+        raise ClaimError(f"gh could not read GitHub: {response.stderr.strip()}")
+    return response.stdout
+
+
+def github_lookup(numbers: list[int]) -> tuple[dict[int, dict], list[dict]]:
+    """One GraphQL call for the needed issues and one `gh pr list` call for open PRs."""
+    fields = "number state stateReason labels(first:20){nodes{name}}"
+    aliases = " ".join(f"i{n}: issue(number: {n}) {{ {fields} }}" for n in sorted(set(numbers)))
+    query = f'query {{ repository(owner: "{REPO[0]}", name: "{REPO[1]}") {{ {aliases} }} }}'
+    issues: dict[int, dict] = {}
+    if numbers:
+        try:
+            # A missing number makes gh exit non-zero but the JSON still carries the rest.
+            repository = json.loads(gh("api", "graphql", "-f", f"query={query}"))["data"]["repository"]
+        except (KeyError, TypeError, ValueError) as error:
+            raise ClaimError(f"gh returned unreadable issue data: {error}") from error
+        for issue in filter(None, repository.values()):
+            issues[issue["number"]] = {
+                "state": issue["state"],
+                "reason": issue.get("stateReason"),
+                "labels": {node["name"] for node in issue["labels"]["nodes"]},
+            }
+    fields = "number,closingIssuesReferences,mergeable,statusCheckRollup"
+    try:
+        prs = json.loads(gh("pr", "list", "--state", "open", "--json", fields, "--limit", "200"))
+    except ValueError as error:
+        raise ClaimError(f"gh returned unreadable pull request data: {error}") from error
+    return issues, prs
+
+
+def read_roadmap() -> str:
+    """docs/ROADMAP.md as on origin/main, so a stale local checkout cannot pick a finished item."""
+    for command in (["fetch", "-q", "origin", "main"], ["show", "origin/main:docs/ROADMAP.md"]):
+        response = subprocess.run(["git", *command], cwd=ROOT, text=True, capture_output=True, check=False)
         if response.returncode:
-            raise ClaimError(f"gh could not list GitHub issues or pull requests: {response.stderr.strip()}")
-        return json.loads(response.stdout)
-    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
-        raise ClaimError(f"gh could not list GitHub issues or pull requests: {error}") from error
-
-
-def github_lookup() -> tuple[list[dict], list[dict]]:
-    return (
-        gh_json("issue", "list", "--state", "all", "--json", "number,state,labels", "--limit", "500"),
-        gh_json("pr", "list", "--state", "open", "--json", "number,body", "--limit", "200"),
-    )
+            raise ClaimError(f"git could not read the roadmap from origin/main: {response.stderr.strip()}")
+    return response.stdout
 
 
 def next_up_items(roadmap: str) -> list[tuple[str, int | None, list[int]]]:
@@ -236,41 +290,81 @@ def next_up_items(roadmap: str) -> list[tuple[str, int | None, list[int]]]:
     return items
 
 
+def needs_attention(pr: dict) -> bool:
+    """Red CI or a merge conflict: nothing will merge this PR until a session fixes it."""
+    checks = pr.get("statusCheckRollup") or []
+    return pr.get("mergeable") == "CONFLICTING" or any(
+        (check.get("conclusion") or check.get("state")) in BAD_CHECKS for check in checks
+    )
+
+
+def assess(spec: int, deps: list[int], issues: dict[int, dict], prs: list[dict]) -> tuple[str | None, int | None]:
+    """(why the spec is not claimable or None, the open PR to continue or None)."""
+    issue = issues.get(spec)
+    if issue is None:
+        return "its spec issue was not found", None
+    if issue["state"] != "OPEN":
+        return "its spec issue is not open", None
+    if "ready" not in issue["labels"]:
+        return "its spec is not labelled ready", None
+    if "needs-owner" in issue["labels"]:
+        return "its spec is labelled needs-owner", None
+    for dep in deps:
+        found = issues.get(dep)
+        if found is None:
+            return f"dependency #{dep} was not found", None
+        if found["state"] != "CLOSED" or found["reason"] != "COMPLETED":
+            return f"a dependency is not implemented yet (#{dep})", None
+    own = [pr for pr in prs if spec in {ref["number"] for ref in pr.get("closingIssuesReferences") or []}]
+    if own and not any(needs_attention(pr) for pr in own):
+        return "an open pull request is on its way", None
+    return None, next((pr["number"] for pr in own if needs_attention(pr)), None)
+
+
 def next_claim(
     request: Request, lookup: Lookup, runner: str, roadmap: str, now: Clock = utc_now
-) -> tuple[tuple[int, str] | None, list[str]]:
-    """Claims the first claimable "Next up" item. Returns (spec, token) or None, and why items were skipped."""
-    issues, prs = lookup()
-    state = {issue["number"]: issue["state"].upper() for issue in issues}
-    labels = {issue["number"]: {label["name"] for label in issue.get("labels", [])} for issue in issues}
-    in_review = {int(n) for pr in prs for n in CLOSES.findall(pr.get("body") or "")}
+) -> tuple[tuple | None, list[str]]:
+    """Claims the first claimable "Next up" item.
+
+    Returns (spec, token) or (spec, token, pr) or None, and why items were skipped. The PR is an open PR for
+    the spec with red CI or conflicts: the session continues it.
+    """
+    refuse_legacy(request)
+    items = next_up_items(roadmap)
+    numbers = sorted({n for _, spec, deps in items for n in ([spec] if spec else []) + deps})
+    issues, prs = lookup(numbers)
     skipped = []
-    for line, spec, deps in next_up_items(roadmap):
-        if spec is None:
-            reason = "no spec number"
-        elif state.get(spec) != "OPEN":
-            reason = "its spec issue is not open"
-        elif "ready" not in labels[spec]:
-            reason = "its spec is not labelled ready"
-        elif "needs-owner" in labels[spec]:
-            reason = "its spec is labelled needs-owner"
-        elif any(state.get(dep) != "CLOSED" for dep in deps):
-            reason = "a dependency is not implemented yet"
-        elif spec in in_review:
-            reason = "an open pull request closes it"
-        else:
+    for line, spec, deps in items:
+        reason, pr = ("no spec number", None) if spec is None else assess(spec, deps, issues, prs)
+        if reason is None:
             try:
-                return (spec, acquire(request, runner, spec, now)), skipped
+                token = acquire(request, runner, spec, now)
             except ClaimBusy:
                 reason = "another runner holds its claim"
+            except ClaimError as error:
+                reason = f"its claim could not be read or taken ({error})"
+            else:
+                # The world may have moved between the first lookup and the claim: look again before starting.
+                try:
+                    reason, pr = assess(spec, [], *lookup([spec]))
+                except ClaimError as error:
+                    reason = f"it could not be rechecked ({error})"
+                if reason is None:
+                    return ((spec, token, pr) if pr else (spec, token)), skipped
+                try:
+                    release(request, token, spec)
+                except ClaimError as error:
+                    skipped.append(f"Could not release the claim on spec #{spec}: {error}")
+                reason = f"{reason} after claiming"
         skipped.append(f"Skipped spec #{spec}: {reason}." if spec else f"Skipped {line[:60]}: {reason}.")
     return None, skipped
 
 
 def prune(lookup: Lookup, roadmap: str) -> list[str]:
-    """The "Next up" lines whose spec issue is closed (implemented on main)."""
-    state = {issue["number"]: issue["state"].upper() for issue in lookup()[0]}
-    return [line for line, spec, _ in next_up_items(roadmap) if spec is not None and state.get(spec) == "CLOSED"]
+    """The "Next up" lines whose spec issue is closed, as finished or dropped."""
+    items = next_up_items(roadmap)
+    issues, _ = lookup(sorted({spec for _, spec, _ in items if spec}))
+    return [line for line, spec, _ in items if spec in issues and issues[spec]["state"] == "CLOSED"]
 
 
 def status(request: Request, now: Clock = utc_now) -> list[str]:
@@ -282,12 +376,22 @@ def status(request: Request, now: Clock = utc_now) -> list[str]:
         raise
     lines = []
     for entry in sorted(listing, key=lambda e: e["name"]) if isinstance(listing, list) else []:
-        found = re.fullmatch(r"spec-(\d+)\.json", entry["name"])
-        current = read_claim(request, int(found[1])) if found else None
+        found = re.fullmatch(r"spec-(\d+)|roadmap", entry["name"].removesuffix(".json"))
+        if not found:
+            continue
+        spec = int(found[1]) if found[1] else "roadmap"
+        try:
+            current = read_claim(request, spec)
+        except ClaimError as error:
+            lines.append(f"{label(spec)}: unreadable claim ({error})")
+            continue
         if current:
             claim = current[0]
             stale = " (stale: the next acquire clears it)" if is_stale(claim, now()) else ""
-            lines.append(f"Spec #{found[1]}: {claim['runner']}, started {claim['started_at']}, last seen {last_seen(claim).isoformat()}{stale}")
+            lines.append(
+                f"{label(spec)}: {claim['runner']}, started {claim['started_at']}, "
+                f"last seen {last_seen(claim).isoformat()}{stale}"
+            )
     return lines
 
 
@@ -300,6 +404,8 @@ def main() -> int:
         commands.add_parser(name).add_argument("token")
         commands.choices[name].add_argument("spec", type=int)
     commands.add_parser("next").add_argument("runner", choices=RUNNERS)
+    commands.add_parser("acquire-roadmap").add_argument("runner", choices=RUNNERS)
+    commands.add_parser("release-roadmap").add_argument("token")
     commands.add_parser("prune")
     commands.add_parser("status")
     args = parser.parse_args()
@@ -312,10 +418,12 @@ def main() -> int:
             heartbeat(github_request, args.token, args.spec)
         elif args.action == "release":
             release(github_request, args.token, args.spec)
+        elif args.action == "acquire-roadmap":
+            print(acquire(github_request, args.runner, "roadmap"))
+        elif args.action == "release-roadmap":
+            release(github_request, args.token, "roadmap")
         elif args.action == "next":
-            claimed, skipped = next_claim(
-                github_request, github_lookup, args.runner, (ROOT / "docs/ROADMAP.md").read_text(encoding="utf-8")
-            )
+            claimed, skipped = next_claim(github_request, github_lookup, args.runner, read_roadmap())
             for reason in skipped:
                 print(reason, file=sys.stderr)
             if claimed is None:
@@ -323,7 +431,7 @@ def main() -> int:
                 return 3
             print(*claimed)
         elif args.action == "prune":
-            for line in prune(github_lookup, (ROOT / "docs/ROADMAP.md").read_text(encoding="utf-8")):
+            for line in prune(github_lookup, read_roadmap()):
                 print(line)
         else:
             print("\n".join(status(github_request)) or "No specs claimed.")

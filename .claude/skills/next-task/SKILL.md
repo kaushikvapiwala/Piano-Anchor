@@ -60,17 +60,23 @@ answer: each subagent has a cold-start cost. Always use the aliases `opus`, `son
    active: tell the owner to restart inside the repo; until then run `./gradlew fastCheck` yourself before
    every commit and use the fallback implementer (step 2).
 1. For implementation, claim one spec as described in `docs/agent-queue.md` before making changes. If the local
-   loop passed `PIANO_ANCHOR_QUEUE_SPEC` and `PIANO_ANCHOR_QUEUE_CLAIM`, verify that claim on that spec and
-   leave release to the loop. A direct session pulls main, then runs `python3 -I scripts/queue_claim.py next claude-code`
-   (prints `<spec> <token>`; exit 3 is `queue-busy`) and releases its own claim when finished or blocked.
-   Grill and dry-run do not take a claim; a dry run reads "Next up" and says which item `next` would claim.
-2. Roadmap upkeep first: run `python3 -I scripts/queue_claim.py prune`. If it prints lines and no open PR has a
-   `chore(roadmap)` title, remove those lines (renumbering), add follow-ups from merged PRs' "Follow-ups"
-   sections, flip phase statuses, and open a tiny docs PR titled `chore(roadmap): drop finished items` with
-   auto-merge. Then continue with your own spec on a fresh branch from main.
-3. Read your spec's issue and open PRs. Reconcile an already-open implementation PR for the spec instead of
-   opening another. Switch to a current main before branching. Report the chosen issue or the exact blocker.
-   In unattended mode, record any owner decision per the owner-question rule above.
+   loop passed `PIANO_ANCHOR_QUEUE_SPEC` and `PIANO_ANCHOR_QUEUE_CLAIM` (and maybe `PIANO_ANCHOR_QUEUE_PR`),
+   verify that claim on that spec and leave release to the loop. A direct session runs
+   `python3 -I scripts/queue_claim.py next claude-code` (prints `<spec> <token>` or `<spec> <token> <pr>`; exit 3
+   is `queue-busy`) and releases its own claim when finished or blocked. `next` reads the roadmap from origin/main.
+   A third field, or `PIANO_ANCHOR_QUEUE_PR`, is an open PR for the spec with failing CI or conflicts: continue
+   that PR with new commits instead of starting fresh. Grill and dry-run do not take a claim; a dry run reads
+   "Next up" and says which item `next` would claim.
+2. Roadmap upkeep first: run `python3 -I scripts/queue_claim.py prune`. If it prints lines, take the cleanup
+   claim with `python3 -I scripts/queue_claim.py acquire-roadmap <runner>` (busy: skip the cleanup). With it,
+   check that no open PR has a `chore(roadmap)` title. If none, remove the pruned lines (renumbering), add
+   follow-ups from merged PRs' "Follow-ups" sections, flip phase statuses, open a tiny docs PR titled
+   `chore(roadmap): drop finished items` with auto-merge, then `release-roadmap <token>`. Then continue with your
+   own spec on a fresh branch from main.
+3. Read your spec's issue and open PRs. Continue the PR named by the claim (a failing or conflicting one) or an
+   already-open implementation PR for the spec instead of opening another. Switch to a current main before
+   branching. Report the chosen issue or the exact blocker. In unattended mode, record any owner decision per the
+   owner-question rule above.
 
 ## 2. Do the task, by type
 | Slice kind | Examples | Before the spec |
