@@ -38,7 +38,8 @@ Only spec-writing sessions read this (an Opus session, or Codex at high effort).
   each ship on their own (dependencies in brackets)
 - **Build vs. buy:** pieces, candidates considered, choice and why
 - Repo docs to add or update (algorithm and protocol notes under `docs/`, ADR for a new dependency)
-- **Data-flow check:** for every output (file, UI, request), an existing port or type carries the data it needs
+- **Data-flow check:** for every output (file, UI, request), an existing port or type carries the data it needs.
+  For a schedule based on the last attempt, name the read that includes aided attempts and attempts with slips.
 - Done when: `fastCheck` green, listed tests pass, docs updated, PR conventions met
 
 ## Public safety and approval

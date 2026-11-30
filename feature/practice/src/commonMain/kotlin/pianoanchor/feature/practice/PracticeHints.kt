@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pianoanchor.core.model.HintLevel
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.guidance.HintFading
 
 /**
  * The key hints of the practice screen's runs: the level a run starts at, the Delayed-hint timer and whether any hint
@@ -53,7 +54,7 @@ internal class PracticeHints(
             delayMillis = millis
         }
         // A perform run gets no hint at all, whatever the level the passage would start at.
-        runLevel = if (state.value.showsVerdicts) level else HintLevel.OFF
+        runLevel = if (state.value.showsVerdicts) HintFading.bandLevel(level, state.value.rung) else HintLevel.OFF
         val aided = runLevel == HintLevel.FULL
         // A Unit 0 run glows every next key at any level: that is a hint too, unless the run is unaided (no glow).
         val glows = state.value.let { it.staffHidden && it.showsVerdicts && !it.unaided }

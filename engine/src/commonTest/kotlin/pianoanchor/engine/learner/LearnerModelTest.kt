@@ -85,6 +85,15 @@ class LearnerModelTest {
         }
 
     @Test
+    fun `memory does not write a skill review`() =
+        runTest {
+            val memory = attempt(Band.CLEAN).copy(mode = RunMode.MEMORY)
+            assertEquals(emptyList(), model.record(passage("a"), memory, day(0)))
+            assertTrue(repository.states().isEmpty())
+            assertEquals(1, check("a", 0).size)
+        }
+
+    @Test
     fun `first run of the day records one review per passage skill`() =
         runTest {
             val reviews = model.record(passage("a", "d"), attempt(Band.CLEAN), day(0))

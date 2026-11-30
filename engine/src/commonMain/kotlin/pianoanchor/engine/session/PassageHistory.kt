@@ -1,7 +1,9 @@
 package pianoanchor.engine.session
 
+import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Passage
 import pianoanchor.core.ports.AttemptRepositoryPort
+import pianoanchor.engine.content.Memorised
 import pianoanchor.engine.matcher.TempoRung
 import kotlin.time.Instant
 
@@ -16,6 +18,9 @@ public data class PassageHistory(
     val cleanTempos: Set<Int>,
     val cleanWait: Boolean = false,
     val firstCleanUnaidedWait: Instant? = null,
+    val firstCleanRun: Instant? = null,
+    val cleanMemoryRuns: List<Instant> = emptyList(),
+    val lastMemoryRun: Instant? = null,
 ) {
     /** Whether a CLEAN wait-mode run was played with no hint shown. */
     val cleanUnaidedWait: Boolean get() = firstCleanUnaidedWait != null
@@ -34,6 +39,9 @@ public suspend fun AttemptRepositoryPort.passageHistories(passages: Iterable<Pas
                 cleanTempos(it.id),
                 hasCleanWaitRun(it.id),
                 firstCleanUnaidedWaitRun(it.id),
+                firstCleanRun(it.id),
+                cleanMemoryRuns(it.id),
+                lastMemoryRun(it.id),
             )
     }
 
@@ -56,3 +64,12 @@ internal fun highestClean(
 /** The rung to play next above [highestClean]: WAIT when none is clean, null when the top rung is. */
 internal fun nextRung(highestClean: TempoRung?): TempoRung? =
     if (highestClean == null) TempoRung.WAIT else TempoRung.entries.getOrNull(highestClean.ordinal + 1)
+
+/** Whether the P100 rung is clean and the piece is still awaiting a clean later-day recall. */
+internal fun memoryReady(
+    passage: Passage,
+    history: PassageHistory?,
+    zone: TimeZone,
+): Boolean =
+    history != null && isClean(passage, history, TempoRung.P100) &&
+        !Memorised.of(history.firstCleanRun, history.cleanMemoryRuns, zone)

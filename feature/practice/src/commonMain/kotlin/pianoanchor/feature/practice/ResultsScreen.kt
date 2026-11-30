@@ -46,6 +46,8 @@ import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.results_caption
+import pianoanchor.feature.practice.resources.results_caption_memory
+import pianoanchor.feature.practice.resources.results_caption_memory_tempo
 import pianoanchor.feature.practice.resources.results_caption_performed
 import pianoanchor.feature.practice.resources.results_caption_tempo
 import pianoanchor.feature.practice.resources.results_continue
@@ -58,6 +60,7 @@ import pianoanchor.feature.practice.resources.results_headline_good
 import pianoanchor.feature.practice.resources.results_headline_keep_practising
 import pianoanchor.feature.practice.resources.results_headline_ladder_done
 import pianoanchor.feature.practice.resources.results_ladder_done_line
+import pianoanchor.feature.practice.resources.results_ladder_done_memory_line
 import pianoanchor.feature.practice.resources.results_lesson_clean_with_hints
 import pianoanchor.feature.practice.resources.results_lesson_passed
 import pianoanchor.feature.practice.resources.results_next_tempo
@@ -207,7 +210,18 @@ private fun caption(state: ResultsState.Ready): String =
     if (state.sight != null) {
         stringResource(Res.string.results_sight_caption, state.sight.level.toString())
     } else if (state.tempoBpm == null) {
-        stringResource(Res.string.results_caption, state.passageTitle, checkNotNull(state.runNumber).toString())
+        stringResource(
+            if (state.mode == RunMode.MEMORY) Res.string.results_caption_memory else Res.string.results_caption,
+            state.passageTitle,
+            checkNotNull(state.runNumber).toString(),
+        )
+    } else if (state.mode == RunMode.MEMORY) {
+        stringResource(
+            Res.string.results_caption_memory_tempo,
+            state.passageTitle,
+            checkNotNull(state.runNumber).toString(),
+            state.tempoBpm.toString(),
+        )
     } else if (state.mode == RunMode.PERFORM) {
         stringResource(
             Res.string.results_caption_performed,
@@ -317,7 +331,13 @@ private fun Words(state: ResultsState.Ready) {
             }
         }
         if (state.ladderDone && state.mode == RunMode.PRACTICE) {
-            Text(stringResource(Res.string.results_ladder_done_line), style = MaterialTheme.typography.bodyMedium)
+            val line =
+                if (state.memoryReady) {
+                    Res.string.results_ladder_done_memory_line
+                } else {
+                    Res.string.results_ladder_done_line
+                }
+            Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
         }
         state.lesson?.let { lesson ->
             Text(

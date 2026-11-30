@@ -36,15 +36,34 @@ button was tapped during the run. Attempts stored before this existed read back 
 were. Later milestones use `hintShown` to tell aided runs from unaided ones.
 
 ## Run modes
-A run is played in one of two modes, stored as `Attempt.mode` (`RunMode`). Practice is the behaviour above: live
+A run is played in one of three modes, stored as `Attempt.mode` (`RunMode`). Practice is the behaviour above: live
 verdicts plus the faded hints. Perform is one take at a timed rung, like playing from a music stand: no key band at any
 level, no Hint button, no live verdicts (note colours, timing tags and the key strip's verdict text stay hidden, and
 TalkBack announces none); the staff, cursor, count-in, click and the keys lighting neutrally when pressed remain.
-Results show everything afterwards. A perform run always stores `hintShown` false, so an attempt that is `PERFORM` and
-not `hintShown` is unaided (`Attempt.unaided`), which later milestones read without a new port. It still stores the hint
-level the passage would have started at and counts in the fading history like any run. Wait mode has no perform mode: it
-always practises. The mode isn't remembered per passage; Practice opens by default, except that the cold open performs
-when its rung is timed.
+Results show the full analysis afterwards. Perform stores the hint level the passage would have started at and
+sets `hintShown` false, which makes the take `Attempt.unaided` for skill reviews. Practice opens by default, and
+a timed cold open uses Perform.
+
+### Band per rung
+The amber key band follows `HintFading` on the Wait rung. On a timed rung the Hint button shows the band for the
+current step and marks the run as aided. Unit 0 uses its next-key glow on every rung.
+
+### Memory mode
+A clean full run unlocks Memory. The staff keeps its clef, key, meter, bar lines and play line. Notes appear
+individually when the learner plays their pitches, with blue for an on-time note and orange for an early or late
+note. Rests appear when the line reaches them. Wrong keys flash grey. The score and the spoken description hide
+upcoming pitches, and Memory turns off the key letters, key band, first-key glow, demo and landmark hints.
+
+On Wait, the timer starts on the first key and restarts on each correct key. A disconnect cancels it. After
+`MEMORY_STUCK_MS`, the screen offers "Back to Practice". Finishing that take saves `hintShown` true and caps the
+grade at GOOD. Results say "from memory", and clean runs can climb the ladder within Memory. Spot loops,
+sight-reading, Unit 0 and lesson Use steps keep their existing practice modes. The Memorised badge comes from
+the piece's attempt history.
+
+A piece is memory-ready when its P100 rung is clean and it has yet to earn **Memorised**. The badge requires a clean,
+unhinted full Memory run on a later learner day than the first clean full run with the notes. Songs offers
+"Play it from memory" at Wait. Today can suggest the same run when the piece was last played on an earlier learner day
+and had no Memory run yesterday. A Memory step keeps all of its minutes for recall.
 
 Numbers live in `engine/src/commonMain/kotlin/pianoanchor/engine/Tunables.kt` (the `HINT_*` and `SPOT_LOOP_*` constants).
 

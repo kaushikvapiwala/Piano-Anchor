@@ -7,6 +7,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.Review
+import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
 import pianoanchor.core.model.SkillGraph
 import pianoanchor.core.model.SkillState
@@ -74,7 +75,7 @@ public class LearnerModel(
         attempt: Attempt,
         day: LocalDate,
     ): List<Review> {
-        if (attempt.spot != null) return emptyList()
+        if (attempt.spot != null || attempt.mode == RunMode.MEMORY) return emptyList()
         val states = repository.states()
         val rating = attempt.rating()
         val recorded = ArrayList<Review>()

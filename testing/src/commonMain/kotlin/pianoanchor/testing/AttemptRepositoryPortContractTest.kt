@@ -262,6 +262,43 @@ abstract class AttemptRepositoryPortContractTest {
             assertEquals(practice, repository.get("a-2"))
         }
 
+    @Suppress("MagicNumber") // Epoch seconds of the attempts.
+    @Test
+    fun memoryHistoryUsesCompleteRunsAndKeepsOnlyUnaidedCleanRecallsForTheBadge() =
+        runTest {
+            val repository = createSubject()
+            assertNull(repository.firstCleanRun("c-d-e"))
+            assertNull(repository.lastMemoryRun("c-d-e"))
+            assertEquals(emptyList(), repository.cleanMemoryRuns("c-d-e"))
+            val clean = attempt("clean", 4_000, band = Band.CLEAN, tempoBpm = TEMPO_A, events = emptyList())
+            val memory = clean.copy(mode = RunMode.MEMORY, hintShown = false)
+            listOf(
+                memory.copy(id = "later", startedAt = Instant.fromEpochSeconds(7_000)),
+                memory.copy(
+                    id = "earlier",
+                    startedAt = Instant.fromEpochSeconds(1_000),
+                    tempoBpm = null,
+                    events = events,
+                ),
+                clean.copy(id = "spot", startedAt = Instant.fromEpochSeconds(2_000), spot = BarRange(1, 2)),
+                clean.copy(id = "incomplete", startedAt = Instant.fromEpochSeconds(3_000), tempoBpm = null),
+                attempt("wait", 6_000, band = Band.CLEAN, hintShown = false),
+                clean,
+                clean.copy(id = "perform", startedAt = Instant.fromEpochSeconds(5_000), mode = RunMode.PERFORM),
+                memory.copy(id = "aided", startedAt = Instant.fromEpochSeconds(8_000), hintShown = true),
+                memory.copy(id = "slips", startedAt = Instant.fromEpochSeconds(9_000), band = Band.GOOD),
+                memory.copy(id = "other", startedAt = Instant.fromEpochSeconds(10_000), passageId = "other"),
+            ).forEach { repository.save(it) }
+            assertEquals(clean.startedAt, repository.firstCleanRun("c-d-e"))
+            assertEquals(Instant.fromEpochSeconds(6_000), repository.firstCleanUnaidedWaitRun("c-d-e"))
+            assertEquals(
+                listOf(Instant.fromEpochSeconds(1_000), Instant.fromEpochSeconds(7_000)),
+                repository.cleanMemoryRuns("c-d-e"),
+            )
+            assertEquals(Instant.fromEpochSeconds(9_000), repository.lastMemoryRun("c-d-e"))
+            assertEquals(RunMode.MEMORY, assertNotNull(repository.get("later")).mode)
+        }
+
     @Test
     fun saveAndGetRoundTripTheSpotRange() =
         runTest {

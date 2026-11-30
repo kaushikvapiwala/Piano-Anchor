@@ -91,6 +91,17 @@ class SongsScreenScreenshotTest {
         )
 
     @Test
+    fun memorisedBadge() {
+        val (id, played) = played("hot-cross-buns", TempoRung.P100)
+        val recalled =
+            played.copy(
+                firstCleanRun = Instant.parse("2026-11-15T09:00:00Z"),
+                cleanMemoryRuns = listOf(Instant.parse("2026-11-16T09:00:00Z")),
+            )
+        capture("memorised", SongsState(pieces = Pieces.list(Curriculum, history + (id to recalled))))
+    }
+
+    @Test
     fun takesSheet() {
         val takes = TakesState("builtin:ode-to-joy", "Ode to Joy", takeRows, playing = "b")
         for (dark in listOf(false, true)) {
