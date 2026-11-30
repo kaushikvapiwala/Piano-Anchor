@@ -31,8 +31,12 @@ Gradle build cache, so a session's first build reuses it for modules that have n
 
 Set `GH_TOKEN` as an environment variable in both the Claude Code and the Codex cloud environment: a
 fine-grained personal access token limited to this repository, with read and write on contents, pull requests and
-issues. Never commit it. If `gh auth status` fails, Claude falls back to the GitHub MCP tools; Codex stops with
-`NEXT_TASK_STATUS: error — no GitHub auth`.
+issues. Never commit it. If `gh auth status` fails, Codex stops with `NEXT_TASK_STATUS: error — no GitHub auth`.
+
+Claude Code cloud sessions never send that token to GitHub: their proxy swaps in the GitHub access of the account
+connected at claude.ai and refuses GraphQL. So `gh auth status` reports the token invalid there even when it is
+not, while `gh api` REST calls work. Check access with `gh api user` instead. `GH_TOKEN` only has to be set so `gh`
+starts; any value works, so a revoked or placeholder token keeps a real one out of the environment.
 
 ## Keeping it fresh
 

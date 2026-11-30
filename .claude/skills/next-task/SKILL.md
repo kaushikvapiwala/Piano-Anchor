@@ -21,8 +21,10 @@ Effort is `medium` (project `effortLevel`; `run-loop.sh` passes `--effort medium
 decision-heavy spec.
 
 ## GitHub access
-Use `gh` (cloud environments set `GH_TOKEN`, see `docs/cloud-environment.md`). If `gh auth status` fails, use the
-GitHub MCP tools (`create_pull_request`, `enable_pr_auto_merge`, issue and PR read tools). Same steps, other tool.
+Use `gh` (cloud environments set `GH_TOKEN`, see `docs/cloud-environment.md`). Test access with `gh api user`, not
+`gh auth status`: in Claude cloud sessions the proxy authenticates for you and `gh auth status` always reports the
+token invalid. If `gh api user` fails, use the GitHub MCP tools (`create_pull_request`, `enable_pr_auto_merge`,
+issue and PR read tools). Same steps, other tool.
 
 **Claude Code cloud sessions (scheduled `implement` and `review` too) refuse GitHub GraphQL**, so every `gh pr …`
 and `gh issue …` command and `gh api graphql` fails there with HTTP 403. `scripts/queue_claim.py` uses REST only.
