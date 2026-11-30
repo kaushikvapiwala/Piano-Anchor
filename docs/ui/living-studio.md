@@ -159,6 +159,12 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   notes sliding in under the prompt "Play each note as it reaches the plum line." (a polite live region, shown from
   Ready until the first onset, never in Wait). In Wait the staff slides over `WAIT_SLIDE_MS` when the right note or
   chord arrives. Only notes in the visible range are drawn.
+- **Reduced motion** (`rememberReduceMotion()`): when system animations are off, the staff stays still and a 2 dp plum
+  marker moves across it (`x(tick) - pageScroll`) instead of the notes sliding. When the marker passes
+  `STILL_STAFF_TURN_FRACTION` of the view width, the page turns without animation so the marker returns to
+  `lineX`. In the lead-in the marker starts one lead-in left of the first note (at `lineX`) and walks to tick 0 with
+  the clicks under the same prompt. In Wait the marker sits on the current step's note and turns pages by the same
+  rule.
 - **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
   a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
   "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them

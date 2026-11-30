@@ -55,6 +55,7 @@ import pianoanchor.feature.practice.resources.practice_play_line_prompt
 import pianoanchor.feature.practice.resources.practice_skip
 import pianoanchor.feature.practice.resources.practice_spot_keep_looping
 import pianoanchor.ui.shell.displayFontFamily
+import pianoanchor.ui.shell.rememberReduceMotion
 import pianoanchor.ui.shell.wrongKeyHintText
 
 private val HIDDEN_STAFF_HEIGHT = 72.dp
@@ -70,6 +71,8 @@ private const val DEFAULT_WAIT_BPM = 60
 internal fun StaffArea(
     state: PracticeState,
     onKeepLooping: () -> Unit = {},
+    reduceMotion: Boolean = rememberReduceMotion(),
+    nowNanos: (() -> Long)? = null,
 ) {
     val next = state.nextKeyDescription()
     val staffHeight = remember(state.passage) { staffHeightDp(Engraving.engrave(state.passage)).dp }
@@ -104,6 +107,8 @@ internal fun StaffArea(
                     liveMarks = state.liveMarks,
                     legend = state.showsVerdicts,
                     timed = timed,
+                    nowNanos = nowNanos,
+                    reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().height(staffHeight),
                 )
             }

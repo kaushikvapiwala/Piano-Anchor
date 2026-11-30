@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -36,6 +37,8 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.matcher.RunTimebase
+import pianoanchor.engine.matcher.leadInBars
+import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.notation.Accidental
 import pianoanchor.engine.notation.Engraved
 import pianoanchor.engine.notation.Engraving
@@ -43,6 +46,7 @@ import pianoanchor.engine.notation.Staff
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.notationFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
+import pianoanchor.ui.shell.rememberReduceMotion
 
 /** The play line's width. */
 private val PLAY_LINE_WIDTH = 2.dp
@@ -80,6 +84,11 @@ internal sealed interface ScrollRun {
  * screen is drawn. [bpm] is the quarter-note tempo that scales a Ready or Wait layout. TalkBack reads the same
  * description as the static staff and ignores the line.
  *
+ * When [reduceMotion] is true, the staff stays still and the plum marker moves across it instead: page turns jump
+ * without animation whenever the marker passes `Tunables.STILL_STAFF_TURN_FRACTION` of the view width, returning the
+ * marker to `lineX`. In the lead-in the marker starts one lead-in left of tick 0 (at `lineX`) and walks to it with the
+ * clicks; in Wait it sits on the current step's note.
+ *
  * The frame time needs no mapping onto the run's clock: on Android both the frame clock (Choreographer) and
  * `AndroidClockAdapter` read `System.nanoTime()`, so `RunTimebase.tickAt(frameNanos)` is the judge's position.
  */
@@ -94,6 +103,7 @@ internal fun ScrollingStaff(
     legend: Boolean = true,
     timed: Boolean = false,
     nowNanos: (() -> Long)? = null,
+    reduceMotion: Boolean = rememberReduceMotion(),
 ) {
     val colors = MaterialTheme.pianoAnchorColors
     val measurer = rememberTextMeasurer()
@@ -118,33 +128,146 @@ internal fun ScrollingStaff(
     }
     Box(modifier.clipToBounds()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tempo = (run as? ScrollRun.Timed)?.quarterBpm ?: bpm
-            val layout =
-                remember(passage, tempo, maxWidth.value, engraved) {
-                    scrollStaffLayout(passage, tempo, maxWidth.value, engraved)
-                }
-            val drawn = remember(layout) { floatArrayOf(Float.NaN) }
-            val slide = rememberWaitSlide(run, layout, drawn)
-            val timebase =
-                remember(passage, run) {
-                    (run as? ScrollRun.Timed)?.let {
-                        RunTimebase(passage.timeSignature, it.quarterBpm, it.anchorNanos, countInBars = 0)
-                    }
-                }
-            val background = MaterialTheme.colorScheme.background
-            val primary = MaterialTheme.colorScheme.primary
-            Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
-                val position = run.position(slide.value, timebase) { nowNanos?.invoke() ?: frame.longValue }
-                val scrollDp = layout.scrollDp(position)
-                drawn[0] = scrollDp // where the next wait slide starts from (drawing reads, never writes, state)
-                val painter = StaffPainter(this, colors, measurer, notation, engraved, layout.asStaffLayout(), glyphs)
-                drawScrolled(painter, scene, layout, scrollDp)
-                drawPinned(painter, layout, background, scene)
-                playLine(layout.lineX.dp.toPx(), primary)
-            }
-            if (legend) Legend(colors, Modifier.align(Alignment.TopEnd))
+            ScrollingStaffCanvas(
+                passage = passage,
+                scene = scene,
+                run = run,
+                tempo = (run as? ScrollRun.Timed)?.quarterBpm ?: bpm,
+                viewWidthDp = maxWidth.value,
+                description = description,
+                legend = legend,
+                reduceMotion = reduceMotion,
+                frameNanos = { nowNanos?.invoke() ?: frame.longValue },
+                measurer = measurer,
+                notation = notation,
+                glyphs = glyphs,
+            )
         }
     }
+}
+
+@Composable
+private fun ScrollingStaffCanvas(
+    passage: Passage,
+    scene: StaffScene,
+    run: ScrollRun,
+    tempo: Int,
+    viewWidthDp: Float,
+    description: String,
+    legend: Boolean,
+    reduceMotion: Boolean,
+    frameNanos: () -> Long,
+    measurer: TextMeasurer,
+    notation: androidx.compose.ui.text.font.FontFamily,
+    glyphs: HashMap<Triple<String, Color, Float>, TextLayoutResult>,
+) {
+    val colors = MaterialTheme.pianoAnchorColors
+    val layout =
+        remember(passage, tempo, viewWidthDp, scene.engraved) {
+            scrollStaffLayout(passage, tempo, viewWidthDp, scene.engraved)
+        }
+    val drawn = remember(layout) { floatArrayOf(Float.NaN) }
+    val slide = rememberWaitSlide(run, layout, drawn, reduceMotion)
+    val timebase =
+        remember(passage, run) {
+            (run as? ScrollRun.Timed)?.let {
+                RunTimebase(passage.timeSignature, it.quarterBpm, it.anchorNanos, countInBars = 0)
+            }
+        }
+    val pageScroll = remember(layout, reduceMotion) { floatArrayOf(Float.NaN) }
+    val stillAnchor = remember(layout, reduceMotion) { longArrayOf(Long.MIN_VALUE) }
+    val background = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().testTag(SCROLLING_STAFF_TAG).semantics { contentDescription = description }) {
+            val (scrollDp, lineXDp) =
+                if (reduceMotion) {
+                    stillDrawCoordinates(passage, tempo, run, layout, timebase, pageScroll, stillAnchor, frameNanos)
+                } else {
+                    val position = run.position(slide.value, timebase, frameNanos)
+                    val scroll = layout.scrollDp(position)
+                    drawn[0] = scroll // where the next wait slide starts from (drawing reads, never writes, state)
+                    scroll to layout.lineX
+                }
+            val painter = StaffPainter(this, colors, measurer, notation, scene.engraved, layout.asStaffLayout(), glyphs)
+            drawScrolled(painter, scene, layout, scrollDp)
+            drawPinned(painter, layout, background, scene)
+            playLine(lineXDp.dp.toPx(), primary)
+        }
+        if (legend) Legend(colors, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+internal const val SCROLLING_STAFF_TAG = "scrolling-staff"
+
+/**
+ * Computes `(scrollDp, markerXDp)` for one frame in still (reduced-motion) mode without writing Compose state.
+ * [pageScroll] holds the current page scroll across frames (reset to NaN when layout changes or a new timed run
+ * starts); [stillAnchor] tracks the anchor nanos of the active timed run so restarting resets the page to the lead-in.
+ */
+internal fun stillDrawCoordinates(
+    passage: Passage,
+    tempo: Int,
+    run: ScrollRun,
+    layout: ScrollStaffLayout,
+    timebase: RunTimebase?,
+    pageScroll: FloatArray,
+    stillAnchor: LongArray,
+    now: () -> Long,
+): Pair<Float, Float> {
+    val tick =
+        when (run) {
+            ScrollRun.Ready -> {
+                stillAnchor[0] = READY_KEY
+                val leadInStart = leadInStartTick(passage, tempo)
+                pageScroll[0] = layout.stillStartDp(leadInStart)
+                return pageScroll[0] to layout.lineX
+            }
+
+            is ScrollRun.Timed -> {
+                val leadIn = leadInStartTick(passage, tempo)
+                if (stillAnchor[0] != run.anchorNanos) {
+                    stillAnchor[0] = run.anchorNanos
+                    pageScroll[0] = layout.stillStartDp(leadIn)
+                }
+                maxOf(leadIn, checkNotNull(timebase).tickAt(now()))
+            }
+
+            is ScrollRun.Ended -> {
+                run.tick
+            }
+
+            is ScrollRun.Wait -> {
+                if (stillAnchor[0] != WAIT_KEY) {
+                    stillAnchor[0] = WAIT_KEY
+                    pageScroll[0] = Float.NaN
+                }
+                passage.steps[run.step.coerceIn(passage.steps.indices)].onsetTicks.toDouble()
+            }
+        }
+    val previous = pageScroll[0]
+    val nextPage =
+        if (previous.isNaN() || layout.x(tick) - previous < layout.lineX - BACKWARD_EPSILON_DP) {
+            layout.stillStartDp(tick)
+        } else {
+            layout.stillScrollDp(previous, tick)
+        }
+    pageScroll[0] = nextPage
+    return nextPage to (layout.x(tick) - nextPage)
+}
+
+private const val READY_KEY = Long.MIN_VALUE
+private const val WAIT_KEY = Long.MIN_VALUE + 1
+private const val BACKWARD_EPSILON_DP = 1f
+
+/** Negative tick where the lead-in begins: `-countInPulses * pulse.ticks`. */
+internal fun leadInStartTick(
+    passage: Passage,
+    quarterBpm: Int,
+): Double {
+    val time = passage.timeSignature
+    val base = RunTimebase(time, quarterBpm, firstBeatNanos = 0L, countInBars = leadInBars(pulseBpm(time, quarterBpm)))
+    return (-base.countInPulses * base.pulse.ticks).toDouble()
 }
 
 /** The [StaffPosition] of this run: [slid] is the Wait slide, [timebase] and [now] place a timed run. */
@@ -209,11 +332,12 @@ private fun rememberWaitSlide(
     run: ScrollRun,
     layout: ScrollStaffLayout,
     drawn: FloatArray,
+    reduceMotion: Boolean,
 ): Animatable<Float, AnimationVector1D> {
     val target = (run as? ScrollRun.Wait)?.let { layout.noteX[it.step.coerceIn(layout.noteX.indices)] - layout.lineX }
     val slide = remember(layout) { Animatable(target ?: 0f) }
-    LaunchedEffect(target, slide) {
-        if (target == null) return@LaunchedEffect
+    LaunchedEffect(target, slide, reduceMotion) {
+        if (target == null || reduceMotion) return@LaunchedEffect
         if (!drawn[0].isNaN()) slide.snapTo(drawn[0])
         slide.animateTo(target, tween(Tunables.WAIT_SLIDE_MS, easing = LinearOutSlowInEasing))
     }

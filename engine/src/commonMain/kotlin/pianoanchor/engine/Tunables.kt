@@ -402,6 +402,17 @@ public object Tunables {
     public const val WAIT_SLIDE_MS: Int = 300
 
     /**
+     * Where the reduced-motion still staff turns the page, as a fraction of the view width: when the moving marker
+     * passes this point, the page jumps so the marker is back at `lineX`.
+     *
+     * Why: turn before the marker reaches the edge so the next notes are already on the new page; the marker returns
+     * to the play-line spot learners know.
+     *
+     * Source: owner decision 2026-11-30 (spec #388).
+     */
+    public const val STILL_STAFF_TURN_FRACTION: Float = 0.85f
+
+    /**
      * How many times per beat a tempo run moves the practice cursor and checks the clock (4 = every quarter beat).
      *
      * Why: fine enough that the cursor never looks late against a click, coarse enough to stay a few redraws per second
