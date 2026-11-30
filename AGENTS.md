@@ -7,7 +7,7 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 ## Commands
 - `./gradlew fastCheck` — the gate: formatting, detekt, unit tests, 100% coverage, architecture rules, docs and hook tests
 - `./gradlew installGitHooks` — once per clone: git hooks format, run `fastCheck` and check sign-off (`.githooks/`)
-- Claude Code cloud sessions: the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
+- Claude Code cloud sessions: the environment's setup script (`docs/cloud-environment.md`) pre-installs and caches the toolchain; the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
 - `./gradlew generateDocs` — regenerate `docs/generated/` from the code. Generated docs are regenerated, never hand-edited (`GeneratedDocsTest` fails when they are stale)
 - `./gradlew spotlessApply` — auto-format (ktlint official style). Never hand-format.
   Neither ktlint 1.8 nor plain `detekt` flags unused imports: remove them yourself when you move code.

@@ -367,6 +367,17 @@ class CloudSetupTest(TempRepo):
         # The cloud path installs the Android SDK, too heavy for a unit test; guard the line that matters.
         self.assertIn('git -C "$ROOT" config core.hooksPath .githooks', Path(self.script).read_text())
 
+    def test_documented_setup_script_runs_the_env_setup_mode(self) -> None:
+        # The setup script lives in the cloud environment settings; the doc carries the text to paste.
+        self.assertIn("scripts/cloud_setup.sh\" --env-setup", (ROOT / "docs" / "cloud-environment.md").read_text())
+
+    def test_env_setup_stays_inside_the_snapshot_window_and_stops_daemons(self) -> None:
+        # The cloud caches the setup only when it ends within about five minutes, with no process writing caches.
+        text = Path(self.script).read_text()
+        self.assertIn("${ENV_SETUP_BUDGET:-270}", text)
+        self.assertIn('timeout "$budget" ./gradlew fastCheck', text)
+        self.assertIn("./gradlew --stop", text)
+
     def test_does_nothing_outside_the_cloud(self) -> None:
         before = (ROOT / "local.properties").read_bytes() if (ROOT / "local.properties").exists() else None
         result = self.setup_run()
