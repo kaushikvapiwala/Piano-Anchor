@@ -868,9 +868,19 @@ class QueueClaimTest(unittest.TestCase):
             queue_claim.verify(unavailable, "token", SPEC)
 
     def held(self, started_at: str, spec: int = SPEC) -> None:
-        claim = {"runner": "codex", "spec": spec, "token": "old", "started_at": started_at}
+        claim = {"runner": "codex", "spec": spec, "claim_id": "old", "started_at": started_at}
         content = base64.b64encode(json.dumps(claim).encode()).decode()
         self.github.files[queue_claim.claim_path(spec)] = {"sha": "1", "content": content}
+
+    def test_claim_file_with_the_old_token_key_is_still_read(self) -> None:
+        claim = {"runner": "codex", "spec": SPEC, "token": "old", "started_at": START.isoformat()}
+        content = base64.b64encode(json.dumps(claim).encode()).decode()
+        self.github.files[queue_claim.claim_path(SPEC)] = {"sha": "1", "content": content}
+        queue_claim.verify(self.github.request, "old", SPEC)
+        queue_claim.heartbeat(self.github.request, "old", SPEC, now=lambda: START)
+        written = json.loads(base64.b64decode(self.github.file(SPEC)["content"]))
+        self.assertEqual(written["claim_id"], "old")
+        self.assertNotIn("token", written)
 
     def test_recent_claim_is_not_taken_over(self) -> None:
         self.held(START.isoformat())
