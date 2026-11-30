@@ -397,11 +397,12 @@ class PracticeViewModelGentleTest {
         }
 
     @Test
-    fun theCountInShowsItsLastThreeBeatsAsNumeralsThenPlay() =
+    fun theCountInCountsItsPulsesDownThenPlays() =
         runTest(dispatcher) {
             val vm = practice(rung = TempoRung.P60)
             tap(c4) // the starting key; 4/4 at the rung's tempo
-            val seen = mutableListOf<Int?>()
+            val seen = mutableListOf<Int>()
+            var pulses = 0
             var playNow = false
             repeat(800) {
                 // two bars of count-in at this slow pulse
@@ -409,12 +410,14 @@ class PracticeViewModelGentleTest {
                 advanceTimeBy(25)
                 runCurrent()
                 val state = vm.state.value
-                if (seen.lastOrNull() != state.countInNumeral) seen += state.countInNumeral
+                if (state.phase == RunPhase.COUNT_IN) pulses = state.countInPulses
+                if (seen.lastOrNull() != state.countInLeft) seen += state.countInLeft
                 if (state.playNow && state.phase == RunPhase.PLAYING) playNow = true
             }
 
             vm.close()
-            assertEquals(listOf(3, 2, 1, null), seen.take(4))
+            assertEquals((pulses downTo 1).toList() + 0, seen.dropWhile { it == 0 }.take(pulses + 1))
+            assertTrue(pulses > 0)
             assertTrue(playNow)
             assertFalse(vm.state.value.playNow)
         }

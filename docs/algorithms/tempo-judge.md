@@ -48,3 +48,5 @@ again.
 The analyser aligns the whole take, tolerates a drifting tempo and hesitations, treats brushed keys as mistouches and
 judges note length. The judge sees none of that. A learner who is a beat late throughout is `TimingOff` on every note
 live, and the analyser may read the same take differently. Both use the same tolerance so they usually agree.
+
+The scrolling staff reads the same timebase: its position is `tickAt(frame time)`, so the note meets the play line at the instant the judge expects it.
