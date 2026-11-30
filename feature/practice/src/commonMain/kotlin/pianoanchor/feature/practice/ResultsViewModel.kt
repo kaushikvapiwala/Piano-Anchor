@@ -52,6 +52,7 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.profile
 import pianoanchor.engine.sight.SightLevels
@@ -182,7 +183,7 @@ public class ResultsViewModel(
             wrongNotes = summary?.wrongNotes ?: attempt.wrongNotes,
             incompleteChords = summary?.incompleteChords ?: attempt.incompleteChords,
             missedNotes = summary?.missedNotes ?: 0,
-            tempoBpm = attempt.tempoBpm,
+            tempoBpm = attempt.tempoBpm?.let { passage?.let { p -> pulseBpm(p.timeSignature, it) } ?: it },
             timing = tiles.timing,
             length = tiles.length,
             hesitation = tiles.hesitation,

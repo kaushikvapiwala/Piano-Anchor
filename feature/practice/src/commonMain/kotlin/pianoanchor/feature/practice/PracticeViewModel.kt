@@ -63,14 +63,16 @@ import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
+import pianoanchor.engine.matcher.ClickSchedule
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.LadderClimb
 import pianoanchor.engine.matcher.LiveVerdict
 import pianoanchor.engine.matcher.MatchState
+import pianoanchor.engine.matcher.RunTimebase
 import pianoanchor.engine.matcher.TempoJudge
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.WaitModeMatcher
-import pianoanchor.engine.matcher.beatNanos
+import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.defaultLinkLatencyNanos
 import pianoanchor.engine.midi.measureLinkLatencyNanos
 import pianoanchor.engine.playalong.Backing
@@ -247,7 +249,7 @@ public class PracticeViewModel(
     private var hintTimer: Job? = null
 
     /** The click pattern of the timed run in progress, null outside one. */
-    private var pattern: ClickPattern? = null
+    private var pattern: ClickSchedule? = null
 
     /** The chords of the timed run in progress, null outside one or when the backing is off. */
     private var backing: Job? = null
@@ -665,13 +667,13 @@ public class PracticeViewModel(
             }
         return when (val step = LadderClimb.after(rung, mode, attempt.band, cleanInARow, bars)) {
             is ClimbStep.Again -> {
-                start(rung, mode, ClimbBanner(step, rung.bpm(passage)))
+                start(rung, mode, ClimbBanner(step, rung.shownBpm(passage)))
                 true
             }
 
             is ClimbStep.Up -> {
                 cleanInARow = 0
-                start(step.to, mode, ClimbBanner(step, step.to.bpm(passage)))
+                start(step.to, mode, ClimbBanner(step, step.to.shownBpm(passage)))
                 true
             }
 
@@ -695,7 +697,7 @@ public class PracticeViewModel(
     private fun fixSpot(
         step: ClimbStep.FixSpot,
         rung: TempoRung,
-    ) = enterLoop(step.bars, rung, step.loopRung, ClimbBanner(step, step.loopRung.bpm(passage)))
+    ) = enterLoop(step.bars, rung, step.loopRung, ClimbBanner(step, step.loopRung.shownBpm(passage)))
 
     /**
      * Starts the loop of [bars] in place at [loopRung], the run it came from being at [fullRung]; the loop run arms
@@ -728,7 +730,7 @@ public class PracticeViewModel(
         spot = null
         cleanInARow = 0
         mutableState.update { it.copy(spotLoop = null) }
-        start(rung, RunMode.PRACTICE, ClimbBanner(ClimbStep.FixSpot(bars, rung.below()), rung.bpm(whole), bars))
+        start(rung, RunMode.PRACTICE, ClimbBanner(ClimbStep.FixSpot(bars, rung.below()), rung.shownBpm(whole), bars))
     }
 
     /**
@@ -1000,14 +1002,9 @@ public class PracticeViewModel(
         }
     }
 
-    /** A click pattern as handed to the metronome. */
-    private class ClickPattern(
-        val firstBeatNanos: Long,
-        val beatNanos: Long,
-        val beatsPerBar: Int,
-    ) {
-        suspend fun start(metronome: MetronomePort) = metronome.start(firstBeatNanos, beatNanos, beatsPerBar)
-    }
+    /** Hands a click schedule to the metronome. */
+    private suspend fun ClickSchedule.start(metronome: MetronomePort) =
+        metronome.start(firstBeatNanos, intervalNanos, clicksPerBar)
 
     /** How a timed run ended. */
     private sealed interface RunOutcome {
@@ -1037,8 +1034,9 @@ public class PracticeViewModel(
         /** Completes at the first key of a run armed behind a banner: the banner ends early. */
         private val bannerEnded = CompletableDeferred<Unit>()
         private var judge: TempoJudge? = null
-        private var startNanos = 0L
-        private var firstBeatNanos = 0L
+
+        /** The run's one timebase (count-in, onsets, judging, position); null until the run begins. */
+        private var timebase: RunTimebase? = null
         private var endNanos = 0L
 
         /** The cursor step whose hint timer runs (or ran), -1 before the run plays. */
@@ -1047,16 +1045,13 @@ public class PracticeViewModel(
         /** Steps that got a Correct or TimingOff verdict, possibly before the cursor reached them. */
         private val answered = mutableSetOf<Int>()
 
-        /** One click: the time signature's beat unit (a quarter note is [beatNanos] of the tempo). */
-        private val beatNanos = beatNanos(bpm) * QUARTER_UNIT / passage.timeSignature.beatUnit
-        private val beatsPerBar = passage.timeSignature.beats
         private val midi = mutableListOf<MidiEvent>()
 
         /** Whether no key was played in the take. */
         val silent: Boolean get() = midi.none { it is NoteOn }
 
         /** The take's played notes, rebased so 0 is the written time of tick 0; keys still down end with the run. */
-        fun notes() = PlayedNotes.from(midi, endNanos).map { it.shiftedBy(-startNanos) }
+        fun notes() = PlayedNotes.from(midi, endNanos).map { it.shiftedBy(-checkNotNull(timebase).startNanos) }
 
         /** Runs until the judge's end or the end of the piano's stream. */
         suspend fun play(): RunOutcome =
@@ -1131,14 +1126,19 @@ public class PracticeViewModel(
 
         private suspend fun begin(scope: CoroutineScope) {
             startedAt = clock.now()
-            firstBeatNanos = time.nowNanos() + Tunables.TEMPO_COUNT_IN_LEAD_MS.milliseconds.inWholeNanoseconds
-            startNanos = firstBeatNanos + beatsPerBar * beatNanos
-            val timing = TempoJudge(passage, bpm, startNanos, latencyOffsetNanos, strictness)
+            val base =
+                RunTimebase(
+                    passage.timeSignature,
+                    bpm,
+                    time.nowNanos() + Tunables.TEMPO_COUNT_IN_LEAD_MS.milliseconds.inWholeNanoseconds,
+                )
+            timebase = base
+            val timing = TempoJudge(passage, base, latencyOffsetNanos, strictness)
             judge = timing
             endNanos = timing.endNanos + latencyOffsetNanos.coerceAtLeast(0)
-            val click = ClickPattern(firstBeatNanos, beatNanos, beatsPerBar)
+            val click = base.click()
             pattern = click
-            startBacking(scope)
+            startBacking(scope, base)
             if (mutableState.value.clickOn) click.start(metronome)
             scope.launch {
                 runClock(timing)
@@ -1150,16 +1150,19 @@ public class PracticeViewModel(
         }
 
         /**
-         * Plays the chords so that the first lands on bar 1 beat 1 ([startNanos]) of the clock the click follows. It
-         * lives in [scope], so the end of the run, a restart or leaving stops it; [toggleBacking] stops it too.
+         * Plays the chords from tick 0 of [base], the clock the click follows (a chord's offset is its written tick).
+         * It lives in [scope], so the end of the run, a restart or leaving stops it; [toggleBacking] stops it too.
          */
-        private fun startBacking(scope: CoroutineScope) {
+        private fun startBacking(
+            scope: CoroutineScope,
+            base: RunTimebase,
+        ) {
             val speaker = backingTone
             val tones = Backing.tones(passage, bpm)
             if (speaker == null || tones.isEmpty() || !mutableState.value.backingOn) return
             backing =
                 scope.launch {
-                    delay((startNanos - time.nowNanos()).nanoseconds)
+                    delay((base.startNanos - time.nowNanos()).nanoseconds)
                     speaker.play(tones)
                 }
         }
@@ -1200,12 +1203,13 @@ public class PracticeViewModel(
 
         /** Publishes the clock's state at every beat subdivision until the judge's end. */
         private suspend fun runClock(judge: TempoJudge) {
-            val subdivision = beatNanos / Tunables.TEMPO_CURSOR_SUBDIVISIONS
+            val base = checkNotNull(timebase)
+            val subdivision = base.pulseNanos / Tunables.TEMPO_CURSOR_SUBDIVISIONS
             while (true) {
                 val now = time.nowNanos()
                 publish(now, judge)
                 if (now >= endNanos) return
-                val next = firstBeatNanos + ((now - firstBeatNanos).floorDiv(subdivision) + 1) * subdivision
+                val next = base.firstBeatNanos + ((now - base.firstBeatNanos).floorDiv(subdivision) + 1) * subdivision
                 delay((next - now).nanoseconds)
             }
         }
@@ -1214,9 +1218,8 @@ public class PracticeViewModel(
             now: Long,
             judge: TempoJudge,
         ) {
-            val sinceFirstBeat = now - firstBeatNanos
-            val beat = if (sinceFirstBeat < 0) 0 else (sinceFirstBeat / beatNanos % beatsPerBar).toInt() + 1
-            val playing = now >= startNanos
+            val base = checkNotNull(timebase)
+            val playing = now >= base.startNanos
             val cursor = if (playing) judge.cursorStep(now) else 0
             if (playing && cursor != hintStep) {
                 hintStep = cursor
@@ -1226,8 +1229,11 @@ public class PracticeViewModel(
                 val marked = it.showsVerdicts
                 it.copy(
                     phase = if (playing) RunPhase.PLAYING else RunPhase.COUNT_IN,
-                    beat = beat,
-                    playNow = playing && now < startNanos + beatNanos,
+                    beat = base.pulseInBar(now),
+                    countInLeft = base.countInPulsesLeft(now),
+                    anchorNanos = base.startNanos,
+                    positionTicks = base.tickAt(now),
+                    playNow = playing && now < base.startNanos + base.pulseNanos,
                     currentStep = cursor,
                     steps = it.steps.mapIndexed { i, step -> step.copy(status = cursorStatus(i, cursor, marked)) },
                 )
@@ -1235,6 +1241,9 @@ public class PracticeViewModel(
         }
     }
 }
+
+/** The rung's tempo as the learner sees it (pulses a minute in the passage's meter); null for wait mode. */
+private fun TempoRung.shownBpm(passage: Passage): Int? = bpm(passage)?.let { pulseBpm(passage.timeSignature, it) }
 
 private const val UNIT_ZERO_ID = "unit-0"
 
@@ -1246,9 +1255,6 @@ private fun isUnitZero(passage: Passage): Boolean {
 
 /** The loop with its clean streak and the "bars are clean" offer cleared. */
 private fun SpotLoopState.restarted() = copy(cleanLoops = 0, offerFull = false)
-
-/** The beat unit of a quarter note in a time signature (the 4 of 3/4). */
-private const val QUARTER_UNIT = 4
 
 /** A timed step's colour: the cursor step waits (amber) in practice; a perform take draws every note neutrally. */
 private fun cursorStatus(
@@ -1317,5 +1323,8 @@ private fun PracticeState.disconnected() =
         wrongKeys = emptySet(),
         phase = RunPhase.READY,
         beat = 0,
+        countInLeft = 0,
+        anchorNanos = null,
+        positionTicks = null,
         liveMarks = emptyMap(),
     )

@@ -80,26 +80,41 @@ public sealed interface LiveVerdict {
 
 /**
  * Live, approximate per-note judge for a timed run; the analyser gives the verdict afterwards
- * (`docs/algorithms/tempo-judge.md`). Tick 0 of [passage] sounds at [startNanos], tempo [bpm]. [latencyOffsetNanos] is
- * the piano's latency offset (`docs/algorithms/latency-calibration.md`): it is subtracted from every played time.
- * [strictness] sets the on-time tolerance.
+ * (`docs/algorithms/tempo-judge.md`). It reads the run's [timebase], the same one the click and the backing follow, so
+ * a note's written onset is [onsetNanos] for all of them. [latencyOffsetNanos] is the piano's latency offset
+ * (`docs/algorithms/latency-calibration.md`): it is subtracted from every played time. [strictness] sets the on-time
+ * tolerance.
  */
 public class TempoJudge(
     private val passage: Passage,
-    bpm: Int,
-    startNanos: Long,
+    private val timebase: RunTimebase,
     private val latencyOffsetNanos: Long = 0,
     strictness: StrictnessProfile = Strictness.STANDARD.profile(),
 ) {
-    private val nanosPerTick = beatNanos(bpm).toDouble() / TICKS_PER_QUARTER
-    private val tolerance = timingToleranceNanos(beatNanos(bpm).toDouble(), strictness)
-    private val onsets = passage.steps.map { startNanos + (it.onsetTicks * nanosPerTick).roundToLong() }
+    /** A run whose tick 0 sounds at [startNanos] with no lead-in of its own, tempo [bpm] (quarter notes a minute). */
+    public constructor(
+        passage: Passage,
+        bpm: Int,
+        startNanos: Long,
+        latencyOffsetNanos: Long = 0,
+        strictness: StrictnessProfile = Strictness.STANDARD.profile(),
+    ) : this(
+        passage,
+        RunTimebase(passage.timeSignature, bpm, startNanos, countInBars = 0),
+        latencyOffsetNanos,
+        strictness,
+    )
+
+    private val nanosPerTick = timebase.nanosPerTick
+    private val tolerance = timingToleranceNanos(beatNanos(timebase.quarterBpm).toDouble(), strictness)
+    private val onsets = passage.steps.map { timebase.nanosAt(it.onsetTicks) }
     private val judged = HashSet<ScoreNoteRef>()
 
     /** One beat after the last note's written end: when the run is over. */
-    public val endNanos: Long =
-        startNanos +
-            ((writtenEndTicks(passage) + TICKS_PER_QUARTER) * nanosPerTick).roundToLong()
+    public val endNanos: Long = timebase.nanosAt(writtenEndTicks(passage) + TICKS_PER_QUARTER)
+
+    /** When step [step]'s notes are due (and first playable): its written onset on the run's timebase. */
+    public fun onsetNanos(step: Int): Long = onsets[step]
 
     /**
      * Judges [event] against the nearest unjudged score note of its pitch whose written onset is within half the gap to
@@ -131,10 +146,17 @@ public class TempoJudge(
      */
     public fun beforeFirstWindow(timestampNanos: Long): Boolean = timestampNanos - latencyOffsetNanos < window(0).first
 
+    /** The score position in ticks at [nanos]: negative in the lead-in, fractional between ticks. */
+    public fun tickAt(nanos: Long): Double = timebase.tickAt(nanos)
+
     /** The step the cursor is on at [nowNanos]: the last step whose written onset is <= now (clamped to the steps). */
     public fun cursorStep(nowNanos: Long): Int = onsets.indexOfLast { it <= nowNanos }.coerceAtLeast(0)
 
-    private fun window(step: Int): LongRange {
+    /**
+     * The played times (before the latency offset) that can judge step [step]: half the gap to the step before and
+     * after it either side of its onset. The first step's window opens during the lead-in.
+     */
+    public fun window(step: Int): LongRange {
         val before = onsets.getOrNull(step - 1)?.let { onsets[step] - it }
         val after = onsets.getOrNull(step + 1)?.let { it - onsets[step] }
         val lone = (nanosPerTick * TICKS_PER_QUARTER).roundToLong()

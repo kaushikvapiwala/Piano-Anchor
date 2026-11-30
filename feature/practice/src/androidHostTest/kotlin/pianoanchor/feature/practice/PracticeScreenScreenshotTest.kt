@@ -148,7 +148,8 @@ class PracticeScreenScreenshotTest {
         capture("climb_again", timed.copy(climb = ClimbBanner(ClimbStep.Again(TempoRung.P70, 1), 56)))
 
     @Test
-    fun countInShowsTheNumeralTwo() = capture("count_in", timed.copy(phase = RunPhase.COUNT_IN, beat = 3))
+    fun countInShowsTheNumeralTwo() =
+        capture("count_in", timed.copy(phase = RunPhase.COUNT_IN, beat = 3, countInLeft = 2))
 
     @Test
     fun playingWithOneTimingOffMark() =

@@ -211,14 +211,18 @@ class PracticeViewModelGentleTest {
             val vm = practice(rung = TempoRung.P60)
             advanceTimeBy(Tunables.TEMPO_AUTO_START_DELAY_MS) // the run arms itself and begins its count-in
             runCurrent()
-            clock.advanceNanos(5_000 * ms) // virtual time stays put: the run's clock does not tick on
-            tap(MidiNote(70))
+            // Past the two-bar count-in at this slow pulse; virtual time stays put, so the run clock does not tick.
+            clock.advanceNanos(11_000 * ms)
+            try {
+                tap(MidiNote(70))
 
-            val state = vm.state.value
-            assertEquals(KeyFlash(MidiNote(70), correct = false), state.flash)
-            assertNull(state.hint)
-            assertEquals(emptySet(), state.glowKeys)
-            vm.close() // the clock of the run would tick on in virtual time
+                val state = vm.state.value
+                assertEquals(KeyFlash(MidiNote(70), correct = false), state.flash)
+                assertNull(state.hint)
+                assertEquals(emptySet(), state.glowKeys)
+            } finally {
+                vm.close() // the clock of the run would tick on in virtual time
+            }
         }
 
     @Test
@@ -399,7 +403,8 @@ class PracticeViewModelGentleTest {
             tap(c4) // the starting key; 4/4 at the rung's tempo
             val seen = mutableListOf<Int?>()
             var playNow = false
-            repeat(400) {
+            repeat(800) {
+                // two bars of count-in at this slow pulse
                 clock.advanceNanos(25 * ms)
                 advanceTimeBy(25)
                 runCurrent()

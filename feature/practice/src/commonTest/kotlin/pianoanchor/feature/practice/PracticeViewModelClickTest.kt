@@ -118,7 +118,7 @@ class PracticeViewModelClickTest {
 
     private val beatMs = 1_250L
     private val leadMs = Tunables.TEMPO_COUNT_IN_LEAD_MS
-    private val countInMs = leadMs + 4 * beatMs
+    private val countInMs = leadMs + COUNT_IN_BEATS * beatMs
     private val runMs = 6_250L
 
     /** Moves the clock and virtual time together, 50 ms at a time, so the ViewModel's ticker sees every step. */
@@ -194,7 +194,10 @@ class PracticeViewModelClickTest {
 
             assertEquals(Pattern(pressedAt + leadMs * ms), metronome.running.value?.let { Pattern(it.firstBeatNanos) })
             val clicks = metronome.clicksUntil(pressedAt + (countInMs + 2 * beatMs) * ms)
-            assertEquals(listOf(true, false, false, false, true, false, false), clicks.map { it.accent })
+            assertEquals(
+                listOf(true, false, false, false, true, false, false, false, true, false, false),
+                clicks.map { it.accent },
+            )
 
             advance(countInMs)
             playCdeOnTime()
