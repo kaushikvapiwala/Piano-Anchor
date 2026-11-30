@@ -121,7 +121,7 @@ one, this take counted:
 - **`SPOT_LOOP_CLEAN_TARGET` clean loops in a row:** the whole phrase at the original rung, behind "Bars 5–6 clean. The
   whole piece again at 70 %."
 - **Not clean, fewer than `GUIDED_REPAIR_TRIES` in a row:** the loop again.
-- **`GUIDED_REPAIR_TRIES` loop takes in a row without a clean one:** the stuck card. "Slower: 50 %" (hidden at Wait)
+- **`GUIDED_REPAIR_TRIES` loop takes in a row without a clean one:** the stuck card. "Slower: <the rung below>", e.g. "Slower: Wait" for a 60 % loop (hidden at Wait)
   prepares the loop one rung down with both counts starting over; "Finish for now" ends the step on the last loop
   take, which is already saved, with no mastery change.
 

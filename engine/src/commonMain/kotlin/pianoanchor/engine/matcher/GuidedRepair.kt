@@ -33,7 +33,7 @@ public sealed interface GuidedNext {
 
 /** The rules that choose the next take of a Today guided Practice step. Pure. */
 public object GuidedRepair {
-    /** After a full timed take at [rung] graded [band]; [spot] is `WeakSpot.find` for it (null when none). */
+    /** After a full timed take at [rung] graded [band]; [spot] is its weak bars (`WeakSpot.of`, null when none). */
     public fun afterTake(
         rung: TempoRung,
         band: Band,

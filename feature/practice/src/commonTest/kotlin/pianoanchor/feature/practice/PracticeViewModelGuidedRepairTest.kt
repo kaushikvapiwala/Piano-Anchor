@@ -229,6 +229,20 @@ class PracticeViewModelGuidedRepairTest {
             assertNotNull(metronome.running.value)
         }
 
+    @Test
+    fun `a silent loop take is prepared again and waits for Start`() =
+        runClimbs {
+            val vm = slippedToLoop()
+            take(vm, p70, listOf(null, null, null))
+            advance(autoStartMs + 2_000)
+
+            val state = vm.state.value
+            assertEquals(RunPhase.PREPARED, state.phase)
+            assertEquals(RepairBanner.Slips(BarRange(1, 1), 70), state.repair)
+            assertNull(metronome.running.value)
+            assertNull(attempts.get("attempt-2"))
+        }
+
     private fun TestScope.slippedToLoop(): PracticeViewModel {
         val vm = practice(TempoRung.P85)
         take(vm, p85, slips)
@@ -243,6 +257,7 @@ class PracticeViewModelGuidedRepairTest {
             take(vm, p70)
             assertEquals(RunPhase.PREPARED, vm.state.value.phase)
             assertEquals(TempoRung.P70, vm.state.value.rung)
+            assertEquals(RepairBanner.OneMore(70), vm.state.value.repair)
             assertEquals(
                 1,
                 vm.state.value.spotLoop
