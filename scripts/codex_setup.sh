@@ -151,6 +151,19 @@ if [ ! -f "$dist_cache/$dist_file.ok" ]; then
     mv "$tmp/$dist_file" "$dist_cache/$dist_file"
 fi
 
+# Seed the Gradle build cache from the latest successful main CI run so fresh VMs hit FROM-CACHE on unchanged modules.
+build_cache="$GRADLE_USER_HOME/caches/build-cache-1"
+if [ ! -f "$build_cache/.ci-seeded" ] && command -v gh >/dev/null 2>&1; then
+    if run_id="$(gh run list --workflow ci.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)" && [ -n "$run_id" ]; then
+        mkdir -p "$tmp/cache-artifact"
+        if gh run download "$run_id" -n gradle-build-cache -D "$tmp/cache-artifact" 2>/dev/null && [ -f "$tmp/cache-artifact/gradle-build-cache.tar" ]; then
+            mkdir -p "$build_cache"
+            tar xf "$tmp/cache-artifact/gradle-build-cache.tar" -C "$build_cache"
+            touch "$build_cache/.ci-seeded"
+        fi
+    fi
+fi
+
 ./gradlew --console=plain installGitHooks
 
 # Every dependency, the Android test classpaths included (fastCheck never resolves them), then the build cache.

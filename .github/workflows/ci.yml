@@ -49,6 +49,23 @@ jobs:
           path: app-android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+      # Seed fresh cloud VMs (Antigravity, Codex) with main's Gradle build cache so unchanged modules hit FROM-CACHE.
+      - name: Pack Gradle build cache
+        if: github.event_name == 'push'
+        run: |
+          cache_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/build-cache-1"
+          if [ -d "$cache_dir" ]; then
+            tar cf "$RUNNER_TEMP/gradle-build-cache.tar" -C "$cache_dir" --exclude='*.lock' --exclude='gc.properties' .
+          fi
+      - name: Upload Gradle build cache
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-build-cache
+          path: ${{ runner.temp }}/gradle-build-cache.tar
+          compression-level: 0
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Delete the debug keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/piano-anchor-debug.jks"

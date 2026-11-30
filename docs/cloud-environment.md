@@ -74,7 +74,9 @@ Antigravity gives each new conversation a fresh VM and runs the repository's `.a
 command in the repo root before the first turn: `scripts/codex_setup.sh --refresh` with
 `PIANO_ANCHOR_TOOLS=$HOME/.piano-anchor-tools`, since the VM user can only write under `/home/antigravity`. It
 installs the same checksum-verified JDK 25, Android SDK and Gradle distribution, the Gradle settings, the git
-hooks and the dependencies. `--refresh` skips the `fastCheck` warm-up, which would otherwise run on every new VM.
+hooks and the dependencies, and seeds `build-cache-1` from the latest successful `main` CI run's
+`gradle-build-cache` artifact (best-effort via `gh`) so unchanged modules hit `FROM-CACHE` on the first
+`fastCheck`. `--refresh` skips the `fastCheck` warm-up, which would otherwise run on every new VM.
 `activate.sh` exports `PIANO_ANCHOR_CLOUD=true`, so pre-push skips `ciBuild` there too. The script puts the line
 that sources `activate.sh` at the top of `~/.bashrc`: Antigravity's agent commands read `~/.bashrc` through
 `BASH_ENV`, and Ubuntu's `~/.bashrc` returns early in non-interactive shells. `gh` uses the project's GitHub

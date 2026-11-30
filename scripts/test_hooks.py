@@ -365,6 +365,14 @@ class PrePushHookTest(TempRepo):
         self.assertIn("bash scripts/codex_setup.sh --refresh", install)
         self.assertIn("antigravity", queue_claim.RUNNERS)
 
+    def test_ci_and_setup_share_the_gradle_build_cache_artifact(self) -> None:
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+        setup = (ROOT / "scripts" / "codex_setup.sh").read_text()
+        self.assertIn("name: gradle-build-cache", ci)
+        self.assertIn("gradle-build-cache.tar", ci)
+        self.assertIn("gh run download", setup)
+        self.assertIn("gradle-build-cache", setup)
+
     def test_setup_sources_the_tools_before_bashrc_returns_for_non_interactive_shells(self) -> None:
         tools = self.repo / "tools"
         home = self.repo / "home"
