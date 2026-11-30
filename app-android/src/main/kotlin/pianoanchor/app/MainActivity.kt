@@ -1090,7 +1090,13 @@ private fun SongsRoute(
                 when (val target = viewModel.target(piece)) {
                     is SongsTarget.Practice -> {
                         onPractice(
-                            Destination.Practice(target.device, target.passageId, target.rung, Destination.Songs),
+                            Destination.Practice(
+                                target.device,
+                                target.passageId,
+                                target.rung,
+                                Destination.Songs,
+                                target.mode,
+                            ),
                         )
                     }
 

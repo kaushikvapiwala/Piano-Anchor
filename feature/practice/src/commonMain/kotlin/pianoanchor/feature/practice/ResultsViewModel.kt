@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
@@ -27,6 +28,7 @@ import pianoanchor.core.model.Finding
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.StrictnessProfile
@@ -40,6 +42,7 @@ import pianoanchor.engine.analysis.PerformanceAnalysis
 import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.calibration.LatencyCalibration
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Memorised
 import pianoanchor.engine.grading.HesitationSummary
 import pianoanchor.engine.grading.LengthSummary
 import pianoanchor.engine.grading.ResultsSummary
@@ -91,6 +94,7 @@ public class ResultsViewModel(
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val passageOf: (String) -> Passage? = { Curriculum.passage(it) ?: SightReadingGenerator.fromId(it) },
     private val ladderDone: Boolean = false,
+    private val zone: TimeZone = TimeZone.UTC,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<ResultsState>(ResultsState.Loading)
     public val state: StateFlow<ResultsState> = mutableState.asStateFlow()
@@ -199,7 +203,16 @@ public class ResultsViewModel(
             nextRung = nextRungOf(attempt.band, sight),
             slowerRung = slowerRungOf(attempt.band, sight),
             ladderDone = ladderDone,
+            memoryReady = memoryReady(passage, attempt.mode),
         )
+    }
+
+    private suspend fun memoryReady(
+        passage: Passage?,
+        mode: RunMode,
+    ): Boolean {
+        if (!ladderDone || passage?.piece != true || mode != RunMode.PRACTICE) return false
+        return !Memorised.of(attempts.firstCleanRun(passage.id), attempts.cleanMemoryRuns(passage.id), zone)
     }
 
     /** The Timing, Note length and Hesitation tiles of [summary] (none for an unknown passage or a loop). */
@@ -282,7 +295,9 @@ public class ResultsViewModel(
      * of them is not passed yet. Null when a store can't be read: the results still show.
      */
     private suspend fun lessonResult(attempt: Attempt): LessonResult? {
-        val clean = attempt.band == Band.CLEAN && attempt.tempoBpm == null && attempt.spot == null
+        val clean =
+            attempt.mode != RunMode.MEMORY && attempt.band == Band.CLEAN && attempt.tempoBpm == null &&
+                attempt.spot == null
         return if (clean) {
             try {
                 lessonResultOfCleanRun(attempt)

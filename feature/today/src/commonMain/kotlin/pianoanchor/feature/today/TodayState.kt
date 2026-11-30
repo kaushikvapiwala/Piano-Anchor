@@ -133,7 +133,7 @@ internal fun targetOf(
                 card.rung,
                 card.mode,
                 backing,
-                guidedStep = card is Card.Song && !backing,
+                guidedStep = card is Card.Song && card.mode != RunMode.MEMORY && !backing,
             )
         }
 

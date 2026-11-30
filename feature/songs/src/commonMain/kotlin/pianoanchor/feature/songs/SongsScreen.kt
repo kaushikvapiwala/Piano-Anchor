@@ -38,6 +38,8 @@ import pianoanchor.feature.songs.resources.Res
 import pianoanchor.feature.songs.resources.songs_action_retry
 import pianoanchor.feature.songs.resources.songs_error_storage
 import pianoanchor.feature.songs.resources.songs_mastered
+import pianoanchor.feature.songs.resources.songs_memorised
+import pianoanchor.feature.songs.resources.songs_memory
 import pianoanchor.feature.songs.resources.songs_new
 import pianoanchor.feature.songs.resources.songs_next
 import pianoanchor.feature.songs.resources.songs_progress
@@ -45,6 +47,7 @@ import pianoanchor.feature.songs.resources.songs_row_description
 import pianoanchor.feature.songs.resources.songs_row_description_learned
 import pianoanchor.feature.songs.resources.songs_row_description_next
 import pianoanchor.feature.songs.resources.songs_row_description_passed
+import pianoanchor.feature.songs.resources.songs_row_with_memory
 import pianoanchor.feature.songs.resources.songs_takes
 import pianoanchor.feature.songs.resources.songs_takes_description
 import pianoanchor.feature.songs.resources.songs_tick
@@ -154,6 +157,7 @@ private fun PieceCard(
     actions: SongsActions,
 ) {
     val progress = progressLine(piece)
+    val memoryLine = piece.memoryLabel()
     val description =
         stringResource(
             when {
@@ -164,7 +168,7 @@ private fun PieceCard(
             },
             piece.passage.title,
             progress,
-        )
+        ).let { if (memoryLine == null) it else stringResource(Res.string.songs_row_with_memory, it, memoryLine) }
     val modifier =
         Modifier.clickable(role = Role.Button) { actions.onOpen(piece) }.clearAndSetSemantics {
             contentDescription = description
@@ -198,16 +202,37 @@ private fun PieceCard(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (next) NextChip()
+                    if (next) PieceChip(stringResource(Res.string.songs_next))
                 }
                 Text(
                     progress,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                memoryLine?.let { PieceMemoryLabel(it, piece.memorised) }
             }
             if (hasTakes) TakesButton(piece, actions)
         }
+    }
+}
+
+@Composable
+private fun PieceView.memoryLabel(): String? =
+    when {
+        memorised -> stringResource(Res.string.songs_memorised)
+        memoryReady -> stringResource(Res.string.songs_memory)
+        else -> null
+    }
+
+@Composable
+private fun PieceMemoryLabel(
+    label: String,
+    memorised: Boolean,
+) {
+    if (memorised) {
+        PieceChip(label)
+    } else {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -239,10 +264,10 @@ private fun TakesButton(
 
 /** The "Next" chip of a piece that exercises the suggested concept. */
 @Composable
-private fun NextChip() {
+private fun PieceChip(label: String) {
     Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
         Text(
-            stringResource(Res.string.songs_next),
+            label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),

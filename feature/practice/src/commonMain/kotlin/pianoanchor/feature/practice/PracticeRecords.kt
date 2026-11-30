@@ -34,6 +34,14 @@ internal class PracticeRecords(
         }
     }
 
+    /** Whether the learner has completed a clean take with the notes. */
+    suspend fun hasCleanRun(): Boolean =
+        try {
+            attempts.firstCleanRun(pieceId) != null
+        } catch (_: StorageUnavailableException) {
+            false
+        }
+
     /** The rungs of [passage] whose tempo has a clean timed attempt; null when the store can't be read. */
     suspend fun doneRungs(passage: Passage): Set<TempoRung>? {
         val tempos =

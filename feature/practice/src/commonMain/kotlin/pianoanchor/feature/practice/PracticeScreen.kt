@@ -57,7 +57,11 @@ import pianoanchor.feature.practice.resources.practice_end_run
 import pianoanchor.feature.practice.resources.practice_hint
 import pianoanchor.feature.practice.resources.practice_hint_glyph
 import pianoanchor.feature.practice.resources.practice_link_resumed
+import pianoanchor.feature.practice.resources.practice_mode_memory
+import pianoanchor.feature.practice.resources.practice_mode_memory_wait
 import pianoanchor.feature.practice.resources.practice_mode_perform
+import pianoanchor.feature.practice.resources.practice_mode_switch_memory
+import pianoanchor.feature.practice.resources.practice_mode_switch_memory_disabled
 import pianoanchor.feature.practice.resources.practice_mode_switch_perform
 import pianoanchor.feature.practice.resources.practice_mode_switch_perform_disabled
 import pianoanchor.feature.practice.resources.practice_mode_switch_practice
@@ -67,6 +71,8 @@ import pianoanchor.feature.practice.resources.practice_paused
 import pianoanchor.feature.practice.resources.practice_ready_timed
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.practice_save_failed
+import pianoanchor.feature.practice.resources.practice_stuck
+import pianoanchor.feature.practice.resources.practice_stuck_action
 import pianoanchor.feature.practice.resources.practice_tempo_done
 import pianoanchor.feature.practice.resources.practice_tempo_percent
 import pianoanchor.feature.practice.resources.practice_tempo_wait
@@ -122,7 +128,7 @@ public fun PracticeScreen(
             Column(Modifier.fillMaxSize()) {
                 TopBar(state, onBack, onSelectRung, onToggleClick, onHint, onSelectMode)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                if (state.hasChords) {
+                if (state.hasChords && !state.memory) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
                         BackingChip(state.backingOn, onToggleBacking)
                     }
@@ -141,6 +147,16 @@ public fun PracticeScreen(
                 val statusModifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
                 if (state.phase == RunPhase.PREPARED) {
                     PreparedRunStatus(state.rung, state.repair, onStartPreparedRun, preparedPedalHint, statusModifier)
+                } else if (state.memoryStuck) {
+                    Row(statusModifier, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(Res.string.practice_stuck),
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        TextButton(onClick = { onSelectMode(RunMode.PRACTICE) }) {
+                            Text(stringResource(Res.string.practice_stuck_action))
+                        }
+                    }
                 } else {
                     HintRow(state, onListen, onSkipListening, statusModifier)
                 }
@@ -229,6 +245,12 @@ private fun TopBar(
             Text(
                 if (state.spotLoop != null) {
                     spotSubtitle(state.spotLoop)
+                } else if (state.memory) {
+                    if (bpm == null) {
+                        stringResource(Res.string.practice_mode_memory_wait)
+                    } else {
+                        stringResource(Res.string.practice_mode_memory, bpm.toString())
+                    }
                 } else if (bpm == null) {
                     stringResource(Res.string.practice_mode_wait)
                 } else if (state.mode == RunMode.PERFORM) {
@@ -251,7 +273,7 @@ private fun TopBar(
             }
         }
         if (state.spotLoop == null && !state.sightReading) ModeSwitch(state, onSelectMode)
-        if (state.showsVerdicts && !state.sightReading && !state.unaided) HintButton(onHint)
+        if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(
             onClick = onBack,
@@ -276,11 +298,15 @@ private fun ModeSwitch(
     val canPerform = state.rung.canPerform
     val practice = stringResource(Res.string.practice_mode_switch_practice)
     val perform = stringResource(Res.string.practice_mode_switch_perform)
+    val memory = stringResource(Res.string.practice_mode_switch_memory)
+    val canRecall = state.allows(RunMode.MEMORY)
+    val memoryDescription = if (canRecall) memory else stringResource(Res.string.practice_mode_switch_memory_disabled)
     val performDescription =
         if (canPerform) perform else stringResource(Res.string.practice_mode_switch_perform_disabled)
     Row {
         ModeSegment(practice, practice, RunMode.PRACTICE, state.mode, enabled = true, onSelectMode)
         ModeSegment(perform, performDescription, RunMode.PERFORM, state.mode, canPerform, onSelectMode)
+        ModeSegment(memory, memoryDescription, RunMode.MEMORY, state.mode, canRecall, onSelectMode)
     }
 }
 
@@ -297,10 +323,10 @@ private fun ModeSegment(
     val colors = MaterialTheme.colorScheme
     val selected = mode == current
     val shape =
-        if (mode == RunMode.PRACTICE) {
-            RoundedCornerShape(topStart = 15.dp, bottomStart = 15.dp)
-        } else {
-            RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
+        when (mode) {
+            RunMode.PRACTICE -> RoundedCornerShape(topStart = 15.dp, bottomStart = 15.dp)
+            RunMode.PERFORM -> RoundedCornerShape(0.dp)
+            RunMode.MEMORY -> RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
         }
     val textColor =
         when {

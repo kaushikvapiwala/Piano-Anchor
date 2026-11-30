@@ -103,4 +103,25 @@ class PiecesTest {
         )
         assertEquals(views.size, views.map { it.passage.id }.toSet().size)
     }
+
+    @Test
+    fun topRungMakesThePieceMemoryReadyUntilItsLaterDayRecall() {
+        val (id, played) = played("ode-to-joy", TempoRung.P100)
+        val first = Instant.parse("2026-11-11T10:00:00Z")
+        val later = Instant.parse("2026-11-12T10:00:00Z")
+        val history = played.copy(firstCleanRun = first)
+        val before = piece("ode-to-joy", list(mapOf(id to history)))
+        assertEquals(true, before.memoryReady)
+        assertEquals(false, before.memorised)
+        val after = piece("ode-to-joy", list(mapOf(id to history.copy(cleanMemoryRuns = listOf(later)))))
+        assertEquals(false, after.memoryReady)
+        assertEquals(true, after.memorised)
+    }
+
+    @Test
+    fun aPieceIsNotMemoryReadyBeforeP100IsClean() {
+        val history = mapOf(played("ode-to-joy", TempoRung.P60, TempoRung.P85, cleanWait = true))
+        assertEquals(false, piece("ode-to-joy", list(history)).memoryReady)
+        assertEquals(false, piece("ode-to-joy", list()).memoryReady)
+    }
 }

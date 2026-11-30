@@ -68,6 +68,24 @@ public interface AttemptRepositoryPort {
     public suspend fun firstCleanUnaidedWaitRun(passageId: String): Instant?
 
     /**
+     * When [passageId]'s earliest CLEAN full run outside Memory started, or null when none.
+     * @throws StorageUnavailableException when the store can't be read.
+     */
+    public suspend fun firstCleanRun(passageId: String): Instant?
+
+    /**
+     * Start times of [passageId]'s CLEAN full Memory runs with no hint shown, oldest first.
+     * @throws StorageUnavailableException when the store can't be read.
+     */
+    public suspend fun cleanMemoryRuns(passageId: String): List<Instant>
+
+    /**
+     * When [passageId] was last played from memory, including aided runs and runs with slips, or null when none.
+     * @throws StorageUnavailableException when the store can't be read.
+     */
+    public suspend fun lastMemoryRun(passageId: String): Instant?
+
+    /**
      * When [passageId] was last played: the latest [Attempt.startedAt] of its attempts, spot-loop ones included, or
      * null for a passage never played. Adapters that store [Attempt.startedAt] coarser answer at that precision. Throws
      * [StorageUnavailableException] when the store can't be read or written.

@@ -48,6 +48,9 @@ class FakeRepositoryFailureTest {
             assertFailsWith<StorageUnavailableException> { attempts.cleanTempos("c-d-e") }
             assertFailsWith<StorageUnavailableException> { attempts.hasCleanWaitRun("c-d-e") }
             assertFailsWith<StorageUnavailableException> { attempts.firstCleanUnaidedWaitRun("c-d-e") }
+            assertFailsWith<StorageUnavailableException> { attempts.firstCleanRun("c-d-e") }
+            assertFailsWith<StorageUnavailableException> { attempts.cleanMemoryRuns("c-d-e") }
+            assertFailsWith<StorageUnavailableException> { attempts.lastMemoryRun("c-d-e") }
             assertFailsWith<StorageUnavailableException> { attempts.lastPlayed("c-d-e") }
             assertFailsWith<StorageUnavailableException> { attempts.summariesWithPassagePrefix("sight:") }
             assertFailsWith<StorageUnavailableException> {

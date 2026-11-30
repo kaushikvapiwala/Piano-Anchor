@@ -44,6 +44,7 @@ import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.notation.Accidental
 import pianoanchor.engine.notation.Engraved
+import pianoanchor.engine.notation.EngravedChord
 import pianoanchor.engine.notation.Engraving
 import pianoanchor.engine.notation.NoteValue
 import pianoanchor.engine.notation.Staff
@@ -57,6 +58,7 @@ import pianoanchor.feature.practice.resources.practice_staff_bass
 import pianoanchor.feature.practice.resources.practice_staff_cursor
 import pianoanchor.feature.practice.resources.practice_staff_done
 import pianoanchor.feature.practice.resources.practice_staff_grand
+import pianoanchor.feature.practice.resources.practice_staff_memory
 import pianoanchor.feature.practice.resources.practice_staff_pedal
 import pianoanchor.feature.practice.resources.practice_staff_pedal_each_bar
 import pianoanchor.feature.practice.resources.practice_staff_treble
@@ -386,10 +388,12 @@ internal class StaffPainter(
         steps: List<StepView>,
         liveMarks: Map<ScoreNoteRef, LiveMark>,
         visible: ClosedFloatingPointRange<Float> = ALL_X,
+        revealed: Set<ScoreNoteRef>? = null,
     ) = with(scope) {
         engraved.chords.forEachIndexed { i, chord ->
             val shape = layout.chords[i]
             if (layout.noteX[chord.stepIndex] !in visible) return@forEachIndexed
+            if (!chord.showsNotation(revealed)) return@forEachIndexed
             val ref = ScoreNoteRef(chord.stepIndex, chord.notes.first().pitch)
             val color = liveMarks[ref].color(steps[chord.stepIndex].status, colors)
             shape.stem?.let { stem ->
@@ -404,7 +408,9 @@ internal class StaffPainter(
         }
         layout.beams.forEach { beam ->
             if (beam.x2 < visible.start || beam.x1 > visible.endInclusive) return@forEach
-            val statuses = engraved.chords.filter { it.beamGroup == beam.group }.map { steps[it.stepIndex].status }
+            val chords = engraved.chords.filter { it.beamGroup == beam.group }
+            if (chords.any { !it.showsNotation(revealed) }) return@forEach
+            val statuses = chords.map { steps[it.stepIndex].status }
             val color = (statuses.firstOrNull { it != StepStatus.DONE } ?: StepStatus.DONE).color(colors)
             val thickness = px(BEAM_THICKNESS_DP)
             val half = px(STEM_WIDTH_DP) / 2
@@ -416,6 +422,10 @@ internal class StaffPainter(
             )
         }
     }
+
+    /** Recall reveals noteheads independently. Chord stems and beams show after all their notes have been recalled. */
+    private fun EngravedChord.showsNotation(revealed: Set<ScoreNoteRef>?): Boolean =
+        revealed == null || notes.all { ScoreNoteRef(stepIndex, it.pitch) in revealed }
 }
 
 /** The string naming the staves drawn: treble, bass or both as a grand staff. */
@@ -441,6 +451,7 @@ internal fun staffDescription(
     key: KeySignature,
     engraved: Engraved,
     timed: Boolean,
+    memory: Boolean = false,
 ): String {
     val staffName = stringResource(staffNameResource(engraved))
     val signature = stringResource(Res.string.practice_time_signature, time.beats.toString(), time.beatUnit.toString())
@@ -451,6 +462,7 @@ internal fun staffDescription(
             val keyName = stringArrayResource(Res.array.practice_major_keys)[key.sharps + MAX_ACCIDENTALS]
             stringResource(Res.string.practice_time_key, signature, keyName)
         }
+    if (memory) return stringResource(Res.string.practice_staff_memory, staffName, timeText)
     val names = steps.map { it.notes.chordName() }.joinToString(stringResource(Res.string.practice_list_join))
     val waiting = steps.firstOrNull { it.status == StepStatus.WAITING }
     val text =

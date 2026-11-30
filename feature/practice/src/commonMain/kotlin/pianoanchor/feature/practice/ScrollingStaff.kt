@@ -102,6 +102,7 @@ internal fun ScrollingStaff(
     liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     legend: Boolean = true,
     timed: Boolean = false,
+    memory: Boolean = false,
     nowNanos: (() -> Long)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
@@ -109,13 +110,14 @@ internal fun ScrollingStaff(
     val measurer = rememberTextMeasurer()
     val engraved = remember(passage) { Engraving.engrave(passage) }
     val notation = notationFontFamily
-    val description = staffDescription(steps, passage.timeSignature, passage.keySignature, engraved, timed)
+    val description = staffDescription(steps, passage.timeSignature, passage.keySignature, engraved, timed, memory)
     val scene =
         StaffScene(
             passage,
             steps,
             engraved,
             liveMarks,
+            memory,
             rememberTimeNumbers(measurer, colors.upcomingNote, passage),
             rememberTags(liveMarks, measurer, colors.timing),
             remember(engraved) { placedNotes(engraved) },
@@ -190,7 +192,8 @@ private fun ScrollingStaffCanvas(
                     scroll to layout.lineX
                 }
             val painter = StaffPainter(this, colors, measurer, notation, scene.engraved, layout.asStaffLayout(), glyphs)
-            drawScrolled(painter, scene, layout, scrollDp)
+            painter.drawLines(0f, size.width)
+            drawScrolled(painter, scene, layout, scrollDp, scrollDp + lineXDp)
             drawPinned(painter, layout, background, scene)
             playLine(lineXDp.dp.toPx(), primary)
         }
@@ -289,6 +292,7 @@ private class StaffScene(
     val steps: List<StepView>,
     val engraved: Engraved,
     val liveMarks: Map<ScoreNoteRef, LiveMark>,
+    val memory: Boolean,
     val timeNumbers: Pair<TextLayoutResult, TextLayoutResult>,
     val tags: Map<ScoreNoteRef, TextLayoutResult>,
     val placed: Map<ScoreNoteRef, Pair<Staff, Accidental?>>,
@@ -350,13 +354,14 @@ private fun DrawScope.drawScrolled(
     scene: StaffScene,
     layout: ScrollStaffLayout,
     scrollDp: Float,
+    playLineDp: Float,
 ) {
     val visible = layout.visibleRange(scrollDp)
     val colors = painter.colors
     translate(left = -scrollDp.dp.toPx()) {
         barLines(painter.layout, painter.spanY, colors.staffLine)
         drawPedalMarks(painter.layout, colors.staffLine, painter.y(scene.engraved.pedalBase) + PEDAL_BELOW.toPx())
-        painter.drawRests(visible)
+        painter.drawRests(if (scene.memory) visible.start..minOf(visible.endInclusive, playLineDp) else visible)
         scene.steps.forEachIndexed { i, step ->
             if (layout.noteX[i] !in visible) return@forEachIndexed
             val x = layout.noteX[i].dp.toPx()
@@ -364,6 +369,7 @@ private fun DrawScope.drawScrolled(
                 val ref = ScoreNoteRef(i, note)
                 val (staff, accidental) = scene.placed.getValue(ref)
                 val mark = scene.liveMarks[ref]
+                if (scene.memory && mark == null) return@forEach
                 val hollow = note in layout.hollow[i] || mark is LiveMark.TimingOff
                 painter.drawNote(note, x, mark.color(step.status, colors), hollow, staff, accidental)
                 scene.tags[ref]?.let {
@@ -372,7 +378,7 @@ private fun DrawScope.drawScrolled(
                 }
             }
         }
-        painter.drawStemsAndBeams(scene.steps, scene.liveMarks, visible)
+        painter.drawStemsAndBeams(scene.steps, scene.liveMarks, visible, scene.liveMarks.keys.takeIf { scene.memory })
     }
 }
 

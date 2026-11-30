@@ -4,6 +4,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.HintLevel
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.matcher.TempoRung
 
 /** Which key-hint level a passage's next run starts at (`docs/algorithms/guidance.md`). */
 public object HintFading {
@@ -34,4 +35,13 @@ public object HintFading {
         }
         return level
     }
+
+    /**
+     * The level a run shows its key band at: [level] on the Wait rung, [HintLevel.OFF] on every timed rung, where the
+     * learner reads the staff (the Hint button still shows the band for one step).
+     */
+    public fun bandLevel(
+        level: HintLevel,
+        rung: TempoRung,
+    ): HintLevel = if (rung == TempoRung.WAIT) level else HintLevel.OFF
 }

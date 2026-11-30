@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
@@ -38,6 +39,16 @@ class SessionFlowScreenTest {
         secondsLeft: Int = 7,
         paused: Boolean = false,
     ) = SessionFlowState(steps, 0, Between(steps[1], secondsLeft, paused), pedalHint = true)
+
+    @Test
+    fun aMemorySongStepSaysPlayFromMemory() =
+        runComposeUiTest {
+            val memory = SessionStep.Practise(Card.Song(passage, TempoRung.WAIT, 6, RunMode.MEMORY), 6)
+            val state = SessionFlowState(listOf(steps[0], memory), 0, Between(memory, 7, false), pedalHint = true)
+            setContent { PianoAnchorTheme { SessionFlowScreen(state, SessionFlowActions(), reduceMotion = true) } }
+
+            onNodeWithText("Play from memory: ${passage.title}").assertIsDisplayed()
+        }
 
     @Test
     fun theBetweenCardNamesTheNextStepAndPausesAndResumes() =

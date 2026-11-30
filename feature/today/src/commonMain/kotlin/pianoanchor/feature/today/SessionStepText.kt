@@ -2,11 +2,13 @@ package pianoanchor.feature.today
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.SessionStep
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.session_step_ear
 import pianoanchor.feature.today.resources.session_step_learn
+import pianoanchor.feature.today.resources.session_step_memory
 import pianoanchor.feature.today.resources.session_step_play_along
 import pianoanchor.feature.today.resources.session_step_practise
 import pianoanchor.feature.today.resources.session_step_sight
@@ -31,7 +33,12 @@ internal fun stepTitle(step: SessionStep): String =
 
         is Card.Song -> {
             val along = step is SessionStep.PlayAlong
-            val kind = if (along) Res.string.session_step_play_along else Res.string.session_step_practise
+            val kind =
+                when {
+                    along -> Res.string.session_step_play_along
+                    card.mode == RunMode.MEMORY -> Res.string.session_step_memory
+                    else -> Res.string.session_step_practise
+                }
             stringResource(kind, card.passage.title)
         }
 

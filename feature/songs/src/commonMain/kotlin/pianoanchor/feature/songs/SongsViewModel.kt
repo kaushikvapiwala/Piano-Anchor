@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.MidiInputPort
@@ -81,7 +82,11 @@ public class SongsViewModel(
     public fun target(piece: PieceView): SongsTarget {
         val device = mutableState.value.piano ?: return SongsTarget.Pianos
         closeTakes()
-        return SongsTarget.Practice(device, piece.passage.id, piece.nextRung ?: TempoRung.P100)
+        return if (piece.memoryReady) {
+            SongsTarget.Practice(device, piece.passage.id, TempoRung.WAIT, RunMode.MEMORY)
+        } else {
+            SongsTarget.Practice(device, piece.passage.id, piece.nextRung ?: TempoRung.P100)
+        }
     }
 
     /** Opens the takes sheet of the piece [pieceId] and loads its takes; does nothing for an unknown piece. */
@@ -147,8 +152,8 @@ public class SongsViewModel(
         try {
             // Every passage: a concept passes on a clean unaided wait-mode run of any of its passages, pieces or not.
             val history = attempts.passageHistories(Curriculum.passages)
-            val pieces = Pieces.list(Curriculum, history)
             val marks = CourseMarksLoader.load(history, learner.placedSkills(), learner, zone)
+            val pieces = Pieces.list(Curriculum, history, zone)
             val withTakes = attempts.passagesWithFullRun()
             mutableState.update {
                 it.copy(
