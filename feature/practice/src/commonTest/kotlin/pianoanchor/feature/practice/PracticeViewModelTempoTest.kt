@@ -119,7 +119,7 @@ class PracticeViewModelTempoTest {
 
     private val beatMs = 1_250L
     private val leadMs = Tunables.TEMPO_COUNT_IN_LEAD_MS
-    private val countInMs = leadMs + 4 * beatMs
+    private val countInMs = leadMs + COUNT_IN_BEATS * beatMs
     private val runMs = 6_250L
 
     /** Moves the clock and virtual time together, 50 ms at a time, so the ViewModel's ticker sees every step. */
@@ -169,7 +169,7 @@ class PracticeViewModelTempoTest {
     }
 
     @Test
-    fun timedRungArmsThenCountsInOneBarWithoutAKey() =
+    fun timedRungArmsThenCountsInTwoBarsAtASlowPulseWithoutAKey() =
         runPractice {
             val vm = practice()
             vm.selectRung(TempoRung.P60)
@@ -195,6 +195,11 @@ class PracticeViewModelTempoTest {
             assertEquals(2, vm.state.value.beat)
             advance(2 * beatMs)
             assertEquals(4, vm.state.value.beat)
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            advance(beatMs) // 48 pulses a minute is below 60: a second bar of count-in
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            assertEquals(1, vm.state.value.beat)
+            advance(3 * beatMs)
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
             advance(beatMs)
             assertEquals(RunPhase.PLAYING, vm.state.value.phase)

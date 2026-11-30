@@ -26,7 +26,10 @@ private const val COUNT_IN_NUMERALS = 3
  *
  * Tempo mode: [rung] is the selected rung of the tempo ladder and [doneRungs] those already played clean. [phase] is
  * where a timed run is (always [RunPhase.READY] in wait mode); [beat] is the beat in the bar for the pulse (1-based, 0
- * before the first click and outside a run); [clickOn] is whether the metronome clicks; [liveMarks] are the live
+ * before the first click and outside a run; a pulse of the meter, so 1..2 in 6/8); [countInLeft] is the lead-in pulses
+ * still to sound, counting the one sounding now (the large numeral shows the last three); [anchorNanos] is when the
+ * written tick 0 sounds and [positionTicks] the continuous score position at the last update (negative in the lead-in)
+ * for the renderer, both null outside a timed run; [clickOn] is whether the metronome clicks; [liveMarks] are the live
  * judge's verdicts so far. In a timed run [currentStep] is the cursor and only that step is [StepStatus.WAITING].
  *
  * Key hints (`docs/algorithms/guidance.md`): [hintLevel] is the level the run started at and [hintVisible] whether the
@@ -70,6 +73,9 @@ public data class PracticeState(
     val doneRungs: Set<TempoRung> = emptySet(),
     val phase: RunPhase = RunPhase.READY,
     val beat: Int = 0,
+    val countInLeft: Int = 0,
+    val anchorNanos: Long? = null,
+    val positionTicks: Double? = null,
     val clickOn: Boolean = true,
     val liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     val hintLevel: HintLevel = HintLevel.FULL,
@@ -143,12 +149,7 @@ public data class PracticeState(
 
     /** The large count-in numeral ("3", "2", "1" on the last three beats of the count-in), null outside them. */
     val countInNumeral: Int?
-        get() =
-            if (phase == RunPhase.COUNT_IN && beat > 0) {
-                (passage.timeSignature.beats - beat + 1).takeIf { it <= COUNT_IN_NUMERALS }
-            } else {
-                null
-            }
+        get() = if (phase == RunPhase.COUNT_IN) countInLeft.takeIf { it in 1..COUNT_IN_NUMERALS } else null
 
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean

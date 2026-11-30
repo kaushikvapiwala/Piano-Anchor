@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
 import pianoanchor.feature.practice.resources.practice_beat
@@ -196,7 +197,7 @@ private fun TopBar(
     onHint: () -> Unit,
     onSelectMode: (RunMode) -> Unit,
 ) {
-    val bpm = state.rung.bpm(state.passage)
+    val bpm = state.rung.bpm(state.passage)?.let { pulseBpm(state.passage.timeSignature, it) }
     Row(
         modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

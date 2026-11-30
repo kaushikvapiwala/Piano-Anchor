@@ -128,7 +128,9 @@ class PracticeViewModelClimbTest {
 
     private val maxWaitSteps = 400
 
-    private fun countInMs(beatMs: Long) = Tunables.TEMPO_COUNT_IN_LEAD_MS + 4 * beatMs
+    /** The lead and the count-in: two bars of 4/4 below 60 pulses a minute (a beat over a second), else one. */
+    private fun countInMs(beatMs: Long) =
+        Tunables.TEMPO_COUNT_IN_LEAD_MS + (if (beatMs > 1_000) COUNT_IN_BEATS else 4) * beatMs
 
     /** Moves on until the run's count-in begins (the run arms itself behind its banner, if any). */
     private fun TestScope.awaitCountIn(vm: PracticeViewModel) {
