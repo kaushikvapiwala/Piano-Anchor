@@ -33,7 +33,22 @@ log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOGDIR/run-loop.log"; }
 # One wrapper per checkout. The GitHub claim also coordinates separate agents and machines.
 if ! mkdir "$LOCK" 2>/dev/null; then echo "Another run-loop is active ($LOCK). Remove it if stale."; exit 1; fi
 claim=""
+beat=""
+# Keeps the claim fresh while Claude runs; an unrefreshed claim goes stale after 90 min (scripts/queue_claim.py).
+start_heartbeat() {
+  (while sleep 600; do
+    python3 -I scripts/queue_claim.py heartbeat "$1" 2>>"$LOGDIR/run-loop.log" || log "Claim heartbeat failed."
+  done) &
+  beat=$!
+}
+stop_heartbeat() {
+  [[ -z "$beat" ]] && return 0
+  kill "$beat" 2>/dev/null
+  wait "$beat" 2>/dev/null
+  beat=""
+}
 release_claim() {
+  stop_heartbeat
   [[ -z "$claim" ]] && return 0
   if python3 -I scripts/queue_claim.py release "$claim"; then
     claim=""
@@ -80,6 +95,7 @@ for ((i = 1; i <= MAX; i++)); do
       exit 1
     fi
   fi
+  [[ -n "$claim" ]] && start_heartbeat "$claim"
   out="$LOGDIR/session-$(date '+%Y%m%d-%H%M%S').json"
   log "Session $i/$MAX ($MODE) starting -> $out"
   # caffeinate (macOS) keeps the machine awake while the session runs; each claude -p is a brand-new session.

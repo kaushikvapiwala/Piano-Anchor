@@ -75,6 +75,9 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
   writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and the cloud dispatcher sets `PIANO_ANCHOR_STOP_HOOK=subagent-only` so only subagent stops run it); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
+- **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
+  specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
+  CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 
