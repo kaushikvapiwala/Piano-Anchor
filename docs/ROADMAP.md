@@ -50,14 +50,15 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 8. **Persistent Forget** (spec #360) [#359]: a forgotten piano never reconnects by itself.
 9. **Empty service cache** (spec #389) [#360]: offer paired Bluetooth devices whose MIDI service was never cached.
 10. **Pianos Forget and Try as piano** (spec #390) [#360, #389, #386]: wire Forget, Connect and Try as piano on Pianos.
-11. **Resume the interrupted phrase** (spec #361) [#359, #356]: restore the checkpoint and prepare a fresh count-in after reconnect.
-12. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
-13. **Optional key shortcut** (spec #364) [#356]: offer an opt-in, stage-scoped starter where input cannot collide with playing.
-14. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
-15. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
-16. **Pulse-through-a-rest lesson** (spec #368) [#347, #387, #366]: pilot the complete lesson and later-day transfer.
-17. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
-18. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
+11. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
+12. **Resume the interrupted phrase** (spec #361) [#359, #356, #363]: restore the checkpoint and prepare a fresh count-in after reconnect.
+13. **Start key setting** (spec #364) [#359]: assign an optional piano key that can start a prepared run.
+14. **Start key on ready screens** (spec #396) [#364, #356]: accept a fresh tap of the Start key where it can't collide with the music.
+15. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
+16. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
+17. **Pulse-through-a-rest lesson** (spec #368) [#347, #387, #366]: pilot the complete lesson and later-day transfer.
+18. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
+19. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
