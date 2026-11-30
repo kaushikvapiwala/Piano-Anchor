@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CLAIM_BRANCH = "chore/queue-coordination"
 CLAIM_DIR = "repos/kaushikvapiwala/Piano-Anchor/contents/.piano-anchor-queue-claims"
 CLAIM_LIST = f"{CLAIM_DIR}?{urlencode({'ref': CLAIM_BRANCH})}"
-RUNNERS = ("codex", "claude-code")
+RUNNERS = ("codex", "claude-code", "antigravity")
 Request = Callable[..., "dict | list"]
 # Lookup(numbers) -> (issues, open PRs). Issues map number -> {"state", "reason", "labels": set}; unknown numbers are
 # absent. PRs are `gh pr list --json` dicts: number, closingIssuesReferences, mergeable, statusCheckRollup, labels.

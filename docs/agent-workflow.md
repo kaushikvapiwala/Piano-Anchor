@@ -1,8 +1,8 @@
 # Agent workflow for one queue task
 
-The steps every agent follows, Claude Code and Codex alike. Harness details live in the skills:
-`.claude/skills/next-task/SKILL.md` (Claude Code) and `.agents/skills/next-task/SKILL.md` (Codex). Spec writing
-is in [spec-writing.md](spec-writing.md). Claim details are in [agent-queue.md](agent-queue.md).
+The steps every agent follows, Claude Code, Codex and Antigravity alike. Harness details live in the skills:
+`.claude/skills/next-task/SKILL.md` (Claude Code) and `.agents/skills/next-task/SKILL.md` (Codex and Antigravity).
+Spec writing is in [spec-writing.md](spec-writing.md). Claim details are in [agent-queue.md](agent-queue.md).
 
 The aim is low usage and high quality: one small task per session, a small context. `docs/ROADMAP.md`,
 `AGENTS.md`, the GitHub issues and the code carry everything between sessions.
@@ -57,7 +57,7 @@ nothing after it.
 ## 2. Claim
 - If a loop passed `PIANO_ANCHOR_QUEUE_SPEC` and `PIANO_ANCHOR_QUEUE_CLAIM` (and maybe `PIANO_ANCHOR_QUEUE_PR`),
   verify that claim on that spec and leave the release to the loop.
-- A direct session runs `python3 -I scripts/queue_claim.py next <runner>` (`claude-code` or `codex`). It prints
+- A direct session runs `python3 -I scripts/queue_claim.py next <runner>` (`claude-code`, `codex` or `antigravity`). It prints
   `<spec> <token>` or `<spec> <token> <pr>`; exit 3 is `queue-busy`. `next` reads the roadmap from origin/main.
   The session releases its own claim when finished or blocked.
 - A third field, or `PIANO_ANCHOR_QUEUE_PR`, is an open PR for the spec with failing CI or conflicts: continue

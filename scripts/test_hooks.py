@@ -359,6 +359,27 @@ class PrePushHookTest(TempRepo):
         self.assertIn("timeout 1200 ./gradlew --console=plain --continue -q fastCheck", script)
         self.assertIn("scripts/codex_setup.sh", (ROOT / "docs" / "cloud-environment.md").read_text())
 
+    def test_antigravity_environment_runs_the_shared_setup_under_home(self) -> None:
+        install = json.loads((ROOT / ".agents" / "environment.json").read_text())["install"]
+        self.assertIn('PIANO_ANCHOR_TOOLS="$HOME/.piano-anchor-tools"', install)
+        self.assertIn("bash scripts/codex_setup.sh --refresh", install)
+        self.assertIn("antigravity", queue_claim.RUNNERS)
+
+    def test_setup_sources_the_tools_before_bashrc_returns_for_non_interactive_shells(self) -> None:
+        tools = self.repo / "tools"
+        home = self.repo / "home"
+        home.mkdir()
+        (home / ".bashrc").write_text("case $- in\n    *i*) ;;\n      *) return;;\nesac\n")
+        script = (ROOT / "scripts" / "codex_setup.sh").read_text()
+        loop = script[script.index('for rc in "$HOME/.bashrc"'):]
+        loop = loop[: loop.index("done\n") + len("done\n")]
+        snippet = f'set -euo pipefail\ntools_dir="{tools}"\ntmp="$(mktemp -d)"\n{loop}{loop}'
+        subprocess.run(["bash", "-c", snippet], check=True, env={**os.environ, "HOME": str(home)})
+        lines = (home / ".bashrc").read_text().splitlines()
+        self.assertEqual(lines[0], f"[ -f {tools}/activate.sh ] && . {tools}/activate.sh")
+        self.assertEqual(sum(f"{tools}/activate.sh" in line for line in lines), 1)
+        self.assertEqual(lines[1], "case $- in")
+
     def test_hooks_load_the_codex_tools_when_the_shell_skipped_bashrc(self) -> None:
         for hook in ("pre-commit", "pre-push"):
             text = (ROOT / ".githooks" / hook).read_text()

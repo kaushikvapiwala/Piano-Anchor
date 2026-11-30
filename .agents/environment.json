@@ -1,0 +1,3 @@
+{
+  "install": "PIANO_ANCHOR_TOOLS=\"$HOME/.piano-anchor-tools\" bash scripts/codex_setup.sh --refresh"
+}

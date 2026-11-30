@@ -10,6 +10,8 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - Claude Code cloud sessions: the environment's setup script (`docs/cloud-environment.md`) pre-installs and caches the toolchain; the `SessionStart` hook runs `scripts/cloud_setup.sh` (Android SDK into `~/android-sdk`; installs the git hooks, whose pre-push skips `ciBuild` there because CI runs it; no-op unless `CLAUDE_CODE_REMOTE=true`; also a Gradle init script that mirrors Maven Central because it answers 429 there), so `fastCheck` works there; Gradle fetches JDK 25 itself
 - Codex cloud tasks: `scripts/codex_setup.sh` (setup and `--refresh` maintenance script; Gradle warm-up and `PIANO_ANCHOR_CLOUD=true`)
   so pre-push skips `ciBuild` (`docs/cloud-environment.md`).
+- Antigravity cloud: `.agents/environment.json` runs `scripts/codex_setup.sh --refresh` on every new VM with the tools
+  under `~/.piano-anchor-tools`; the VM's allowed hosts must include the Gradle, Google and Maven hosts (`docs/cloud-environment.md`).
 - `./gradlew generateDocs` — regenerate `docs/generated/` from the code. Generated docs are regenerated, never hand-edited (`GeneratedDocsTest` fails when they are stale)
 - `./gradlew spotlessApply` — auto-format (ktlint official style). Never hand-format.
   Neither ktlint 1.8 nor plain `detekt` flags unused imports: remove them yourself when you move code.
@@ -84,20 +86,20 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - While a subagent works, end the turn and wait for its notification: no `sleep` poll loops (each wakeup re-reads
   the whole context) and no Gradle build of your own in the same checkout. Don't re-run `fastCheck` by hand
   after a hook passed it; the pass is recorded per tree, so pre-commit skips it too. Builds need no `--max-workers=1`.
-- **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
+- **Cheapest model that fits** (Claude Code, Codex and Antigravity alike): the top model only for judgement (orchestration,
   specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
   CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps (Claude:
   orchestration at `--effort medium`, `/code-review medium`; Codex: medium reasoning effort unless a spec is
   decision-heavy). On a usage limit, stop and release the claim; never move the implementation to the top model.
-- Which model for which job (both harnesses; the newest model of each family, never pinned IDs):
+- Which model for which job (every harness; the newest model of each family, never pinned IDs):
 
-  | Job | Claude Code | Codex |
-  |---|---|---|
-  | Spec writing, decision-heavy specs, review | Opus | Sol, high effort |
-  | Implementing mechanical specs | Sonnet | Sol, medium effort |
-  | Scouting, CI logs, docs-only or config-only chores | Haiku | Luna |
+  | Job | Claude Code | Codex | Antigravity |
+  |---|---|---|---|
+  | Spec writing, decision-heavy specs, review | Opus | Sol, high effort | Gemini Pro |
+  | Implementing mechanical specs | Sonnet | Sol, medium effort | Gemini Flash |
+  | Scouting, CI logs, docs-only or config-only chores | Haiku | Luna | Gemini Flash-Lite |
 
-  Haiku and Luna never write Kotlin or specs.
+  Haiku, Luna and Flash-Lite never write Kotlin or specs.
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 
@@ -105,11 +107,11 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 
 - The step-by-step protocol for one queue task (modes, claim, implement, check, ship, stop) is
   `docs/agent-workflow.md`; spec writing is `docs/spec-writing.md`; claims are `docs/agent-queue.md`.
-  Claude Code uses `.claude/skills/next-task/`, Codex uses `.agents/skills/next-task/`.
+  Claude Code uses `.claude/skills/next-task/`, Codex and Antigravity use `.agents/skills/next-task/`.
 - **Time limit per spec:** after about 90 minutes on one spec, or the same `fastCheck` failure three times in
   a row, stop. Comment on the spec with what is done, what blocks and a proposed split; swap its `ready` label
   for `needs-split`; release the claim. Don't push a red branch. The next spec-writing session splits it.
-- Codex and Claude Code share "Next up" in `docs/ROADMAP.md`, but each spec has its own GitHub claim
+- Codex, Claude Code and Antigravity share "Next up" in `docs/ROADMAP.md`, but each spec has its own GitHub claim
   (`python3 -I scripts/queue_claim.py next <runner>` before changing files; if nothing is claimable, stop).
 - Feature PRs never edit `docs/ROADMAP.md`; follow-ups go in the PR body under "Follow-ups". A tiny
   `chore(roadmap): drop finished items` PR removes finished items.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Codex cloud environment for Piano Anchor (docs/cloud-environment.md): JDK 25, Android SDK and the Gradle
-# distribution under /workspace/.piano-anchor-tools (all checksum-verified), Gradle settings for a small cloud
-# machine, git hooks and a warm Gradle cache.
+# Codex and Antigravity cloud environment for Piano Anchor (docs/cloud-environment.md): JDK 25, Android SDK and the
+# Gradle distribution under the tools directory (all checksum-verified), Gradle settings for a small cloud machine,
+# git hooks and a warm Gradle cache. The tools directory is PIANO_ANCHOR_TOOLS, by default
+# /workspace/.piano-anchor-tools (Codex); Antigravity's .agents/environment.json points it under $HOME.
 #   bash scripts/codex_setup.sh            # v1: the environment's setup script (bump this number to rebuild the cache)
 #   bash scripts/codex_setup.sh --refresh  # the maintenance script on a cached container: settings, hooks, dependencies
 set -euo pipefail
@@ -10,8 +11,9 @@ MODE=setup
 if [ "${1:-}" = "--refresh" ]; then MODE=refresh; fi
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-tools_dir=/workspace/.piano-anchor-tools
+tools_dir="${PIANO_ANCHOR_TOOLS:-/workspace/.piano-anchor-tools}"
 mkdir -p "$tools_dir"
+tools_dir="$(cd "$tools_dir" && pwd)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$repo"
@@ -25,12 +27,16 @@ if [ ! -x "$tools_dir/jdk-25/bin/java" ]; then
     tar xzf "$tmp/jdk.tar.gz" -C "$tools_dir/jdk-25" --strip-components=1
 fi
 
-cat > "$tools_dir/activate.sh" <<'ACTIVATE'
+# The git hooks source activate.sh with /bin/sh, which has no BASH_SOURCE, so the paths are written in.
+cat > "$tools_dir/activate.sh" <<ACTIVATE
 export PIANO_ANCHOR_CLOUD=true
-export JAVA_HOME=/workspace/.piano-anchor-tools/jdk-25
-export ANDROID_HOME=/workspace/.piano-anchor-tools/android-sdk
-export ANDROID_USER_HOME=/workspace/.piano-anchor-tools/android-user
-export GRADLE_USER_HOME=/workspace/.piano-anchor-tools/gradle-home
+export PIANO_ANCHOR_TOOLS=$tools_dir
+export JAVA_HOME=$tools_dir/jdk-25
+export ANDROID_HOME=$tools_dir/android-sdk
+export ANDROID_USER_HOME=$tools_dir/android-user
+export GRADLE_USER_HOME=$tools_dir/gradle-home
+ACTIVATE
+cat >> "$tools_dir/activate.sh" <<'ACTIVATE'
 export PATH="$JAVA_HOME/bin:$PATH"
 python3 - <<'PY'
 import os
@@ -42,6 +48,8 @@ props = [
     "kotlin.compiler.execution.strategy=in-process",
     "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8",
     "systemProp.javax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts",
+    "systemProp.org.gradle.internal.repository.max.retries=6",
+    "systemProp.org.gradle.internal.repository.initial.backoff=2000",
 ]
 for scheme in ("http", "https"):
     proxy = urlsplit(os.getenv(f"{scheme}_proxy") or os.getenv(f"{scheme.upper()}_PROXY") or "")
@@ -63,9 +71,35 @@ if not config.exists() or config.read_text() != contents:
 PY
 ACTIVATE
 source "$tools_dir/activate.sh"
-# Later shells (the agent phase) may not inherit this environment, so they source it themselves.
+
+# Maven Central answers 429 on shared cloud egress IPs, so route it to Google's public mirror (outside the repo).
+mkdir -p "$GRADLE_USER_HOME/init.d"
+cat >"$GRADLE_USER_HOME/init.d/cloud-maven-mirror.init.gradle.kts" <<'KTS'
+// Written by scripts/codex_setup.sh in cloud sessions only: Maven Central 429s on shared cloud egress IPs.
+val mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+val central = setOf("repo.maven.apache.org", "repo1.maven.org")
+
+fun RepositoryHandler.useMirror() =
+    withType<MavenArtifactRepository>().configureEach { if (url.host in central) setUrl(mirror) }
+
+gradle.beforeSettings {
+    pluginManagement.repositories.useMirror()
+    dependencyResolutionManagement.repositories.useMirror()
+}
+gradle.allprojects {
+    repositories.useMirror()
+    buildscript.repositories.useMirror()
+}
+KTS
+
+# Later shells (the agent phase) may not inherit this environment, so they source it themselves. The line goes first:
+# Ubuntu's ~/.bashrc returns early in non-interactive shells (agent commands read it through BASH_ENV).
 for rc in "$HOME/.bashrc" "$HOME/.profile"; do
-    grep -qsF "source $tools_dir/activate.sh" "$rc" || echo "source $tools_dir/activate.sh" >>"$rc"
+    line="[ -f $tools_dir/activate.sh ] && . $tools_dir/activate.sh"
+    if ! grep -qsF "$tools_dir/activate.sh" "$rc"; then
+        { echo "$line"; cat "$rc" 2>/dev/null || true; } >"$tmp/rc"
+        cat "$tmp/rc" >"$rc"
+    fi
 done
 
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
