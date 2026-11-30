@@ -17,6 +17,9 @@
     <string name="practice_hint_glyph">💡</string>
     <string name="practice_hint">Show hint</string>
     <string name="practice_ready_timed">Get ready…</string>
+    <string name="practice_wait_passed">Wait passed · Next: %1$s</string>
+    <string name="practice_start_count_in">Start count-in</string>
+    <string name="practice_pedal_when_ready">Tap the pedal when ready.</string>
     <string name="practice_paused">Paused. Play any key to start.</string>
     <string name="practice_count_in">Count-in</string>
     <string name="practice_beat">Beat %1$s of %2$s</string>

@@ -71,7 +71,7 @@ public data class TodayState(
 public sealed interface TodayTarget {
     /**
      * Practice [passageId] on [device] at [rung], in [mode] (a cold open performs). With [backing] it is the session's
-     * play-along: chords and click.
+     * play-along: chords and click. [guidedStep] enables the prepared Wait handoff for a Today Practise step.
      */
     public data class Practice(
         val device: MidiDevice,
@@ -79,6 +79,7 @@ public sealed interface TodayTarget {
         val rung: TempoRung,
         val mode: RunMode = RunMode.PRACTICE,
         val backing: Boolean = false,
+        val guidedStep: Boolean = false,
     ) : TodayTarget
 
     /** The five-step lesson of the course concept [skillId] on [device]. */
@@ -116,9 +117,30 @@ internal fun targetOf(
     backing: Boolean = false,
 ): TodayTarget =
     when (card) {
-        is Card.Lesson -> TodayTarget.Lesson(device, card.skill.id)
-        is Card.SightReading -> TodayTarget.SightReading(device, card.passage.id)
-        is Card.PassageCard -> TodayTarget.Practice(device, card.passage.id, card.rung, card.mode, backing)
-        is Card.Ear -> TodayTarget.Ear(device, card.skills)
-        is Card.Quizzes -> TodayTarget.Quizzes(device, card.quizzes)
+        is Card.Lesson -> {
+            TodayTarget.Lesson(device, card.skill.id)
+        }
+
+        is Card.SightReading -> {
+            TodayTarget.SightReading(device, card.passage.id)
+        }
+
+        is Card.PassageCard -> {
+            TodayTarget.Practice(
+                device,
+                card.passage.id,
+                card.rung,
+                card.mode,
+                backing,
+                guidedStep = card is Card.Song && !backing,
+            )
+        }
+
+        is Card.Ear -> {
+            TodayTarget.Ear(device, card.skills)
+        }
+
+        is Card.Quizzes -> {
+            TodayTarget.Quizzes(device, card.quizzes)
+        }
     }

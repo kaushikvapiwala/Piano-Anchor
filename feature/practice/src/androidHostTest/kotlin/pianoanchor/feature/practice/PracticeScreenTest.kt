@@ -133,6 +133,39 @@ class PracticeScreenTest {
         }
 
     @Test
+    fun preparedGuidedTakeKeepsTheScoreAndOffersStartWithOrWithoutAPedal() =
+        runComposeUiTest {
+            val prepared = PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, phase = RunPhase.PREPARED)
+            var showPedalHint by mutableStateOf(false)
+            var starts = 0
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(
+                        prepared,
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        onStartPreparedRun = { starts++ },
+                        preparedPedalHint = showPedalHint,
+                    )
+                }
+            }
+
+            onNodeWithContentDescription("Treble staff, 4/4.", substring = true).assertIsDisplayed()
+            onNodeWithContentDescription("60%").assertIsSelected()
+            onNodeWithText("Wait passed · Next: 60%").assertIsDisplayed()
+            onNodeWithText("Tap the pedal when ready.").assertDoesNotExist()
+            onNodeWithText("Count-in").assertDoesNotExist()
+            onNodeWithText("Start count-in").performClick()
+            showPedalHint = true
+            onNodeWithText("Tap the pedal when ready.").assertIsDisplayed()
+            onNodeWithText("Start count-in").assertHasClickAction()
+            assertEquals(1, starts)
+        }
+
+    @Test
     fun tappingModeSegmentsSelectsTheMode() =
         runComposeUiTest {
             val picked = mutableListOf<RunMode>()

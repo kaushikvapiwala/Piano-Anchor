@@ -154,6 +154,10 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   at 60 %." before a spot loop. It stays `LADDER_BANNER_MS`; a key ends it early. The clean spot loop's banner "Bars 5–6
   clean. The whole piece again." is tappable ("Keep looping"). A wrong or missed note never stops a run: wrong keys
   flash grey, the run ends one beat after the last note and Results or the next run follow.
+- **Guided Wait-to-tempo handoff**: after a clean Wait take saves in Today's Practise step, the score and keys stay on
+  screen and the first timed rung is selected. "Wait passed · Next: 60%" shows beside **Start count-in**. When pedal
+  control is available, "Tap the pedal when ready" appears with the button. A fresh tap or the button starts the
+  count-in. Changing the rung or mode or leaving the step clears the prepared take.
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
   with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the cursor step is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
@@ -546,8 +550,9 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
   that became learned during the run, at most three), then a tip naming the passage and bars of the weakest spot of
   the run's practice, or "No weak spot stood out", and **Done** (back to Today).
 - **Leaving**: system back or the back arrow on a step asks "Leave today's session?" (Keep going / Leave). Leaving
-  keeps the finished steps done; Start again resumes at the first unfinished one. The practice step ends when the run
-  is saved, with no Results screen in between.
+  keeps the finished steps done. Start again resumes at the first unfinished one. After the Practise take is saved,
+  Results offers **Continue**. A clean guided Wait take instead prepares the first timed take on the same score, with
+  Results and **Continue** after that timed take.
 
 ## Lesson screen
 

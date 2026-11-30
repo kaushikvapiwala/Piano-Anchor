@@ -149,6 +149,7 @@ val appModule =
                 get<TonePort>(),
                 start.backing,
                 start.climbs,
+                guidedStep = start.guidedStep,
             ) {
                 Uuid.random().toString()
             }
