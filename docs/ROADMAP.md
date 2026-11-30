@@ -55,10 +55,11 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 13. **Start key setting** (spec #364) [#359]: assign an optional piano key that can start a prepared run.
 14. **Start key on ready screens** (spec #396) [#364, #356]: accept a fresh tap of the Start key where it can't collide with the music.
 15. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
-16. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
-17. **Pulse-through-a-rest lesson** (spec #368) [#347, #387, #366]: pilot the complete lesson and later-day transfer.
-18. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
-19. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
+16. **Rest check engine** (spec #366) [#357, #358]: a later-day rest phrase per day, its due rule and the entry words.
+17. **Rest check on Today** (spec #400) [#366, #357]: offer the check in the warm-up and run it unaided.
+18. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
+19. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
+20. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
