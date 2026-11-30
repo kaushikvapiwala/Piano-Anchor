@@ -39,7 +39,7 @@ CLAIM_LIST = f"{CLAIM_DIR}?{urlencode({'ref': CLAIM_BRANCH})}"
 RUNNERS = ("codex", "claude-code")
 Request = Callable[..., "dict | list"]
 # Lookup(numbers) -> (issues, open PRs). Issues map number -> {"state", "reason", "labels": set}; unknown numbers are
-# absent. PRs are `gh pr list --json` dicts: number, closingIssuesReferences, mergeable, statusCheckRollup.
+# absent. PRs are `gh pr list --json` dicts: number, closingIssuesReferences, mergeable, statusCheckRollup, labels.
 Lookup = Callable[[list[int]], "tuple[dict[int, dict], list[dict]]"]
 ReadRoadmap = Callable[[], str]
 LEGACY_PATH = "repos/kaushikvapiwala/Piano-Anchor/contents/.piano-anchor-queue-claim.json"
@@ -261,7 +261,7 @@ def github_lookup(numbers: list[int]) -> tuple[dict[int, dict], list[dict]]:
                 "reason": issue.get("stateReason"),
                 "labels": {node["name"] for node in issue["labels"]["nodes"]},
             }
-    fields = "number,closingIssuesReferences,mergeable,statusCheckRollup"
+    fields = "number,closingIssuesReferences,mergeable,statusCheckRollup,labels"
     try:
         prs = json.loads(gh("pr", "list", "--state", "open", "--json", fields, "--limit", "200"))
     except ValueError as error:
@@ -316,6 +316,8 @@ def assess(spec: int, deps: list[int], issues: dict[int, dict], prs: list[dict])
         if found["state"] != "CLOSED" or found["reason"] != "COMPLETED":
             return f"a dependency is not implemented yet (#{dep})", None
     own = [pr for pr in prs if spec in {ref["number"] for ref in pr.get("closingIssuesReferences") or []}]
+    if any("awaiting-review" in {x.get("name") for x in pr.get("labels") or []} for pr in own):
+        return "its PR is awaiting review", None  # review mode owns that PR, red CI included
     if own and not any(needs_attention(pr) for pr in own):
         return "an open pull request is on its way", None
     return None, next((pr["number"] for pr in own if needs_attention(pr)), None)

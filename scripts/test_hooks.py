@@ -1077,6 +1077,14 @@ class QueueNextTest(unittest.TestCase):
             self.assertEqual((claimed[0], claimed[2]), (17, 90))
             self.assertEqual(len(claimed), 3)
 
+    def test_a_pr_awaiting_review_is_not_claimable_even_with_red_ci(self) -> None:
+        roadmap = "## Next up\n1. **G** (spec #17): has a PR.\n"
+        for state, check in (("MERGEABLE", "FAILURE"), ("CONFLICTING", "SUCCESS")):
+            broken = {**pr(90, 17, state, check), "labels": [{"name": "awaiting-review"}]}
+            claimed, skipped = self.pick(roadmap, prs=[broken])
+            self.assertIsNone(claimed)
+            self.assertEqual(skipped, ["Skipped spec #17: its PR is awaiting review."])
+
     def test_failed_status_context_cancelled_and_timed_out_checks_count(self) -> None:
         for check in ({"state": "FAILURE"}, {"conclusion": "CANCELLED"}, {"conclusion": "TIMED_OUT"}, {"conclusion": "ACTION_REQUIRED"}):
             self.assertTrue(queue_claim.needs_attention({"statusCheckRollup": [check]}))
@@ -1202,6 +1210,7 @@ class QueueNextTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertIn("i10: issue(number: 10)", calls[0][3])
         self.assertIn("closingIssuesReferences", calls[1][5])
+        self.assertIn("labels", calls[1][5])
 
 
 if __name__ == "__main__":

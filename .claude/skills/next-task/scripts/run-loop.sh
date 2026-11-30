@@ -9,8 +9,8 @@
 # Usage: run-loop.sh [N]          (default N=3)
 #        run-loop.sh --dry-run    (one dry-run session: shows what it would pick, changes nothing)
 #        run-loop.sh review [N]   (N Opus sessions reviewing PRs labelled awaiting-review; no spec claim)
-# The model is opus (medium effort) for every mode. Sonnet implementation sessions are started by hand
-# (claude --model sonnet) until the loop gets a --model option.
+# Models (aliases only, medium effort): sonnet for unattended and dry-run sessions, opus for review.
+# PIANO_ANCHOR_MODEL overrides the alias.
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -21,11 +21,13 @@ PR_WAIT_MIN="${PR_WAIT_MIN:-45}"
 LOCK="$LOGDIR/run-loop.lock"
 MAX=3
 MODE=unattended
+MODEL=sonnet
 if [[ "${1:-}" == "--dry-run" ]]; then MODE=dry-run; MAX=1
-elif [[ "${1:-}" == "review" ]]; then MODE=review; [[ -n "${2:-}" ]] && MAX="$2"
+elif [[ "${1:-}" == "review" ]]; then MODE=review; MODEL=opus; [[ -n "${2:-}" ]] && MAX="$2"
 elif [[ -n "${1:-}" ]]; then MAX="$1"; fi
 [[ "$MAX" =~ ^[1-9][0-9]*$ ]] || { echo "Usage: run-loop.sh [N] | --dry-run | review [N]   (N: positive integer)"; exit 2; }
 
+MODEL="${PIANO_ANCHOR_MODEL:-$MODEL}"
 mkdir -p "$LOGDIR"
 AWAKE=""; command -v caffeinate >/dev/null && AWAKE="caffeinate -i"
 # The message goes in as an argument, never into the script text: it can contain model-written quotes.
@@ -75,12 +77,14 @@ trap cleanup EXIT
 cd "$REPO" || { echo "Repo not found: $REPO"; exit 1; }
 gh auth status >/dev/null 2>&1 || { log "gh is not logged in; stopping."; notify "gh not logged in"; exit 1; }
 
-# Wait for this account's open PRs to merge; if one is still open after PR_WAIT_MIN, it is skipped while its CI is
-# green or pending, and a failing or conflicting one is claimed by the next session (queue_claim.py next prints its PR).
+# Wait for this account's open PRs with auto-merge queued to merge; PRs labelled awaiting-review have none (Opus review
+# merges them) and are ignored. If one is still open after PR_WAIT_MIN, it is skipped while its CI is green or pending,
+# and a failing or conflicting one is claimed by the next session (queue_claim.py next prints its PR).
 wait_for_prs() {
   local open
   for ((m = 0; m < PR_WAIT_MIN; m++)); do
-    open=$(gh pr list --state open --author @me --json number --jq length 2>/dev/null) || open=1
+    open=$(gh pr list --state open --author @me --json number,autoMergeRequest,labels \
+      --jq '[.[] | select(.autoMergeRequest != null and ([.labels[].name] | index("awaiting-review") | not))] | length' 2>/dev/null) || open=1
     [[ "$open" == "0" ]] && return
     sleep 60
   done
@@ -112,7 +116,7 @@ for ((i = 1; i <= MAX; i++)); do
   # caffeinate (macOS) keeps the machine awake while the session runs; each claude -p is a brand-new session.
   # shellcheck disable=SC2086 # empty when caffeinate is missing; bash 3.2 has no safe empty arrays under set -u
   PIANO_ANCHOR_QUEUE_CLAIM="$claim" PIANO_ANCHOR_QUEUE_SPEC="$spec" PIANO_ANCHOR_QUEUE_PR="$pr" $AWAKE claude -p "/next-task $MODE" \
-    --model opus --effort medium --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
+    --model "$MODEL" --effort medium --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
   code=$?
   release_claim || exit 1
 
@@ -142,7 +146,7 @@ EOF
     notify "$st: $msg"
     exit 0
   fi
-  ((i < MAX)) && wait_for_prs
+  ((i < MAX)) && [[ "$MODE" != "review" ]] && wait_for_prs
 done
 log "Reached the cap of $MAX sessions."
 notify "Done: $MAX sessions"
