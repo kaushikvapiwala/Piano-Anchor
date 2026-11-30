@@ -10,8 +10,8 @@ session, with a small context. `docs/ROADMAP.md`, `AGENTS.md`, the GitHub issues
 between sessions, so nothing has to live in this conversation. The skill works the same locally and in Claude
 Code cloud sessions.
 
-- **Queue:** GitHub main → “Next up” in `docs/ROADMAP.md`. Read `docs/agent-queue.md` for the strict order
-  and claim protocol shared with Codex.
+- **Queue:** GitHub main → “Next up” in `docs/ROADMAP.md`. Read `docs/agent-queue.md` for the per-spec claim
+  protocol shared with Codex.
 - **Specs:** GitHub issues labelled `spec` (+ `ready` once approved). Never committed.
 - **Owner questions:** label `needs-owner` on the issue, questions in an issue comment.
 - **Research notes are private and outside the repo.** Never open, quote or commit them. A slice that needs a
@@ -27,15 +27,15 @@ Code cloud sessions.
 
 **Recording an owner question (unattended):** comment on the task's issue (create a plain issue if there is
 none) with numbered questions, each with your recommended answer, and add the label `needs-owner`. Mark the
-"Next up" item `(needs-owner: #N)` only if you are already editing `docs/ROADMAP.md` in a PR; otherwise the
-label is the record. Then stop.
+"Next up" item `(needs-owner: #N)` only if you are already editing `docs/ROADMAP.md` in the roadmap cleanup PR;
+otherwise the label is the record. Then stop.
 
 **Last line of every run** (the runner parses only your final message, so if a Stop hook makes you continue,
 repeat the line at the end; nothing after it):
 `NEXT_TASK_STATUS: <done|blocked-owner|blocked-ci|blocked-queue|queue-busy|queue-empty|error> — <one-line summary>`
 - `blocked-ci`: the same PR's CI failed again after one real fix attempt in an earlier session (say so in a PR comment with the attempt count).
-- `blocked-queue`: a queue-changing PR or a dependency is still pending, or the queue head needs reconciliation.
-- `queue-busy`: another runner owns the GitHub claim. Stop without changing the queue.
+- `blocked-queue`: a roadmap cleanup PR that changes the queue or a dependency is still pending, or your spec's open PR needs reconciliation.
+- `queue-busy`: nothing is claimable (`queue_claim.py next` exits 3: every item is busy, blocked, unready or has an open PR). Stop without changing the queue.
 - `queue-empty`: "Next up" has no item this mode can do.
 
 ## GitHub access
@@ -59,16 +59,18 @@ answer: each subagent has a cold-start cost. Always use the aliases `opus`, `son
    `.claude/settings.json` hooks (format, path guard, Stop `fastCheck`) and the `implementer` agent are not
    active: tell the owner to restart inside the repo; until then run `./gradlew fastCheck` yourself before
    every commit and use the fallback implementer (step 2).
-1. For implementation, acquire the GitHub claim as described in `docs/agent-queue.md` before making changes.
-   If the local loop passed a claim in the environment, verify it and leave release to the loop. With a
-   direct session, release your own claim when finished or blocked. Grill and dry-run do not take a claim.
-2. After acquiring it, refresh GitHub main and read “Next up”, open PRs and the first item's issue. Check
-   for a pending PR that changes the queue, and stop if it would change the item to pick. Switch to a current
-   main before branching. Reconcile a matching, already-open implementation PR instead of opening another.
-3. Pick the first unfinished item. Stop at a blocked, unready or unapproved first item, even when a later
-   item is independent. Before starting, confirm the first item has the ready label and that all its bracketed
-   dependencies have landed on main. Report the chosen issue or the exact blocker. In unattended mode, record
-   any owner decision per the owner-question rule above.
+1. For implementation, claim one spec as described in `docs/agent-queue.md` before making changes. If the local
+   loop passed `PIANO_ANCHOR_QUEUE_SPEC` and `PIANO_ANCHOR_QUEUE_CLAIM`, verify that claim on that spec and
+   leave release to the loop. A direct session pulls main, then runs `python3 -I scripts/queue_claim.py next claude-code`
+   (prints `<spec> <token>`; exit 3 is `queue-busy`) and releases its own claim when finished or blocked.
+   Grill and dry-run do not take a claim; a dry run reads "Next up" and says which item `next` would claim.
+2. Roadmap upkeep first: run `python3 -I scripts/queue_claim.py prune`. If it prints lines and no open PR has a
+   `chore(roadmap)` title, remove those lines (renumbering), add follow-ups from merged PRs' "Follow-ups"
+   sections, flip phase statuses, and open a tiny docs PR titled `chore(roadmap): drop finished items` with
+   auto-merge. Then continue with your own spec on a fresh branch from main.
+3. Read your spec's issue and open PRs. Reconcile an already-open implementation PR for the spec instead of
+   opening another. Switch to a current main before branching. Report the chosen issue or the exact blocker.
+   In unattended mode, record any owner decision per the owner-question rule above.
 
 ## 2. Do the task, by type
 | Slice kind | Examples | Before the spec |
@@ -133,9 +135,9 @@ an existing dependency or an obvious library). Fixes go in **new commits**; neve
 `fastCheck` again after fixes.
 
 ## 4. Ship
-- Recheck the current GitHub queue head and claim ownership before pushing or changing the implementation PR.
-- Update `docs/ROADMAP.md` in the branch: remove the finished "Next up" item, add follow-ups you found, flip
-  phase statuses. It ships with the PR, so `main` is right the moment it merges.
+- Verify your spec claim before pushing or changing the implementation PR. Do not edit `docs/ROADMAP.md`:
+  parallel PRs would conflict. Put follow-ups you found in the PR body under a "Follow-ups" heading (or open a
+  spec issue); the roadmap cleanup PR picks them up.
 - Push, open a ready (not draft) PR with a Conventional Commit title and `Closes #N`, queue auto-merge
   (squash). **Don't wait for CI or the merge;** the next session checks with one call. If CI failed, a Haiku
   scout pulls the failing step and error lines from the failed run's log; fix with new commits.
@@ -143,7 +145,7 @@ an existing dependency or an obvious library). Fixes go in **new commits**; neve
 
 ## 5. Clean cut, then stop
 - Ratchet rule: a mistake an agent could repeat gets a check, a test, or one line in `AGENTS.md` (in this PR
-  or as a "Next up" item).
+  or as a follow-up in the PR body).
 - Leave the working tree clean (the runner stops on stray changes). Release your claim once the PR is handed off
   or the session is blocked. Inherited claims are released by the loop after the Claude process ends.
 - Report in a few lines: task, PR link, follow-ups. End with the `NEXT_TASK_STATUS:` line and **stop**. Don't

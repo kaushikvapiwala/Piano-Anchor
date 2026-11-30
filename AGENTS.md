@@ -64,7 +64,7 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 ## Definition of done (all must be true before you say "done")
 1. Tests added or updated, and `./gradlew fastCheck` passes. Show the command output.
 2. Docs updated: `docs/ARCHITECTURE.md` for structure, `docs/glossary.md` for new terms,
-   `docs/algorithms/` for engine behaviour, `docs/ROADMAP.md` when scope or milestone status changes,
+   `docs/algorithms/` for engine behaviour, `docs/ROADMAP.md` only for scope changes (finished items and phase statuses go in the roadmap cleanup PR),
    a new `docs/adr/` record for any new dependency or architectural decision.
 3. Self-review: correctness review, then a cleanup pass (reuse, simplification, efficiency).
 
@@ -83,17 +83,27 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
   specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
   CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.
+- Which model for which job (both harnesses; the newest model of each family, never pinned IDs):
+
+  | Job | Claude Code | Codex |
+  |---|---|---|
+  | Spec writing, decision-heavy specs, review | Opus | Sol, high effort |
+  | Implementing mechanical specs | Sonnet | Sol, medium effort |
+  | Scouting, CI logs, docs-only or config-only chores | Haiku | Luna |
+
+  Haiku and Luna never write Kotlin or specs.
 - **Ratchet rule:** when review catches a new kind of mistake, add the cheapest permanent guard: an
   architecture or detekt rule, a test, or one line in this file.
 
 ## Shared implementation queue
 
-- Codex and Claude Code use GitHub main's “Next up” in `docs/ROADMAP.md` as one queue. Follow
-  `docs/agent-queue.md` for starting, continuing and handing off the first item.
-- An unattended implementer must acquire the shared GitHub claim before modifying files or an implementation PR.
-  Confirm ownership before publishing. If another runner holds the claim, the queue is changing, the first item
-  is unready or a dependency has not merged, stop. Advance only when the first item's PR and its queue
-  removal are on main.
+- Codex and Claude Code share the “Next up” list in `docs/ROADMAP.md`, but each spec has its own GitHub claim, so
+  they work on different independent specs at the same time. Follow `docs/agent-queue.md`.
+- An unattended implementer claims a spec (`python3 -I scripts/queue_claim.py next <runner>`: the first claimable
+  item) before modifying files or an implementation PR, and verifies the claim before publishing. If nothing is
+  claimable (busy, unready, blocked by a dependency, or already has an open PR), stop.
+- Feature PRs never edit `docs/ROADMAP.md`; follow-ups go in the PR body under "Follow-ups". A tiny
+  `chore(roadmap): drop finished items` PR (see `docs/agent-queue.md`) removes finished items.
 - Read-only review can run alongside the implementer. The Claude runner's local lock covers its own checkout.
 
 ## Never
