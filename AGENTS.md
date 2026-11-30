@@ -74,8 +74,11 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - Never force-push or rewrite pushed history; add commits (`.claude/settings.json` allows `git add`/`commit`/`push`
   for unattended auto-mode runs and denies force-push, push to `main` and `--amend`). Never commit secrets, `local.properties`,
   build output or `.claude/worktrees/`.
-- AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
-  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
+- AI loop: unattended Claude cloud sessions on Sonnet implement one spec directly and open the PR labelled
+  `awaiting-review`; a scheduled Opus `/next-task review` session reviews it, fixes small findings and queues
+  auto-merge, or sends a PR that needs a rewrite back as `needs-split`. With the owner present, an Opus session
+  may still orchestrate the `implementer` subagent (`.claude/agents/`, Sonnet), which
+  can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
 - While a subagent works, end the turn and wait for its notification: no `sleep` poll loops (each wakeup re-reads
   the whole context) and no Gradle build of your own in the same checkout. Don't re-run `fastCheck` by hand

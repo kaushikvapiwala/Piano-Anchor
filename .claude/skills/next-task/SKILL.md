@@ -38,6 +38,10 @@ Use `gh` (cloud environments set `GH_TOKEN`). If `gh auth status` fails, the Git
   60 minutes. For each: `/code-review medium` (`high` for 100%-coverage library modules), fix real findings with
   new commits, run `fastCheck`, remove the label, queue auto-merge (squash). No claim needed. None open: status
   `queue-empty`.
+  **Don't rewrite a PR.** If the real fixes would change more than about 30% of the diff, or the PR misreads the
+  spec, write the findings as a comment on the spec issue (what is wrong, which spec wording allowed it), swap
+  its `ready` label for `needs-split`, close the PR with a link to that comment, and move on. The next
+  spec-writing session sharpens the spec. Review catches problems; it doesn't redo the coding.
 - `/simplify`: only the full milestone pass in the table of `docs/agent-workflow.md`.
 
 ## Sonnet session
