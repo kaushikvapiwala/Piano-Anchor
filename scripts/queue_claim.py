@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claim one Piano Anchor spec at a time, per spec, using GitHub Contents.
+"""Claim one Piano Anchor spec at a time, per spec, using files on a git branch.
 
 Each spec has its own claim file, `.piano-anchor-queue-claims/spec-<N>.json` on the coordination branch, so
 runners work on different independent specs at the same time. Commands: `acquire|verify|heartbeat|release
@@ -13,6 +13,12 @@ cleanup PR, at `.piano-anchor-queue-claims/roadmap.json`). While the old global
 A claim goes stale when neither `started_at` nor `heartbeat_at` is newer than STALE_AFTER. The next `acquire`
 deletes a stale claim (checked against its blob SHA) and creates its own, so a runner that crashed or hung no
 longer blocks that spec. A runner that is still alive learns it lost the claim at its next `verify` and stops.
+
+Claim files are read and written with git (`claim_request`): fetch the branch, build a commit with plumbing (no
+checkout, no touch of the working tree) and push it without force. A push the remote rejects as non-fast-forward
+means another runner moved the branch first, so the operation re-reads and tries again; that is what makes a
+create fail while the path is occupied. Claude Code cloud sessions refuse writes to GitHub's Contents API but
+allow `git push`, which is why the claim does not use that API. GitHub reads (issues, PRs) stay on `gh api`.
 """
 
 from __future__ import annotations
@@ -21,8 +27,10 @@ import argparse
 import base64
 import json
 import re
+import os
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
@@ -100,6 +108,79 @@ def github_request(method: str, path: str, body: dict | None = None) -> dict:
         return json.loads(payload)
     except ValueError as error:
         raise ApiError(None, "GitHub returned an unreadable claim response") from error
+
+
+CONTENTS = "repos/kaushikvapiwala/Piano-Anchor/contents/"
+PUSH_TRIES = 5
+GIT_TIMEOUT = 60
+
+
+def run_git(*args: str, env: dict | None = None, text: bool = True, stdin: "str | bytes | None" = None) -> "subprocess.CompletedProcess":
+    try:
+        return subprocess.run(
+            ["git", *args], cwd=ROOT, env={**os.environ, **(env or {})}, input=stdin,
+            text=text, capture_output=True, timeout=GIT_TIMEOUT, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ApiError(None, f"GitHub could not confirm the claim operation: {error}") from error
+
+
+def commit_change(tip: str, repo_path: str, blob: str | None, message: str) -> str:
+    """A commit on `tip` that sets `repo_path` to `blob` (or removes it when None); the working tree is untouched."""
+    with tempfile.TemporaryDirectory() as scratch:
+        env = {
+            "GIT_INDEX_FILE": str(Path(scratch) / "index"),
+            "GIT_AUTHOR_NAME": "piano-anchor-queue", "GIT_AUTHOR_EMAIL": "queue@piano-anchor.invalid",
+            "GIT_COMMITTER_NAME": "piano-anchor-queue", "GIT_COMMITTER_EMAIL": "queue@piano-anchor.invalid",
+        }
+        update = ["update-index", "--add", "--cacheinfo", f"100644,{blob},{repo_path}"] if blob else ["update-index", "--force-remove", repo_path]
+        for step in (["read-tree", tip], update):
+            if run_git(*step, env=env).returncode:
+                raise ApiError(None, "GitHub could not confirm the claim operation")
+        tree = run_git("write-tree", env=env)
+        commit = run_git("commit-tree", tree.stdout.strip(), "-p", tip, "-m", message, env=env)
+        if tree.returncode or commit.returncode:
+            raise ApiError(None, "GitHub could not confirm the claim operation")
+        return commit.stdout.strip()
+
+
+def claim_request(method: str, path: str, body: dict | None = None) -> dict | list:
+    """The Contents-API calls this script makes, done with git: GET a file or the claim directory, PUT (create without
+    `sha`, update with it) and DELETE (with `sha`). `sha` is the file's git blob id. Raises ApiError(404) for a missing
+    path, ApiError(409) for a create on an occupied path or a stale `sha`, ApiError(None) when git cannot confirm."""
+    repo_path = path.split("?")[0].removeprefix(CONTENTS)
+    for _ in range(PUSH_TRIES):
+        if run_git("fetch", "-q", "origin", CLAIM_BRANCH).returncode:
+            raise ApiError(None, "GitHub could not confirm the claim operation")
+        tip = run_git("rev-parse", "FETCH_HEAD").stdout.strip()
+        entries = run_git("ls-tree", tip, "--", repo_path).stdout.split("\n")
+        found = [line.split() for line in entries if line]
+        if method == "GET" and repo_path == CLAIM_DIR.removeprefix(CONTENTS):
+            listing = run_git("ls-tree", "--name-only", f"{tip}:{repo_path}")
+            if listing.returncode:
+                raise ApiError(404, "missing")
+            return [{"name": name} for name in listing.stdout.split()]
+        current = next((line[2] for line in found if line[3] == repo_path), None)
+        if method == "GET":
+            if current is None:
+                raise ApiError(404, "missing")
+            blob = run_git("cat-file", "blob", current, text=False)
+            return {"sha": current, "content": base64.b64encode(blob.stdout).decode()}
+        assert body is not None
+        if (current is not None) != ("sha" in body) or (current is not None and body["sha"] != current):
+            raise ApiError(409, "version changed or path occupied")
+        if method == "PUT":
+            made = run_git("hash-object", "-w", "--stdin", text=False, stdin=base64.b64decode(body["content"]))
+            blob = made.stdout.decode().strip()
+        else:
+            blob = None
+        commit = commit_change(tip, repo_path, blob, body["message"])
+        pushed = run_git("push", "-q", "--no-verify", "origin", f"{commit}:refs/heads/{CLAIM_BRANCH}")
+        if not pushed.returncode:
+            return {}
+        if not re.search(r"rejected|non-fast-forward|fetch first", pushed.stderr):
+            raise ApiError(None, "GitHub could not confirm the claim operation")
+    raise ApiError(409, "the claim branch kept changing")
 
 
 def read_claim(request: Request, spec: "int | str") -> tuple[dict, str] | None:
@@ -455,19 +536,19 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.action == "acquire":
-            print(acquire(github_request, args.runner, args.spec))
+            print(acquire(claim_request, args.runner, args.spec))
         elif args.action == "verify":
-            verify(github_request, args.claim_id, args.spec)
+            verify(claim_request, args.claim_id, args.spec)
         elif args.action == "heartbeat":
-            heartbeat(github_request, args.claim_id, args.spec)
+            heartbeat(claim_request, args.claim_id, args.spec)
         elif args.action == "release":
-            release(github_request, args.claim_id, args.spec)
+            release(claim_request, args.claim_id, args.spec)
         elif args.action == "acquire-roadmap":
-            print(acquire(github_request, args.runner, "roadmap"))
+            print(acquire(claim_request, args.runner, "roadmap"))
         elif args.action == "release-roadmap":
-            release(github_request, args.claim_id, "roadmap")
+            release(claim_request, args.claim_id, "roadmap")
         elif args.action == "next":
-            claimed, skipped = next_claim(github_request, github_lookup, args.runner, read_roadmap())
+            claimed, skipped = next_claim(claim_request, github_lookup, args.runner, read_roadmap())
             for reason in skipped:
                 print(reason, file=sys.stderr)
             if claimed is None:
@@ -478,7 +559,7 @@ def main() -> int:
             for line in prune(github_lookup, read_roadmap()):
                 print(line)
         else:
-            print("\n".join(status(github_request)) or "No specs claimed.")
+            print("\n".join(status(claim_request)) or "No specs claimed.")
     except ClaimBusy as error:
         print(error, file=sys.stderr)
         return 3

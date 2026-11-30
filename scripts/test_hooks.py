@@ -824,6 +824,70 @@ class FakeGitHubClaim:
 SPEC = 7
 
 
+class GitClaimBackendTest(unittest.TestCase):
+    """`claim_request` against a real bare remote: two clones stand for two runners."""
+
+    def git(self, cwd: Path, *args: str) -> None:
+        subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+
+    def clone(self, name: str) -> Path:
+        path = Path(self.scratch.name) / name
+        self.git(Path(self.scratch.name), "clone", "-q", str(self.remote), name)
+        return path
+
+    def setUp(self) -> None:
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.remote = Path(self.scratch.name) / "remote.git"
+        self.git(Path(self.scratch.name), "init", "-q", "--bare", str(self.remote))
+        seed = Path(self.scratch.name) / "seed"
+        seed.mkdir()
+        self.git(seed, "init", "-q", "-b", queue_claim.CLAIM_BRANCH)
+        (seed / "README").write_text("coordination\n")
+        self.git(seed, "add", "README")
+        self.git(seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed")
+        self.git(seed, "push", "-q", str(self.remote), queue_claim.CLAIM_BRANCH)
+        self.first, self.second = self.clone("first"), self.clone("second")
+
+    def request(self, checkout: Path, *args: object) -> "dict | list":
+        with mock.patch.object(queue_claim, "ROOT", checkout):
+            return queue_claim.claim_request(*args)
+
+    def test_two_runners_claim_the_same_spec_but_only_one_wins(self) -> None:
+        winner = queue_claim.acquire(lambda *a: self.request(self.first, *a), "codex", SPEC)
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(lambda *a: self.request(self.second, *a), "claude-code", SPEC)
+        queue_claim.verify(lambda *a: self.request(self.second, *a), winner, SPEC)
+
+    def test_runners_claim_different_specs_on_the_same_branch(self) -> None:
+        queue_claim.acquire(lambda *a: self.request(self.first, *a), "codex", 7)
+        queue_claim.acquire(lambda *a: self.request(self.second, *a), "claude-code", 8)
+        lines = queue_claim.status(lambda *a: self.request(self.first, *a))
+        self.assertEqual([line.split(":")[0] for line in lines], ["Spec #7", "Spec #8"])
+
+    def test_heartbeat_and_release_round_trip(self) -> None:
+        request = lambda *a: self.request(self.first, *a)  # noqa: E731
+        claim = queue_claim.acquire(request, "codex", SPEC)
+        queue_claim.heartbeat(request, claim, SPEC)
+        queue_claim.release(request, claim, SPEC)
+        self.assertEqual(queue_claim.status(request), [])
+        queue_claim.acquire(lambda *a: self.request(self.second, *a), "claude-code", SPEC)
+
+    def test_a_stale_sha_is_a_conflict_and_a_missing_path_is_404(self) -> None:
+        with self.assertRaises(queue_claim.ApiError) as missing:
+            self.request(self.first, "GET", queue_claim.claim_path(SPEC) + "?ref=x")
+        self.assertEqual(missing.exception.status, 404)
+        with self.assertRaises(queue_claim.ApiError) as stale:
+            self.request(self.first, "DELETE", queue_claim.claim_path(SPEC), {"message": "m", "sha": "0" * 40})
+        self.assertEqual(stale.exception.status, 409)
+
+    def test_an_unreachable_remote_is_unconfirmed_not_busy(self) -> None:
+        self.git(self.first, "remote", "set-url", "origin", str(self.remote) + "-gone")
+        with self.assertRaises(queue_claim.ApiError) as error:
+            self.request(self.first, "GET", queue_claim.claim_path(SPEC))
+        self.assertIsNone(error.exception.status)
+
+
 class QueueClaimTest(unittest.TestCase):
     def setUp(self) -> None:
         self.github = FakeGitHubClaim()
@@ -1208,7 +1272,7 @@ class QueueNextTest(unittest.TestCase):
 
     def test_cli_roadmap_commands(self) -> None:
         out = io.StringIO()
-        with mock.patch.object(queue_claim, "github_request", self.github.request), redirect_stdout(out):
+        with mock.patch.object(queue_claim, "claim_request", self.github.request), redirect_stdout(out):
             with mock.patch.object(sys, "argv", ["queue_claim", "acquire-roadmap", "codex"]):
                 self.assertEqual(queue_claim.main(), 0)
             token = out.getvalue().strip()
@@ -1219,7 +1283,7 @@ class QueueNextTest(unittest.TestCase):
     def test_cli_next_prints_spec_and_token_and_reads_origin_main(self) -> None:
         out = io.StringIO()
         with mock.patch.object(queue_claim, "github_lookup", self.lookup()), mock.patch.object(
-            queue_claim, "github_request", self.github.request
+            queue_claim, "claim_request", self.github.request
         ), mock.patch.object(queue_claim, "read_roadmap", lambda: ROADMAP), mock.patch.object(
             sys, "argv", ["queue_claim", "next", "codex"]
         ), mock.patch.object(sys, "stderr", io.StringIO()), redirect_stdout(out):
@@ -1229,7 +1293,7 @@ class QueueNextTest(unittest.TestCase):
 
     def test_cli_exits_3_when_nothing_is_claimable(self) -> None:
         with mock.patch.object(queue_claim, "github_lookup", self.lookup(issues={})), mock.patch.object(
-            queue_claim, "github_request", self.github.request
+            queue_claim, "claim_request", self.github.request
         ), mock.patch.object(queue_claim, "read_roadmap", lambda: ROADMAP), mock.patch.object(
             sys, "argv", ["queue_claim", "next", "codex"]
         ), mock.patch.object(sys, "stderr", io.StringIO()):

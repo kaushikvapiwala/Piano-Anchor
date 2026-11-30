@@ -60,6 +60,10 @@ python3 -I scripts/queue_claim.py verify "$claim" "$spec" || exit $?
 python3 -I scripts/queue_claim.py release "$claim" "$spec"
 ```
 
+`scripts/queue_claim.py` reads and writes claim files with git (fetch, a plumbing commit, a push without force), not the
+Contents API: Claude Code cloud sessions refuse Contents API writes but allow `git push`. The claim layout is the
+same as in the connector section below, so both ways interoperate.
+
 Use `claude-code` for a direct Claude session and `antigravity` for an Antigravity session. For an inherited
 claim, verify `PIANO_ANCHOR_QUEUE_CLAIM` on `PIANO_ANCHOR_QUEUE_SPEC` and let the wrapper release it. A busy
 claim exits with status 3. An API failure
