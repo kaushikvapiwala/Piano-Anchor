@@ -21,11 +21,13 @@ Effort is `medium` (project `effortLevel`; `run-loop.sh` passes `--effort medium
 decision-heavy spec.
 
 ## GitHub access
-Use `gh` (cloud environments set `GH_TOKEN`). If `gh auth status` fails, the GitHub MCP tools are a fallback
-(`create_pull_request`, `enable_pr_auto_merge`, issue and PR read tools). Same steps, other tool.
+Use `gh` (cloud environments set `GH_TOKEN`, see `docs/cloud-environment.md`). If `gh auth status` fails, use the
+GitHub MCP tools (`create_pull_request`, `enable_pr_auto_merge`, issue and PR read tools). Same steps, other tool.
 
 ## Opus session
-- **Mechanical spec or none claimable:** write specs per `docs/spec-writing.md`, or implement as below.
+- **Claimed mechanical spec:** implement it (directly or via the `implementer` subagent), run `/code-review medium`
+  yourself and queue auto-merge (squash). No `awaiting-review` label: you already reviewed it.
+- **Nothing claimable:** write specs per `docs/spec-writing.md`.
 - **Decision-heavy spec:** delegate code to the Sonnet `implementer` subagent with the brief "Implement issue #N"
   (for a chore: goal, files, constraints, done-when). If "Agent type 'implementer' not found", spawn `Agent` with
   `subagent_type: "general-purpose"`, `model: "sonnet"`, the brief and the body of `.claude/agents/implementer.md`.
@@ -34,10 +36,11 @@ Use `gh` (cloud environments set `GH_TOKEN`). If `gh auth status` fails, the Git
   `python3 .claude/hooks/stop_fastcheck.py pre-commit`. Then `/code-review medium` on the diff against `main`
   (`high` when it touches a `pianoanchor.kmp-library` module: 100%-coverage code), fix real findings in new
   commits, once per PR plus one re-review only if the fixes were large. Queue auto-merge (squash).
-- **`/next-task review`:** take open PRs labelled `awaiting-review`, oldest first, one per session or until about
-  60 minutes. For each: `/code-review medium` (`high` for 100%-coverage library modules), fix real findings with
+- **`/next-task review`:** take open PRs labelled `awaiting-review`, oldest first, one PR per session. For each: `/code-review medium` (`high` for 100%-coverage library modules), fix real findings with
   new commits, run `fastCheck`, remove the label, queue auto-merge (squash). No claim needed. None open: status
-  `queue-empty`.
+  `queue-empty`. Review run from the loop or a schedule is unattended: never ask or wait; record `needs-owner` and
+  stop. A PR with red CI or conflicts is yours: fix it, or if you can't, comment and remove the label so the
+  implementer queue can pick it up.
   **Don't rewrite a PR.** If the real fixes would change more than about 30% of the diff, or the PR misreads the
   spec, write the findings as a comment on the spec issue (what is wrong, which spec wording allowed it), swap
   its `ready` label for `needs-split`, close the PR with a link to that comment, and move on. The next

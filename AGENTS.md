@@ -76,7 +76,8 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
   build output or `.claude/worktrees/`.
 - AI loop: unattended Claude cloud sessions on Sonnet implement one spec directly and open the PR labelled
   `awaiting-review`; a scheduled Opus `/next-task review` session reviews it, fixes small findings and queues
-  auto-merge, or sends a PR that needs a rewrite back as `needs-split`. With the owner present, an Opus session
+  auto-merge, or sends a PR that needs a rewrite back as `needs-split`. Sonnet sessions skip `/code-review`; the
+  Opus review session does it. A PR labelled `awaiting-review` is not claimable by the implementer queue. With the owner present, an Opus session
   may still orchestrate the `implementer` subagent (`.claude/agents/`, Sonnet), which
   can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.

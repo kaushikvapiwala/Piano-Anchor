@@ -26,6 +26,13 @@ The script clones `main` itself, so it does not depend on where or whether the s
 `ENV_SETUP_BUDGET` seconds (default 270) have passed, and stops every daemon. Every task that finished is in the
 Gradle build cache, so a session's first build reuses it for modules that have not changed since.
 
+## GitHub access
+
+Set `GH_TOKEN` as an environment variable in both the Claude Code and the Codex cloud environment: a
+fine-grained personal access token limited to this repository, with read and write on contents, pull requests and
+issues. Never commit it. If `gh auth status` fails, Claude falls back to the GitHub MCP tools; Codex stops with
+`NEXT_TASK_STATUS: error — no GitHub auth`.
+
 ## Keeping it fresh
 
 - The snapshot is rebuilt when the setup script or the allowed network hosts change, and after about seven days.

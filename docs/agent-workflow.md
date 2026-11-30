@@ -20,7 +20,7 @@ The aim is low usage and high quality: one small task per session, a small conte
 | `unattended` | nobody (a loop script or a cloud routine) | **never ask or wait.** When a step needs the owner, record it (below) and stop with `blocked-owner` |
 | `grill` | owner, batch decisions | grill the owner on the next 2-4 **decision-heavy** slices that have no spec issue yet; post each agreed spec as an issue labelled `spec` + `ready`; no code. Status `done` |
 | `dry-run` | anyone | orient only: change nothing; report which task you would pick, whether it needs the owner, and the status you would end with |
-| `review` | nobody or owner | Claude Opus only: review PRs labelled `awaiting-review`: fix small findings; a PR needing a rewrite (over ~30% of the diff) goes back as `needs-split` on its spec (see the Claude skill) |
+| `review` | nobody or owner | Claude Opus only: review PRs labelled `awaiting-review`, one PR per session: fix small findings (and red CI on that PR); a PR needing a rewrite (over ~30% of the diff) goes back as `needs-split` on its spec (see the Claude skill). From the loop or a schedule it is unattended: never ask or wait; record `needs-owner` and stop |
 
 **Recording an owner question (unattended):** comment on the task's issue (create a plain issue if there is
 none) with numbered questions, each with your recommended answer, and add the label `needs-owner`. Mark the
