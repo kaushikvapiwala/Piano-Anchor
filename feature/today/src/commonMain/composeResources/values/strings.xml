@@ -12,6 +12,14 @@
     <string name="today_piano_allow_bluetooth_description">Allow Bluetooth to find your piano.</string>
     <string name="today_piano_none">No piano</string>
     <string name="today_piano_none_description">No piano. Opens Pianos.</string>
+    <string name="today_piano_choose">Choose a piano</string>
+    <string name="today_piano_choose_description">Choose a piano. Opens Pianos.</string>
+    <string name="today_piano_unavailable">%1$s not found</string>
+    <string name="today_piano_unavailable_description">%1$s not found. Opens Pianos.</string>
+    <string name="today_piano_unavailable_use">%1$s not found · Use %2$s</string>
+    <string name="today_piano_unavailable_use_description">%1$s not found. Double tap to use %2$s.</string>
+    <string name="today_piano_bluetooth_off">Bluetooth off</string>
+    <string name="today_piano_bluetooth_off_description">Bluetooth off. Opens Pianos.</string>
     <string name="today_transport_usb">USB</string>
     <string name="today_transport_ble">BLE</string>
     <string name="today_latency_ms">%1$s ms</string>

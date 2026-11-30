@@ -996,6 +996,7 @@ private fun TodayRoute(
             onProgress = onProgress,
             onPianos = onPianos,
             onAllowBluetooth = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
+            onUsePiano = viewModel::use,
             onSettings = onSettings,
             onRetry = viewModel::refresh,
             onSeeRelease = { release -> openInBrowser(context, release.pageUrl) },

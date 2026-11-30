@@ -10,16 +10,20 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.WrongNote
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionStep
+import pianoanchor.testing.FakePiano
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -38,16 +42,20 @@ class SessionFlowViewModelTest : TodayViewModelFixture() {
     private val ear = Card.Ear(emptyList(), 2)
     private val session = Session(listOf(lesson, song, ear), 0, 5, 6, 2, emptyList())
 
-    private fun TestScope.flow(stored: SessionProgress = progress): SessionFlowViewModel =
-        SessionFlowViewModel(
+    private fun TestScope.flow(stored: SessionProgress = progress): SessionFlowViewModel {
+        autoConnect.start(backgroundScope)
+        runCurrent()
+        return SessionFlowViewModel(
             LearnerModel(Curriculum.graph, learnerRepository),
             settings,
             attempts,
             piano,
+            autoConnect,
             clock,
             TimeZone.UTC,
             stored,
         ).also { runCurrent() }
+    }
 
     private fun TestScope.opened(vm: SessionFlowViewModel): MutableList<TodayTarget> {
         val targets = mutableListOf<TodayTarget>()
@@ -639,5 +647,76 @@ class SessionFlowViewModelTest : TodayViewModelFixture() {
             assertNotNull(vm.state.value.recap)
             assertNull(vm.state.value.between)
             assertEquals(1, targets.size)
+        }
+
+    @Test
+    fun `session step opens on the Ready piano`() =
+        runTest(dispatcher) {
+            val remembered = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
+            piano.bonded = listOf(remembered)
+            piano.connect(remembered)
+            settings.update { it.copy(lastPiano = remembered) }
+            val vm = flow()
+            val targets = opened(vm)
+
+            started(vm)
+
+            assertEquals(listOf<TodayTarget>(TodayTarget.Lesson(remembered, Skills.HAND_SHAPE.id)), targets)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `no Ready piano opens Pianos`() =
+        runTest(dispatcher) {
+            val other = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
+            piano.bonded = listOf(other)
+            piano.connect(other) // two listed, none remembered -> Ambiguous, no Ready piano
+            val vm = flow()
+            val targets = opened(vm)
+
+            started(vm)
+
+            assertEquals(listOf<TodayTarget>(TodayTarget.Pianos), targets)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `pedal start reads only the Ready piano`() =
+        runTest(dispatcher) {
+            val remembered = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
+            val other = FakePiano(device = piano.device)
+            other.bonded = listOf(remembered)
+            other.connect(remembered)
+            settings.update { it.copy(lastPiano = remembered) }
+            val connect = PianoAutoConnect(other, other, settings)
+            connect.start(backgroundScope)
+            runCurrent()
+            val vm =
+                SessionFlowViewModel(
+                    LearnerModel(Curriculum.graph, learnerRepository),
+                    settings,
+                    attempts,
+                    other,
+                    connect,
+                    clock,
+                    TimeZone.UTC,
+                    progress,
+                ).also { runCurrent() }
+            val targets = opened(vm)
+
+            started(vm)
+            vm.stepFinished()
+            runCurrent()
+            // A pedal tap on the other listed input (other.device, not remembered) must do nothing.
+            other.play(byteArrayOf(0xB0.toByte(), 64, 127))
+            other.play(byteArrayOf(0xB0.toByte(), 64, 0))
+            runCurrent()
+
+            assertEquals(1, targets.size)
+            assertNotNull(vm.state.value.between)
+            vm.exit()
+            runCurrent()
         }
 }

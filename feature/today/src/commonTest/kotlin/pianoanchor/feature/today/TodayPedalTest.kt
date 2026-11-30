@@ -141,6 +141,7 @@ class TodayPedalTest : TodayViewModelFixture() {
                     override fun events(device: MidiDevice) =
                         piano.events(device).onStart { open++ }.onCompletion { open-- }
                 }
+            autoConnect.start(backgroundScope)
             val vm =
                 TodayViewModel(
                     LearnerModel(Curriculum.graph, learnerRepository),

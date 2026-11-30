@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.today_calling
@@ -27,12 +28,20 @@ import pianoanchor.feature.today.resources.today_greeting_morning
 import pianoanchor.feature.today.resources.today_latency_ms
 import pianoanchor.feature.today.resources.today_piano_allow_bluetooth
 import pianoanchor.feature.today.resources.today_piano_allow_bluetooth_description
+import pianoanchor.feature.today.resources.today_piano_bluetooth_off
+import pianoanchor.feature.today.resources.today_piano_bluetooth_off_description
 import pianoanchor.feature.today.resources.today_piano_cant_reach
 import pianoanchor.feature.today.resources.today_piano_cant_reach_description
+import pianoanchor.feature.today.resources.today_piano_choose
+import pianoanchor.feature.today.resources.today_piano_choose_description
 import pianoanchor.feature.today.resources.today_piano_connecting
 import pianoanchor.feature.today.resources.today_piano_connecting_description
 import pianoanchor.feature.today.resources.today_piano_none
 import pianoanchor.feature.today.resources.today_piano_none_description
+import pianoanchor.feature.today.resources.today_piano_unavailable
+import pianoanchor.feature.today.resources.today_piano_unavailable_description
+import pianoanchor.feature.today.resources.today_piano_unavailable_use
+import pianoanchor.feature.today.resources.today_piano_unavailable_use_description
 import pianoanchor.feature.today.resources.today_ready
 import pianoanchor.feature.today.resources.today_transport_ble
 import pianoanchor.feature.today.resources.today_transport_usb
@@ -67,9 +76,10 @@ internal fun PianoStatus(
     state: TodayState,
     onPianos: () -> Unit,
     onAllowBluetooth: () -> Unit,
+    onUsePiano: (MidiDevice) -> Unit,
 ) {
     Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PianoChipView(state.piano, state.autoConnect, onPianos, onAllowBluetooth)
+        PianoChipView(state.piano, state.autoConnect, onPianos, onAllowBluetooth, onUsePiano)
     }
 }
 
@@ -79,11 +89,18 @@ private fun PianoChipView(
     autoConnect: AutoConnectState,
     onPianos: () -> Unit,
     onAllowBluetooth: () -> Unit,
+    onUsePiano: (MidiDevice) -> Unit,
 ) {
     val (text, description) = if (piano == null) searchLabels(autoConnect) else connectedLabel(piano).let { it to it }
-    val allowsBluetooth = piano == null && autoConnect == AutoConnectState.NeedsPermission
+    val alternative = (autoConnect as? AutoConnectState.Unavailable)?.alternative
+    val onClick: () -> Unit =
+        when {
+            piano == null && autoConnect == AutoConnectState.NeedsPermission -> onAllowBluetooth
+            piano == null && alternative != null -> ({ onUsePiano(alternative) })
+            else -> onPianos
+        }
     OutlinedCard(
-        onClick = if (allowsBluetooth) onAllowBluetooth else onPianos,
+        onClick = onClick,
         shape = CircleShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.heightIn(min = TouchTarget).semantics { contentDescription = description },
@@ -97,7 +114,7 @@ private fun PianoChipView(
     }
 }
 
-/** The chip text and its TalkBack description while no piano is connected: what the automatic connect is doing. */
+/** The chip text and its TalkBack description while no piano is ready: what the automatic connect is doing. */
 @Composable
 private fun searchLabels(autoConnect: AutoConnectState): Pair<String, String> =
     when (autoConnect) {
@@ -116,7 +133,32 @@ private fun searchLabels(autoConnect: AutoConnectState): Pair<String, String> =
                 stringResource(Res.string.today_piano_allow_bluetooth_description)
         }
 
-        else -> {
+        AutoConnectState.BluetoothOff -> {
+            stringResource(Res.string.today_piano_bluetooth_off) to
+                stringResource(Res.string.today_piano_bluetooth_off_description)
+        }
+
+        is AutoConnectState.Ambiguous -> {
+            stringResource(Res.string.today_piano_choose) to
+                stringResource(Res.string.today_piano_choose_description)
+        }
+
+        is AutoConnectState.Unavailable -> {
+            val alt = autoConnect.alternative
+            if (alt != null) {
+                stringResource(Res.string.today_piano_unavailable_use, autoConnect.device.name, alt.name) to
+                    stringResource(
+                        Res.string.today_piano_unavailable_use_description,
+                        autoConnect.device.name,
+                        alt.name,
+                    )
+            } else {
+                stringResource(Res.string.today_piano_unavailable, autoConnect.device.name) to
+                    stringResource(Res.string.today_piano_unavailable_description, autoConnect.device.name)
+            }
+        }
+
+        AutoConnectState.Idle, is AutoConnectState.Ready -> {
             stringResource(Res.string.today_piano_none) to stringResource(Res.string.today_piano_none_description)
         }
     }

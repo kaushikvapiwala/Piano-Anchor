@@ -132,6 +132,37 @@ class TodayScreenScreenshotTest {
         capture("allow_bluetooth", TodayState(autoConnect = AutoConnectState.NeedsPermission, week = week(2)))
 
     @Test
+    fun ambiguousPiano() =
+        capture(
+            "ambiguous",
+            TodayState(
+                autoConnect = AutoConnectState.Ambiguous(listOf(piano.device, MidiDevice("usb:Roland/FP-10", "FP-10"))),
+                week = week(2),
+            ),
+        )
+
+    @Test
+    fun unavailablePiano() =
+        capture(
+            "unavailable",
+            TodayState(autoConnect = AutoConnectState.Unavailable(piano.device, null), week = week(2)),
+        )
+
+    @Test
+    fun unavailablePianoWithAlternative() =
+        capture(
+            "unavailable_alternative",
+            TodayState(
+                autoConnect = AutoConnectState.Unavailable(piano.device, MidiDevice("usb:Roland/FP-10", "FP-10")),
+                week = week(2),
+            ),
+        )
+
+    @Test
+    fun bluetoothOff() =
+        capture("bluetooth_off", TodayState(autoConnect = AutoConnectState.BluetoothOff, week = week(2)))
+
+    @Test
     fun sessionHero() = capture("session_hero", state(threeSteps))
 
     @Test
