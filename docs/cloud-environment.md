@@ -1,4 +1,4 @@
-# Cloud environment for Claude Code sessions
+# Cloud environment for Claude Code and Codex
 
 Claude Code cloud sessions start on a fresh machine. Without a cached environment, every session downloads the
 Android SDK, JDK 25 and about 1.3 GB of Gradle dependencies, then compiles everything and runs every test before
@@ -33,3 +33,32 @@ Gradle build cache, so a session's first build reuses it for modules that have n
 - After a dependency or toolchain upgrade lands on `main`, edit the setup script (a comment line is enough) to
   rebuild the snapshot sooner.
 - Use the same environment for scheduled tasks: each task picks its environment under "Cloud environment".
+
+## Codex cloud
+
+The Codex environment's own setup script installs JDK 25, the Android SDK and the Gradle distribution under
+`/workspace/.piano-anchor-tools` (checksum-verified, with the proxy and `org.gradle.workers.max=4` written by
+`activate.sh`), and runs `installGitHooks`. Keep that script; `cloud_setup.sh` is for Claude Code machines.
+Codex caches the container after setup, so add two things to it:
+
+1. Mark the machine as a cloud machine, so pre-push skips `ciBuild` (CI runs it on every PR). Add the line to the
+   `activate.sh` heredoc, and also set `PIANO_ANCHOR_CLOUD=true` as an environment variable in the Codex
+   environment, since `git push` may run in a shell that did not source `activate.sh`:
+
+   ```bash
+   export PIANO_ANCHOR_CLOUD=true
+   ```
+
+2. Warm the Gradle dependencies and build cache at the end, after `installGitHooks`. Otherwise every task
+   downloads about 1.3 GB of dependencies and compiles every module before its first useful `fastCheck`, and
+   fails if the agent phase has no internet access:
+
+   ```bash
+   # Warm dependencies (Robolectric's Android jar too) and the build cache; the cached container keeps them.
+   timeout 1200 ./gradlew --console=plain --continue -q fastCheck ||
+     echo "warm-up stopped or failed; the build cache keeps what finished"
+   ./gradlew --stop
+   ```
+
+   Lower the timeout if setup hits Codex's own limit. Edit the script (a comment is enough) after a dependency
+   or toolchain upgrade lands on `main`, so Codex rebuilds the cached container.
