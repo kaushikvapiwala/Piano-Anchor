@@ -7,7 +7,8 @@
   generated docs (docs/generated), ask the user before hook/settings edits, and block finishing while
   `fastCheck` fails (main session and the `implementer` subagent). Fix the cause; never bypass them.
 - Start each session with `/next-task` (`.claude/skills/next-task/`): one task from `docs/ROADMAP.md`
-  "Next up" per session; `.claude/skills/next-task/scripts/run-loop.sh [N]` runs N unattended sessions.
+  "Next up" per session. The runner at `.claude/skills/next-task/scripts/run-loop.sh` takes the shared
+  GitHub claim for each unattended session. Direct unattended sessions follow `docs/agent-queue.md`.
 - Run `./gradlew fastCheck` before reporting work as complete and paste the result.
 - Gradle runs quiet in sessions (`GRADLE_OPTS` in `.claude/settings.json`, ~20k tokens less per green
   `fastCheck`): a pass prints next to nothing (exit 0); failures still print errors and failed tests. `--info` shows more.

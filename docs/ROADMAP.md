@@ -40,16 +40,26 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **M10.6 Tap the rhythm** (spec #347) [#343, #344]: a tap rung before a piece's first timed rung, onsets only,
-   with count syllables under the staff.
+1. **Guided Wait-to-tempo handoff** (spec #356) [#343]: stay on the score and start the prepared tempo with pedal or Start.
+2. **Shared musical clock** (spec #358): align the audible lead-in, written onsets and judging, including meter.
+3. **Scrolling staff** (spec #362) [#358]: move notes toward the fixed plum line in Living Studio, with a reduced-motion option.
+4. **Course path** (spec #345): show progress below the existing Today card and keep the current landscape layout.
+5. **Listen, tap and play** (spec #347) [#343, #362, #356]: teach new rhythms and rests on any MIDI key before adding pitch.
+6. **Selected MIDI readiness** (spec #359) [#342]: verify the selected playable input over BLE or USB.
+7. **Bluetooth discovery and Forget** (spec #360) [#359]: support an empty service cache and remember the app-local Forget choice.
+8. **Resume the interrupted phrase** (spec #361) [#359, #356]: restore the checkpoint and prepare a fresh count-in after reconnect.
+9. **Adaptive repeats and correction** (spec #363) [#356]: choose a useful next take or repair a short trouble spot.
+10. **Optional key shortcut** (spec #364) [#356]: offer an opt-in, stage-scoped starter where input cannot collide with playing.
+11. **Later-day mastery evidence** (spec #357): record one targeted skill check on new material without changing existing marks.
+12. **Unfamiliar rhythm check** (spec #366) [#357, #358]: put a later-day pulse-through-a-rest check on Today.
+13. **Pulse-through-a-rest lesson** (spec #368) [#347, #362, #366]: pilot the complete lesson and later-day transfer.
+14. **Independent-hands lesson** (spec #365) [#357]: teach steady left-hand pulse under a changing right-hand rhythm.
+15. **Chord-change lesson** (spec #367) [#357]: teach landing the change on the beat and check it in new music.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
 
-- **Scrolling staff (#344):** in a timed run at 60 % and 100 %, the first note meets the play line on the downbeat
-  click after the count-in, and each later note crosses the line on its click; Wait mode slides each waiting note onto
-  the line.
 - **Bluetooth auto-connect (#342):** kill the app and reopen it with the piano on: it connects with no tap. Background
   the app: the phone's Bluetooth settings show the piano free (not connected to the app) and the piano advertises
   again. Forget on Pianos, then scan: the scan finds the piano. With the piano off, Today's chip stays on "No piano"
@@ -129,5 +139,5 @@ pick these; nothing in "Next up" waits for them. Installing a build and capturin
 | M7 | Heatmaps, recordings, calibration report (✅ M7.1 retention report done, ✅ M7.2 heatmap done, ✅ M7.3 Progress week done, ✅ M7.4 highlights done, ✅ M7.5 Takes done) ✅ done | Predicted vs observed retention plotted |
 | M8 | Optional Google Drive sync (✅ done except the owner's device check: M8.1 profiles, several learners on one phone, #325; M8.2 sync core, snapshot, merge and `SyncPort`, #326; M8.3 Google Drive sync through Play services, #327, ADR 0030) | Round-trip sync between two devices |
 | M9 | Kids (ages 6–8+): research pass, age-appropriate content | — |
-| M10 | Hands on the keys: known pianos connect by themselves, the ladder climbs on the spot, a scrolling staff, the course path, memory mode and a tap rung (🔄 M10.1 known pianos done, #342; M10.2 climb on the spot done, #343; M10.3 scrolling staff done, #344; M10.4 course path done, #345; M10.5 memory mode done, #346; specced: #347) | A clean Wait-to-100% ladder of a piece needs no screen tap; the owner connects a known piano with no tap on three cold starts |
+| M10 | Hands on the keys: auto-connect and standalone ladder are implemented (#342, #343). Next up tracks guided readiness, fixed-line scrolling, Today path, rhythm practice, MIDI recovery and the three-skill transfer pilot (trackers #344, #346, #349, #350, #352). Optional song memorization is separate (#355). | Complete the guided Wait-to-tempo handoff without touching the phone when a pedal is available on BLE and USB. Verify the selected known BLE piano on three cold starts. |
 | Later | iOS; more piano brands | — |

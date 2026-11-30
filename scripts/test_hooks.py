@@ -5,6 +5,7 @@ Run by `./gradlew hooksTest` (part of fastCheck). Git hooks run against throwawa
 """
 from __future__ import annotations
 
+import base64
 import io
 import json
 import os
@@ -13,8 +14,10 @@ import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from pathlib import Path
+from threading import Barrier, Lock
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +31,7 @@ sys.path[:0] = [str(ROOT / ".claude" / "hooks"), str(ROOT / "scripts")]
 
 import check_docs  # noqa: E402
 import guard_paths  # noqa: E402
+import queue_claim  # noqa: E402
 import stop_fastcheck  # noqa: E402
 from hooklib import failure_summary  # noqa: E402
 
@@ -659,6 +663,121 @@ class ClaudeSettingsEnvTest(unittest.TestCase):
     def test_gradle_runs_quiet_in_claude_sessions(self) -> None:
         env = json.loads((ROOT / ".claude" / "settings.json").read_text())["env"]
         self.assertIn("-Dorg.gradle.logging.level=quiet", env["GRADLE_OPTS"].split())
+
+
+class FakeGitHubClaim:
+    """Models a create-only path and version-checked deletion on a single GitHub branch."""
+
+    def __init__(self) -> None:
+        self.file: dict | None = None
+        self.sequence = 0
+        self.lock = Lock()
+        self.lose_next_put = False
+        self.lose_next_delete = False
+
+    def request(self, method: str, endpoint: str, body: dict | None = None) -> dict:
+        with self.lock:
+            if method == "GET":
+                if endpoint != queue_claim.CLAIM_GET or self.file is None:
+                    raise queue_claim.ApiError(404, "missing")
+                return dict(self.file)
+            assert body is not None
+            assert endpoint == queue_claim.CLAIM_PATH
+            assert body["branch"] == queue_claim.CLAIM_BRANCH
+            if method == "PUT":
+                assert "sha" not in body
+                if self.file is not None:
+                    raise queue_claim.ApiError(409, "already occupied")
+                self.sequence += 1
+                self.file = {"sha": str(self.sequence), "content": body["content"]}
+                if self.lose_next_put:
+                    self.lose_next_put = False
+                    raise queue_claim.ApiError(None, "response lost")
+                return {"content": dict(self.file)}
+            assert method == "DELETE"
+            if self.file is None or body["sha"] != self.file["sha"]:
+                raise queue_claim.ApiError(409, "version changed")
+            self.file = None
+            if self.lose_next_delete:
+                self.lose_next_delete = False
+                raise queue_claim.ApiError(None, "response lost")
+            return {}
+
+
+class QueueClaimTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.github = FakeGitHubClaim()
+
+    def test_one_of_two_simultaneous_runners_gets_the_claim(self) -> None:
+        start = Barrier(2)
+
+        def acquire(runner: str) -> str | None:
+            start.wait()
+            try:
+                return queue_claim.acquire(self.github.request, runner)
+            except queue_claim.ClaimBusy:
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tokens = list(pool.map(acquire, ("codex", "claude-code")))
+        self.assertEqual(sum(token is not None for token in tokens), 1)
+        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None))
+
+    def test_old_owner_cannot_release_a_replacement_claim(self) -> None:
+        old = queue_claim.acquire(self.github.request, "codex")
+        queue_claim.release(self.github.request, old)
+        new = queue_claim.acquire(self.github.request, "claude-code")
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.release(self.github.request, old)
+        queue_claim.verify(self.github.request, new)
+
+    def test_wrong_owner_cannot_verify_or_release(self) -> None:
+        token = queue_claim.acquire(self.github.request, "codex")
+        for operation in (queue_claim.verify, queue_claim.release):
+            with self.assertRaises(queue_claim.ClaimBusy):
+                operation(self.github.request, "wrong")
+        queue_claim.verify(self.github.request, token)
+
+    def test_recovers_own_claim_when_create_response_is_lost(self) -> None:
+        self.github.lose_next_put = True
+        token = queue_claim.acquire(self.github.request, "codex")
+        queue_claim.verify(self.github.request, token)
+
+    def test_recovers_when_delete_response_is_lost(self) -> None:
+        token = queue_claim.acquire(self.github.request, "codex")
+        self.github.lose_next_delete = True
+        queue_claim.release(self.github.request, token)
+        self.assertIsNone(self.github.file)
+
+    def test_fails_closed_when_github_is_unavailable(self) -> None:
+        def unavailable(method: str, endpoint: str, body: dict | None = None) -> dict:
+            raise queue_claim.ApiError(None, "network unavailable")
+
+        with self.assertRaises(queue_claim.ApiError):
+            queue_claim.acquire(unavailable, "codex")
+        with self.assertRaises(queue_claim.ApiError):
+            queue_claim.verify(unavailable, "token")
+
+    def test_old_claim_does_not_expire(self) -> None:
+        claim = {"runner": "codex", "token": "old", "started_at": "2000-01-01T00:00:00+00:00"}
+        self.github.file = {"sha": "1", "content": base64.b64encode(json.dumps(claim).encode()).decode()}
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(self.github.request, "claude-code")
+        queue_claim.verify(self.github.request, "old")
+
+    def test_release_is_conditioned_on_the_version_just_verified(self) -> None:
+        old = queue_claim.acquire(self.github.request, "codex")
+        new = ""
+
+        def replace_before_delete(method: str, endpoint: str, body: dict | None = None) -> dict:
+            nonlocal new
+            if method == "DELETE":
+                queue_claim.release(self.github.request, old)
+                new = queue_claim.acquire(self.github.request, "claude-code")
+            return self.github.request(method, endpoint, body)
+
+        queue_claim.release(replace_before_delete, old)
+        queue_claim.verify(self.github.request, new)
 
 
 if __name__ == "__main__":
