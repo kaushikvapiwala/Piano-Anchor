@@ -162,6 +162,11 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   screen and the first timed rung is selected. "Wait passed · Next: 60%" shows beside **Start count-in**. When pedal
   control is available, "Tap the pedal when ready" appears with the button. A fresh tap or the button starts the
   count-in. Changing the rung or mode or leaving the step clears the prepared take.
+- **Guided repair** (Today's Practise step, `docs/algorithms/guidance.md`, "Guided repair"): a timed take with slips
+  prepares the next take the same way, with the line in place of "Wait passed": "Slips in bars 5–6. Loop them at 60 %.",
+  then "Bars 5–6 clean. The whole piece again at 70 %." or "One more at 70 %." After three loop takes in a row without
+  a clean one a card says "This spot needs a simpler version." with **Slower: 50 %** (not at Wait) and **Finish for
+  now**. A clean whole take goes to Results with **Continue**.
 - **Live marks** on the staff: a correct note turns blue; a timing-off note is a hollow orange ring (`timing` token)
   with a tag such as "+92 ms" or "−40 ms" above it; unjudged notes keep their colour and the cursor step is amber.
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".

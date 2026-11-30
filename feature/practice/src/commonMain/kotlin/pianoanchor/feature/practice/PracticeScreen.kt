@@ -88,7 +88,9 @@ import pianoanchor.ui.shell.pianoAnchorColors
  * Under the staff one line says how to find the right key after a wrong one ("landmark hint"), with the Listen button
  * ([onListen]: the passage plays for the learner) or, while it plays, Skip ([onSkipListening]). A timed run's count-in
  * shows "3, 2, 1, Play!" over the staff; a Unit 0 passage has no staff and a taller key strip.
- * [onStartPreparedRun] starts the count-in after a clean guided Wait take. [preparedPedalHint] tells the learner
+ * [onStartPreparedRun] starts the count-in after a saved guided take ([PracticeState.repair] words the line); the stuck
+ * card ([PracticeState.stuck]) has [onSlowerLoop] and [onFinishForNow].
+ * [preparedPedalHint] tells the learner
  * when a pedal tap can start it too.
  */
 @Composable
@@ -109,6 +111,8 @@ public fun PracticeScreen(
     onToggleBacking: () -> Unit = {},
     onStartPreparedRun: () -> Unit = {},
     preparedPedalHint: Boolean = false,
+    onSlowerLoop: () -> Unit = {},
+    onFinishForNow: () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -127,11 +131,13 @@ public fun PracticeScreen(
                     onDiscard,
                     onPlayWhole,
                     onKeepLooping,
+                    onSlowerLoop,
+                    onFinishForNow,
                 )
                 StaffArea(state, onKeepLooping)
                 val statusModifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
                 if (state.phase == RunPhase.PREPARED) {
-                    PreparedRunStatus(state.rung, onStartPreparedRun, preparedPedalHint, statusModifier)
+                    PreparedRunStatus(state.rung, state.repair, onStartPreparedRun, preparedPedalHint, statusModifier)
                 } else {
                     HintRow(state, onListen, onSkipListening, statusModifier)
                 }
@@ -165,6 +171,8 @@ private fun StatusCards(
     onDiscard: () -> Unit,
     onPlayWhole: () -> Unit,
     onKeepLooping: () -> Unit,
+    onSlowerLoop: () -> Unit,
+    onFinishForNow: () -> Unit,
 ) {
     if (state.connection == PracticeConnection.DISCONNECTED) {
         MessageCard(
@@ -184,6 +192,7 @@ private fun StatusCards(
     state.spotLoop?.takeIf { it.offerFull }?.let { loop ->
         SpotCleanCard(loop.bars, onPlayWhole, onKeepLooping, modifier = CARD_MODIFIER)
     }
+    state.stuck?.let { StuckCardView(it, onSlowerLoop, onFinishForNow, modifier = CARD_MODIFIER) }
 }
 
 /** Says why a timed run started over by itself: the piano's link dropped and came back. */

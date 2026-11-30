@@ -890,6 +890,16 @@ public object Tunables {
     public const val SPOT_LOOP_CLEAN_TARGET: Int = 2
 
     /**
+     * How many loop takes in a row without a clean one a Today guided step allows before it offers a slower loop.
+     *
+     * Why: three failed short loops in a row means the spot needs a simpler version, not more of the same; it keeps
+     * frustration bounded.
+     *
+     * Source: owner decision 2026-11-30 (spec #363).
+     */
+    public const val GUIDED_REPAIR_TRIES: Int = 3
+
+    /**
      * The longest a concept card field (what, why, how, when) may be, in characters.
      *
      * Why: a field must fit two lines of the landscape card column at the default font scale.
