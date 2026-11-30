@@ -37,7 +37,7 @@ and scaffolding from the real code.
 
 ## Next up
 The task queue for `/next-task` (`.claude/skills/next-task/`): one item per session and PR, top first.
-Remove an item in the PR that finishes it; add follow-ups here. Dependencies in brackets, as spec issue numbers
+Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 1. **Guided Wait-to-tempo handoff** (spec #356) [#343]: stay on the score and start the prepared tempo with pedal or Start.

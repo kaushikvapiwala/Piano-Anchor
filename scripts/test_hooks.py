@@ -726,52 +726,68 @@ START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
 class FakeGitHubClaim:
-    """Models a create-only path with version-checked update and deletion on a single GitHub branch."""
+    """Models create-only paths with version-checked update and deletion on a single GitHub branch."""
 
     def __init__(self) -> None:
-        self.file: dict | None = None
+        self.files: dict[str, dict] = {}
         self.sequence = 0
         self.lock = Lock()
         self.lose_next_put = False
         self.lose_next_delete = False
 
-    def request(self, method: str, endpoint: str, body: dict | None = None) -> dict:
+    def file(self, spec: int) -> dict | None:
+        return self.files.get(queue_claim.claim_path(spec))
+
+    def request(self, method: str, endpoint: str, body: dict | None = None) -> dict | list:
         with self.lock:
             if method == "GET":
-                if endpoint != queue_claim.CLAIM_GET or self.file is None:
+                if endpoint == queue_claim.CLAIM_LIST:
+                    if not self.files:
+                        raise queue_claim.ApiError(404, "missing")
+                    return [{"name": path.rsplit("/", 1)[1]} for path in self.files]
+                path = endpoint.split("?")[0]
+                assert endpoint == f"{path}?ref={queue_claim.CLAIM_BRANCH.replace('/', '%2F')}"
+                if path not in self.files:
                     raise queue_claim.ApiError(404, "missing")
-                return dict(self.file)
+                return dict(self.files[path])
             assert body is not None
-            assert endpoint == queue_claim.CLAIM_PATH
+            assert endpoint.startswith(queue_claim.CLAIM_DIR + "/") or endpoint == queue_claim.LEGACY_PATH
             assert body["branch"] == queue_claim.CLAIM_BRANCH
+            current = self.files.get(endpoint)
             if method == "PUT" and "sha" in body:
-                if self.file is None or body["sha"] != self.file["sha"]:
+                if current is None or body["sha"] != current["sha"]:
                     raise queue_claim.ApiError(409, "version changed")
                 self.sequence += 1
-                self.file = {"sha": str(self.sequence), "content": body["content"]}
-                return {"content": dict(self.file)}
+                self.files[endpoint] = {"sha": str(self.sequence), "content": body["content"]}
+                return {"content": dict(self.files[endpoint])}
             if method == "PUT":
-                if self.file is not None:
+                if current is not None:
                     raise queue_claim.ApiError(409, "already occupied")
                 self.sequence += 1
-                self.file = {"sha": str(self.sequence), "content": body["content"]}
+                self.files[endpoint] = {"sha": str(self.sequence), "content": body["content"]}
                 if self.lose_next_put:
                     self.lose_next_put = False
                     raise queue_claim.ApiError(None, "response lost")
-                return {"content": dict(self.file)}
+                return {"content": dict(self.files[endpoint])}
             assert method == "DELETE"
-            if self.file is None or body["sha"] != self.file["sha"]:
+            if current is None or body["sha"] != current["sha"]:
                 raise queue_claim.ApiError(409, "version changed")
-            self.file = None
+            del self.files[endpoint]
             if self.lose_next_delete:
                 self.lose_next_delete = False
                 raise queue_claim.ApiError(None, "response lost")
             return {}
 
 
+SPEC = 7
+
+
 class QueueClaimTest(unittest.TestCase):
     def setUp(self) -> None:
         self.github = FakeGitHubClaim()
+
+    def acquire(self, runner: str = "codex", spec: int = SPEC, **kwargs) -> str:
+        return queue_claim.acquire(self.github.request, runner, spec, **kwargs)
 
     def test_one_of_two_simultaneous_runners_gets_the_claim(self) -> None:
         start = Barrier(2)
@@ -779,79 +795,108 @@ class QueueClaimTest(unittest.TestCase):
         def acquire(runner: str) -> str | None:
             start.wait()
             try:
-                return queue_claim.acquire(self.github.request, runner)
+                return self.acquire(runner)
             except queue_claim.ClaimBusy:
                 return None
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             tokens = list(pool.map(acquire, ("codex", "claude-code")))
         self.assertEqual(sum(token is not None for token in tokens), 1)
-        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None))
+        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None), SPEC)
+
+    def test_two_runners_claim_two_different_specs_at_once(self) -> None:
+        start = Barrier(2)
+
+        def acquire(args: tuple[str, int]) -> str:
+            start.wait()
+            return self.acquire(*args)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.map(acquire, (("codex", 7), ("claude-code", 8)))
+        queue_claim.verify(self.github.request, first, 7)
+        queue_claim.verify(self.github.request, second, 8)
+
+    def test_second_acquire_of_the_same_spec_is_busy(self) -> None:
+        self.acquire("codex")
+        with self.assertRaises(queue_claim.ClaimBusy):
+            self.acquire("claude-code")
+        self.acquire("claude-code", spec=8)
+
+    def test_claim_records_its_spec(self) -> None:
+        self.acquire()
+        claim = json.loads(base64.b64decode(self.github.file(SPEC)["content"]))
+        self.assertEqual(claim["spec"], SPEC)
+
+    def test_a_token_does_not_open_another_spec(self) -> None:
+        token = self.acquire(spec=7)
+        with self.assertRaises(queue_claim.ClaimError):
+            queue_claim.verify(self.github.request, token, 8)
 
     def test_old_owner_cannot_release_a_replacement_claim(self) -> None:
-        old = queue_claim.acquire(self.github.request, "codex")
-        queue_claim.release(self.github.request, old)
-        new = queue_claim.acquire(self.github.request, "claude-code")
+        old = self.acquire("codex")
+        queue_claim.release(self.github.request, old, SPEC)
+        new = self.acquire("claude-code")
         with self.assertRaises(queue_claim.ClaimBusy):
-            queue_claim.release(self.github.request, old)
-        queue_claim.verify(self.github.request, new)
+            queue_claim.release(self.github.request, old, SPEC)
+        queue_claim.verify(self.github.request, new, SPEC)
 
     def test_wrong_owner_cannot_verify_or_release(self) -> None:
-        token = queue_claim.acquire(self.github.request, "codex")
+        token = self.acquire("codex")
         for operation in (queue_claim.verify, queue_claim.release):
             with self.assertRaises(queue_claim.ClaimBusy):
-                operation(self.github.request, "wrong")
-        queue_claim.verify(self.github.request, token)
+                operation(self.github.request, "wrong", SPEC)
+        queue_claim.verify(self.github.request, token, SPEC)
 
     def test_recovers_own_claim_when_create_response_is_lost(self) -> None:
         self.github.lose_next_put = True
-        token = queue_claim.acquire(self.github.request, "codex")
-        queue_claim.verify(self.github.request, token)
+        token = self.acquire("codex")
+        queue_claim.verify(self.github.request, token, SPEC)
 
     def test_recovers_when_delete_response_is_lost(self) -> None:
-        token = queue_claim.acquire(self.github.request, "codex")
+        token = self.acquire("codex")
         self.github.lose_next_delete = True
-        queue_claim.release(self.github.request, token)
-        self.assertIsNone(self.github.file)
+        queue_claim.release(self.github.request, token, SPEC)
+        self.assertIsNone(self.github.file(SPEC))
 
     def test_fails_closed_when_github_is_unavailable(self) -> None:
         def unavailable(method: str, endpoint: str, body: dict | None = None) -> dict:
             raise queue_claim.ApiError(None, "network unavailable")
 
         with self.assertRaises(queue_claim.ApiError):
-            queue_claim.acquire(unavailable, "codex")
+            queue_claim.acquire(unavailable, "codex", SPEC)
         with self.assertRaises(queue_claim.ApiError):
-            queue_claim.verify(unavailable, "token")
+            queue_claim.verify(unavailable, "token", SPEC)
 
-    def held(self, started_at: str) -> None:
-        claim = {"runner": "codex", "token": "old", "started_at": started_at}
-        self.github.file = {"sha": "1", "content": base64.b64encode(json.dumps(claim).encode()).decode()}
+    def held(self, started_at: str, spec: int = SPEC) -> None:
+        claim = {"runner": "codex", "spec": spec, "token": "old", "started_at": started_at}
+        content = base64.b64encode(json.dumps(claim).encode()).decode()
+        self.github.files[queue_claim.claim_path(spec)] = {"sha": "1", "content": content}
 
     def test_recent_claim_is_not_taken_over(self) -> None:
         self.held(START.isoformat())
         with self.assertRaises(queue_claim.ClaimBusy):
-            queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=89))
-        queue_claim.verify(self.github.request, "old")
+            self.acquire("claude-code", now=lambda: START + timedelta(minutes=89))
+        queue_claim.verify(self.github.request, "old", SPEC)
 
     def test_stale_claim_is_taken_over_and_its_owner_stops(self) -> None:
         self.held(START.isoformat())
-        new = queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=91))
-        queue_claim.verify(self.github.request, new)
+        new = self.acquire("claude-code", now=lambda: START + timedelta(minutes=91))
+        queue_claim.verify(self.github.request, new, SPEC)
         for operation in (queue_claim.verify, queue_claim.heartbeat, queue_claim.release):
             with self.assertRaises(queue_claim.ClaimBusy):
-                operation(self.github.request, "old")
+                operation(self.github.request, "old", SPEC)
 
     def test_heartbeat_keeps_a_long_claim_fresh(self) -> None:
-        token = queue_claim.acquire(self.github.request, "codex", now=lambda: START)
-        queue_claim.heartbeat(self.github.request, token, now=lambda: START + timedelta(minutes=80))
+        token = self.acquire("codex", now=lambda: START)
+        queue_claim.heartbeat(self.github.request, token, SPEC, now=lambda: START + timedelta(minutes=80))
         with self.assertRaises(queue_claim.ClaimBusy):
-            queue_claim.acquire(self.github.request, "claude-code", now=lambda: START + timedelta(minutes=160))
-        queue_claim.verify(self.github.request, token)
+            self.acquire("claude-code", now=lambda: START + timedelta(minutes=160))
+        queue_claim.verify(self.github.request, token, SPEC)
 
     def test_unreadable_time_counts_as_stale(self) -> None:
         self.held("not a time")
-        new = queue_claim.acquire(self.github.request, "claude-code")
-        queue_claim.verify(self.github.request, new)
+        new = self.acquire("claude-code")
+        queue_claim.verify(self.github.request, new, SPEC)
 
     def test_one_of_two_runners_takes_over_a_stale_claim(self) -> None:
         self.held(START.isoformat())
@@ -860,28 +905,303 @@ class QueueClaimTest(unittest.TestCase):
         def acquire(runner: str) -> str | None:
             start.wait()
             try:
-                return queue_claim.acquire(self.github.request, runner, now=lambda: START + timedelta(hours=3))
+                return self.acquire(runner, now=lambda: START + timedelta(hours=3))
             except queue_claim.ClaimBusy:
                 return None
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             tokens = list(pool.map(acquire, ("codex", "claude-code")))
         self.assertEqual(sum(token is not None for token in tokens), 1)
-        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None))
+        queue_claim.verify(self.github.request, next(token for token in tokens if token is not None), SPEC)
 
     def test_release_is_conditioned_on_the_version_just_verified(self) -> None:
-        old = queue_claim.acquire(self.github.request, "codex")
+        old = self.acquire("codex")
         new = ""
 
         def replace_before_delete(method: str, endpoint: str, body: dict | None = None) -> dict:
             nonlocal new
             if method == "DELETE":
-                queue_claim.release(self.github.request, old)
-                new = queue_claim.acquire(self.github.request, "claude-code")
+                queue_claim.release(self.github.request, old, SPEC)
+                new = self.acquire("claude-code")
             return self.github.request(method, endpoint, body)
 
-        queue_claim.release(replace_before_delete, old)
-        queue_claim.verify(self.github.request, new)
+        queue_claim.release(replace_before_delete, old, SPEC)
+        queue_claim.verify(self.github.request, new, SPEC)
+
+    def test_status_lists_every_claim_and_flags_stale_ones(self) -> None:
+        self.assertEqual(queue_claim.status(self.github.request), [])
+        self.held(START.isoformat(), spec=9)
+        self.held((START + timedelta(hours=2)).isoformat(), spec=3)
+        lines = queue_claim.status(self.github.request, now=lambda: START + timedelta(hours=3))
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0].startswith("Spec #3: codex, started"))
+        self.assertNotIn("stale", lines[0])
+        self.assertTrue(lines[1].startswith("Spec #9: codex") and "stale" in lines[1])
+
+
+ROADMAP = """# Roadmap
+
+## Next up
+Intro line.
+1. **A** (spec #10): done long ago, still listed.
+2. **B** (spec #11) [#10]: depends on a closed spec.
+3. **C** (spec #12) [#13]: depends on an open spec.
+4. **D** (spec #14): busy.
+5. **E** (spec #15): needs the owner.
+6. **F** (spec #16): not ready.
+7. **G** (spec #17): has an open PR.
+8. **H** (spec #18): free.
+
+## Owner device checks
+"""
+
+
+def issue(state: str = "OPEN", *labels: str, reason: str | None = None) -> dict:
+    return {"state": state, "reason": reason or ("COMPLETED" if state == "CLOSED" else None), "labels": set(labels)}
+
+
+ISSUES = {
+    10: issue("CLOSED", "spec", "ready"),
+    11: issue("OPEN", "spec", "ready"),
+    12: issue("OPEN", "spec", "ready"),
+    13: issue("OPEN", "spec", "ready"),
+    14: issue("OPEN", "spec", "ready"),
+    15: issue("OPEN", "spec", "ready", "needs-owner"),
+    16: issue("OPEN", "spec"),
+    17: issue("OPEN", "spec", "ready"),
+    18: issue("OPEN", "spec", "ready"),
+}
+
+
+def pr(number: int, closes: int, mergeable: str = "MERGEABLE", *conclusions: str) -> dict:
+    return {
+        "number": number,
+        "closingIssuesReferences": [{"number": closes}],
+        "mergeable": mergeable,
+        "statusCheckRollup": [{"conclusion": c} if c else {"status": "IN_PROGRESS"} for c in conclusions],
+    }
+
+
+PRS = [pr(90, 17, "MERGEABLE", "SUCCESS"), {"number": 91, "closingIssuesReferences": [], "mergeable": "UNKNOWN"}]
+
+
+class QueueNextTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.github = FakeGitHubClaim()
+        self.asked: list[list[int]] = []
+
+    def lookup(self, issues: dict = ISSUES, prs: list[dict] = PRS) -> queue_claim.Lookup:
+        def look(numbers: list[int]) -> tuple[dict, list[dict]]:
+            self.asked.append(numbers)
+            return {n: v for n, v in issues.items() if n in numbers}, prs
+
+        return look
+
+    def pick(self, roadmap: str = ROADMAP, **kwargs) -> tuple[tuple | None, list[str]]:
+        return queue_claim.next_claim(self.github.request, self.lookup(**kwargs), "codex", roadmap)
+
+    def test_claims_the_first_claimable_item_and_says_why_it_skipped_the_others(self) -> None:
+        queue_claim.acquire(self.github.request, "claude-code", 11)
+        claimed, skipped = self.pick()
+        self.assertEqual(claimed[0], 14)
+        self.assertEqual(
+            skipped,
+            [
+                "Skipped spec #10: its spec issue is not open.",
+                "Skipped spec #11: another runner holds its claim.",
+                "Skipped spec #12: a dependency is not implemented yet (#13).",
+            ],
+        )
+
+    def test_skips_each_unclaimable_kind_and_claims_the_free_item(self) -> None:
+        claimed, skipped = self.pick()
+        self.assertEqual(claimed[0], 11)  # depends only on closed #10
+        self.assertEqual(len(claimed), 2)
+        queue_claim.verify(self.github.request, claimed[1], 11)
+        self.assertEqual(skipped, ["Skipped spec #10: its spec issue is not open."])
+
+    def test_skips_open_dependency_needs_owner_not_ready_open_pr_and_busy_specs(self) -> None:
+        roadmap = ROADMAP.replace("2. **B** (spec #11) [#10]: depends on a closed spec.\n", "")
+        queue_claim.acquire(self.github.request, "claude-code", 14)
+        claimed, skipped = self.pick(roadmap)
+        self.assertEqual(claimed[0], 18)
+        self.assertEqual(
+            skipped,
+            [
+                "Skipped spec #10: its spec issue is not open.",
+                "Skipped spec #12: a dependency is not implemented yet (#13).",
+                "Skipped spec #14: another runner holds its claim.",
+                "Skipped spec #15: its spec is labelled needs-owner.",
+                "Skipped spec #16: its spec is not labelled ready.",
+                "Skipped spec #17: an open pull request is on its way.",
+            ],
+        )
+
+    def test_two_runners_get_two_different_specs(self) -> None:
+        first, _ = self.pick()
+        second, _ = queue_claim.next_claim(self.github.request, self.lookup(), "claude-code", ROADMAP)
+        self.assertEqual((first[0], second[0]), (11, 14))
+
+    def test_nothing_claimable_returns_none(self) -> None:
+        claimed, skipped = self.pick(issues={10: issue("CLOSED", "spec", "ready")})
+        self.assertIsNone(claimed)
+        self.assertEqual(len(skipped), 8)
+        self.assertIn("Skipped spec #11: its spec issue was not found.", skipped)
+
+    def test_an_item_without_a_spec_is_skipped(self) -> None:
+        claimed, skipped = self.pick("## Next up\n1. **X**: no spec yet.\n")
+        self.assertIsNone(claimed)
+        self.assertEqual(len(skipped), 1)
+
+    def test_prune_lists_lines_of_closed_specs_of_any_reason(self) -> None:
+        issues = {**ISSUES, 14: issue("CLOSED", "spec", reason="NOT_PLANNED")}
+        self.assertEqual(
+            queue_claim.prune(self.lookup(issues), ROADMAP),
+            [
+                "1. **A** (spec #10): done long ago, still listed.",
+                "4. **D** (spec #14): busy.",
+            ],
+        )
+
+    def test_looks_up_only_the_specs_and_dependencies_of_the_items(self) -> None:
+        self.pick()
+        self.assertEqual(self.asked[0], [10, 11, 12, 13, 14, 15, 16, 17, 18])
+
+    def test_a_pr_with_failing_checks_is_claimable_and_reported(self) -> None:
+        for broken in (pr(90, 17, "MERGEABLE", "SUCCESS", "FAILURE"), pr(90, 17, "CONFLICTING", "SUCCESS")):
+            self.github.files.clear()
+            claimed, _ = self.pick(prs=[broken])
+            self.assertEqual(claimed[0], 11)
+            roadmap = "## Next up\n1. **G** (spec #17): has a PR.\n"
+            claimed, _ = self.pick(roadmap, prs=[broken])
+            self.assertEqual((claimed[0], claimed[2]), (17, 90))
+            self.assertEqual(len(claimed), 3)
+
+    def test_failed_status_context_cancelled_and_timed_out_checks_count(self) -> None:
+        for check in ({"state": "FAILURE"}, {"conclusion": "CANCELLED"}, {"conclusion": "TIMED_OUT"}, {"conclusion": "ACTION_REQUIRED"}):
+            self.assertTrue(queue_claim.needs_attention({"statusCheckRollup": [check]}))
+        self.assertFalse(queue_claim.needs_attention({"statusCheckRollup": [{"status": "IN_PROGRESS"}, {"conclusion": "SKIPPED"}]}))
+        self.assertFalse(queue_claim.needs_attention({"mergeable": "UNKNOWN"}))
+
+    def test_a_pending_pr_keeps_its_spec_with_its_own_session(self) -> None:
+        roadmap = "## Next up\n1. **G** (spec #17): has a PR.\n"
+        claimed, skipped = self.pick(roadmap, prs=[pr(90, 17, "MERGEABLE", None)])
+        self.assertIsNone(claimed)
+        self.assertEqual(skipped, ["Skipped spec #17: an open pull request is on its way."])
+
+    def test_a_dependency_closed_as_not_planned_is_not_implemented(self) -> None:
+        issues = {**ISSUES, 10: issue("CLOSED", "spec", reason="NOT_PLANNED")}
+        claimed, skipped = self.pick(issues=issues)
+        self.assertEqual(claimed[0], 14)
+        self.assertIn("Skipped spec #11: a dependency is not implemented yet (#10).", skipped)
+
+    def test_a_missing_dependency_is_not_implemented(self) -> None:
+        claimed, skipped = self.pick("## Next up\n1. **B** (spec #11) [#99]: x.\n")
+        self.assertIsNone(claimed)
+        self.assertEqual(skipped, ["Skipped spec #11: dependency #99 was not found."])
+
+    def test_a_spec_that_stopped_being_claimable_is_released_and_skipped(self) -> None:
+        calls = 0
+
+        def changing(numbers: list[int]) -> tuple[dict, list[dict]]:
+            nonlocal calls
+            calls += 1
+            issues, prs = self.lookup()(numbers)
+            if calls == 2:  # the recheck after claiming spec 11
+                prs = [pr(95, 11, "MERGEABLE", "SUCCESS")]
+            return issues, prs
+
+        claimed, skipped = queue_claim.next_claim(self.github.request, changing, "codex", ROADMAP)
+        self.assertEqual(claimed[0], 14)
+        self.assertIsNone(self.github.file(11))
+        self.assertIn("Skipped spec #11: an open pull request is on its way after claiming.", skipped)
+
+    def test_an_unreadable_claim_skips_that_spec_only(self) -> None:
+        self.github.files[queue_claim.claim_path(11)] = {"sha": "1", "content": base64.b64encode(b"nonsense").decode()}
+        claimed, skipped = self.pick()
+        self.assertEqual(claimed[0], 14)
+        self.assertTrue(any(line.startswith("Skipped spec #11: its claim could not be read or taken") for line in skipped))
+
+    def test_status_reports_an_unreadable_claim_and_keeps_going(self) -> None:
+        self.github.files[queue_claim.claim_path(2)] = {"sha": "1", "content": base64.b64encode(b"nonsense").decode()}
+        queue_claim.acquire(self.github.request, "codex", 3)
+        lines = queue_claim.status(self.github.request)
+        self.assertTrue(lines[0].startswith("Spec #2: unreadable claim"))
+        self.assertTrue(lines[1].startswith("Spec #3: codex"))
+
+    def test_the_old_global_claim_blocks_acquire_and_next(self) -> None:
+        self.github.files[queue_claim.LEGACY_PATH] = {"sha": "1", "content": ""}
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(self.github.request, "codex", 11)
+        with self.assertRaises(queue_claim.ClaimBusy):
+            self.pick()
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(self.github.request, "codex", "roadmap")
+
+    def test_the_roadmap_claim_is_exclusive_listed_and_releasable(self) -> None:
+        token = queue_claim.acquire(self.github.request, "codex", "roadmap")
+        with self.assertRaises(queue_claim.ClaimBusy):
+            queue_claim.acquire(self.github.request, "claude-code", "roadmap")
+        self.assertTrue(queue_claim.status(self.github.request)[0].startswith("Roadmap cleanup: codex"))
+        queue_claim.release(self.github.request, token, "roadmap")
+        queue_claim.acquire(self.github.request, "claude-code", "roadmap")
+
+    def test_cli_roadmap_commands(self) -> None:
+        out = io.StringIO()
+        with mock.patch.object(queue_claim, "github_request", self.github.request), redirect_stdout(out):
+            with mock.patch.object(sys, "argv", ["queue_claim", "acquire-roadmap", "codex"]):
+                self.assertEqual(queue_claim.main(), 0)
+            token = out.getvalue().strip()
+            with mock.patch.object(sys, "argv", ["queue_claim", "release-roadmap", token]):
+                self.assertEqual(queue_claim.main(), 0)
+        self.assertEqual(self.github.files, {})
+
+    def test_cli_next_prints_spec_and_token_and_reads_origin_main(self) -> None:
+        out = io.StringIO()
+        with mock.patch.object(queue_claim, "github_lookup", self.lookup()), mock.patch.object(
+            queue_claim, "github_request", self.github.request
+        ), mock.patch.object(queue_claim, "read_roadmap", lambda: ROADMAP), mock.patch.object(
+            sys, "argv", ["queue_claim", "next", "codex"]
+        ), mock.patch.object(sys, "stderr", io.StringIO()), redirect_stdout(out):
+            self.assertEqual(queue_claim.main(), 0)
+        spec, token = out.getvalue().split()
+        queue_claim.verify(self.github.request, token, int(spec))
+
+    def test_cli_exits_3_when_nothing_is_claimable(self) -> None:
+        with mock.patch.object(queue_claim, "github_lookup", self.lookup(issues={})), mock.patch.object(
+            queue_claim, "github_request", self.github.request
+        ), mock.patch.object(queue_claim, "read_roadmap", lambda: ROADMAP), mock.patch.object(
+            sys, "argv", ["queue_claim", "next", "codex"]
+        ), mock.patch.object(sys, "stderr", io.StringIO()):
+            self.assertEqual(queue_claim.main(), 3)
+
+    def test_read_roadmap_fetches_then_shows_origin_main(self) -> None:
+        done = subprocess.CompletedProcess([], 0, stdout="ROADMAP", stderr="")
+        with mock.patch.object(subprocess, "run", return_value=done) as run:
+            self.assertEqual(queue_claim.read_roadmap(), "ROADMAP")
+        self.assertEqual(
+            [call.args[0] for call in run.call_args_list],
+            [["git", "fetch", "-q", "origin", "main"], ["git", "show", "origin/main:docs/ROADMAP.md"]],
+        )
+
+    def test_github_lookup_batches_issues_into_one_graphql_call(self) -> None:
+        calls: list[tuple[str, ...]] = []
+        graphql = {"data": {"repository": {
+            "i10": {"number": 10, "state": "CLOSED", "stateReason": "COMPLETED", "labels": {"nodes": [{"name": "spec"}]}},
+            "i11": None,
+        }}}
+
+        def fake_gh(*args: str) -> str:
+            calls.append(args)
+            return json.dumps(graphql) if args[0] == "api" else json.dumps(PRS)
+
+        with mock.patch.object(queue_claim, "gh", fake_gh):
+            issues, prs = queue_claim.github_lookup([10, 11])
+        self.assertEqual(issues, {10: {"state": "CLOSED", "reason": "COMPLETED", "labels": {"spec"}}})
+        self.assertEqual(prs, PRS)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("i10: issue(number: 10)", calls[0][3])
+        self.assertIn("closingIssuesReferences", calls[1][5])
 
 
 if __name__ == "__main__":

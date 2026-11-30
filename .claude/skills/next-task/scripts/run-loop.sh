@@ -2,7 +2,7 @@
 # Run up to N unattended /next-task sessions back to back, each a fresh headless Claude Code session
 # (= /clear + /next-task), one PR per session. Stops at the first status other than "done".
 # Between sessions it waits (up to PR_WAIT_MIN minutes) for open PRs to merge, so the next session starts
-# from a main that already has the previous PR and its "Next up" edit.
+# from a main that already has the previous PR.
 #
 # Logs go to $PIANO_ANCHOR_LOGS (default ~/Library/Logs/piano-anchor on macOS, ~/.local/state/piano-anchor elsewhere).
 #
@@ -33,11 +33,13 @@ log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOGDIR/run-loop.log"; }
 # One wrapper per checkout. The GitHub claim also coordinates separate agents and machines.
 if ! mkdir "$LOCK" 2>/dev/null; then echo "Another run-loop is active ($LOCK). Remove it if stale."; exit 1; fi
 claim=""
+spec=""
+pr=""
 beat=""
 # Keeps the claim fresh while Claude runs; an unrefreshed claim goes stale after 90 min (scripts/queue_claim.py).
 start_heartbeat() {
   (while sleep 600; do
-    python3 -I scripts/queue_claim.py heartbeat "$1" 2>>"$LOGDIR/run-loop.log" || log "Claim heartbeat failed."
+    python3 -I scripts/queue_claim.py heartbeat "$1" "$2" 2>>"$LOGDIR/run-loop.log" || log "Claim heartbeat failed."
   done) &
   beat=$!
 }
@@ -50,8 +52,10 @@ stop_heartbeat() {
 release_claim() {
   stop_heartbeat
   [[ -z "$claim" ]] && return 0
-  if python3 -I scripts/queue_claim.py release "$claim"; then
+  if python3 -I scripts/queue_claim.py release "$claim" "$spec"; then
     claim=""
+    spec=""
+    pr=""
   else
     log "Could not confirm release of the GitHub claim. See docs/agent-queue.md."
     return 1
@@ -66,8 +70,8 @@ trap cleanup EXIT
 cd "$REPO" || { echo "Repo not found: $REPO"; exit 1; }
 gh auth status >/dev/null 2>&1 || { log "gh is not logged in; stopping."; notify "gh not logged in"; exit 1; }
 
-# Wait for this account's open PRs to merge; if one is still open after PR_WAIT_MIN, the next session's
-# reconcile step makes fixing it that session's task.
+# Wait for this account's open PRs to merge; if one is still open after PR_WAIT_MIN, it is skipped while its CI is
+# green or pending, and a failing or conflicting one is claimed by the next session (queue_claim.py next prints its PR).
 wait_for_prs() {
   local open
   for ((m = 0; m < PR_WAIT_MIN; m++)); do
@@ -85,22 +89,24 @@ for ((i = 1; i <= MAX; i++)); do
     exit 1
   fi
   if [[ "$MODE" == "unattended" ]]; then
-    claim=$(python3 -I scripts/queue_claim.py acquire claude-code)
+    picked=$(python3 -I scripts/queue_claim.py next claude-code 2>>"$LOGDIR/run-loop.log")
     claimed=$?
     if [[ "$claimed" == "3" ]]; then
-      log "Another agent owns the GitHub claim. Stopping without starting Claude."
+      log "Nothing claimable. Stopping without starting Claude."
       exit 0
-    elif [[ "$claimed" != "0" || -z "$claim" ]]; then
-      log "Could not acquire the GitHub claim. Stopping without starting Claude."
+    elif [[ "$claimed" != "0" || "$picked" != *" "* ]]; then
+      log "Could not claim a spec. Stopping without starting Claude."
       exit 1
     fi
+    # "<spec> <token>" or "<spec> <token> <pr>": the PR is one with red CI or conflicts for the session to continue.
+    read -r spec claim pr <<<"$picked"
   fi
-  [[ -n "$claim" ]] && start_heartbeat "$claim"
+  [[ -n "$claim" ]] && start_heartbeat "$claim" "$spec"
   out="$LOGDIR/session-$(date '+%Y%m%d-%H%M%S').json"
   log "Session $i/$MAX ($MODE) starting -> $out"
   # caffeinate (macOS) keeps the machine awake while the session runs; each claude -p is a brand-new session.
   # shellcheck disable=SC2086 # empty when caffeinate is missing; bash 3.2 has no safe empty arrays under set -u
-  PIANO_ANCHOR_QUEUE_CLAIM="$claim" $AWAKE claude -p "/next-task $MODE" \
+  PIANO_ANCHOR_QUEUE_CLAIM="$claim" PIANO_ANCHOR_QUEUE_SPEC="$spec" PIANO_ANCHOR_QUEUE_PR="$pr" $AWAKE claude -p "/next-task $MODE" \
     --model opus --effort medium --permission-mode auto --output-format json >"$out" 2>>"$LOGDIR/run-loop.log"
   code=$?
   release_claim || exit 1
