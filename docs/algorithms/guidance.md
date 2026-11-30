@@ -103,3 +103,29 @@ Practise step, a saved clean Wait take prepares `TempoRung.above()` on the same 
 learner presses Start count-in or makes a fresh pedal tap with pedal control enabled. The timed take ends on Results
 with Continue. Results' buttons include "Try again" for the rung just played, "Slower: 60 %" for the rung below after
 a KEEP_PRACTISING timed run, "Loop bars" and "Next: 70 %" when a clean run has a faster rung.
+
+## Guided repair
+A Today guided Practise step on a timed rung does not climb the ladder. `GuidedRepair` (pure rules in `:engine`, next
+to `LadderClimb`) picks the next take, and every take it prepares waits for the pedal or Start count-in; nothing arms
+by itself. Songs practice and Perform keep their own flows.
+
+After a saved full take at the prepared rung, `GuidedRepair.afterTake` looks at its band and its weak bars
+(`WeakSpot.of`):
+- **Clean:** the step ends on Results with Continue, whatever the passage length.
+- **Slips with weak bars:** a prepared loop of those bars one rung slower, behind "Slips in bars 5–6. Loop them at 60 %."
+  At Wait the loop is a wait-mode loop, which needs no start.
+- **Slips, no weak bars:** the same rung again, behind "One more at 70 %."
+
+After a loop take, `GuidedRepair.afterLoop` gets the clean loops in a row and the loop takes in a row without a clean
+one, this take counted:
+- **`SPOT_LOOP_CLEAN_TARGET` clean loops in a row:** the whole phrase at the original rung, behind "Bars 5–6 clean. The
+  whole piece again at 70 %."
+- **Not clean, fewer than `GUIDED_REPAIR_TRIES` in a row:** the loop again.
+- **`GUIDED_REPAIR_TRIES` loop takes in a row without a clean one:** the stuck card. "Slower: <the rung below>", e.g. "Slower: Wait" for a 60 % loop (hidden at Wait)
+  prepares the loop one rung down with both counts starting over; "Finish for now" ends the step on the last loop
+  take, which is already saved, with no mastery change.
+
+Every finished take is saved as usual, so loop takes keep `Attempt.spot` and never count as cold checks; an interrupted
+take is not saved. Leaving, a rung or mode change and a dropped link cancel the pending take and reset both counts.
+Results' "Try again" keeps the played mode and rung.
+

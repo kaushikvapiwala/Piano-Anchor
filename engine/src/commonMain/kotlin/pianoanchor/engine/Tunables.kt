@@ -392,6 +392,16 @@ public object Tunables {
     public const val STAFF_LOOKAHEAD_S: Float = 3.0f
 
     /**
+     * How long the scrolling staff takes to slide to the next step in Wait mode, in milliseconds.
+     *
+     * Why: long enough to follow with the eye as the right note or chord arrives, short enough to be settled before the
+     * next note is read.
+     *
+     * Source: owner decision 2026-11-30 (port of the reference slide in #371).
+     */
+    public const val WAIT_SLIDE_MS: Int = 300
+
+    /**
      * How many times per beat a tempo run moves the practice cursor and checks the clock (4 = every quarter beat).
      *
      * Why: fine enough that the cursor never looks late against a click, coarse enough to stay a few redraws per second
@@ -888,6 +898,16 @@ public object Tunables {
      * Source: owner, M5 grill (spec #134).
      */
     public const val SPOT_LOOP_CLEAN_TARGET: Int = 2
+
+    /**
+     * How many loop takes in a row without a clean one a Today guided step allows before it offers a slower loop.
+     *
+     * Why: three failed short loops in a row means the spot needs a simpler version, not more of the same; it keeps
+     * frustration bounded.
+     *
+     * Source: owner decision 2026-11-30 (spec #363).
+     */
+    public const val GUIDED_REPAIR_TRIES: Int = 3
 
     /**
      * The longest a concept card field (what, why, how, when) may be, in characters.

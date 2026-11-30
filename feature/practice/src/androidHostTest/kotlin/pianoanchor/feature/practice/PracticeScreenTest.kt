@@ -543,27 +543,40 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun theCountInShowsThreeTwoOneThenPlay() =
+    fun promptShowsInTheLeadInAndHidesAtTheFirstOnset() =
         runComposeUiTest {
             val timed = start.copy(rung = TempoRung.P60)
-            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 1, countInLeft = 4))
+            val prompt = "Play each note as it reaches the plum line."
+            val state = mutableStateOf(timed)
             setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
 
-            onNodeWithText("3").assertDoesNotExist()
-            val seen = mutableListOf<String>()
-            for (beat in 2..4) {
-                state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = beat, countInLeft = 5 - beat)
-                val numeral = (5 - beat).toString()
-                onNodeWithText(numeral)
-                    .assertExists()
-                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
-                seen += numeral
-            }
+            onNodeWithText(prompt)
+                .assertExists()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            state.value = timed.copy(phase = RunPhase.COUNT_IN, beat = 2, countInLeft = 3, positionTicks = -480.0)
+            onNodeWithText(prompt).assertExists()
+            state.value = timed.copy(phase = RunPhase.PLAYING, beat = 1, positionTicks = 0.0)
+            onNodeWithText(prompt).assertDoesNotExist()
+        }
+
+    @Test
+    fun promptNeverShowsInWait() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { PracticeScreen(start, {}, {}, {}, {}, {}) } }
+
+            onNodeWithText("Play each note as it reaches the plum line.").assertDoesNotExist()
+        }
+
+    @Test
+    fun noCountdownNumeralOrPlayOverlay() =
+        runComposeUiTest {
+            val timed = start.copy(rung = TempoRung.P60)
+            val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 4, countInLeft = 1))
+            setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
+
+            onNodeWithText("1").assertDoesNotExist()
             state.value = timed.copy(phase = RunPhase.PLAYING, beat = 1, playNow = true)
-            onNodeWithText("Play!").assertExists()
-            state.value = timed.copy(phase = RunPhase.PLAYING, beat = 2)
             onNodeWithText("Play!").assertDoesNotExist()
-            assertEquals(listOf("3", "2", "1"), seen)
         }
 
     @Test
@@ -631,7 +644,7 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun theCountInNumeralShowsWithoutAStaff() =
+    fun noStaffLeadInShowsOneDotPerPulse() =
         runComposeUiTest {
             val state =
                 PracticeState
@@ -641,11 +654,14 @@ class PracticeScreenTest {
                         rung = TempoRung.P60,
                         phase = RunPhase.COUNT_IN,
                         beat = 3,
+                        countInPulses = 4,
                         countInLeft = 2,
                     )
             setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
 
-            onNodeWithText("2").assertIsDisplayed()
+            repeat(4) { onNodeWithTag("lead-in-dot-$it").assertIsDisplayed() }
+            onNodeWithTag("lead-in-dot-4").assertDoesNotExist()
+            onNodeWithText("2").assertDoesNotExist()
         }
 
     @Test

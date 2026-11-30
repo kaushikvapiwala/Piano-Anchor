@@ -1,5 +1,6 @@
 package pianoanchor.feature.practice
 
+import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
@@ -7,12 +8,11 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
-
-private const val COUNT_IN_NUMERALS = 3
 
 /**
  * What the wait-mode practice screen shows. [passage] is the music practised (title, rhythm and time signature for
@@ -27,10 +27,10 @@ private const val COUNT_IN_NUMERALS = 3
  * Tempo mode: [rung] is the selected rung of the tempo ladder and [doneRungs] those already played clean. [phase] is
  * where a timed run is (always [RunPhase.READY] in wait mode); [beat] is the beat in the bar for the pulse (1-based, 0
  * before the first click and outside a run; a pulse of the meter, so 1..2 in 6/8); [countInLeft] is the lead-in pulses
- * still to sound, counting the one sounding now (the large numeral shows the last three); [anchorNanos] is when the
- * written tick 0 sounds and [positionTicks] the continuous score position at the last update (negative in the lead-in)
- * for the renderer, both null outside a timed run; [clickOn] is whether the metronome clicks; [liveMarks] are the live
- * judge's verdicts so far. In a timed run [currentStep] is the cursor and only that step is [StepStatus.WAITING].
+ * still to sound, counting the one sounding now ([countInPulses] is how many the lead-in has in all); [anchorNanos]
+ * is when the written tick 0 sounds and [positionTicks] the continuous score position at the last update (negative
+ * in the lead-in) for the renderer, and the run's [quarterBpm] tempo, all null outside a timed run; [clickOn] is
+ * whether the metronome clicks; [liveMarks] are the live judge's verdicts so far. In a timed run [currentStep] is the cursor and only that step is [StepStatus.WAITING].
  *
  * Key hints (`docs/algorithms/guidance.md`): [hintLevel] is the level the run started at and [hintVisible] whether the
  * amber band shows on the waiting step's keys right now (the screen keeps it false until the run's level is read).
@@ -57,6 +57,9 @@ private const val COUNT_IN_NUMERALS = 3
  * also glows no next key in Unit 0. [finishedBand] is the band of the attempt that set
  * [finishedAttemptId]. A passage with a chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is
  * whether its chords play with the click in a timed run (`docs/algorithms/play-along.md`).
+ * A Today guided step repairs its slips in place (`docs/algorithms/guidance.md`, "Guided repair"): [repair] is the
+ * line shown while the next take is [RunPhase.PREPARED], and [stuck] the card offered after
+ * `Tunables.GUIDED_REPAIR_TRIES` loop takes in a row without a clean one.
  */
 public data class PracticeState(
     val passage: Passage,
@@ -75,6 +78,8 @@ public data class PracticeState(
     val beat: Int = 0,
     val countInLeft: Int = 0,
     val anchorNanos: Long? = null,
+    val quarterBpm: Int? = null,
+    val countInPulses: Int = 0,
     val positionTicks: Double? = null,
     val clickOn: Boolean = true,
     val liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
@@ -100,6 +105,8 @@ public data class PracticeState(
     val finishedBand: Band? = null,
     val noteLabels: NoteLabels? = null,
     val backingOn: Boolean = false,
+    val repair: RepairBanner? = null,
+    val stuck: StuckCard? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -147,9 +154,22 @@ public data class PracticeState(
             }
         }
 
-    /** The large count-in numeral ("3", "2", "1" on the last three beats of the count-in), null outside them. */
-    val countInNumeral: Int?
-        get() = if (phase == RunPhase.COUNT_IN) countInLeft.takeIf { it in 1..COUNT_IN_NUMERALS } else null
+    /**
+     * Whether the prompt "Play each note as it reaches the plum line." shows: on a staff in a timed run from before it
+     * arms until the first written onset (never in Wait).
+     */
+    val showsLinePrompt: Boolean
+        get() =
+            !staffHidden && rung != TempoRung.WAIT && !listening &&
+                when (phase) {
+                    RunPhase.READY, RunPhase.PREPARED, RunPhase.COUNT_IN -> true
+                    RunPhase.PLAYING -> (positionTicks ?: 0.0) < passage.steps.first().onsetTicks
+                    else -> false
+                }
+
+    /** With no staff, the lead-in pulses already clicked (one dot fills per click); null outside a timed lead-in. */
+    val leadInDots: Int?
+        get() = if (staffHidden && phase == RunPhase.COUNT_IN) countInPulses - countInLeft + 1 else null
 
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
@@ -185,6 +205,24 @@ public data class SpotLoopState(
     val offerFull: Boolean = false,
     val auto: Boolean = false,
 )
+
+/** Whether the clean streak has reached the target that ends a loop. */
+internal val SpotLoopState.reachedTarget: Boolean get() = cleanLoops >= Tunables.SPOT_LOOP_CLEAN_TARGET
+
+/** Counts the saved loop [attempt] in the clean streak; [offerFull] shows the "bars are clean" card at the target. */
+internal fun PracticeState.withLoopCounted(
+    attempt: Attempt,
+    offerFull: Boolean,
+): PracticeState {
+    val loop = checkNotNull(spotLoop)
+    val clean = attempt.band == Band.CLEAN
+    val counted = loop.copy(cleanLoops = if (clean) loop.cleanLoops + 1 else 0)
+    val result = LoopResult(clean, attempt.wrongNotes, attempt.incompleteChords)
+    return copy(
+        saveFailed = false,
+        spotLoop = counted.copy(lastLoop = result, offerFull = counted.reachedTarget && offerFull),
+    )
+}
 
 /** How a finished spot loop went: [clean], else its [wrongNotes] and [incompleteChords]. */
 public data class LoopResult(
@@ -252,7 +290,7 @@ public enum class RunPhase {
     /** Arming: the run counts in by itself shortly. */
     READY,
 
-    /** A guided Wait take was saved cleanly; the selected timed rung waits for an explicit start input. */
+    /** A guided take was saved; the next timed take waits for an explicit start input (pedal or Start). */
     PREPARED,
 
     /** The one-bar count-in; [PracticeState.beat] counts it. */
@@ -275,6 +313,38 @@ public data class ClimbBanner(
     val step: ClimbStep,
     val bpm: Int?,
     val wholeAgain: BarRange? = null,
+)
+
+/** The line of a prepared guided repair take; [percent] is the rung the take is at. */
+public sealed interface RepairBanner {
+    public val percent: Int
+
+    /** "Slips in bars 5–6. Loop them at 60 %." */
+    public data class Slips(
+        val bars: BarRange,
+        override val percent: Int,
+    ) : RepairBanner
+
+    /** "Bars 5–6 clean. The whole piece again at 70 %." */
+    public data class WholePiece(
+        val bars: BarRange,
+        override val percent: Int,
+    ) : RepairBanner
+
+    /** "One more at 70 %." */
+    public data class OneMore(
+        override val percent: Int,
+    ) : RepairBanner
+}
+
+/**
+ * The card after too many failed loop takes: a loop one rung [slower] (null at Wait) or Finish for now, which ends the
+ * step on the last loop take ([attemptId], graded [band]).
+ */
+public data class StuckCard(
+    val slower: TempoRung?,
+    val attemptId: String,
+    val band: Band,
 )
 
 /** What the live judge made of one score note. */

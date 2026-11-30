@@ -610,6 +610,8 @@ private fun PracticeRoute(
         onListen = viewModel::listen,
         onSkipListening = viewModel::skipListening,
         onStartPreparedRun = viewModel::startPreparedRun,
+        onSlowerLoop = viewModel::slowerLoop,
+        onFinishForNow = viewModel::finishForNow,
         preparedPedalHint = preparedPedalHint,
     )
 }

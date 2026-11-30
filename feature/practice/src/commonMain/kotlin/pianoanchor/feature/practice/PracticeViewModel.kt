@@ -29,7 +29,6 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ControlChange
-import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiDevice
@@ -58,16 +57,15 @@ import pianoanchor.engine.analysis.PlayedNotes
 import pianoanchor.engine.analysis.releasesAllKeys
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.grading.Grader
-import pianoanchor.engine.guidance.HintDelay
-import pianoanchor.engine.guidance.HintFading
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.learner.LearnerModel
-import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.matcher.ClickSchedule
 import pianoanchor.engine.matcher.ClimbStep
+import pianoanchor.engine.matcher.GuidedNext
+import pianoanchor.engine.matcher.GuidedRepair
 import pianoanchor.engine.matcher.LadderClimb
 import pianoanchor.engine.matcher.LiveVerdict
 import pianoanchor.engine.matcher.MatchState
@@ -147,10 +145,11 @@ import kotlin.time.Instant
  * only when Results should open: a perform run with slips,
  * a run with slips and no bars to loop, a top rung clean enough times, a run that does not climb (sight-reading,
  * placement, an unaided run, the play-along step, a spot loop that was opened with its bars, or [climbs] false for
- * a session step, which ends on Results with Continue). The slips of a take are graded like any other; a take with no
- * key in it is not saved and arms again, and after `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` of them in a row the
- * screen pauses ([PracticeState.paused]) until a key is played. The slips of a practice run are analysed on
- * [analysisDispatcher], off the main thread.
+ * a session step, which ends on Results with Continue, except that a guided timed take with slips is repaired in place
+ * as `GuidedRepair` says). The slips of a take are graded like any other; a take with no key in it is not saved and
+ * arms again (a guided prepared take waits for the pedal or Start again), and after
+ * `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` of them in a row the screen pauses ([PracticeState.paused]) until a key is
+ * played. The slips of a practice run are analysed on [analysisDispatcher], off the main thread.
  */
 @Suppress("TooManyFunctions")
 public class PracticeViewModel(
@@ -238,22 +237,11 @@ public class PracticeViewModel(
     /** True once the learner toggled the click here: the stored choice, if read later, no longer applies. */
     private var clickToggled = false
 
-    /** The key-hint level the passage starts at (saved with the attempt) and the delay of its Delayed hints. */
-    private var hintLevel = HintLevel.FULL
-    private var hintDelayMillis = Tunables.HINT_DELAY_DEFAULT_MS
-
-    /** The level the run in progress actually shows hints at: [hintLevel], or OFF in a perform take. */
-    private var runHintLevel = HintLevel.FULL
-
-    /** The level and delay of the first successful history read, null until then. */
-    private var hintCache: Pair<HintLevel, Long>? = null
+    private val hints = PracticeHints(viewModelScope, mutableState, HintHistory(attempts, pieceId)) { noHints }
+    private val records = PracticeRecords(attempts, learner, zone, pieceId, placement)
 
     /** The strictness profile runs are judged and graded with, read from the settings when the screen opens. */
     private var strictness: StrictnessProfile = Strictness.STANDARD.profile()
-
-    /** Whether any hint showed in the run in progress: FULL, a fired Delayed hint, the Hint button, the Unit 0 glow. */
-    private var hintShown = true
-    private var hintTimer: Job? = null
 
     /** The click pattern of the timed run in progress, null outside one. */
     private var pattern: ClickSchedule? = null
@@ -270,10 +258,21 @@ public class PracticeViewModel(
     /** Whether the run being settled was the top rung's last clean one: Results say "Ladder done". */
     private var ladderDone = false
 
+    /** Guided repair loop takes in a row without a clean one; a clean one, a rung or mode change starts it again. */
+    private var failedLoops = 0
+
+    /** The guided take armed now (its rung and banner): a take that can't count is prepared again, never self-armed. */
+    private var preparedTake: Pair<TempoRung, RepairBanner?>? = null
+
     init {
         require(spot == null || pieceId != passage.id) { "a spot loop needs the id of its piece" }
         // First, so the letters are usually read before the first content frame.
-        viewModelScope.launch { loadNoteLabels() }
+        // Letters the keys as the learner's setting and progress say; the strip shows none until this has read them.
+        viewModelScope.launch {
+            noteLabels.load().let { labels ->
+                mutableState.update { it.copy(noteLabels = labels) }
+            }
+        }
         viewModelScope.launch { refreshDoneRungs() }
         viewModelScope.launch { seedClickOn() }
         if (guidedStep) viewModelScope.launch { guidedRunStart.watchSettings() }
@@ -292,6 +291,7 @@ public class PracticeViewModel(
      */
     public fun selectRung(rung: TempoRung) {
         cleanInARow = 0
+        failedLoops = 0
         idleTakes = 0
         // A spot loop's clean streak counts loops at one rung: a new rung starts it again.
         mutableState.update { it.copy(spotLoop = it.spotLoop?.restarted()) }
@@ -306,6 +306,7 @@ public class PracticeViewModel(
         val current = mutableState.value
         if (spot != null || mode == current.mode || !current.rung.canPerform) return
         cleanInARow = 0
+        failedLoops = 0
         idleTakes = 0
         start(current.rung, mode)
     }
@@ -316,10 +317,11 @@ public class PracticeViewModel(
         banner: ClimbBanner? = null,
     ) {
         guidedRunStart.cancel()
+        preparedTake = null
         val rung = if (plain) TempoRung.WAIT else wanted
         val mode = if (!rung.canPerform || spot != null || plain) RunMode.PRACTICE else requested
         flashTimer?.cancel()
-        hintTimer?.cancel()
+        hints.cancel()
         demo.cancel()
         unsaved = null
         ladderDone = false
@@ -333,14 +335,21 @@ public class PracticeViewModel(
                 banner,
             )
         }
+        relaunch {
+            hints.load()
+            demo.hearFirst()
+            val bpm = rung.bpm(passage)
+            if (bpm == null) WaitRun().play() else playTimed(bpm)
+        }
+    }
+
+    /** Runs [block] as the screen's run once the old run has closed the piano (one reader per input). */
+    private fun relaunch(block: suspend () -> Unit) {
         val previous = run
         run =
             viewModelScope.launch {
                 previous?.cancelAndJoin()
-                loadHints()
-                demo.hearFirst()
-                val bpm = rung.bpm(passage)
-                if (bpm == null) WaitRun().play() else playTimed(bpm)
+                block()
             }
     }
 
@@ -350,70 +359,15 @@ public class PracticeViewModel(
     /** Stops the passage playing for the learner (the Skip button). */
     public fun skipListening(): Unit = demo.cancel()
 
-    /** Starts the timed rung after a clean guided Wait take; other states ignore this intent. */
+    /** Starts the prepared guided take (pedal or the Start button); other states ignore this intent. */
     public fun startPreparedRun() {
         if (mutableState.value.phase == RunPhase.PREPARED && guidedRunStart.start()) {
-            mutableState.update { it.copy(phase = RunPhase.READY) }
+            mutableState.update { it.copy(phase = RunPhase.READY, repair = null) }
         }
     }
 
     /** Shows the key band on the waiting step, for that step only (the Hint button). */
-    public fun showHint() {
-        if (!mutableState.value.showsVerdicts || noHints) return
-        hintShown = true
-        mutableState.update { it.copy(hintVisible = true) }
-    }
-
-    /**
-     * Works out the run's hint level and delay from the passage's stored attempts; a store that can't be read gives
-     * the defaults (FULL) for this start only. A successful read is kept for later starts, since the history can't
-     * change within this screen except by a saved whole-passage run (which clears it, as the climb keeps the screen
-     * open; the history read leaves loop attempts out); a failed save clears it too, as that save may have reached the
-     * store.
-     */
-    private suspend fun loadHints() {
-        val known = hintCache
-        if (noHints) {
-            hintLevel = HintLevel.OFF
-        } else if (known != null) {
-            hintLevel = known.first
-            hintDelayMillis = known.second
-        } else {
-            val history =
-                try {
-                    attempts.recent(pieceId, Tunables.HINT_FADE_HISTORY).first()
-                } catch (_: StorageUnavailableException) {
-                    null
-                }
-            val runs = history.orEmpty()
-            hintLevel = HintFading.level(runs.asReversed())
-            hintDelayMillis = HintDelay.millis(runs)
-            if (history != null) hintCache = hintLevel to hintDelayMillis
-        }
-        // A perform run gets no hint at all, whatever the level the passage would start at.
-        runHintLevel = if (mutableState.value.showsVerdicts) hintLevel else HintLevel.OFF
-        val aided = runHintLevel == HintLevel.FULL
-        // A Unit 0 run glows every next key at any level: that is a hint too, unless the run is unaided (no glow).
-        val glows = mutableState.value.let { it.staffHidden && it.showsVerdicts && !it.unaided }
-        hintShown = aided || glows
-        mutableState.update { it.copy(hintLevel = hintLevel, hintVisible = aided) }
-    }
-
-    /**
-     * A new step is waiting: its band shows at once when the run's level ([runHintLevel]) is FULL, otherwise not, and
-     * at DELAYED shows after [hintDelayMillis] unless a key press cancels the timer first. A timed step already
-     * answered (played early) gets no timer.
-     */
-    private fun startHintStep(answered: Boolean = false) {
-        hintTimer?.cancel()
-        mutableState.update { it.copy(hintVisible = runHintLevel == HintLevel.FULL) }
-        if (runHintLevel != HintLevel.DELAYED || answered) return
-        hintTimer =
-            viewModelScope.launch {
-                delay(hintDelayMillis)
-                showHint()
-            }
-    }
+    public fun showHint(): Unit = hints.show()
 
     /**
      * Switches the metronome on or off, also while a run is in progress: the pattern keeps its timing, so turning the
@@ -450,12 +404,6 @@ public class PracticeViewModel(
         val on = !mutableState.value.backingOn
         mutableState.update { it.copy(backingOn = on) }
         if (!on) backing?.cancel()
-    }
-
-    /** Letters the keys as the learner's setting and progress say; the strip shows none until this has read them. */
-    private suspend fun loadNoteLabels() {
-        val labels = noteLabels.load()
-        mutableState.update { it.copy(noteLabels = labels) }
     }
 
     /**
@@ -497,7 +445,15 @@ public class PracticeViewModel(
     }
 
     /** Drops the attempt whose save failed and starts a fresh run on the same piano, like Try again. */
-    public fun discardRun(): Unit = restart()
+    public fun discardRun(): Unit = again()
+
+    /** Starts the take over: a guided prepared take is prepared again behind its banner, any other run [restart]s. */
+    private fun again() {
+        val (rung, repair) = preparedTake ?: return restart()
+        unsaved = null
+        val start = showPrepared(rung, repair)
+        relaunch { playPrepared(rung, start) }
+    }
 
     /**
      * Ends the run and returns once the piano is closed, so the next screen can open it (one reader per input).
@@ -506,7 +462,7 @@ public class PracticeViewModel(
     public suspend fun close() {
         guidedRunStart.cancel()
         flashTimer?.cancel()
-        hintTimer?.cancel()
+        hints.cancel()
         demo.close()
         run?.cancelAndJoin()
     }
@@ -526,7 +482,9 @@ public class PracticeViewModel(
             }
         if (outcome == RunOutcome.Dropped) {
             if (preparedStart != null) guidedRunStart.cancel()
-            return mutableState.update { it.disconnected() }
+            preparedTake = null
+            failedLoops = 0
+            return mutableState.update { it.disconnected().let { s -> s.copy(spotLoop = s.spotLoop?.restarted()) } }
         }
         // A take with no key in it (nobody there) is not saved: the run arms again, or pauses when it keeps happening.
         if (timed.silent) return afterSilentTake()
@@ -548,7 +506,7 @@ public class PracticeViewModel(
     /** Arms again after a silent take, or waits for a key once `TEMPO_IDLE_TAKES_BEFORE_PAUSE` came in a row. */
     private suspend fun afterSilentTake() {
         idleTakes++
-        if (idleTakes < Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) return restart()
+        if (idleTakes < Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE) return again()
         mutableState.update { it.copy(phase = RunPhase.READY, beat = 0, playNow = false, paused = true) }
         val key =
             try {
@@ -558,15 +516,15 @@ public class PracticeViewModel(
             }
         if (key == null) return mutableState.update { it.disconnected() }
         idleTakes = 0
-        restart() // the key itself is not judged
+        again() // the key itself is not judged
     }
 
     private suspend fun save(graded: Attempt) {
-        hintTimer?.cancel()
+        hints.cancel()
         val attempt =
             graded.copy(
-                hintLevel = hintLevel,
-                hintShown = hintShown,
+                hintLevel = hints.level,
+                hintShown = hints.shown,
                 mode = mutableState.value.mode,
                 passageId = pieceId,
                 spot = spot,
@@ -581,28 +539,134 @@ public class PracticeViewModel(
 
     /** After a successful save: records the learning, refreshes the done rungs and finishes the run. */
     private suspend fun savedSettle(attempt: Attempt) {
-        recordLearning(attempt)
+        preparedTake = null
+        records.record(passage, attempt)
         refreshDoneRungs()
-        if (spot == null) hintCache = null // a whole run changes the history the hint level is read from
+        if (spot == null) hints.clearHistory() // a whole run changes the history the hint level is read from
         if (isGuidedWaitEligible() && attempt.band == Band.CLEAN) {
-            prepareGuidedRun()
-            return
+            return prepareRun(checkNotNull(TempoRung.WAIT.above()), null)
         }
+        if (repairsGuided()) return guidedAfter(attempt)
         if (!climbs || !climbsFrom(attempt)) settle(attempt, saved = true)
     }
 
-    private fun isGuidedWaitEligible(): Boolean {
+    private fun isGuidedPractice(): Boolean {
         val current = mutableState.value
-        return guidedStep && current.rung == TempoRung.WAIT && current.mode == RunMode.PRACTICE &&
-            !plain && !current.unaided && spot == null && !playsAlong
+        return guidedStep && current.mode == RunMode.PRACTICE && !plain && !current.unaided && !playsAlong
     }
 
-    private suspend fun prepareGuidedRun() {
-        val next = checkNotNull(TempoRung.WAIT.above())
-        val start = guidedRunStart.prepare()
-        mutableState.update { it.resetForRun(passage, next).copy(noteLabels = it.noteLabels) }
-        loadHints()
-        playTimed(checkNotNull(next.bpm(passage)), start)
+    private fun isGuidedWaitEligible() = isGuidedPractice() && mutableState.value.rung == TempoRung.WAIT && spot == null
+
+    /** Whether a saved take belongs to the guided repair: a whole timed take, or a loop the screen started itself. */
+    private fun repairsGuided(): Boolean =
+        isGuidedPractice() && (wholePassage != null || (spot == null && mutableState.value.rung != TempoRung.WAIT))
+
+    /** Arms [rung] as a prepared take on the passage in play: it starts with the pedal or Start, behind [repair]. */
+    private suspend fun prepareRun(
+        rung: TempoRung,
+        repair: RepairBanner?,
+    ): Unit = playPrepared(rung, showPrepared(rung, repair))
+
+    /** Shows [rung] prepared behind [repair]; returns the signal the pedal or Start completes. */
+    private fun showPrepared(
+        rung: TempoRung,
+        repair: RepairBanner?,
+    ): CompletableDeferred<Unit> =
+        guidedRunStart.prepare().also {
+            preparedTake = rung to repair
+            mutableState.update { it.resetForRun(passage, rung).copy(noteLabels = it.noteLabels, repair = repair) }
+        }
+
+    private suspend fun playPrepared(
+        rung: TempoRung,
+        start: CompletableDeferred<Unit>,
+    ) {
+        hints.load()
+        playTimed(checkNotNull(rung.bpm(passage)), start)
+    }
+
+    /**
+     * Carries on after the saved guided take [attempt] as [GuidedRepair] says: a clean whole take ends the step; slips
+     * prepare a loop of the weak bars one rung slower, the same rung again or, once the loop is clean, the whole piece.
+     */
+    private suspend fun guidedAfter(attempt: Attempt) {
+        val rung = mutableState.value.rung
+        val cleanLoop = spot != null && attempt.band == Band.CLEAN
+        val next =
+            if (spot == null) {
+                val bars = if (attempt.band == Band.CLEAN) null else weakBars(attempt)
+                GuidedRepair
+                    .afterTake(
+                        rung,
+                        attempt.band,
+                        bars,
+                    ).also { if (it is GuidedNext.Loop) setLoop(it.bars, rung) }
+            } else {
+                failedLoops = if (attempt.band == Band.CLEAN) 0 else failedLoops + 1
+                mutableState.update { it.withLoopCounted(attempt, offerFull = false) }
+                val loop = checkNotNull(mutableState.value.spotLoop)
+                GuidedRepair.afterLoop(loop.fullRung, loop.bars, rung, attempt.band, loop.cleanLoops, failedLoops)
+            }
+        when (next) {
+            GuidedNext.Done -> {
+                settle(attempt, saved = true)
+            }
+
+            is GuidedNext.Again -> {
+                prepareRun(rung, RepairBanner.OneMore(checkNotNull(rung.percent)))
+            }
+
+            is GuidedNext.Loop -> {
+                armLoop(next.bars, next.loopRung, slipped = !cleanLoop)
+            }
+
+            is GuidedNext.Whole -> {
+                val bars = checkNotNull(spot)
+                clearLoop()
+                prepareRun(next.rung, RepairBanner.WholePiece(bars, checkNotNull(next.rung.percent)))
+            }
+
+            is GuidedNext.Stuck -> {
+                mutableState.update { it.copy(stuck = StuckCard(next.slower, attempt.id, attempt.band)) }
+            }
+        }
+    }
+
+    private suspend fun weakBars(attempt: Attempt) =
+        withContext(analysisDispatcher) { WeakSpot.of(passage, attempt, strictness) }
+
+    /**
+     * Arms a loop take of [bars] at [rung]: a timed one waits for the pedal or Start, a Wait one starts at once. The
+     * banner names the slips only when the last take [slipped]; after a clean loop take it reads "One more".
+     */
+    private suspend fun armLoop(
+        bars: BarRange,
+        rung: TempoRung,
+        slipped: Boolean = true,
+    ) {
+        val percent =
+            rung.percent
+                ?: return start(
+                    rung,
+                    RunMode.PRACTICE,
+                    ClimbBanner(ClimbStep.FixSpot(bars, rung), null).takeIf { slipped },
+                )
+        prepareRun(rung, if (slipped) RepairBanner.Slips(bars, percent) else RepairBanner.OneMore(percent))
+    }
+
+    /** The stuck card's "Slower": the loop one rung down, with the tries starting over. */
+    public fun slowerLoop() {
+        val slower = mutableState.value.stuck?.slower ?: return
+        val bars = checkNotNull(spot)
+        failedLoops = 0
+        mutableState.update { it.copy(stuck = null, spotLoop = it.spotLoop?.restarted()) }
+        relaunch { armLoop(bars, slower) }
+    }
+
+    /** The stuck card's "Finish for now": ends the step on the last loop take, which is already saved. */
+    public fun finishForNow() {
+        val card = mutableState.value.stuck ?: return
+        mutableState.update { it.copy(stuck = null, finishedAttemptId = card.attemptId, finishedBand = card.band) }
     }
 
     /** Whether this saved run was a full practice or perform run that climbs: [climbAfter] has then carried on. */
@@ -628,7 +692,7 @@ public class PracticeViewModel(
             if (clean || mode != RunMode.PRACTICE) {
                 null
             } else {
-                withContext(analysisDispatcher) { WeakSpot.of(passage, attempt, strictness) }
+                weakBars(attempt)
             }
         return when (val step = LadderClimb.after(rung, mode, attempt.band, cleanInARow, bars)) {
             is ClimbStep.Again -> {
@@ -643,7 +707,7 @@ public class PracticeViewModel(
             }
 
             is ClimbStep.FixSpot -> {
-                fixSpot(step, rung)
+                enterLoop(step.bars, rung, step.loopRung, ClimbBanner(step, step.loopRung.shownBpm(passage)))
                 true
             }
 
@@ -658,12 +722,6 @@ public class PracticeViewModel(
         }
     }
 
-    /** Starts the loop of the worst bars in place, one rung slower than the run, behind the slips banner. */
-    private fun fixSpot(
-        step: ClimbStep.FixSpot,
-        rung: TempoRung,
-    ) = enterLoop(step.bars, rung, step.loopRung, ClimbBanner(step, step.loopRung.shownBpm(passage)))
-
     /**
      * Starts the loop of [bars] in place at [loopRung], the run it came from being at [fullRung]; the loop run arms
      * behind [banner] like any climb run.
@@ -674,13 +732,31 @@ public class PracticeViewModel(
         loopRung: TempoRung,
         banner: ClimbBanner?,
     ) {
+        setLoop(bars, fullRung)
+        start(loopRung, RunMode.PRACTICE, banner)
+    }
+
+    /** Narrows the passage in play to the loop of [bars], the run it came from being at [fullRung]. */
+    private fun setLoop(
+        bars: BarRange,
+        fullRung: TempoRung,
+    ) {
         val whole = wholePassage ?: passage
         wholePassage = whole
         passage = whole.slice(bars)
         spot = bars
         cleanInARow = 0
+        failedLoops = 0
         mutableState.update { it.copy(spotLoop = SpotLoopState(bars, fullRung, auto = true)) }
-        start(loopRung, RunMode.PRACTICE, banner)
+    }
+
+    /** Widens the passage in play back to the whole piece. */
+    private fun clearLoop() {
+        passage = checkNotNull(wholePassage)
+        wholePassage = null
+        spot = null
+        cleanInARow = 0
+        mutableState.update { it.copy(spotLoop = null) }
     }
 
     /**
@@ -689,38 +765,13 @@ public class PracticeViewModel(
      */
     private fun playWhole(rung: TempoRung) {
         val bars = checkNotNull(spot)
-        val whole = checkNotNull(wholePassage)
-        passage = whole
-        wholePassage = null
-        spot = null
-        cleanInARow = 0
-        mutableState.update { it.copy(spotLoop = null) }
-        start(rung, RunMode.PRACTICE, ClimbBanner(ClimbStep.FixSpot(bars, rung.below()), rung.shownBpm(whole), bars))
-    }
-
-    /**
-     * Records the saved [attempt] as a cold check (none for a placement piece). The run is already safe, so a
-     * learner store that can't be written is skipped: a replay or the next cold check recovers
-     * (`docs/algorithms/learner-model.md`).
-     */
-    private suspend fun recordLearning(attempt: Attempt) {
-        if (placement) return
-        try {
-            learner.record(passage, attempt, learnerDay(attempt.startedAt, zone))
-        } catch (_: StorageUnavailableException) {
-            // Skipped on purpose, see above.
-        }
+        clearLoop()
+        start(rung, RunMode.PRACTICE, ClimbBanner(ClimbStep.FixSpot(bars, rung.below()), rung.shownBpm(passage), bars))
     }
 
     /** Marks the rungs whose tempo has a clean timed attempt; a store that can't be read leaves them as they are. */
     private suspend fun refreshDoneRungs() {
-        val tempos =
-            try {
-                attempts.cleanTempos(pieceId)
-            } catch (_: StorageUnavailableException) {
-                return
-            }
-        val done = TempoRung.entries.filterTo(HashSet()) { rung -> rung.bpm(passage)?.let { it in tempos } == true }
+        val done = records.doneRungs(passage) ?: return
         mutableState.update { it.copy(doneRungs = done) }
     }
 
@@ -731,7 +782,7 @@ public class PracticeViewModel(
     ) {
         unsaved = if (saved) null else attempt
         // A save that failed may still have reached the store: read the history again on the next start.
-        if (!saved) hintCache = null
+        if (!saved) hints.clearHistory()
         if (saved && spot != null) return loopFinished(attempt)
         mutableState.update {
             if (saved) {
@@ -752,20 +803,9 @@ public class PracticeViewModel(
      * (`SpotLoopState.auto`) plays the whole piece again by itself behind a banner, any other loop offers the card.
      */
     private fun loopFinished(attempt: Attempt) {
-        val clean = attempt.band == Band.CLEAN
-        var reached = false
-        mutableState.update {
-            val loop = checkNotNull(it.spotLoop)
-            val streak = if (clean) loop.cleanLoops + 1 else 0
-            reached = streak >= Tunables.SPOT_LOOP_CLEAN_TARGET
-            val result = LoopResult(clean, attempt.wrongNotes, attempt.incompleteChords)
-            it.copy(
-                saveFailed = false,
-                spotLoop = loop.copy(cleanLoops = streak, lastLoop = result, offerFull = reached),
-            )
-        }
+        mutableState.update { it.withLoopCounted(attempt, offerFull = true) }
         val loop = checkNotNull(mutableState.value.spotLoop)
-        if (!reached) return restart()
+        if (!loop.reachedTarget) return restart()
         if (loop.auto) playWhole(loop.fullRung)
     }
 
@@ -803,16 +843,7 @@ public class PracticeViewModel(
             // The key still lights, in a neutral colour: no verdict, no flash, no last-key text.
             return mutableState.update { it.copy(keysDown = it.keysDown + note) }
         }
-        mutableState.update {
-            it
-                .copy(
-                    keysDown = it.keysDown + note,
-                    wrongKeys = if (flash.correct) it.wrongKeys - note else it.wrongKeys + note,
-                    flash = flash,
-                    lastKey = flash,
-                ).withHint(note, flash.correct, needed, advanced)
-                .let { state -> if (noHints) state.copy(hintGlow = emptySet()) else state }
-        }
+        mutableState.update { it.keyPressed(note, flash, needed, advanced, noHints) }
         flashTimer?.cancel()
         flashTimer =
             viewModelScope.launch {
@@ -837,7 +868,7 @@ public class PracticeViewModel(
         private var endNanos = 0L
 
         suspend fun play() {
-            startHintStep()
+            hints.startStep()
             coroutineScope {
                 val ended = CompletableDeferred<Unit>()
                 launch {
@@ -954,9 +985,9 @@ public class PracticeViewModel(
             val step = WaitModeMatcher.reduce(match, event)
             match = step.state
             if (match.complete) {
-                hintTimer?.cancel() // no step left to help with, and a late hint must not count as shown
+                hints.cancel() // no step left to help with, and a late hint must not count as shown
             } else if (match.stepIndex != stepBefore) {
-                startHintStep()
+                hints.startStep()
             }
             events += step.events
             mutableState.update {
@@ -1117,14 +1148,14 @@ public class PracticeViewModel(
         /**
          * The link dropped and came back: messages in the gap are lost. While arming there is no take, so only the keys
          * come up. Otherwise the take is meaningless: it is discarded unsaved and the run starts over like [restart]
-         * (same rung, mode and spot loop), saying why until the next note.
+         * (same rung, mode and spot loop; a guided prepared take is prepared again), saying why until the next note.
          */
         private fun onLinkResumed(judge: TempoJudge?) {
             if (judge == null) {
                 mutableState.update { it.releasedAll() }
             } else {
                 finished = true // this reader may still hold buffered events: the new run owns the piano's notes now
-                restart()
+                again()
                 mutableState.update { it.copy(linkResumed = true) }
             }
         }
@@ -1201,7 +1232,7 @@ public class PracticeViewModel(
             mark: LiveMark,
         ) {
             answered += at.stepIndex
-            if (at.stepIndex == hintStep) hintTimer?.cancel() // played in time: no help needed for this step
+            if (at.stepIndex == hintStep) hints.cancel() // played in time: no help needed for this step
             if (!mutableState.value.showsVerdicts) return // no live verdicts in a perform take
             mutableState.update { it.copy(liveMarks = it.liveMarks + (at to mark)) }
         }
@@ -1228,7 +1259,7 @@ public class PracticeViewModel(
             val cursor = if (playing) judge.cursorStep(now) else 0
             if (playing && cursor != hintStep) {
                 hintStep = cursor
-                startHintStep(answered = cursor in answered)
+                hints.startStep(answered = cursor in answered)
             }
             mutableState.update {
                 val marked = it.showsVerdicts
@@ -1237,6 +1268,8 @@ public class PracticeViewModel(
                     beat = base.pulseInBar(now),
                     countInLeft = base.countInPulsesLeft(now),
                     anchorNanos = base.startNanos,
+                    quarterBpm = base.quarterBpm,
+                    countInPulses = base.countInPulses,
                     positionTicks = base.tickAt(now),
                     playNow = playing && now < base.startNanos + base.pulseNanos,
                     currentStep = cursor,
@@ -1281,6 +1314,24 @@ private fun statuses(
             }
         step.copy(status = status)
     }
+
+/** A pressed [note]: lit and flashed; in wait mode [needed] and [advanced] give the hint (none with [noHints]). */
+private fun PracticeState.keyPressed(
+    note: MidiNote,
+    flash: KeyFlash,
+    needed: Set<MidiNote>?,
+    advanced: Boolean,
+    noHints: Boolean,
+): PracticeState {
+    val lit =
+        copy(
+            keysDown = keysDown + note,
+            wrongKeys = if (flash.correct) wrongKeys - note else wrongKeys + note,
+            flash = flash,
+            lastKey = flash,
+        ).withHint(note, flash.correct, needed, advanced)
+    return if (noHints) lit.copy(hintGlow = emptySet()) else lit
+}
 
 /**
  * After a press of [note] in wait mode, with [needed] the notes the matcher still needs of the step ([advanced] when
@@ -1330,6 +1381,8 @@ private fun PracticeState.disconnected() =
         beat = 0,
         countInLeft = 0,
         anchorNanos = null,
+        quarterBpm = null,
+        countInPulses = 0,
         positionTicks = null,
         liveMarks = emptyMap(),
     )
