@@ -12,6 +12,7 @@
 - Run `./gradlew fastCheck` before reporting work as complete and paste the result.
 - Gradle runs quiet in sessions (`GRADLE_OPTS` in `.claude/settings.json`, ~20k tokens less per green
   `fastCheck`): a pass prints next to nothing (exit 0); failures still print errors and failed tests. `--info` shows more.
-- Pre-push self-review: `/code-review`, then the cleanup pass that `.claude/skills/next-task/SKILL.md` step 3
-  sets for what the PR touches (`/simplify` on the whole diff at a milestone's end).
+- Pre-push self-review: `/code-review`, then the cleanup pass that `docs/agent-workflow.md` section "6. Self-check"
+  sets for what the PR touches (`/simplify` on the whole diff at a milestone's end). Sonnet unattended sessions skip `/code-review`; the
+  Opus review session does it.
 - Prefer background tasks for long waits (CI, builds) and keep working on independent tasks meanwhile.

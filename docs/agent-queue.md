@@ -3,6 +3,8 @@
 Both agents take work from the upstream Piano Anchor repository. Start each session from a current checkout of main.
 Each spec has its own claim, so runners work on different independent specs at the same time. The queue is
 “Next up” in [the roadmap](ROADMAP.md): a session takes the first item it can claim, not only the head.
+The other steps of a task (implement, check, ship, stop) are in [agent-workflow.md](agent-workflow.md); this
+page covers claims and the roadmap cleanup.
 
 ## Select and finish one item
 
@@ -15,7 +17,7 @@ Each spec has its own claim, so runners work on different independent specs at t
 2. An item is claimable when its spec issue is open, labelled ready and not labelled needs-owner. Each bracketed
    dependency spec must be closed as completed, which means it is implemented on main. If an open PR closes the
    spec (GitHub's closing references), its own session continues the work, so the item is skipped while that PR
-   is green or pending and mergeable. When a check failed or was cancelled, or the PR conflicts, the item is
+   is green or pending and mergeable, or labelled `awaiting-review` (review mode owns it, red CI included). When a check failed or was cancelled, or the PR conflicts, the item is
    claimable and `next` prints the PR: continue that PR with new commits instead of starting fresh. `next`
    skips every other item, one stderr line each
    with the reason, and also skips a spec another runner holds. It exits 3 when nothing is claimable, and the

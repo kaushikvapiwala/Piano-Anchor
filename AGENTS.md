@@ -74,8 +74,12 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - Never force-push or rewrite pushed history; add commits (`.claude/settings.json` allows `git add`/`commit`/`push`
   for unattended auto-mode runs and denies force-push, push to `main` and `--amend`). Never commit secrets, `local.properties`,
   build output or `.claude/worktrees/`.
-- AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
-  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
+- AI loop: unattended Claude cloud sessions on Sonnet implement one spec directly and open the PR labelled
+  `awaiting-review`; a scheduled Opus `/next-task review` session reviews it, fixes small findings and queues
+  auto-merge, or sends a PR that needs a rewrite back as `needs-split`. Sonnet sessions skip `/code-review`; the
+  Opus review session does it. A PR labelled `awaiting-review` is not claimable by the implementer queue. With the owner present, an Opus session
+  may still orchestrate the `implementer` subagent (`.claude/agents/`, Sonnet), which
+  can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
 - While a subagent works, end the turn and wait for its notification: no `sleep` poll loops (each wakeup re-reads
   the whole context) and no Gradle build of your own in the same checkout. Don't re-run `fastCheck` by hand
@@ -99,19 +103,16 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 
 ## Shared implementation queue
 
+- The step-by-step protocol for one queue task (modes, claim, implement, check, ship, stop) is
+  `docs/agent-workflow.md`; spec writing is `docs/spec-writing.md`; claims are `docs/agent-queue.md`.
+  Claude Code uses `.claude/skills/next-task/`, Codex uses `.agents/skills/next-task/`.
 - **Time limit per spec:** after about 90 minutes on one spec, or the same `fastCheck` failure three times in
   a row, stop. Comment on the spec with what is done, what blocks and a proposed split; swap its `ready` label
   for `needs-split`; release the claim. Don't push a red branch. The next spec-writing session splits it.
-- When a spec carries test code, add it unchanged first. If a given test looks wrong, stop and ask on the
-  spec instead of editing it.
-
-- Codex and Claude Code share the “Next up” list in `docs/ROADMAP.md`, but each spec has its own GitHub claim, so
-  they work on different independent specs at the same time. Follow `docs/agent-queue.md`.
-- An unattended implementer claims a spec (`python3 -I scripts/queue_claim.py next <runner>`: the first claimable
-  item) before modifying files or an implementation PR, and verifies the claim before publishing. If nothing is
-  claimable (busy, unready, blocked by a dependency, or already has an open PR), stop.
+- Codex and Claude Code share "Next up" in `docs/ROADMAP.md`, but each spec has its own GitHub claim
+  (`python3 -I scripts/queue_claim.py next <runner>` before changing files; if nothing is claimable, stop).
 - Feature PRs never edit `docs/ROADMAP.md`; follow-ups go in the PR body under "Follow-ups". A tiny
-  `chore(roadmap): drop finished items` PR (see `docs/agent-queue.md`) removes finished items.
+  `chore(roadmap): drop finished items` PR removes finished items.
 - Read-only review can run alongside the implementer. The Claude runner's local lock covers its own checkout.
 
 ## Never
