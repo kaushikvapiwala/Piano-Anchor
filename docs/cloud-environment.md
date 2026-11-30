@@ -1,4 +1,4 @@
-# Cloud environment for Claude Code sessions
+# Cloud environment for Claude Code and Codex
 
 Claude Code cloud sessions start on a fresh machine. Without a cached environment, every session downloads the
 Android SDK, JDK 25 and about 1.3 GB of Gradle dependencies, then compiles everything and runs every test before
@@ -33,3 +33,28 @@ Gradle build cache, so a session's first build reuses it for modules that have n
 - After a dependency or toolchain upgrade lands on `main`, edit the setup script (a comment line is enough) to
   rebuild the snapshot sooner.
 - Use the same environment for scheduled tasks: each task picks its environment under "Cloud environment".
+
+## Codex cloud
+
+Codex cloud tasks have the same cold start: a fresh container with no Android SDK, JDK 25 or Gradle caches.
+Codex runs the environment's setup script inside the checkout and caches the resulting container, so the same
+`--env-setup` mode applies. Codex runs no Claude Code hooks; the git hooks still apply.
+
+In Codex, open the environment the Piano Anchor tasks use and set:
+
+- **Environment variable** `PIANO_ANCHOR_CLOUD=true`. Pre-push then skips `ciBuild`, as in Claude cloud sessions,
+  because CI runs it on every PR. Pre-commit still runs `fastCheck`, skipping a tree that already passed.
+- **Setup script**:
+
+  ```bash
+  ENV_SETUP_BUDGET=900 ./scripts/cloud_setup.sh --env-setup
+  ```
+
+  The budget is longer than Claude's because a Codex task's agent phase may have no internet access: every
+  dependency, the JDK and the Robolectric jar must be in the container before it starts. Lower it if setup hits
+  Codex's own time limit; the build cache keeps whatever finished.
+- **Agent internet access**: allow at least Maven Central (or its Google mirror), `dl.google.com` and the
+  Gradle plugin portal, or a dependency change on `main` fails offline until the container is rebuilt.
+
+Codex rebuilds the cached container when the setup script or environment settings change, so edit the script
+(a comment is enough) after a dependency or toolchain upgrade lands on `main`.

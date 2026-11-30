@@ -331,7 +331,7 @@ class PrePushHookTest(TempRepo):
 
     def push(self, *lines: str, **env: str) -> int:
         stdin = "".join(line + "\n" for line in lines)
-        base = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
+        base = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "PIANO_ANCHOR_CLOUD")}
         base.update(env)
         result = subprocess.run(
             [str(ROOT / ".githooks" / "pre-push"), "origin", "url"],
@@ -346,6 +346,15 @@ class PrePushHookTest(TempRepo):
     def test_skips_the_build_in_a_cloud_session(self) -> None:
         self.assertEqual(self.push(f"refs/heads/x {self.SHA} refs/heads/x {self.ZERO}", CLAUDE_CODE_REMOTE="true"), 0)
         self.assertEqual(self.builds(), [])
+
+    def test_skips_the_build_in_a_codex_cloud_task(self) -> None:
+        self.assertEqual(self.push(f"refs/heads/x {self.SHA} refs/heads/x {self.ZERO}", PIANO_ANCHOR_CLOUD="true"), 0)
+        self.assertEqual(self.builds(), [])
+
+    def test_documented_codex_setup_marks_the_cloud_and_runs_the_env_setup_mode(self) -> None:
+        doc = (ROOT / "docs" / "cloud-environment.md").read_text()
+        self.assertIn("PIANO_ANCHOR_CLOUD=true", doc)
+        self.assertIn("./scripts/cloud_setup.sh --env-setup", doc)
 
     def builds(self) -> list[str]:
         log = self.repo / "runs.log"
