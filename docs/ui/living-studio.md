@@ -496,12 +496,14 @@ error card (always first), the greeting and the session hero; the side pane hold
 
 - **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
   "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
-- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms"; it follows
-  the app's automatic connect, which starts whenever the app comes to the foreground (no scan UI, no dialog):
-  "Connecting…" while it connects the remembered or a paired piano; "No piano" when there is nothing to try yet or
-  Bluetooth is off (it retries quietly); "Can't reach <name>" after three failed opens (taps open Pianos, which
-  explains the fix); "Allow Bluetooth" when the Bluetooth permission was never granted (the tap asks for it, the
-  same request as Pianos; no prompt opens by itself). "No piano" and the others open Pianos.
+- **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms" for the
+  Ready piano; it follows `PianoAutoConnect`, which starts whenever the app comes to the foreground (no scan UI, no
+  dialog): "Connecting…" while it connects a Bluetooth piano; "No piano" when there is nothing to try yet;
+  "Bluetooth off" when Bluetooth is off (taps open Pianos); "Choose a piano" when two or more inputs are listed with
+  none remembered (taps open Pianos); "<name> not found" when the remembered piano is gone (taps open Pianos), or
+  "<name> not found · Use <alternative>" when another input is listed (taps switch `lastPiano` to that alternative);
+  "Can't reach <name>" after three failed opens (taps open Pianos, which explains the fix); "Allow Bluetooth" when the
+  Bluetooth permission was never granted (the tap asks for it, the same request as Pianos; no prompt opens by itself).
 - TalkBack reads the plan first, then the side pane.
 - **Session hero**: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
   minutes; the caption "5 steps, about 25 minutes" is what TalkBack reads), the **Start session** button and a text

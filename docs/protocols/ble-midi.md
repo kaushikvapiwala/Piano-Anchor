@@ -76,14 +76,23 @@ that only lists the service UUID in its scan response, never shows up in a scan;
 ## Auto-connect and the background
 `PianoAutoConnect` (engine) is started by `MainActivity.onStart` and
 stopped by `onStop`, through one helper that Today, Pianos and the lifecycle hook share.
-- **Start.** If any piano is listed, it is Connected. Otherwise it first probes `scan()`, which fails at once when
-  Bluetooth can't be used without starting a radio scan: a missing permission ends the loop in `NeedsPermission` (the
-  chip reads "Allow Bluetooth"; granting the permission calls start again), Bluetooth off or a scan the platform
-  refuses only waits. Then it tries `Settings.lastPiano`, then each of `known()`, each `connect` bounded by
-  `BLE_OPEN_TIMEOUT_MS`. After a whole round fails it waits `AUTO_CONNECT_RETRY_INITIAL_MS` (3 s), doubling up to
-  `AUTO_CONNECT_RETRY_MAX_MS` (30 s), and tries again for as long as it is started. A piano that is listed meanwhile
-  ends the wait. A success is stored as `lastPiano`. The loop then keeps watching the piano list: when no piano is
-  listed any more it goes back to trying, with the backoff starting over, for as long as it is started.
+- **Selection and Ready.** Whenever the listed inputs or `Settings.lastPiano` change, the helper picks the **selected
+  piano** (`Ready`): if `lastPiano` is listed (by id), it is `Ready`; if nothing is remembered and one input is listed,
+  that input is `Ready` without writing to settings; if two or more inputs are listed with none remembered, the state
+  is `Ambiguous` (no connect runs); if `lastPiano` is gone and is not Bluetooth, the state is `Unavailable` (offering the
+  first listed input as an alternative, if any; nothing is connected); if `lastPiano` is gone and is Bluetooth, rounds
+  try only `lastPiano` (never `known()`), reporting `Unavailable` instead of `Idle`/`Connecting`/`Failing` while
+  another input is listed; if nothing is remembered and nothing is listed, rounds try `known()`. A connect that
+  finishes after the selection changed never sets `Ready` or overwrites `lastPiano`. Calling `use(device)` remembers a
+  listed input as `lastPiano` without connecting anything.
+- **Rounds.** Before connecting, the helper probes `scan()`, which fails at once when Bluetooth can't be used without
+  starting a radio scan: a missing permission ends in `NeedsPermission` (the chip reads "Allow Bluetooth"; granting the
+  permission calls `start` again), `BLUETOOTH_OFF` enters `BluetoothOff` and waits without counting an attempt, and a
+  scan the platform refuses (`SCAN_FAILED`) stays `Idle` (or `Unavailable` when an alternative is listed) and waits.
+  Otherwise it tries each candidate, each `connect` bounded by `BLE_OPEN_TIMEOUT_MS`. After a round fails it waits
+  `AUTO_CONNECT_RETRY_INITIAL_MS` (3 s), doubling up to `AUTO_CONNECT_RETRY_MAX_MS` (30 s), and tries again for as long
+  as it is started. A success when nothing was remembered stores `lastPiano`. When the Ready piano leaves the list, the
+  helper re-evaluates selection and starts backoff over at once, even if other inputs stay listed.
 - **Failing.** After `AUTO_CONNECT_HINT_ATTEMPTS` (3) failed opens of one piano the state is `Failing`: Pianos says
   "Can't reach <name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the
   piano off and on." with a button to Android's Bluetooth settings, and Today's chip reads "Can't reach <name>". The

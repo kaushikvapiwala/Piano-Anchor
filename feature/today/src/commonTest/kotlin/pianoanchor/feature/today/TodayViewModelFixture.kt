@@ -59,8 +59,9 @@ abstract class TodayViewModelFixture {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    protected fun TestScope.viewModel(connect: PianoAutoConnect = autoConnect): TodayViewModel =
-        TodayViewModel(
+    protected fun TestScope.viewModel(connect: PianoAutoConnect = autoConnect): TodayViewModel {
+        connect.start(backgroundScope)
+        return TodayViewModel(
             LearnerModel(Curriculum.graph, learnerRepository),
             settings,
             attempts,
@@ -73,6 +74,7 @@ abstract class TodayViewModelFixture {
             INSTALLED,
             progress,
         ).also { runCurrent() }
+    }
 
     protected fun skillState(
         skillId: String,

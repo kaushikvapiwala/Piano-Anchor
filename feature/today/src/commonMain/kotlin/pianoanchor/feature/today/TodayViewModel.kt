@@ -42,6 +42,7 @@ import pianoanchor.engine.lesson.CourseMarksLoader
 import pianoanchor.engine.lesson.CoursePath
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.ready
 import pianoanchor.engine.session.SessionComposer
 import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.session.WeekPause
@@ -61,14 +62,14 @@ private const val NANOS_PER_MILLI = 1_000_000.0
 
 /**
  * Today: composes the day's session from [learner]'s plan and the budget in [settings], with each passage's history
- * from [attempts], and follows the connected piano (the first of [input]'s devices, with its latency offset from
- * [calibration]) and what [autoConnect] is doing about connecting one (the host starts and stops it with the app's
- * foreground; Today only shows it). Counts the practice days for the weekly goal and the 16-day exit-check line from
- * local attempts and ear reviews.
+ * from [attempts], and follows the selected piano from [autoConnect] (with its latency offset from [calibration]) and
+ * what [autoConnect] is doing about connecting one (the host starts and stops it with the app's foreground; Today only
+ * shows it and lets the learner pick an offered alternative via [use]). Counts the practice days for the weekly goal
+ * and the 16-day exit-check line from local attempts and ear reviews.
  * The day and the greeting follow [clock] in [zone]. A store that can't be read leaves [TodayState.storageFailed]
  * until [refresh].
  *
- * With `Settings.pedalControlOn` and a piano connected, Today reads the piano's events (one reader, closed by
+ * With `Settings.pedalControlOn` and a Ready piano, Today reads that piano's events (one reader, closed by
  * [releasePiano]) and a tap of the sustain pedal asks to start the session on [pedalStarts], as the Start button does.
  * [progress] says which steps of the session are finished today.
  *
@@ -105,18 +106,16 @@ public class TodayViewModel(
     private var load: Job? = null
 
     init {
-        viewModelScope.launch {
-            input.inputDevices.collect { devices ->
-                val piano = devices.firstOrNull()?.let { PianoChip(it, transportOf(it), latencyMsOf(it)) }
-                mutableState.update { it.copy(piano = piano) }
-            }
-        }
         pedalReader = viewModelScope.launch { readPedal() }
         viewModelScope.launch { watchPedalSetting() }
         refresh()
         viewModelScope.launch { checkForUpdate() }
         viewModelScope.launch {
-            autoConnect.state.collect { connect -> mutableState.update { it.copy(autoConnect = connect) } }
+            autoConnect.state.collect { connect ->
+                val ready = connect.ready
+                val piano = ready?.let { PianoChip(it, transportOf(it), latencyMsOf(it)) }
+                mutableState.update { it.copy(piano = piano, autoConnect = connect) }
+            }
         }
     }
 
@@ -124,6 +123,11 @@ public class TodayViewModel(
     public fun refresh() {
         load?.cancel()
         load = viewModelScope.launch { loadToday() }
+    }
+
+    /** Remembers [device] as the selected piano so it becomes Ready. */
+    public fun use(device: MidiDevice) {
+        viewModelScope.launch { autoConnect.use(device) }
     }
 
     /**

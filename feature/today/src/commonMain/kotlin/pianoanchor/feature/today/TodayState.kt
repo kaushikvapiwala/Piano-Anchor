@@ -32,13 +32,14 @@ public data class PianoChip(
 /**
  * What Today shows. [session] is null until the plan has loaded (or when [storageFailed]); [steps] are its steps still
  * to do today, in run order (the finished ones left out). [doneToday] is true once the session's recap was reached.
- * [piano] is null while no piano is connected. [week] is the week's goal and pause status (null until loaded);
- * [practicedDays] counts the days with practice over the last [PRACTICE_WINDOW_DAYS] days. [update] is a newer release
- * to announce, or null.
- * [autoConnect] is what the app's automatic connect is doing: while no piano is listed the chip says "Connecting…",
- * "Can't reach <name>" or "Allow Bluetooth" accordingly. [pedalControl] is the setting that lets a pedal tap start the
- * session. [path] is the course as units and concept nodes, "Next" at the next concept to learn (null until loaded,
- * or when [storageFailed]).
+ * [piano] is the Ready piano chip, or null while no piano is Ready. [week] is the week's goal and pause status (null
+ * until loaded); [practicedDays] counts the days with practice over the last [PRACTICE_WINDOW_DAYS] days. [update] is
+ * a newer release to announce, or null.
+ * [autoConnect] is what the app's automatic connect is doing: while no piano is Ready the chip says "Connecting…",
+ * "Can't reach <name>", "Allow Bluetooth", "Bluetooth off", "Choose a piano", "<name> not found" or
+ * "<name> not found · Use <alt>" accordingly. [pedalControl] is the setting that lets a pedal tap start the session.
+ * [path] is the course as units and concept nodes, "Next" at the next concept to learn (null until loaded, or when
+ * [storageFailed]).
  */
 public data class TodayState(
     val session: Session? = null,

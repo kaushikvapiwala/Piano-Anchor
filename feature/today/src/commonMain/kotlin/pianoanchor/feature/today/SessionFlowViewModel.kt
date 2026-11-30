@@ -30,6 +30,8 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.ready
 import pianoanchor.engine.profile
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.Session
@@ -51,8 +53,8 @@ private const val MAX_LEARNED_SHOWN = 3
  * the last step the [SessionFlowState.recap] shows what was played and learned. Finished steps are recorded in
  * [progress], so leaving with [exit] and starting again resumes at the first unfinished step.
  *
- * The one piano reader (the pedal) is closed, and joined, before a step is opened; the host also awaits
- * [releasePiano] before it leaves for another screen.
+ * Steps and the pedal reader use the Ready device from [autoConnect]. The one piano reader (the pedal) is closed, and
+ * joined, before a step is opened; the host also awaits [releasePiano] before it leaves for another screen.
  */
 @Suppress("TooManyFunctions") // One small function per control of the flow.
 public class SessionFlowViewModel(
@@ -60,6 +62,7 @@ public class SessionFlowViewModel(
     private val settings: SettingsRepositoryPort,
     private val attempts: AttemptRepositoryPort,
     private val input: MidiInputPort,
+    private val autoConnect: PianoAutoConnect,
     private val clock: Clock,
     private val zone: TimeZone,
     private val progress: SessionProgress,
@@ -69,7 +72,7 @@ public class SessionFlowViewModel(
 
     private val openings = Channel<TodayTarget>(Channel.BUFFERED)
 
-    /** Where the host goes next: the screen of the step to run, or Pianos when no piano is connected. */
+    /** Where the host goes next: the screen of the step to run, or Pianos when no piano is Ready. */
     public val opens: Flow<TodayTarget> = openings.receiveAsFlow()
 
     private var countdown: Job? = null
@@ -194,7 +197,7 @@ public class SessionFlowViewModel(
     private suspend fun open(index: Int) {
         releasePiano()
         mutableState.update { it.copy(current = index, between = null, pedalHint = false) }
-        val device = input.inputDevices.first().firstOrNull()
+        val device = autoConnect.state.value.ready
         awaitingStep = device != null
         val step = mutableState.value.steps[index]
         openings.send(
@@ -207,7 +210,7 @@ public class SessionFlowViewModel(
         secondsLeft: Int,
         paused: Boolean,
     ) {
-        val reads = pedalControlOn() && input.inputDevices.first().isNotEmpty()
+        val reads = pedalControlOn() && autoConnect.state.value.ready != null
         mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = reads) }
         if (!paused) startCountdown()
         if (reads) pedalReader = viewModelScope.launch { readPedal() }
@@ -228,7 +231,7 @@ public class SessionFlowViewModel(
     }
 
     private suspend fun readPedal() {
-        val device = input.inputDevices.first().firstOrNull() ?: return
+        val device = autoConnect.state.value.ready ?: return
         val detector = PedalTapDetector()
         try {
             input.events(device).collect { event -> if (detector.onEvent(event)) goNow() }

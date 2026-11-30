@@ -94,6 +94,82 @@ class TodayScreenTest {
             onNodeWithContentDescription("No piano. Opens Pianos.").assertExists()
         }
 
+    @Test
+    fun ambiguousShowsChooseAPianoAndOpensPianos() =
+        runComposeUiTest {
+            val usb = MidiDevice("usb:Roland/FP-30X", "FP-30X")
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.Ambiguous(listOf(usb, casio))),
+                        TodayActions(onPianos = { opened++ }),
+                    )
+                }
+            }
+
+            onNodeWithText("Choose a piano").performClick()
+            assertEquals(1, opened)
+            onNodeWithContentDescription("Choose a piano. Opens Pianos.").assertExists()
+        }
+
+    @Test
+    fun unavailableWithAnAlternativeUsesItOnTap() =
+        runComposeUiTest {
+            val usb = MidiDevice("usb:Roland/FP-30X", "FP-30X")
+            val used = mutableListOf<MidiDevice>()
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.Unavailable(casio, usb)),
+                        TodayActions(onPianos = { opened++ }, onUsePiano = { used += it }),
+                    )
+                }
+            }
+
+            onNodeWithText("Casio not found · Use FP-30X").performClick()
+            assertEquals(listOf(usb), used)
+            assertEquals(0, opened)
+            onNodeWithContentDescription("Casio not found. Double tap to use FP-30X.").assertExists()
+        }
+
+    @Test
+    fun unavailableWithoutAnAlternativeOpensPianos() =
+        runComposeUiTest {
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.Unavailable(casio, null)),
+                        TodayActions(onPianos = { opened++ }),
+                    )
+                }
+            }
+
+            onNodeWithText("Casio not found").performClick()
+            assertEquals(1, opened)
+            onNodeWithContentDescription("Casio not found. Opens Pianos.").assertExists()
+        }
+
+    @Test
+    fun bluetoothOffShowsBluetoothOff() =
+        runComposeUiTest {
+            var opened = 0
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(autoConnect = AutoConnectState.BluetoothOff),
+                        TodayActions(onPianos = { opened++ }),
+                    )
+                }
+            }
+
+            onNodeWithText("Bluetooth off").performClick()
+            assertEquals(1, opened)
+            onNodeWithContentDescription("Bluetooth off. Opens Pianos.").assertExists()
+        }
+
     private val passage = checkNotNull(Curriculum.passage("builtin:hot-cross-buns"))
 
     private val lesson = Card.Lesson(passage, TempoRung.WAIT, 5, Skills.HAND_SHAPE, emptyList())

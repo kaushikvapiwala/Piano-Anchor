@@ -296,20 +296,21 @@ class TodayViewModelTest : TodayViewModelFixture() {
             gate.complete(Unit)
             runCurrent()
 
-            assertEquals(AutoConnectState.Connected(remembered), vm.state.value.autoConnect)
+            assertEquals(AutoConnectState.Ready(remembered), vm.state.value.autoConnect)
             assertEquals(PianoChip(remembered, Transport.BLE, null), vm.state.value.piano)
         }
 
     @Test
-    fun theChipSaysNoPianoWhenNothingIsTriedOrBluetoothIsOff() =
+    fun theChipSaysNoPianoWhenNothingIsTriedAndBluetoothOffWhenOff() =
         runTest(dispatcher) {
+            piano.unplug()
             val vm = viewModel()
             assertEquals(AutoConnectState.Idle, vm.state.value.autoConnect)
-            piano.unplug()
             piano.bluetoothProblem = BluetoothUnavailableException.Reason.BLUETOOTH_OFF
+            autoConnect.stop()
             autoConnect.start(backgroundScope)
             runCurrent()
-            assertEquals(AutoConnectState.Idle, vm.state.value.autoConnect)
+            assertEquals(AutoConnectState.BluetoothOff, vm.state.value.autoConnect)
             assertNull(vm.state.value.piano)
         }
 
@@ -348,13 +349,14 @@ class TodayViewModelTest : TodayViewModelFixture() {
     fun theChipReadsBluetoothAndUncalibratedPianos() =
         runTest(dispatcher) {
             val ble = FakePiano(device = MidiDevice("ble:AA:BB", "Casio", MidiTransport.BLUETOOTH))
+            val bleConnect = PianoAutoConnect(ble, ble, settings).apply { start(backgroundScope) }
             val vm =
                 TodayViewModel(
                     LearnerModel(Curriculum.graph, learnerRepository),
                     settings,
                     attempts,
                     ble,
-                    PianoAutoConnect(ble, ble, settings),
+                    bleConnect,
                     calibration,
                     clock,
                     TimeZone.UTC,
@@ -365,13 +367,14 @@ class TodayViewModelTest : TodayViewModelFixture() {
             runCurrent()
             assertEquals(PianoChip(ble.device, Transport.BLE, null), vm.state.value.piano)
             val other = FakePiano(device = MidiDevice("midi-1", "Other"))
+            val otherConnect = PianoAutoConnect(other, other, settings).apply { start(backgroundScope) }
             val vm2 =
                 TodayViewModel(
                     LearnerModel(Curriculum.graph, learnerRepository),
                     settings,
                     attempts,
                     other,
-                    PianoAutoConnect(other, other, settings),
+                    otherConnect,
                     calibration,
                     clock,
                     TimeZone.UTC,
@@ -391,6 +394,33 @@ class TodayViewModelTest : TodayViewModelFixture() {
         runTest(dispatcher) {
             calibration.failing = true
             assertEquals(PianoChip(piano.device, Transport.USB, null), viewModel().state.value.piano)
+        }
+
+    @Test
+    fun `chip shows the Ready piano, not the first listed`() =
+        runTest(dispatcher) {
+            piano.bonded = listOf(remembered)
+            piano.connect(remembered) // USB piano.device is first listed; remembered BLE is second
+            settings.update { it.copy(lastPiano = remembered) }
+            val vm = viewModel()
+
+            assertEquals(PianoChip(remembered, Transport.BLE, null), vm.state.value.piano)
+        }
+
+    @Test
+    fun `use remembers the alternative piano and makes the chip Ready`() =
+        runTest(dispatcher) {
+            settings.update { it.copy(lastPiano = remembered) }
+            val vm = viewModel()
+            assertEquals(AutoConnectState.Unavailable(remembered, piano.device), vm.state.value.autoConnect)
+            assertNull(vm.state.value.piano)
+
+            vm.use(piano.device)
+            runCurrent()
+
+            assertEquals(piano.device, settings.settings.first().lastPiano)
+            assertEquals(AutoConnectState.Ready(piano.device), vm.state.value.autoConnect)
+            assertEquals(PianoChip(piano.device, Transport.USB, null), vm.state.value.piano)
         }
 
     @Test
