@@ -73,8 +73,11 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
   for unattended auto-mode runs and denies force-push, push to `main` and `--amend`). Never commit secrets, `local.properties`,
   build output or `.claude/worktrees/`.
 - AI loop: an Opus session orchestrates and reviews; the `implementer` subagent (`.claude/agents/`, Sonnet)
-  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and the cloud dispatcher sets `PIANO_ANCHOR_STOP_HOOK=subagent-only` so only subagent stops run it); Haiku
+  writes code from one spec issue and can't finish while `fastCheck` fails (`SubagentStop` hook; `.claude/hooks/stop_fastcheck.py` also skips when another Gradle build runs, and in cloud sessions only subagent stops run it, since two builds in one checkout crash the Robolectric tests); Haiku
   subagents only locate and quote. Specs are GitHub issues (label `spec`), never committed.
+- While a subagent works, end the turn and wait for its notification: no `sleep` poll loops (each wakeup re-reads
+  the whole context) and no Gradle build of your own in the same checkout. Don't re-run `fastCheck` by hand
+  after a hook passed it; the pass is recorded per tree, so pre-commit skips it too. Builds need no `--max-workers=1`.
 - **Cheapest model that fits** (Claude Code and Codex alike): the top model only for judgement (orchestration,
   specs, review); a mid-tier model for implementation from a spec; the smallest model for lookups, quoting and
   CI log triage. Use model aliases, never pinned IDs, and lower reasoning effort for mechanical steps.

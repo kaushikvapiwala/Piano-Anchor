@@ -26,8 +26,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # throwaway repositories below never touch the real repository.
 for _name in [n for n in os.environ if n.startswith("GIT_")]:
     del os.environ[_name]
-# The cloud dispatcher sets PIANO_ANCHOR_STOP_HOOK=subagent-only; the Stop-hook tests set it themselves when needed.
+# Cloud sessions turn the main-session Stop check off; the Stop-hook tests set these themselves when needed.
 os.environ.pop("PIANO_ANCHOR_STOP_HOOK", None)
+os.environ.pop("CLAUDE_CODE_REMOTE", None)
 sys.path[:0] = [str(ROOT / ".claude" / "hooks"), str(ROOT / "scripts")]
 
 import check_docs  # noqa: E402
@@ -192,6 +193,19 @@ class StopFastCheckTest(TempRepo):
             self.assertEqual(self.stop(event, env)[0], 0)
         self.assertEqual(self.runs(), 1)
         self.assertTrue(self.state_file().exists())
+
+    def test_cloud_sessions_skip_the_main_session_stop_by_default(self) -> None:
+        self.assertEqual(self.stop('{"hook_event_name": "Stop"}', {"CLAUDE_CODE_REMOTE": "true"})[0], 0)
+        self.assertEqual(self.runs(), 0)
+
+    def test_cloud_sessions_still_check_subagent_stops(self) -> None:
+        self.assertEqual(self.stop('{"agent_id": "a1"}', {"CLAUDE_CODE_REMOTE": "true"})[0], 0)
+        self.assertEqual(self.runs(), 1)
+
+    def test_all_turns_the_main_session_stop_back_on_in_the_cloud(self) -> None:
+        env = {"CLAUDE_CODE_REMOTE": "true", "PIANO_ANCHOR_STOP_HOOK": "all"}
+        self.assertEqual(self.stop('{"hook_event_name": "Stop"}', env)[0], 0)
+        self.assertEqual(self.runs(), 1)
 
     def pre_commit(self) -> int:
         with mock.patch("sys.argv", ["stop_fastcheck.py", "pre-commit"]), mock.patch("os.getcwd", return_value=str(self.repo)):
