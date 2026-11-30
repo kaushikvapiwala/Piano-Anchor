@@ -1237,6 +1237,8 @@ public class PracticeViewModel(
                     beat = base.pulseInBar(now),
                     countInLeft = base.countInPulsesLeft(now),
                     anchorNanos = base.startNanos,
+                    quarterBpm = base.quarterBpm,
+                    countInPulses = base.countInPulses,
                     positionTicks = base.tickAt(now),
                     playNow = playing && now < base.startNanos + base.pulseNanos,
                     currentStep = cursor,
@@ -1330,6 +1332,8 @@ private fun PracticeState.disconnected() =
         beat = 0,
         countInLeft = 0,
         anchorNanos = null,
+        quarterBpm = null,
+        countInPulses = 0,
         positionTicks = null,
         liveMarks = emptyMap(),
     )

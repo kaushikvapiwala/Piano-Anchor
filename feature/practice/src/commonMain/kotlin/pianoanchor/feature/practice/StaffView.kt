@@ -105,13 +105,13 @@ private const val EM_SPACES = 4
 
 /** Extra height of the cursor above and below the staff lines it spans, in dp. */
 private val CURSOR_OVERHANG = 23.dp
-private const val TAG_SP = 11
-private val TAG_GAP = 20.dp
+internal const val TAG_SP = 11
+internal val TAG_GAP = 20.dp
 
 /** Staff positions (half spaces above E4) of each staff's bottom and top line; ledger lines start beyond them. */
-private const val TREBLE_BOTTOM = 0
+internal const val TREBLE_BOTTOM = 0
 private const val TREBLE_TOP = 8
-private const val BASS_BOTTOM = -12
+internal const val BASS_BOTTOM = -12
 private const val BASS_TOP = -4
 
 /** The treble clef curls round the G line (position 2); the bass clef's dots sit either side of the F line (-6). */
@@ -173,8 +173,7 @@ internal fun StaffView(
             }
             painter.drawStaves(passage.keySignature.sharps, timeNumbers)
             painter.drawRests()
-            val pedalBase = if (engraved.pedalStaff == Staff.TREBLE) TREBLE_BOTTOM else BASS_BOTTOM
-            drawPedalMarks(layout, colors.staffLine, painter.y(pedalBase) + PEDAL_BELOW.toPx())
+            drawPedalMarks(layout, colors.staffLine, painter.y(engraved.pedalBase) + PEDAL_BELOW.toPx())
             steps.forEachIndexed { i, step ->
                 val x = layout.noteX[i].dp.toPx()
                 step.notes.forEach { note ->
@@ -197,8 +196,14 @@ internal fun StaffView(
     }
 }
 
+/** The staff position of the bottom line of the staff the pedal marks sit under. */
+internal val Engraved.pedalBase: Int get() = if (pedalStaff == Staff.TREBLE) TREBLE_BOTTOM else BASS_BOTTOM
+
+/** Every x. */
+private val ALL_X = Float.NEGATIVE_INFINITY..Float.POSITIVE_INFINITY
+
 /** The staff and accidental of every note of [engraved]. */
-private fun placedNotes(engraved: Engraved): Map<ScoreNoteRef, Pair<Staff, Accidental?>> =
+internal fun placedNotes(engraved: Engraved): Map<ScoreNoteRef, Pair<Staff, Accidental?>> =
     engraved.chords
         .flatMap { c -> c.notes.map { ScoreNoteRef(c.stepIndex, it.pitch) to (c.staff to it.accidental) } }
         .toMap()
@@ -224,16 +229,18 @@ private class StaffCache {
  * Draws one [engraved] passage laid out by [layout] into [scope]: the staves that carry notes (treble, bass or both),
  * and the symbols on them. Vertical places are staff positions (half spaces above E4) turned into y by [y].
  */
-private class StaffPainter(
+@Suppress("TooManyFunctions") // One small function per symbol drawn.
+internal class StaffPainter(
     private val scope: DrawScope,
-    private val colors: PianoAnchorColors,
+    val colors: PianoAnchorColors,
     private val measurer: TextMeasurer,
     private val notation: FontFamily,
     private val engraved: Engraved,
-    private val layout: StaffLayout,
+    private val layoutOf: StaffLayout,
     private val glyphs: MutableMap<Triple<String, Color, Float>, TextLayoutResult>,
 ) {
     private val gap = with(scope) { LINE_GAP.toPx() }
+    val layout: StaffLayout get() = layoutOf
     private val staves = Staff.entries.filter { staff -> engraved.chords.any { it.staff == staff } }
     private val top = if (Staff.TREBLE in staves) TREBLE_TOP else BASS_TOP
     private val bottom = if (Staff.BASS in staves) BASS_BOTTOM else TREBLE_BOTTOM
@@ -277,38 +284,54 @@ private class StaffPainter(
         sharps: Int,
         timeNumbers: Pair<TextLayoutResult, TextLayoutResult>,
     ) = with(scope) {
+        drawLines(0f, size.width)
+        drawClefKeyTime(sharps, timeNumbers)
+        barLines(layout, y(top)..y(bottom), colors.staffLine)
+    }
+
+    /** The five lines of each staff from [fromX] to [toX] (pixels). */
+    fun drawLines(
+        fromX: Float,
+        toX: Float,
+    ) = with(scope) {
+        staves.forEach { staff ->
+            val base = staff.bottom()
+            repeat(STAFF_LINES) { n ->
+                drawLine(
+                    colors.staffLine,
+                    Offset(fromX, y(base + n * 2)),
+                    Offset(toX, y(base + n * 2)),
+                    LINE_WIDTH.toPx(),
+                )
+            }
+        }
+    }
+
+    /** The clef, key signature and time signature of each staff, and the line joining a grand staff. */
+    fun drawClefKeyTime(
+        sharps: Int,
+        timeNumbers: Pair<TextLayoutResult, TextLayoutResult>,
+    ) = with(scope) {
         val line = colors.staffLine
         val keyGlyph = if (sharps < 0) FLAT else SHARP
         staves.forEach { staff ->
             val base = staff.bottom()
-            repeat(STAFF_LINES) { n ->
-                drawLine(line, Offset(0f, y(base + n * 2)), Offset(size.width, y(base + n * 2)), LINE_WIDTH.toPx())
-            }
             val (clef, clefLine) = if (staff == Staff.TREBLE) G_CLEF to G_LINE else F_CLEF to F_LINE
             music(clef, line, Offset(CLEF_LEFT.toPx(), y(clefLine)))
             keySignaturePositions(sharps, staff).forEachIndexed { i, position ->
-                music(
-                    if (sharps <
-                        0
-                    ) {
-                        FLAT
-                    } else {
-                        SHARP
-                    },
-                    line,
-                    Offset(px(CLEF_AREA_DP + i * KEY_SHARP_WIDTH_DP), y(position)),
-                )
+                music(keyGlyph, line, Offset(px(CLEF_AREA_DP + i * KEY_SHARP_WIDTH_DP), y(position)))
             }
             val timeX = px(CLEF_AREA_DP + layout.keyWidth + TIME_SIGNATURE_AREA_DP / 2)
             centered(timeNumbers.first, Offset(timeX, y(base + TIME_TOP_ABOVE_BOTTOM)))
             centered(timeNumbers.second, Offset(timeX, y(base + TIME_BOTTOM_ABOVE_BOTTOM)))
         }
         if (staves.size == 2) drawLine(line, Offset(0f, y(top)), Offset(0f, y(bottom)), LINE_WIDTH.toPx())
-        barLines(layout, y(top)..y(bottom), line)
     }
 
-    fun drawRests() {
+    /** The rests whose x lies in [visible] (layout dp); all of them by default. */
+    fun drawRests(visible: ClosedFloatingPointRange<Float> = ALL_X) {
         engraved.rests.forEachIndexed { i, rest ->
+            if (layout.restX[i] !in visible) return@forEachIndexed
             val base = rest.staff.bottom()
             val (text, position) =
                 when (rest.value) {
@@ -363,9 +386,11 @@ private class StaffPainter(
     fun drawStemsAndBeams(
         steps: List<StepView>,
         liveMarks: Map<ScoreNoteRef, LiveMark>,
+        visible: ClosedFloatingPointRange<Float> = ALL_X,
     ) = with(scope) {
         engraved.chords.forEachIndexed { i, chord ->
             val shape = layout.chords[i]
+            if (layout.noteX[chord.stepIndex] !in visible) return@forEachIndexed
             val ref = ScoreNoteRef(chord.stepIndex, chord.notes.first().pitch)
             val color = liveMarks[ref].color(steps[chord.stepIndex].status, colors)
             shape.stem?.let { stem ->
@@ -379,6 +404,7 @@ private class StaffPainter(
             shape.dotPositions.forEach { musicCentered(AUGMENTATION_DOT, color, px(shape.dotX), y(it)) }
         }
         layout.beams.forEach { beam ->
+            if (beam.x2 < visible.start || beam.x1 > visible.endInclusive) return@forEach
             val statuses = engraved.chords.filter { it.beamGroup == beam.group }.map { steps[it.stepIndex].status }
             val color = (statuses.firstOrNull { it != StepStatus.DONE } ?: StepStatus.DONE).color(colors)
             val thickness = px(BEAM_THICKNESS_DP)
@@ -410,7 +436,7 @@ internal fun staffNameResource(engraved: Engraved): StringResource {
  * every bar starts a span, else "With pedal."
  */
 @Composable
-private fun staffDescription(
+internal fun staffDescription(
     steps: List<StepView>,
     time: TimeSignature,
     key: KeySignature,
@@ -443,7 +469,7 @@ private fun staffDescription(
 }
 
 /** The inner bar lines and the final double bar of [layout], spanning [staff] (top to bottom y). */
-private fun DrawScope.barLines(
+internal fun DrawScope.barLines(
     layout: StaffLayout,
     staff: ClosedFloatingPointRange<Float>,
     color: Color,
@@ -508,7 +534,7 @@ private fun DrawScope.ledgerLines(
 }
 
 @Composable
-private fun Legend(
+internal fun Legend(
     colors: PianoAnchorColors,
     modifier: Modifier = Modifier,
 ) {
@@ -519,7 +545,7 @@ private fun Legend(
 }
 
 @Composable
-private fun LegendEntry(
+internal fun LegendEntry(
     color: Color,
     label: String,
 ) {

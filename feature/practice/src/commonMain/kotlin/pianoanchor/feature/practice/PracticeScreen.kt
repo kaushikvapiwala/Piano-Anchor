@@ -151,7 +151,6 @@ public fun PracticeScreen(
                     tall = state.staffHidden,
                 )
             }
-            CountInNumeral(state)
         }
     }
 }
