@@ -6,6 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.MidiNote
@@ -147,6 +148,33 @@ class PracticeScreenScreenshotTest {
             start.copy(rung = TempoRung.P60, phase = RunPhase.PREPARED),
             preparedPedalHint = true,
         )
+
+    @Test
+    fun guidedRepairLoopPrepared() =
+        capture(
+            "guided_repair_slips",
+            start.copy(
+                rung = TempoRung.P70,
+                phase = RunPhase.PREPARED,
+                repair = RepairBanner.Slips(BarRange(5, 6), 70),
+            ),
+            preparedPedalHint = true,
+        )
+
+    @Test
+    fun guidedRepairWholePhrasePrepared() =
+        capture(
+            "guided_repair_whole",
+            start.copy(
+                rung = TempoRung.P85,
+                phase = RunPhase.PREPARED,
+                repair = RepairBanner.WholePiece(BarRange(5, 6), 85),
+            ),
+        )
+
+    @Test
+    fun guidedRepairStuckCard() =
+        capture("guided_repair_stuck", timed.copy(stuck = StuckCard(TempoRung.P60, "attempt-3", Band.GOOD)))
 
     @Test
     fun climbBannerAfterACleanRun() =

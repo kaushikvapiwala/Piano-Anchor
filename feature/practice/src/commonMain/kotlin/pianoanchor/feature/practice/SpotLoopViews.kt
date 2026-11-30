@@ -23,10 +23,14 @@ import pianoanchor.feature.practice.resources.practice_spot_result_clean
 import pianoanchor.feature.practice.resources.practice_spot_result_not_clean
 import pianoanchor.feature.practice.resources.practice_spot_subtitle_bar
 import pianoanchor.feature.practice.resources.practice_spot_subtitle_bars
+import pianoanchor.feature.practice.resources.practice_stuck_finish
+import pianoanchor.feature.practice.resources.practice_stuck_message
 import pianoanchor.feature.practice.resources.results_loop_bar
 import pianoanchor.feature.practice.resources.results_loop_bars
 import pianoanchor.feature.practice.resources.results_pitch_incomplete_chords
 import pianoanchor.feature.practice.resources.results_pitch_wrong_notes
+import pianoanchor.feature.practice.resources.results_slower_tempo
+import pianoanchor.feature.practice.resources.results_slower_wait
 
 /** [one] for a single bar (formatted with its number), else [many] (first and last bar); [extra] follows either. */
 @Composable
@@ -101,6 +105,30 @@ internal fun SpotCleanCard(
         message,
         CardAction(stringResource(Res.string.practice_spot_play_it), onPlayIt),
         CardAction(stringResource(Res.string.practice_spot_keep_looping), onKeepLooping),
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+}
+
+/** The card after too many failed loop takes: a loop one rung [slower] (null at Wait) or "Finish for now". */
+@Composable
+internal fun StuckCardView(
+    card: StuckCard,
+    onSlower: () -> Unit,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val slower =
+        card.slower?.let { rung ->
+            val label =
+                rung.percent?.let { stringResource(Res.string.results_slower_tempo, it.toString()) }
+                    ?: stringResource(Res.string.results_slower_wait)
+            CardAction(label, onSlower)
+        }
+    MessageCard(
+        stringResource(Res.string.practice_stuck_message),
+        *listOfNotNull(slower, CardAction(stringResource(Res.string.practice_stuck_finish), onFinish)).toTypedArray(),
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

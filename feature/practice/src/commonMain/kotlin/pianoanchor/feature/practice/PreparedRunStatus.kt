@@ -17,6 +17,11 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_pedal_when_ready
+import pianoanchor.feature.practice.resources.practice_repair_one_more
+import pianoanchor.feature.practice.resources.practice_repair_slips_bar
+import pianoanchor.feature.practice.resources.practice_repair_slips_bars
+import pianoanchor.feature.practice.resources.practice_repair_whole_bar
+import pianoanchor.feature.practice.resources.practice_repair_whole_bars
 import pianoanchor.feature.practice.resources.practice_start_count_in
 import pianoanchor.feature.practice.resources.practice_tempo_percent
 import pianoanchor.feature.practice.resources.practice_wait_passed
@@ -24,6 +29,7 @@ import pianoanchor.feature.practice.resources.practice_wait_passed
 @Composable
 internal fun PreparedRunStatus(
     rung: TempoRung,
+    repair: RepairBanner?,
     onStart: () -> Unit,
     pedalHint: Boolean,
     modifier: Modifier,
@@ -35,7 +41,10 @@ internal fun PreparedRunStatus(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
-            Text(stringResource(Res.string.practice_wait_passed, tempo), style = MaterialTheme.typography.labelLarge)
+            Text(
+                if (repair == null) stringResource(Res.string.practice_wait_passed, tempo) else repairText(repair),
+                style = MaterialTheme.typography.labelLarge,
+            )
             if (pedalHint) {
                 Text(
                     stringResource(Res.string.practice_pedal_when_ready),
@@ -46,6 +55,25 @@ internal fun PreparedRunStatus(
         }
         Button(onClick = onStart) {
             Text(stringResource(Res.string.practice_start_count_in))
+        }
+    }
+}
+
+/** The prepared status line of a guided repair take: "Slips in bars 5–6. Loop them at 60 %." and its kin. */
+@Composable
+private fun repairText(repair: RepairBanner): String {
+    val percent = repair.percent.toString()
+    return when (repair) {
+        is RepairBanner.Slips -> {
+            barsText(repair.bars, Res.string.practice_repair_slips_bar, Res.string.practice_repair_slips_bars, percent)
+        }
+
+        is RepairBanner.WholePiece -> {
+            barsText(repair.bars, Res.string.practice_repair_whole_bar, Res.string.practice_repair_whole_bars, percent)
+        }
+
+        is RepairBanner.OneMore -> {
+            stringResource(Res.string.practice_repair_one_more, percent)
         }
     }
 }

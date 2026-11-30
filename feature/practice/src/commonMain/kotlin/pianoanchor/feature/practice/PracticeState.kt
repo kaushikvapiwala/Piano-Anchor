@@ -1,5 +1,6 @@
 package pianoanchor.feature.practice
 
+import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
@@ -7,6 +8,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.matcher.ClimbStep
@@ -55,6 +57,9 @@ import pianoanchor.engine.matcher.TempoRung
  * also glows no next key in Unit 0. [finishedBand] is the band of the attempt that set
  * [finishedAttemptId]. A passage with a chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is
  * whether its chords play with the click in a timed run (`docs/algorithms/play-along.md`).
+ * A Today guided step repairs its slips in place (`docs/algorithms/guidance.md`, "Guided repair"): [repair] is the
+ * line shown while the next take is [RunPhase.PREPARED], and [stuck] the card offered after
+ * `Tunables.GUIDED_REPAIR_TRIES` loop takes in a row without a clean one.
  */
 public data class PracticeState(
     val passage: Passage,
@@ -100,6 +105,8 @@ public data class PracticeState(
     val finishedBand: Band? = null,
     val noteLabels: NoteLabels? = null,
     val backingOn: Boolean = false,
+    val repair: RepairBanner? = null,
+    val stuck: StuckCard? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -199,6 +206,24 @@ public data class SpotLoopState(
     val auto: Boolean = false,
 )
 
+/** Whether the clean streak has reached the target that ends a loop. */
+internal val SpotLoopState.reachedTarget: Boolean get() = cleanLoops >= Tunables.SPOT_LOOP_CLEAN_TARGET
+
+/** Counts the saved loop [attempt] in the clean streak; [offerFull] shows the "bars are clean" card at the target. */
+internal fun PracticeState.withLoopCounted(
+    attempt: Attempt,
+    offerFull: Boolean,
+): PracticeState {
+    val loop = checkNotNull(spotLoop)
+    val clean = attempt.band == Band.CLEAN
+    val counted = loop.copy(cleanLoops = if (clean) loop.cleanLoops + 1 else 0)
+    val result = LoopResult(clean, attempt.wrongNotes, attempt.incompleteChords)
+    return copy(
+        saveFailed = false,
+        spotLoop = counted.copy(lastLoop = result, offerFull = counted.reachedTarget && offerFull),
+    )
+}
+
 /** How a finished spot loop went: [clean], else its [wrongNotes] and [incompleteChords]. */
 public data class LoopResult(
     val clean: Boolean,
@@ -265,7 +290,7 @@ public enum class RunPhase {
     /** Arming: the run counts in by itself shortly. */
     READY,
 
-    /** A guided Wait take was saved cleanly; the selected timed rung waits for an explicit start input. */
+    /** A guided take was saved; the next timed take waits for an explicit start input (pedal or Start). */
     PREPARED,
 
     /** The one-bar count-in; [PracticeState.beat] counts it. */
@@ -288,6 +313,38 @@ public data class ClimbBanner(
     val step: ClimbStep,
     val bpm: Int?,
     val wholeAgain: BarRange? = null,
+)
+
+/** The line of a prepared guided repair take; [percent] is the rung the take is at. */
+public sealed interface RepairBanner {
+    public val percent: Int
+
+    /** "Slips in bars 5–6. Loop them at 60 %." */
+    public data class Slips(
+        val bars: BarRange,
+        override val percent: Int,
+    ) : RepairBanner
+
+    /** "Bars 5–6 clean. The whole piece again at 70 %." */
+    public data class WholePiece(
+        val bars: BarRange,
+        override val percent: Int,
+    ) : RepairBanner
+
+    /** "One more at 70 %." */
+    public data class OneMore(
+        override val percent: Int,
+    ) : RepairBanner
+}
+
+/**
+ * The card after too many failed loop takes: a loop one rung [slower] (null at Wait) or Finish for now, which ends the
+ * step on the last loop take ([attemptId], graded [band]).
+ */
+public data class StuckCard(
+    val slower: TempoRung?,
+    val attemptId: String,
+    val band: Band,
 )
 
 /** What the live judge made of one score note. */

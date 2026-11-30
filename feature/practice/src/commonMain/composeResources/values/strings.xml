@@ -195,6 +195,13 @@
     <string name="practice_climb_fix_bar_wait">Slip in bar %1$s. Let's loop it in wait mode.</string>
     <string name="practice_climb_whole_bars">Bars %1$s–%2$s clean. The whole piece again.</string>
     <string name="practice_climb_whole_bar">Bar %1$s clean. The whole piece again.</string>
+    <string name="practice_repair_slips_bars">Slips in bars %1$s–%2$s. Loop them at %3$s %.</string>
+    <string name="practice_repair_slips_bar">Slip in bar %1$s. Loop it at %2$s %.</string>
+    <string name="practice_repair_whole_bars">Bars %1$s–%2$s clean. The whole piece again at %3$s %.</string>
+    <string name="practice_repair_whole_bar">Bar %1$s clean. The whole piece again at %2$s %.</string>
+    <string name="practice_repair_one_more">One more at %1$s %.</string>
+    <string name="practice_stuck_message">This spot needs a simpler version.</string>
+    <string name="practice_stuck_finish">Finish for now</string>
     <string name="results_next_tempo">Next: %1$s %</string>
     <string name="results_slower_tempo">Slower: %1$s %</string>
     <string name="results_slower_wait">Slower: Wait</string>
