@@ -1,4 +1,4 @@
-# Cloud environment for Claude Code and Codex
+# Cloud environment for Claude Code, Codex and Antigravity
 
 Claude Code cloud sessions start on a fresh machine. Without a cached environment, every session downloads the
 Android SDK, JDK 25 and about 1.3 GB of Gradle dependencies, then compiles everything and runs every test before
@@ -67,6 +67,25 @@ issues. Never commit it. If `gh auth status` fails, Claude falls back to the Git
 The Kotlin daemon fails writing under a read-only `~/.local/share/kotlin`, and four Robolectric workers exhausted
 8 GiB, hence the in-process compiler and two workers. Test tasks set no `maxParallelForks` or `maxHeapSize`, so each
 worker runs one test JVM and the worker cap alone bounds memory.
+
+## Antigravity cloud
+
+Antigravity gives each new conversation a fresh VM and runs the repository's `.agents/environment.json` `install`
+command in the repo root before the first turn: `scripts/codex_setup.sh --refresh` with
+`PIANO_ANCHOR_TOOLS=$HOME/.piano-anchor-tools`, since the VM user can only write under `/home/antigravity`. It
+installs the same checksum-verified JDK 25, Android SDK and Gradle distribution, the Gradle settings, the git
+hooks and the dependencies. `--refresh` skips the `fastCheck` warm-up, which would otherwise run on every new VM.
+`activate.sh` exports `PIANO_ANCHOR_CLOUD=true`, so pre-push skips `ciBuild` there too. The script puts the line
+that sources `activate.sh` at the top of `~/.bashrc`: Antigravity's agent commands read `~/.bashrc` through
+`BASH_ENV`, and Ubuntu's `~/.bashrc` returns early in non-interactive shells. `gh` uses the project's GitHub
+plugin, so no `GH_TOKEN` is needed. Sessions claim specs as runner `antigravity` and use the shared
+`.agents/skills/next-task/SKILL.md`.
+
+Set once in the Antigravity project (by the owner): allow these hosts, or use Turbo mode, or the setup cannot
+download anything: `services.gradle.org`, `downloads.gradle.org`, `plugins.gradle.org`,
+`maven-central.storage-download.googleapis.com`, `repo.maven.apache.org`, `repo1.maven.org`, `maven.google.com`,
+`dl.google.com`, `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com` (the JDK
+download from GitHub releases).
 
 ## After an interrupted build
 

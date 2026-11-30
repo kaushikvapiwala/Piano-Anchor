@@ -60,8 +60,9 @@ python3 -I scripts/queue_claim.py verify "$claim" "$spec" || exit $?
 python3 -I scripts/queue_claim.py release "$claim" "$spec"
 ```
 
-Use `claude-code` for a direct Claude session. For an inherited claim, verify `PIANO_ANCHOR_QUEUE_CLAIM` on
-`PIANO_ANCHOR_QUEUE_SPEC` and let the wrapper release it. A busy claim exits with status 3. An API failure
+Use `claude-code` for a direct Claude session and `antigravity` for an Antigravity session. For an inherited
+claim, verify `PIANO_ANCHOR_QUEUE_CLAIM` on `PIANO_ANCHOR_QUEUE_SPEC` and let the wrapper release it. A busy
+claim exits with status 3. An API failure
 or unreadable claim also stops implementation.
 
 ## Claim via the GitHub connector
