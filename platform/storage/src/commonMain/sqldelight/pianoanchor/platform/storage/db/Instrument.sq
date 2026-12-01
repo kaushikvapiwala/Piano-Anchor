@@ -15,6 +15,7 @@ CREATE TABLE instrument (
         AND (mfr_id IS NULL) = (version IS NULL))
 );
 
+-- Only a new row takes sustain_pedal from the insert: this ON CONFLICT update leaves a stored value alone.
 -- Replaces name, last_seen_ms and updated_at_ms (the time of this write, which sync compares); first_seen_ms keeps the earlier of the stored and the given value. The identity
 -- columns are replaced only by a given identity: all-null ones (a missed Identity Reply) keep the stored identity.
 -- The given four are all null or all set, so the coalesce keeps the table's all-or-none CHECK.
@@ -32,7 +33,7 @@ ON CONFLICT(device_id) DO UPDATE SET
     updated_at_ms = excluded.updated_at_ms;
 
 -- Like upsert, but for an unstable device id (a reused id may name another piano): the given identity always replaces
--- the stored one, all-null included, which clears it.
+-- the stored one, all-null included, which clears it. A reused id is a new piano, so it takes the given sustain_pedal too.
 upsertReplacingIdentity:
 INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms, sustain_pedal)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -44,12 +45,12 @@ ON CONFLICT(device_id) DO UPDATE SET
     version = excluded.version,
     first_seen_ms = min(instrument.first_seen_ms, excluded.first_seen_ms),
     last_seen_ms = excluded.last_seen_ms,
-    updated_at_ms = excluded.updated_at_ms;
+    updated_at_ms = excluded.updated_at_ms,
+    sustain_pedal = excluded.sustain_pedal;
 
--- Only a new row takes sustain_pedal from the insert: the ON CONFLICT updates above leave a stored value alone.
--- Sets whether a stored piano has a sustain pedal; the time is when sync compares.
+-- Sets whether a stored piano has a sustain pedal; the time is when sync compares and never goes backwards.
 setSustainPedal:
-UPDATE instrument SET sustain_pedal = ?, updated_at_ms = ? WHERE device_id = ?;
+UPDATE instrument SET sustain_pedal = ?, updated_at_ms = max(updated_at_ms, ?) WHERE device_id = ?;
 
 -- The piano seen last (the smallest device id on a tie).
 selectLatest:
