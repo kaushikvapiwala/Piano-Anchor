@@ -326,5 +326,41 @@ internal object ConceptCards {
                     "Start on C with finger 5 and cross 3 over the thumb after F; the left hand holds one chord a bar.",
                 whenMet = "Now, to finish the unit and course 2.",
             ),
+            ConceptCard(
+                Skills.MIDDLE_C_POSITION.id,
+                what = "Both thumbs share middle C: the left hand covers F to C, the right hand C to G.",
+                why = "Tunes that cross middle C pass from one hand to the other without moving either.",
+                how = "Left finger 5 on the F below middle C, both thumbs on middle C, right finger 5 on G.",
+                whenMet = "Now, and in any tune that sits around middle C.",
+            ),
+            ConceptCard(
+                Skills.HAND_SHIFT.id,
+                what = "On a rest or a long note, the hand lifts and lands in a new five-finger position.",
+                why = "Five fingers cover five keys; moving the hand reaches the rest of the keyboard.",
+                how = "Look ahead to the new first note, lift during the rest, land with the finger that plays it.",
+                whenMet = "Now, whenever a tune leaves its hand position.",
+            ),
+            ConceptCard(
+                Skills.HIGH_LEDGER_NOTES.id,
+                what = "Short ledger lines above the staff carry A, B and C above the top line.",
+                why = "High tunes run past the staff, and ledger lines extend it one line at a time.",
+                how = "Count up by step from the top line F: G above it, A on the first ledger line, then B and C.",
+                whenMet = "Now, in high melodies.",
+            ),
+            ConceptCard(
+                Skills.LOW_LEDGER_NOTES.id,
+                what = "Ledger lines below the bass staff carry E, D and C below the bottom line.",
+                why = "Bass lines dig below the staff, and ledger lines extend it downwards.",
+                how =
+                    "Count down by step from the bottom line G: F below it, E on the first ledger line, then D and C.",
+                whenMet = "Now, in low left-hand parts.",
+            ),
+            ConceptCard(
+                Skills.SHIFT_SONG.id,
+                what = "Twinkle, Twinkle with left-hand chords: the tune climbs to A, one key past the C position.",
+                why = "It puts moving the hand into a song everyone knows.",
+                how = "Start with the thumb on C; stretch finger 5 to A, then settle back into C position on F.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }

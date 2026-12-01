@@ -263,16 +263,26 @@ The goal after about three months is a mix of reading and harmony: the learner r
 units alternate reading and harmony: 8 reading, 9 harmony, 10 reading, 11 harmony, which closes course 3. The
 repertoire is as in courses 1 and 2: public-domain tunes in our own simplified arrangements, each with a rights record,
 plus original exercises, and one familiar piece per unit, played in Use. The numbering continues after concept 42.
-Unit 8 is specified in full in issue 418; units 9 to 11 are drafts until their own grill.
+Units 9 to 11 are drafts until their own grill.
 
-### Unit 8: Moving the hand (reading; specified in issue 418)
-| # | Concept | Candidate |
-|---|---|---|
-| 43 | Middle C position | |
-| 44 | Shifting the hand | |
-| 45 | Notes above the treble staff | |
-| 46 | Notes below the bass staff | |
-| 47 | A song with a shift | Twinkle, Twinkle, Little Star (1761 French tune) |
+### Unit 8: Moving the hand (reading; opens course 3)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 43 | Middle C position | Tunes that cross middle C pass from one hand to the other without moving either. | F3 up to G4 by step: the left hand from F to middle C, then the right hand from middle C. |
+| 44 | Shifting the hand | Five fingers cover five keys; moving the hand reaches the rest of the keyboard. | C E G in C position, then the hand moves up: G B D in G position. |
+| 45 | Notes above the treble staff | High tunes run past the staff, and ledger lines extend it one line at a time. | Play C6, not lit. |
+| 46 | Notes below the bass staff | Bass lines dig below the staff, and ledger lines extend it downwards. | Play C2, not lit. |
+| 47 | A song with a shift | It puts moving the hand into a song everyone knows. | Twinkle, Twinkle, Little Star, played in Use (no separate Try). |
+
+Prerequisites: middle C position needs the left-hand C position and the scale song; shifting the hand needs the
+right-hand G position and middle C position; the high ledger notes need the treble clef and shifting; the low ledger
+notes need the whole note in the bass clef and the high ledger notes; the song needs shifting and melody and chords.
+
+Passages: Thumbs on middle C (4/4, 72 BPM), Step up a position (4/4, 72 BPM), Above the staff and Below the staff (4/4,
+66 BPM), all original exercises, and Twinkle, Twinkle, Little Star (4/4, 84 BPM, public domain: sung to the French
+melody "Ah ! vous dirai-je, maman", printed in 1761, with Jane Taylor's words of 1806; this simplified melody and the
+left-hand chords are our own arrangement). Twinkle also carries the shifting skill, so playing it can pass that concept
+as Amazing Grace does for legato. Out of scope here: sight-reading level 15 and a placement piece (issue 422).
 
 ### Unit 9: Broken chords and inversions (harmony; draft until its grill, issue 421)
 | # | Concept | What it is |
