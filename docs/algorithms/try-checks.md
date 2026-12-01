@@ -112,7 +112,7 @@ itself (hold length, the beat-1 accent, the spacing of a rhythm's taps).
 | c-major-scale | C4 to C5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | g-major-scale | G4 to G5 with F#5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | lh-c-scale | C3 to C4 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
-| the ten piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; scale-song: Joy to the World) |
+| the eleven piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 

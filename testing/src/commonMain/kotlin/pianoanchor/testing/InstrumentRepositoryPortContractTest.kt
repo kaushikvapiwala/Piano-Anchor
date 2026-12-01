@@ -184,4 +184,32 @@ abstract class InstrumentRepositoryPortContractTest {
         runTest {
             assertNull(createSubject().latest())
         }
+
+    @Test
+    fun aReusedUnstableIdDoesntInheritTheOldPianosPedalSetting() =
+        runTest {
+            val repository = createSubject()
+            val unstable = piano.copy(deviceId = "sys:3")
+            repository.upsert(unstable)
+            repository.setSustainPedal("sys:3", false, later)
+            repository.upsert(unstable.copy(lastSeen = later))
+            assertEquals(unstable.copy(lastSeen = later), repository.get("sys:3"))
+        }
+
+    @Test
+    fun aNewPianoStoredWithoutAPedalReadsFalse() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano.copy(sustainPedal = false))
+            assertEquals(piano.copy(sustainPedal = false), repository.get("usb-1"))
+        }
+
+    @Test
+    fun setSustainPedalNeverMovesUpdatedAtBackwards() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano.copy(updatedAt = later))
+            repository.setSustainPedal("usb-1", false, first)
+            assertEquals(piano.copy(updatedAt = later, sustainPedal = false), repository.get("usb-1"))
+        }
 }
