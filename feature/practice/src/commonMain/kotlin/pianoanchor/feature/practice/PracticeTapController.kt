@@ -72,6 +72,7 @@ internal class PracticeTapController(
         val onPatternChange: (ClickSchedule?) -> Unit,
         val onSaveFailed: (Attempt) -> Unit,
         val onCleanTap: suspend () -> Unit,
+        val onDropped: () -> Unit,
     )
 
     /** True once the initial Tap cue has been offered or explicitly bypassed on this screen. */
@@ -108,7 +109,7 @@ internal class PracticeTapController(
                 withContext(NonCancellable) { metronome.stop() }
             }
         if (outcome == RunOutcome.Dropped) {
-            state.update { it.tapDisconnected() }
+            callbacks.onDropped()
             return
         }
         val result = tapRun.finish()
@@ -396,19 +397,3 @@ internal class PracticeTapController(
         }
     }
 }
-
-private fun PracticeState.tapDisconnected() =
-    copy(
-        connection = PracticeConnection.DISCONNECTED,
-        keysDown = emptySet(),
-        wrongKeys = emptySet(),
-        phase = RunPhase.READY,
-        beat = 0,
-        countInLeft = 0,
-        anchorNanos = null,
-        quarterBpm = null,
-        countInPulses = 0,
-        positionTicks = null,
-        liveMarks = emptyMap(),
-        tap = null,
-    )

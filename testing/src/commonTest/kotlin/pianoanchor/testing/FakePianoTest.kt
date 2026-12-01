@@ -43,6 +43,17 @@ class FakePianoTest {
         }
 
     @Test
+    fun openReadersCountsTheFlowsBeingCollected() =
+        runTest(UnconfinedTestDispatcher()) {
+            val piano = FakePiano()
+            assertEquals(0, piano.openReaders)
+            val reader = launch { piano.events(piano.device).collect { } }
+            assertEquals(1, piano.openReaders)
+            reader.cancel()
+            assertEquals(0, piano.openReaders)
+        }
+
+    @Test
     fun pressAndReleaseEmitNoteEvents() =
         runTest {
             val piano = FakePiano()

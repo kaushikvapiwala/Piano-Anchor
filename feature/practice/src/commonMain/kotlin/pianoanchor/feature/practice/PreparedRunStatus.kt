@@ -17,6 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_pedal_when_ready
+import pianoanchor.feature.practice.resources.practice_piano_back
 import pianoanchor.feature.practice.resources.practice_repair_one_more
 import pianoanchor.feature.practice.resources.practice_repair_slips_bar
 import pianoanchor.feature.practice.resources.practice_repair_slips_bars
@@ -74,6 +75,10 @@ private fun repairText(repair: RepairBanner): String {
 
         is RepairBanner.OneMore -> {
             stringResource(Res.string.practice_repair_one_more, percent)
+        }
+
+        is RepairBanner.PianoBack -> {
+            stringResource(Res.string.practice_piano_back, repair.name)
         }
     }
 }

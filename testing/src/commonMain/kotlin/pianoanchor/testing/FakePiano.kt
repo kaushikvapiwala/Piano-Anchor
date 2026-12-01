@@ -88,6 +88,9 @@ class FakePiano(
     /** Optional scripted reply: called for each [send]; non-null result is played back as incoming bytes. */
     var replyTo: (ByteArray) -> ByteArray? = { null }
 
+    /** How many `events` flows are open now (a real adapter allows one reader per input). */
+    val openReaders: Int get() = collectors.size
+
     override val inputDevices: Flow<List<MidiDevice>> get() = devices
 
     override val outputDevices: Flow<List<MidiDevice>>

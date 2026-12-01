@@ -109,8 +109,8 @@ stopped by `onStop`, through one helper that Today, the session, Songs, Pianos a
   attempts go on.
 - **Background.** When the app goes to the background (`onStop`) the helper stops and disconnects every Bluetooth
   piano it tried and every Bluetooth piano that is listed (Pianos and the onboarding connect through the same port),
-  so the phone, its settings and other apps can reach the piano. USB pianos are untouched. A run in progress ends as
-  on any disconnect ("Piano disconnected"). Coming back starts the loop again. Forget stops the loop first, so it
+  so the phone, its settings and other apps can reach the piano. USB pianos are untouched. A practice run in progress
+  is a drop like any other (see "Resume after a drop"). Coming back starts the loop again. Forget stops the loop first, so it
   does not take the piano back as soon as it is let go.
 
 ## Riding out a brief drop
@@ -135,6 +135,24 @@ its readers. It applies only to Bluetooth devices the adapter keeps connected (`
   Restart, saying "The piano disconnected for a moment. Starting again." until the next note. A spot loop restarts
   its current loop and keeps its clean streak.
 - Assumption: a reopened device keeps its id, because ids come from the Bluetooth address.
+
+## Resume after a drop
+A drop the adapter does not ride out (the flow completes or fails with `MidiDeviceUnavailableException`), and the
+background release above, end a practice run's reader. The practice screen (`PracticeViewModel`) then keeps its place
+in memory (passage, mode, rung, spot loop, guided-repair counters; no new storage):
+- It discards the partial take (nothing saved, no learner record, no Results) and shows "Reconnecting to <name>…".
+  No reader is open while it waits.
+- It waits for `PianoAutoConnect.state` to show the same piano (by id) Ready. That Ready may be stale (the drop is not
+  on the list yet) or the reopen may fail, so it waits `RESUME_RETRY_MS` (1 s) with the Ready still holding and then
+  checks that a reader really opens (a probe reader, closed again at once). Until then the banner stays "Reconnecting…",
+  and a failing reopen just waits and tries again. A different piano becoming Ready does not resume the screen.
+  Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) from the drop the banner also offers "Open Pianos", which
+  sits on top of the screen so back returns to the same checkpoint.
+- Once the piano opens it prepares the same rung: a timed rung opens one new reader and waits for the pedal or Start
+  and then counts in afresh, a Wait rung waits for its first note, a dropped listen-and-tap take returns to the Tap cue
+  (no reader until the learner taps). A pedal that was held when the link dropped needs a release first. The foreground
+  return after the background release comes back the same way.
+- A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 
 ## Still unverified (owner test T8 on the real piano)
 - The scan and connect glue on a phone; whether the piano needs re-pairing after a drop; which error codes the

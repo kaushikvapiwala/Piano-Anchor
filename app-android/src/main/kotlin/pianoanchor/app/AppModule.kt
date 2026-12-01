@@ -150,6 +150,7 @@ val appModule =
                 start.backing,
                 start.climbs,
                 guidedStep = start.guidedStep,
+                autoConnect = get(),
             ) {
                 Uuid.random().toString()
             }

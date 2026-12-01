@@ -1594,4 +1594,26 @@ public object Tunables {
      * Source: owner decision 2026-11-30 (spec #386).
      */
     public const val FIRST_NOTE_CHECK_MS: Long = 20_000
+
+    /**
+     * How long, in milliseconds, the practice screen waits for its dropped piano before the "Reconnecting" banner adds
+     * "Open Pianos".
+     *
+     * Why: a Bluetooth link usually comes back within seconds (see [BLE_RECONNECT_INITIAL_MS]); past 15 s the learner
+     * likely needs to act (switch the piano on, fix the pairing).
+     *
+     * Source: owner decision 2026-11-30 (spec #361).
+     */
+    public const val RESUME_HELP_AFTER_MS: Long = 15_000
+
+    /**
+     * How long, in milliseconds, the practice screen waits after its piano shows Ready again before it reopens the
+     * piano, and between reopen attempts that fail.
+     *
+     * Why: right after a drop the helper may still show the old Ready, and a link that just came back may fail the
+     * first open; a short pause lets the list settle and keeps a failing reopen from spinning.
+     *
+     * Source: matches [BLE_RECONNECT_INITIAL_MS], the adapter's first reopen wait (spec #361 review).
+     */
+    public const val RESUME_RETRY_MS: Long = 1_000
 }
