@@ -206,7 +206,8 @@ public class AndroidMidiAdapter internal constructor(
 
     override suspend fun otherPaired(): List<MidiDevice> {
         if (system.bluetoothProblem() != null) return emptyList()
-        val excluded = known().map { it.id }.toSet() + listed.first().map { it.device.id } + lastPiano()?.id
+        // known() already leaves out listed devices and a Bluetooth last piano
+        val excluded = known().map { it.id }.toSet() + listed.first().map { it.device.id }
         return system
             .otherBondedBluetooth()
             .map { it.toDevice() }

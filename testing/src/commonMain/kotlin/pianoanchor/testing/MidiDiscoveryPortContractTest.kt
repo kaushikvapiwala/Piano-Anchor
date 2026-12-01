@@ -287,6 +287,15 @@ abstract class MidiDiscoveryPortContractTest {
         }
 
     @Test
+    fun otherPairedListsADeviceOfferedTwiceOnce() =
+        runTest {
+            val h = harness()
+            h.makeOtherPaired(h.device)
+            h.makeOtherPaired(h.device)
+            assertEquals(listOf(h.device), h.discovery.otherPaired())
+        }
+
+    @Test
     fun otherPairedIsEmptyWithoutBluetooth() =
         runTest {
             val h = harness()

@@ -5,6 +5,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Term | Meaning |
 |---|---|
 | Known piano | A Bluetooth piano the phone already knows without a scan: bonded to the phone with the BLE MIDI service in its cached services, or connected by this app before (`MidiDiscoveryPort.known()`). Pianos lists them under "Paired with this phone", and auto-connect tries them. |
+| Other paired device | A bonded Bluetooth LE or dual-mode device with an empty or unknown service cache, offered for an explicit "Try as piano" (`MidiDiscoveryPort.otherPaired()`); never auto-connected, validated by `connect`. |
 | Ready | The selected piano is listed by `MidiInputPort.inputDevices` (`AutoConnectState.Ready`); Today's chip, session flow and pedal starts read only this device, never another listed input. |
 | First-note check | Pianos' confirmation of a chosen input that is not remembered: the first Note On from it remembers it (`PianoAutoConnect.use`); after `FIRST_NOTE_CHECK_MS` without one nothing is remembered ("No notes from <name>"). Pedal and other messages don't count. |
 | Selected piano | The piano the learner chose (`Settings.lastPiano` when listed), or the sole listed input when nothing is remembered (`PianoAutoConnect`). With several listed and none remembered the state is `Ambiguous`. |

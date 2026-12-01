@@ -19,18 +19,22 @@ class AndroidMidiAdapterOtherPairedTest {
 
     @Test
     fun `bonded LE with empty uuids is other paired`() {
-        assertTrue(mayBeUnrecordedMidi(leOrDual = true, serviceUuids = emptyList()))
+        assertTrue(classifyBonded(leOrDual = true, serviceUuids = emptyList()) == BondedKind.MAY_BE_MIDI)
     }
 
     @Test
     fun `bonded LE with null uuids is other paired`() {
-        assertTrue(mayBeUnrecordedMidi(leOrDual = true, serviceUuids = null))
+        assertTrue(classifyBonded(leOrDual = true, serviceUuids = null) == BondedKind.MAY_BE_MIDI)
     }
 
     @Test
     fun `classic-only bonded device is never offered`() {
-        assertFalse(mayBeUnrecordedMidi(leOrDual = false, serviceUuids = null))
-        assertFalse(mayBeUnrecordedMidi(leOrDual = false, serviceUuids = emptyList()))
+        assertEquals(BondedKind.NOT_OFFERED, classifyBonded(leOrDual = false, serviceUuids = null))
+        assertEquals(BondedKind.NOT_OFFERED, classifyBonded(leOrDual = false, serviceUuids = emptyList()))
+        assertEquals(
+            BondedKind.NOT_OFFERED,
+            classifyBonded(leOrDual = false, serviceUuids = listOf(BLE_MIDI_SERVICE_UUID)),
+        )
     }
 
     @Test
@@ -40,8 +44,26 @@ class AndroidMidiAdapterOtherPairedTest {
             val adapter = AndroidMidiAdapter(system, backgroundScope)
             assertEquals(listOf(device), adapter.known())
             assertEquals(emptyList(), adapter.otherPaired())
-            assertFalse(mayBeUnrecordedMidi(leOrDual = true, serviceUuids = listOf("03b80e5a")))
+            assertEquals(
+                BondedKind.KNOWN_MIDI,
+                classifyBonded(leOrDual = true, serviceUuids = listOf(BLE_MIDI_SERVICE_UUID.lowercase())),
+            )
         }
+
+    @Test
+    fun `the classes are disjoint and a device with only other services is not offered`() {
+        val other = listOf("0000180F-0000-1000-8000-00805F9B34FB")
+        assertEquals(BondedKind.NOT_OFFERED, classifyBonded(leOrDual = true, serviceUuids = other))
+        assertEquals(
+            BondedKind.KNOWN_MIDI,
+            classifyBonded(leOrDual = true, serviceUuids = other + BLE_MIDI_SERVICE_UUID),
+        )
+        val kinds = listOf(null, emptyList(), other, listOf(BLE_MIDI_SERVICE_UUID)).map { classifyBonded(true, it) }
+        assertEquals(
+            listOf(BondedKind.MAY_BE_MIDI, BondedKind.MAY_BE_MIDI, BondedKind.NOT_OFFERED, BondedKind.KNOWN_MIDI),
+            kinds,
+        )
+    }
 
     @Test
     fun `other paired leaves out the last piano and repeats`() =

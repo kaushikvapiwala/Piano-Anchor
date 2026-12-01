@@ -179,9 +179,9 @@ class FakePiano(
         if (bluetoothProblem != null) {
             emptyList()
         } else {
-            otherPaired.filter { other ->
-                devices.value.none { it.id == other.id } && bonded.none { it.id == other.id }
-            }
+            otherPaired
+                .filter { other -> devices.value.none { it.id == other.id } && bonded.none { it.id == other.id } }
+                .distinctBy { it.id }
         }
 
     /**
