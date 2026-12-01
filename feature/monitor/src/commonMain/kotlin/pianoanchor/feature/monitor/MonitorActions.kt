@@ -10,6 +10,7 @@ import pianoanchor.core.model.MidiDevice
 public data class MonitorActions(
     val onSelect: (MidiDevice) -> Unit = {},
     val onScan: () -> Unit = {},
+    val onCheckPiano: (MidiDevice) -> Unit = {},
     val onConnect: (MidiDevice) -> Unit = {},
     val onForget: () -> Unit = {},
     val onStartRecording: () -> Unit = {},

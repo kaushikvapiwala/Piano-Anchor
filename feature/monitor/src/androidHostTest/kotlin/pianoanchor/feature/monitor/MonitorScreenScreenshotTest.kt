@@ -95,6 +95,41 @@ class MonitorScreenScreenshotTest {
         )
 
     @Test
+    fun choosePianoCard() =
+        capture(
+            "choose",
+            MonitorState(
+                devices = listOf(usbPiano, blePiano),
+                autoConnect = AutoConnectState.Ambiguous(listOf(usbPiano, blePiano)),
+                choose = listOf(usbPiano, blePiano),
+            ),
+        )
+
+    @Test
+    fun firstNoteCheckWaiting() =
+        capture(
+            "check_waiting",
+            MonitorState(
+                devices = listOf(usbPiano, blePiano),
+                selected = blePiano,
+                connection = Connection.CONNECTED,
+                check = PianoCheck.Waiting(blePiano),
+            ),
+        )
+
+    @Test
+    fun firstNoteCheckNoNotes() =
+        capture(
+            "check_no_notes",
+            MonitorState(
+                devices = listOf(usbPiano, blePiano),
+                selected = blePiano,
+                connection = Connection.CONNECTED,
+                check = PianoCheck.NoNotes(blePiano),
+            ),
+        )
+
+    @Test
     fun scanFailed() = capture("scan_failed", MonitorState(error = MonitorError.SCAN_FAILED))
 
     @Test

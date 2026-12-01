@@ -1584,4 +1584,14 @@ public object Tunables {
      * Source: owner spec #441 (2026-11-30), starting value to tune from dogfood.
      */
     public const val TAP_GOOD_MAX_EXTRAS: Int = 2
+
+    /**
+     * How long, in milliseconds, the first-note check waits for a Note On from the piano the learner just chose before
+     * it gives up with "No notes from <name>" (nothing is remembered).
+     *
+     * Why: long enough to reach the piano and press a key, short enough that a silent wrong input is caught.
+     *
+     * Source: owner decision 2026-11-30 (spec #386).
+     */
+    public const val FIRST_NOTE_CHECK_MS: Long = 20_000
 }

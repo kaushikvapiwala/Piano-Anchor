@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.midi.AutoConnectState
+import pianoanchor.engine.midi.ready
 import pianoanchor.feature.monitor.resources.Res
 import pianoanchor.feature.monitor.resources.monitor_action_dismiss
 import pianoanchor.feature.monitor.resources.monitor_action_enable_bluetooth
@@ -73,6 +74,8 @@ import pianoanchor.feature.monitor.resources.monitor_status_connecting
 import pianoanchor.feature.monitor.resources.monitor_status_none
 import pianoanchor.feature.monitor.resources.monitor_status_reconnecting
 import pianoanchor.feature.monitor.resources.monitor_title
+import pianoanchor.feature.monitor.resources.monitor_use_this_piano
+import pianoanchor.feature.monitor.resources.monitor_use_this_piano_device
 
 /** The panes split the width about 45/55, left to right. */
 private const val LEFT_PANE_WEIGHT = 0.45f
@@ -121,6 +124,8 @@ private fun LazyListScope.devices(
     state: MonitorState,
     actions: MonitorActions,
 ) {
+    if (state.choose.isNotEmpty()) item { ChoosePianoCard(state.choose, actions.onCheckPiano) }
+    state.check?.let { check -> item { PianoCheckText(check) } }
     item { SectionTitle(Res.string.monitor_devices) }
     if (state.devices.isEmpty()) item { Text(stringResource(Res.string.monitor_no_devices)) }
     if (state.sleepHint) item { Text(stringResource(Res.string.monitor_sleep_hint)) }
@@ -133,6 +138,7 @@ private fun LazyListScope.devices(
             selected = device.id == state.selected?.id,
             onSelect = { actions.onSelect(device) },
             onForget = actions.onForget.takeIf { device.id == state.lastPiano?.id },
+            onUse = { actions.onCheckPiano(device) }.takeIf { device.id != state.autoConnect.ready?.id },
         )
     }
     item {
@@ -185,6 +191,7 @@ private fun DeviceRow(
     selected: Boolean,
     onSelect: () -> Unit,
     onForget: (() -> Unit)?,
+    onUse: (() -> Unit)?,
 ) {
     val description = stringResource(Res.string.monitor_select_device, device.name)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -199,6 +206,12 @@ private fun DeviceRow(
         ) {
             RadioButton(selected = selected, onClick = null)
             Text(device.name, modifier = Modifier.padding(start = 8.dp))
+        }
+        if (onUse != null) {
+            val useDescription = stringResource(Res.string.monitor_use_this_piano_device, device.name)
+            TextButton(onClick = onUse, modifier = Modifier.semantics { contentDescription = useDescription }) {
+                Text(stringResource(Res.string.monitor_use_this_piano))
+            }
         }
         if (onForget != null) {
             val forgetDescription = stringResource(Res.string.monitor_forget_device, device.name)

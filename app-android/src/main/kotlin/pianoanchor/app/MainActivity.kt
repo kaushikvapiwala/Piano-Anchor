@@ -139,9 +139,13 @@ internal sealed interface Destination {
     /** The start screen. */
     data object Today : Destination
 
-    /** The pianos (the note monitor), opened from a rail; back returns to the screen that opened it ([from]). */
+    /**
+     * The pianos (the note monitor), opened from a rail; back returns to the screen that opened it ([from]). With
+     * [check], it runs the first-note check on that device when it opens.
+     */
     data class Monitor(
         val from: Destination,
+        val check: MidiDevice? = null,
     ) : Destination
 
     /**
@@ -378,7 +382,7 @@ private fun Navigation(
                 },
                 toSongs = { go(Destination.Songs) },
                 toProgress = { go(Destination.Progress) },
-                toPianos = { go(Destination.Monitor(from = current)) },
+                toPianos = { device -> go(Destination.Monitor(from = current, check = device)) },
                 toSettings = { go(Destination.Settings(from = current)) },
                 toLesson = { device, skillId -> go(Destination.Lesson(device, skillId)) },
             )
@@ -390,6 +394,9 @@ private fun Navigation(
 
         is Destination.Monitor -> {
             MonitorRoute(
+                check = current.check,
+                // Consumed once: coming back from Practice or Calibrate must not run the check again.
+                onCheckStarted = { go(Destination.Monitor(from = current.from)) },
                 onBack = { go(current.from) },
                 onPractice = { go(Destination.Practice(it, from = current)) },
                 onCalibrate = { go(Destination.Calibrate(it, returnTo = current)) },
@@ -533,6 +540,8 @@ private fun OnboardingNavigation(
         )
     } else {
         MonitorRoute(
+            check = null,
+            onCheckStarted = {},
             onBack = { go((current as Destination.OnboardingPianos).onboarding) },
             // No way out of the onboarding but back: it must be finished first.
             onPractice = null,
@@ -949,7 +958,7 @@ private fun TodayRoute(
     toSession: () -> Unit,
     toSongs: () -> Unit,
     toProgress: () -> Unit,
-    toPianos: () -> Unit,
+    toPianos: (check: MidiDevice?) -> Unit,
     toSettings: () -> Unit,
     toLesson: (MidiDevice, String) -> Unit,
 ) {
@@ -969,7 +978,7 @@ private fun TodayRoute(
     }
     val onSongs = { release { toSongs() } }
     val onProgress = { release { toProgress() } }
-    val onPianos = { release { toPianos() } }
+    val onPianos = { release { toPianos(null) } }
     val onSettings = { release { toSettings() } }
     // Start runs the whole session (less the steps switched off); with no piano it opens Pianos.
     val startSession = { skipped: Set<Int> ->
@@ -990,6 +999,8 @@ private fun TodayRoute(
     }
     // A tap of the sustain pedal starts the session, as its button does.
     LaunchedEffect(viewModel) { viewModel.pedalStarts.collect { startSession(emptySet()) } }
+    // The chip's "Use <piano>" opens Pianos, which checks that piano with its first note.
+    LaunchedEffect(viewModel) { viewModel.pianoChecks.collect { device -> release { toPianos(device) } } }
     TodayScreen(
         state,
         TodayActions(
@@ -1160,6 +1171,8 @@ private class RouteViewModelStoreOwner : ViewModelStoreOwner {
 /** Platform glue for the note monitor: Bluetooth permission, settings intents and the SAF export. */
 @Composable
 private fun MonitorRoute(
+    check: MidiDevice?,
+    onCheckStarted: () -> Unit,
     onBack: () -> Unit,
     onPractice: ((MidiDevice) -> Unit)?,
     onCalibrate: ((MidiDevice) -> Unit)?,
@@ -1167,7 +1180,16 @@ private fun MonitorRoute(
 ) {
     val state by viewModel.state.collectAsState()
     // Coming back from practice: reopen the piano the monitor closed for it.
-    LaunchedEffect(viewModel) { viewModel.setDeviceOpen(true) }
+    // With a piano to check, the check opens it itself: reopening the old one first would be a second reader.
+    LaunchedEffect(viewModel) { if (check == null) viewModel.setDeviceOpen(true) }
+    // Today's "Use <piano>" chip opens Pianos with the piano to check; leaving ends the check.
+    LaunchedEffect(viewModel, check) {
+        check?.let {
+            viewModel.checkPiano(it)
+            onCheckStarted()
+        }
+    }
+    DisposableEffect(viewModel) { onDispose { viewModel.cancelCheck() } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Today's cards open Practice on this piano: close the monitor's reader first (one reader per input).
@@ -1189,6 +1211,7 @@ private fun MonitorRoute(
             MonitorActions(
                 onSelect = viewModel::select,
                 onScan = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
+                onCheckPiano = viewModel::checkPiano,
                 onConnect = viewModel::connect,
                 onForget = viewModel::forget,
                 onStartRecording = viewModel::startRecording,

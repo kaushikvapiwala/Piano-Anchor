@@ -64,8 +64,8 @@ private const val NANOS_PER_MILLI = 1_000_000.0
  * Today: composes the day's session from [learner]'s plan and the budget in [settings], with each passage's history
  * from [attempts], and follows the selected piano from [autoConnect] (with its latency offset from [calibration]) and
  * what [autoConnect] is doing about connecting one (the host starts and stops it with the app's foreground; Today only
- * shows it and lets the learner pick an offered alternative via [use]). Counts the practice days for the weekly goal
- * and the 16-day exit-check line from local attempts and ear reviews.
+ * shows it and lets the learner pick an offered alternative via [use], which opens Pianos to check it). Counts the
+ * practice days for the weekly goal and the 16-day exit-check line from local attempts and ear reviews.
  * The day and the greeting follow [clock] in [zone]. A store that can't be read leaves [TodayState.storageFailed]
  * until [refresh].
  *
@@ -99,6 +99,10 @@ public class TodayViewModel(
 
     /** Each time a pedal tap asks to start the session; the host starts it as the Start button does. */
     public val pedalStarts: Flow<Unit> = pedalRequests.receiveAsFlow()
+    private val checkRequests = Channel<MidiDevice>(Channel.BUFFERED)
+
+    /** Each device the learner chose with the chip: the host opens Pianos with it to check. */
+    public val pianoChecks: Flow<MidiDevice> = checkRequests.receiveAsFlow()
     private var pedalReader: Job? = null
     private var released = false
     private var pedalAsked = false
@@ -125,9 +129,12 @@ public class TodayViewModel(
         load = viewModelScope.launch { loadToday() }
     }
 
-    /** Remembers [device] as the selected piano so it becomes Ready. */
+    /**
+     * The chip's "Use <other>": asks the host to open Pianos and run the first-note check on [device] (it is
+     * remembered only once a note arrives from it), via [pianoChecks].
+     */
     public fun use(device: MidiDevice) {
-        viewModelScope.launch { autoConnect.use(device) }
+        checkRequests.trySend(device)
     }
 
     /**

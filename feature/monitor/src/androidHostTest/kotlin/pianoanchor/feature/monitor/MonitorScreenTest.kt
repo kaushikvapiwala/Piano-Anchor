@@ -178,6 +178,28 @@ class MonitorScreenTest {
         }
 
     @Test
+    fun theChooseCardAndUseButtonsStartTheFirstNoteCheck() =
+        runComposeUiTest {
+            val usb = MidiDevice("usb-1", "Digital Piano")
+            val ble = MidiDevice("ble-1", "FP-30X", pianoanchor.core.model.MidiTransport.BLUETOOTH)
+            val checked = mutableListOf<MidiDevice>()
+            setContent {
+                PianoAnchorTheme {
+                    MonitorScreen(
+                        MonitorState(devices = listOf(usb, ble), choose = listOf(usb, ble)),
+                        MonitorActions(onCheckPiano = { checked += it }),
+                    )
+                }
+            }
+
+            onNodeWithText("Which piano are you playing?").assertExists()
+            onNodeWithText("FP-30X · BLE").performClick()
+            onAllNodesWithText("Use this piano")[0].performClick()
+
+            assertEquals(listOf(ble, usb), checked)
+        }
+
+    @Test
     fun kitButtonIsDisabledWithoutARecording() =
         runComposeUiTest {
             setContent { PianoAnchorTheme { MonitorScreen(MonitorState(), MonitorActions()) } }

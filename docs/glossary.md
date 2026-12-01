@@ -6,6 +6,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 |---|---|
 | Known piano | A Bluetooth piano the phone already knows without a scan: bonded to the phone with the BLE MIDI service in its cached services, or connected by this app before (`MidiDiscoveryPort.known()`). Pianos lists them under "Paired with this phone", and auto-connect tries them. |
 | Ready | The selected piano is listed by `MidiInputPort.inputDevices` (`AutoConnectState.Ready`); Today's chip, session flow and pedal starts read only this device, never another listed input. |
+| First-note check | Pianos' confirmation of a chosen input that is not remembered: the first Note On from it remembers it (`PianoAutoConnect.use`); after `FIRST_NOTE_CHECK_MS` without one nothing is remembered ("No notes from <name>"). Pedal and other messages don't count. |
 | Selected piano | The piano the learner chose (`Settings.lastPiano` when listed), or the sole listed input when nothing is remembered (`PianoAutoConnect`). With several listed and none remembered the state is `Ambiguous`. |
 | Accent | The click on the first beat of each bar, higher than the others (`METRONOME_ACCENT_HZ`), so the bar can be heard. |
 | Accuracy | How cleanly a completed attempt was played by pitch: steps / (steps + wrong notes + incomplete chords), from 0 to 1 (`docs/algorithms/grading.md`). |
