@@ -161,6 +161,9 @@ private val F_INVERSION_NOTES = listOf(A_BELOW_LOW_C, LOW_C, F_ABOVE_LOW_C)
 /** The start of Amazing Grace in the scene's key range: G C E C E D. */
 private val GRACE_START = listOf(55, 60, 64, 60, 64, 62)
 
+/** The start of Evening song: E F G F E. */
+private val EVENING_START = listOf(64, 65, 67, 65, 64)
+
 private const val SCALE_AT_MS = 250
 private const val SCALE_NOTE_MS = 430
 private const val SCALE_LIGHT_MS = SCALE_NOTE_MS - 30
@@ -667,6 +670,15 @@ internal object CardScenes {
             "The right hand lights G, C, E, C, E and D, the start of Amazing Grace.",
         )
 
+    private val legatoSong =
+        CardScene(
+            SceneStage(G_ABOVE_LOW_C..G_ABOVE_MIDDLE_C, hand = SceneHand.RIGHT),
+            EVENING_START.mapIndexed { i, note ->
+                cue(RHODY_START_MS + i * GRACE_NOTE_MS, GRACE_NOTE_MS, LightKey(note))
+            } + cue(RHODY_START_MS, CAPTION_END_MS - RHODY_START_MS, Caption("Evening song")),
+            "The right hand lights E, F, G, F and E, joined with no gap, the start of Evening song.",
+        )
+
     private val thumbUnder =
         CardScene(
             SceneStage(60..69, hand = SceneHand.RIGHT),
@@ -745,6 +757,7 @@ internal object CardScenes {
             Skills.SUSTAIN_PEDAL.id to sustainPedal,
             Skills.PEDAL_CHANGES.id to pedalChanges,
             Skills.PEDAL_SONG.id to pedalSong,
+            Skills.LEGATO_SONG.id to legatoSong,
             Skills.THUMB_UNDER.id to thumbUnder,
             Skills.C_MAJOR_SCALE.id to cMajorScale,
             Skills.G_MAJOR_SCALE.id to gMajorScale,
