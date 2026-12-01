@@ -23,10 +23,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 /** The monitor's Practice, Calibrate and back buttons: shown unless the composition root passes null. */
 @OptIn(ExperimentalTestApi::class)
@@ -115,6 +117,35 @@ class MonitorScreenTest {
             onNodeWithContentDescription("Other paired Bluetooth devices, expanded").assertExists()
             onNodeWithContentDescription("Try Mystery as piano").performClick()
             assertEquals(mystery, tried)
+        }
+
+    @Test
+    fun theSustainPedalSwitchIsShownForAStoredPianoAndTurnsItOff() =
+        runComposeUiTest {
+            val seen = Instant.fromEpochSeconds(1_000)
+            val calls = mutableListOf<Boolean>()
+            setContent {
+                PianoAnchorTheme {
+                    MonitorScreen(
+                        MonitorState(instrument = Instrument("usb:1", "FP-30X", null, seen, seen)),
+                        MonitorActions(onSetSustainPedal = { calls += it }),
+                    )
+                }
+            }
+            onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Sustain pedal"))
+            onNodeWithText("Off skips the pedal lessons on this piano until its pedal is pressed.").assertExists()
+
+            onNodeWithText("Sustain pedal").performClick()
+
+            assertEquals(listOf(false), calls)
+        }
+
+    @Test
+    fun noSustainPedalSwitchWithoutAStoredPiano() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { MonitorScreen(MonitorState(), MonitorActions()) } }
+
+            onNodeWithText("Sustain pedal").assertDoesNotExist()
         }
 
     @Test

@@ -32,11 +32,13 @@ import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.NoteNameStage
 import pianoanchor.engine.lesson.TryTiming
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeMetronome
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
+import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -95,6 +97,8 @@ class LessonViewModelTest {
             metronome,
             settings,
             attempts,
+            FakeInstrumentRepository(),
+            FakeWallClock(Instant.parse("2026-11-15T09:00:00Z")),
             LearnerModel(Curriculum.graph, learnerRepository),
             NoteLabelsUseCase(settings, attempts, LearnerModel(Curriculum.graph, learnerRepository), TimeZone.UTC),
             piano.clock,

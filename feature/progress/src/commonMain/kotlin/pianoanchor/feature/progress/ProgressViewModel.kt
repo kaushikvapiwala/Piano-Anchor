@@ -23,11 +23,13 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.ports.AttemptRepositoryPort
+import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.profile
 import pianoanchor.engine.progress.TakeLane
 import pianoanchor.engine.progress.TakePlayer
@@ -59,6 +61,7 @@ public class ProgressViewModel(
     private val tone: TonePort,
     private val clock: Clock,
     private val zone: TimeZone,
+    private val instruments: InstrumentRepositoryPort,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val weekStatus = WeekStatusUseCase(attempts, learner, zone)
@@ -117,11 +120,13 @@ public class ProgressViewModel(
             val stored = settings.settings.first()
             // The last day of the shown week that has happened: today for this week, else its Sunday.
             val lastDay = minOf(today, monday.plus(DAYS_PER_WEEK - 1, DateTimeUnit.DAY))
+            // Progress has no Ready piano: the piano seen last decides.
+            val pedal = PianoPedal.has(instruments, deviceId = null)
             val week = weekStatus.load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks).status
             val minutes = attempts.minutesByDay(monday.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), zone)
             val days = (0 until DAYS_PER_WEEK).map { monday.plus(it, DateTimeUnit.DAY) }
             val (weekHighlights, compare) =
-                withContext(analysisDispatcher) { highlights.of(monday, today, week) to findCompare() }
+                withContext(analysisDispatcher) { highlights.of(monday, today, week, pedal) to findCompare() }
             mutableState.update {
                 it.copy(
                     week = week,

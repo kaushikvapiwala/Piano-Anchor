@@ -21,11 +21,13 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.TryTiming
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeMetronome
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
+import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** The Try's clean reps in a row (`tryRepsNeeded`): when it passes, resets and restarts. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +62,8 @@ class LessonViewModelTryRepsTest {
             metronome,
             settings,
             FakeAttemptRepository(),
+            FakeInstrumentRepository(),
+            FakeWallClock(Instant.parse("2026-11-15T09:00:00Z")),
             LearnerModel(Curriculum.graph, FakeLearnerRepository()),
             NoteLabelsUseCase(
                 settings,

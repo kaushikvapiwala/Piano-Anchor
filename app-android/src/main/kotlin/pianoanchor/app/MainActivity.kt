@@ -836,6 +836,7 @@ private fun LessonRoute(
             onPlayIt = { playIt() },
             onNextLesson = { nextLesson() },
             onDone = { leave(home()) },
+            onNoPedal = viewModel::noPedal,
         ),
     )
 }
@@ -1331,6 +1332,7 @@ private fun MonitorRoute(
                 onEnableBluetooth = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
                 onOpenBluetoothSettings = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
                 onDismissError = viewModel::dismissError,
+                onSetSustainPedal = viewModel::setSustainPedal,
                 onBack = { scope.handOverPiano(viewModel, onBack) },
                 // An input has one reader: the next screen opens the piano once the monitor has closed it.
                 onPractice = onPractice?.let { go -> { device -> scope.handOverPiano(viewModel) { go(device) } } },

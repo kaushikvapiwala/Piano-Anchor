@@ -61,6 +61,7 @@
     <string name="lesson_recap_done">You've finished the course!</string>
     <string name="lesson_recap_not_passed">%1$s isn’t passed yet: play its Try and Use to pass it. It stays next on Today.</string>
     <string name="lesson_next_lesson">Next lesson</string>
+    <string name="lesson_no_pedal">No pedal on this piano</string>
     <string name="lesson_done">Done</string>
     <string name="lesson_keys_label">Keys</string>
     <string name="quiz_header">Quiz %1$s of %2$s</string>

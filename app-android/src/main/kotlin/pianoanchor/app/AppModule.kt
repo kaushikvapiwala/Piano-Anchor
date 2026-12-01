@@ -185,7 +185,22 @@ val appModule =
             }
         }
         viewModel { (device: MidiDevice, skillId: String, startAt: LessonStep?) ->
-            LessonViewModel(device, skillId, get(), get(), get(), get(), get(), get(), get(), get(), get(), startAt)
+            LessonViewModel(
+                device,
+                skillId,
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                startAt,
+            )
         }
         viewModel { (device: MidiDevice, quizzes: List<Quiz>) ->
             QuizViewModel(
@@ -232,7 +247,7 @@ val appModule =
             )
         }
         viewModel { SongsViewModel(get(), get(), get(), get(), get(), get()) }
-        viewModel { ProgressViewModel(get(), get(), get(), get(), get(), get()) }
+        viewModel { ProgressViewModel(get(), get(), get(), get(), get(), get(), get()) }
         viewModel {
             TodayViewModel(
                 get(),

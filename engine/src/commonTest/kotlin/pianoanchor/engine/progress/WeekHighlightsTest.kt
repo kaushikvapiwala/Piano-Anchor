@@ -16,6 +16,7 @@ import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.Settings
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.session.PassageHistory
@@ -51,12 +52,15 @@ class WeekHighlightsTest {
     private fun highlights(pieces: List<Passage> = listOf(piece)) = WeekHighlights(attempts, learner, zone, pieces)
 
     /** The highlights of the week from [weekStart], with the status loaded as Progress loads it. */
-    private suspend fun WeekHighlights.of(weekStart: LocalDate): WeekHighlightsView {
+    private suspend fun WeekHighlights.of(
+        weekStart: LocalDate,
+        pedal: Boolean = true,
+    ): WeekHighlightsView {
         val today = clock.now().toLocalDateTime(zone).date
         val stored = settings.settings.first()
         val lastDay = minOf(today, weekStart.plus(6, DateTimeUnit.DAY))
         val status = WeekStatusUseCase(attempts, learner, zone).load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks)
-        return of(weekStart, today, status.status)
+        return of(weekStart, today, status.status, pedal)
     }
 
     private var count = 0
@@ -296,6 +300,26 @@ class WeekHighlightsTest {
                 )
             assertEquals(CourseProgress.next(Curriculum, passed), highlights().of(monday).nextConcept)
             assertNull(highlights().of(lastMonday).nextConcept)
+        }
+
+    @Test
+    fun `next skips the pedal concepts without a pedal`() =
+        runTest {
+            CourseProgress
+                .skills(Curriculum)
+                .takeWhile { it != Skills.SUSTAIN_PEDAL }
+                .forEach {
+                    run(
+                        Curriculum.passages.first { p ->
+                            it.id in p.skills
+                        },
+                        "2026-11-10T10:00:00Z",
+                        clean = true,
+                    )
+                }
+
+            assertEquals(Skills.SUSTAIN_PEDAL, highlights().of(monday).nextConcept)
+            assertEquals(Skills.LEGATO_SONG, highlights().of(monday, pedal = false).nextConcept)
         }
 
     @Test

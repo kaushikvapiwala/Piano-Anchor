@@ -20,17 +20,20 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.TryTiming
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeMetronome
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
+import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 private const val NANOS_PER_MS = 1_000_000L
 private const val DEMO_DONE_MS = 20_000L
@@ -62,6 +65,8 @@ class LessonViewModelPedalTryTest {
             FakeMetronome(piano.clock),
             settings,
             FakeAttemptRepository(),
+            FakeInstrumentRepository(),
+            FakeWallClock(Instant.parse("2026-11-15T09:00:00Z")),
             LearnerModel(Curriculum.graph, FakeLearnerRepository()),
             NoteLabelsUseCase(
                 settings,
