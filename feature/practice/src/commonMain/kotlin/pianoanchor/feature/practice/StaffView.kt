@@ -110,6 +110,9 @@ private val CURSOR_OVERHANG = 23.dp
 internal const val TAG_SP = 11
 internal val TAG_GAP = 20.dp
 
+/** The gap between a chord symbol's foot and the treble staff's top line. */
+private val SYMBOL_ABOVE = 14.dp
+
 /** Staff positions (half spaces above E4) of each staff's bottom and top line; ledger lines start beyond them. */
 internal const val TREBLE_BOTTOM = 0
 private const val TREBLE_TOP = 8
@@ -134,7 +137,7 @@ private const val TIME_BOTTOM_ABOVE_BOTTOM = 2
  * onset ([staffLayout]) and coloured by the matching [steps] entry's [StepStatus], hollow from a half note up, with
  * stems, flags, beams, augmentation dots, accidentals and rests; bar lines and a final double bar, a cursor left of
  * the waiting step and a legend. Every music glyph is Bravura. TalkBack reads one description: the time signature (and
- * key), the notes and the one being waited for.
+ * key), the notes and the one being waited for; a lead sheet adds "Bar 2: chord F." for each bar a chord starts in.
  */
 @Composable
 internal fun StaffView(
@@ -175,6 +178,7 @@ internal fun StaffView(
             }
             painter.drawStaves(passage.keySignature.sharps, timeNumbers)
             painter.drawRests()
+            painter.drawChordSymbols(chordSymbolStyle(colors))
             drawPedalMarks(layout, colors.staffLine, painter.y(engraved.pedalBase) + PEDAL_BELOW.toPx())
             steps.forEachIndexed { i, step ->
                 val x = layout.noteX[i].dp.toPx()
@@ -278,6 +282,19 @@ internal class StaffPainter(
         baselineY: Float,
     ) = glyph(text, color).let {
         scope.drawText(it, topLeft = Offset(x - it.size.width / 2f, baselineY - it.firstBaseline))
+    }
+
+    /** The chord symbols of a lead sheet above the top staff, each left-aligned at its layout x. */
+    fun drawChordSymbols(
+        style: TextStyle,
+        visible: ClosedFloatingPointRange<Float> = 0f..Float.MAX_VALUE,
+    ) = with(scope) {
+        engraved.chordSymbols.forEachIndexed { i, symbol ->
+            val x = layout.symbolX[i]
+            if (x !in visible) return@forEachIndexed
+            val text = measurer.measure(symbol.text, style)
+            drawText(text, topLeft = Offset(x.dp.toPx(), y(top) - SYMBOL_ABOVE.toPx() - text.size.height))
+        }
     }
 
     /** Lines, clef, key signature and time signature of each staff, then the bar lines. */
@@ -472,10 +489,11 @@ internal fun staffDescription(
             val template = if (timed) Res.string.practice_staff_cursor else Res.string.practice_staff_waiting
             stringResource(template, staffName, timeText, names, waiting.notes.chordName())
         }
+    val withChords = text + chordsText(engraved)
     return when {
-        engraved.pedal.isEmpty() -> text
-        engraved.pedalEachBar -> "$text ${stringResource(Res.string.practice_staff_pedal_each_bar)}"
-        else -> "$text ${stringResource(Res.string.practice_staff_pedal)}"
+        engraved.pedal.isEmpty() -> withChords
+        engraved.pedalEachBar -> "$withChords ${stringResource(Res.string.practice_staff_pedal_each_bar)}"
+        else -> "$withChords ${stringResource(Res.string.practice_staff_pedal)}"
     }
 }
 

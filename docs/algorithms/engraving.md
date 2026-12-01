@@ -86,3 +86,13 @@ TalkBack adds "Pedal changes each bar." when every bar starts a span (`Engraved.
 When a passage has a pickup, engraving keeps the padded onsets for timing and returns bar 0 at its written start
 and length. Its shorter tick span gives the staff layout the width to draw. Engraving emits rests from the pickup's
 start through the written music. Bar 1 is the first full bar, and the chord line begins there.
+
+## Chord symbols
+
+A lead sheet (a passage with `freeLeftHand`) has no written left hand, so `Engraved.chordSymbols` names each chord mark
+above the treble staff. A symbol is the root letter, then "m" for minor or "7" for a dominant seventh: "C", "Am", "G7".
+The root is spelled by the key: flat keys use flats ("Bb" in F), every other key uses sharps ("F#", "G#"). Each symbol
+sits at the chord's onset, its left edge level with the notehead that starts there, or on the bar line when no note
+starts at that tick. The text is music notation, not a translatable word, so the engine builds it
+(`ChordMark.symbol(key)`). Play-along passages draw none. TalkBack adds "Bar 2: chord F." for each bar a chord starts in.
+The left hand itself has no notes to draw: a key that misfits the chord goes red on the key strip like any wrong note.

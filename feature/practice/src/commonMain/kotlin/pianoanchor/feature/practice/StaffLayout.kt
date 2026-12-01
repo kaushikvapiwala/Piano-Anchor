@@ -32,6 +32,9 @@ private const val STEM_LENGTH_HALF_SPACES = 7
 /** Notehead width in dp (the notehead is drawn 19 dp wide); the stem sits on its edge. */
 private const val NOTEHEAD_WIDTH_DP = 19f
 
+/** A chord symbol starts this far left of its note's centre, at the notehead's left edge, in dp. */
+internal const val SYMBOL_NOTE_OFFSET_DP = NOTEHEAD_WIDTH_DP / 2
+
 /** Stem thickness in dp: SMuFL's engraving default of 0.12 staff spaces, rounded up to stay visible. */
 internal const val STEM_WIDTH_DP = 1.5f
 
@@ -82,8 +85,8 @@ private const val HOLLOW_MIN_TICKS = 2 * TICKS_PER_QUARTER
  * Where the staff draws a passage, in dp from its left edge: each step's [noteX], the inner [barLineX], the
  * [finalBarX] double bar, per step the pitches drawn [hollow] (their chord's value is at least a half note), the width
  * [keyWidth] the key signature reserves after the clef, each rest's [restX] and the [chords], [beams] and [pedal] lines
- * to draw, in the order of the [Engraved] they were laid out from. Vertical places are staff positions (half spaces
- * above E4).
+ * to draw, in the order of the [Engraved] they were laid out from; [symbolX] is the left edge of each chord symbol.
+ * Vertical places are staff positions (half spaces above E4).
  */
 internal data class StaffLayout(
     val noteX: List<Float>,
@@ -95,6 +98,7 @@ internal data class StaffLayout(
     val chords: List<ChordShape> = emptyList(),
     val beams: List<BeamShape> = emptyList(),
     val pedal: List<PedalShape> = emptyList(),
+    val symbolX: List<Float> = emptyList(),
 )
 
 /** One pedal line from [x1] to [x2] (dp) with a notch at each of [notchXs]. */
@@ -206,6 +210,16 @@ internal fun staffLayout(
             }
         }
     val (chords, beams) = chordShapes(engraved, noteX)
+    val symbolX =
+        engraved.chordSymbols.map { symbol ->
+            val step = steps.indexOfFirst { it.onsetTicks == symbol.onsetTicks }
+            val bar = engraved.bars.drop(1).indexOfFirst { it.startTicks == symbol.onsetTicks }
+            when {
+                step >= 0 -> noteX[step] - SYMBOL_NOTE_OFFSET_DP
+                bar >= 0 -> barLineX[bar]
+                else -> x(symbol.onsetTicks)
+            }
+        }
     return StaffLayout(
         noteX = noteX,
         barLineX = barLineX,
@@ -213,6 +227,7 @@ internal fun staffLayout(
         hollow = hollowPitches(steps.size, engraved),
         keyWidth = keyWidth,
         restX = engraved.rests.map { x(it.onsetTicks) },
+        symbolX = symbolX,
         chords = chords,
         beams = beams,
         pedal =

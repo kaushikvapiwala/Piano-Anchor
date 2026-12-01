@@ -39,6 +39,7 @@ internal data class ScrollStaffLayout(
     val pedal: List<PedalShape>,
     val lineX: Float,
     val viewWidthDp: Float,
+    val symbolX: List<Float> = emptyList(),
 ) {
     /** The x of [tick], in dp from the passage's start. */
     fun x(tick: Double): Float = (tick * dpPerTick).toFloat()
@@ -47,7 +48,8 @@ internal data class ScrollStaffLayout(
     val readyScroll: Float get() = noteX.first() - (viewWidthDp - READY_INSET_DP)
 
     /** This layout as a [StaffLayout], for the painter that draws both. */
-    fun asStaffLayout() = StaffLayout(noteX, barLineX, finalBarX, hollow, keyWidth, restX, chords, beams, pedal)
+    fun asStaffLayout() =
+        StaffLayout(noteX, barLineX, finalBarX, hollow, keyWidth, restX, chords, beams, pedal, symbolX)
 }
 
 /**
@@ -79,14 +81,15 @@ internal fun scrollStaffLayout(
     fun x(tick: Int) = tick * dpPerTick
     val noteX = onsets.map(::x)
     val (chords, beams) = chordShapes(engraved, noteX)
+    val barLineX =
+        engraved.bars.drop(1).map { bar ->
+            val tick = bar.startTicks
+            if (tick in events) x(tick) - BAR_LINE_LEAD_DP else x(tick)
+        }
     return ScrollStaffLayout(
         dpPerTick = dpPerTick,
         noteX = noteX,
-        barLineX =
-            engraved.bars.drop(1).map { bar ->
-                val tick = bar.startTicks
-                if (tick in events) x(tick) - BAR_LINE_LEAD_DP else x(tick)
-            },
+        barLineX = barLineX,
         finalBarX = x(endTicks),
         hollow = hollowPitches(steps.size, engraved),
         keyWidth = keyWidth,
@@ -99,6 +102,15 @@ internal fun scrollStaffLayout(
             },
         lineX = lineX,
         viewWidthDp = viewWidthDp,
+        symbolX =
+            engraved.chordSymbols.map { symbol ->
+                val bar = engraved.bars.drop(1).indexOfFirst { it.startTicks == symbol.onsetTicks }
+                when {
+                    symbol.onsetTicks in onsets -> x(symbol.onsetTicks) - SYMBOL_NOTE_OFFSET_DP
+                    bar >= 0 -> barLineX[bar]
+                    else -> x(symbol.onsetTicks)
+                }
+            },
     )
 }
 
