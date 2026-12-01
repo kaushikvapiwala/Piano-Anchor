@@ -74,6 +74,8 @@ Rules:
   concept. The pass enters review, so the concept comes back as a quiz on a later day; passing that quiz unaided makes
   it **Learned** (a star beside its tick). A failed quiz keeps it passed. Skip still moves on without passing. Tempo
   is not part of passing.
+- **Transferred:** a separate course mark for demonstrating a passed skill in unfamiliar music on a later learner day.
+  The learner earns it with a clean, timed full check without hints, on the first learner day they play that phrase.
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
   the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from
