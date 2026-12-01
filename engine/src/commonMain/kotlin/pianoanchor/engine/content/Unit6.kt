@@ -45,6 +45,7 @@ internal val UNIT_6: CurriculumUnit =
                 Skills.SUSTAIN_PEDAL.id,
                 Skills.PEDAL_CHANGES.id,
                 Skills.PEDAL_SONG.id,
+                Skills.LEGATO_SONG.id,
             ),
         passages =
             listOf(
@@ -81,6 +82,18 @@ internal val UNIT_6: CurriculumUnit =
                     rights = exerciseRights("changing the pedal once in each bar, with the chord"),
                     pedal = barSpans(0, FOUR_BARS, FOUR_FOUR_BAR_TICKS),
                 ),
+                // Before Amazing Grace, which carries the same skill: a concept's Use passage is its first passage.
+                chordPassage(
+                    id = "evening-song",
+                    title = "Evening song",
+                    right = "E4h F4q | G4h. | F4h E4q | D4h. | E4h F4q | G4h E4q | F4h D4q | C4h.",
+                    left = "$C_DH | $C_DH | $F1_DH | $G1_DH | $C_DH | $C_DH | $G1_DH | $C_DH",
+                    tempoBpm = 66,
+                    skills = setOf(Skills.LEGATO_SONG.id),
+                    rights = originalPieceRights("A slow legato song in 3/4 over held C, F and G chords"),
+                    piece = true,
+                    timeSignature = THREE_FOUR,
+                ),
                 chordPassage(
                     id = "amazing-grace",
                     title = "Amazing Grace",
@@ -91,7 +104,13 @@ internal val UNIT_6: CurriculumUnit =
                         "rq | $C_DH | $C_DH | $F1_DH | $C2_DH | $C_DH | $C_DH | $G1_DH | $C_DH | $C_DH | " +
                             "$F1_DH | $C2_DH | $C_DH | $G1_DH | $C_DH",
                     tempoBpm = 72,
-                    skills = setOf(Skills.PEDAL_SONG.id, Skills.PEDAL_CHANGES.id, Skills.LEGATO_TOUCH.id),
+                    skills =
+                        setOf(
+                            Skills.PEDAL_SONG.id,
+                            Skills.PEDAL_CHANGES.id,
+                            Skills.LEGATO_TOUCH.id,
+                            Skills.LEGATO_SONG.id,
+                        ),
                     rights =
                         publicDomainRights(
                             origin =

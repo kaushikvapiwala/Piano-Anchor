@@ -388,7 +388,10 @@ class CurriculumTest {
         assertEquals(ids.indexOf("unit-5") + 1, ids.indexOf("unit-6"))
         assertEquals(ids.indexOf("unit-7"), ids.indexOf("unit-6") + 1)
         assertEquals("Legato and the pedal", unit6.title)
-        assertEquals(listOf("legato-touch", "sustain-pedal", "pedal-changes", "pedal-song"), unit6.skills)
+        assertEquals(
+            listOf("legato-touch", "sustain-pedal", "pedal-changes", "pedal-song", "legato-song"),
+            unit6.skills,
+        )
         unit6.skills.forEach { assertEquals(Track.CORE, Curriculum.graph.byId(it)!!.track, it) }
         assertEquals(
             mapOf(
@@ -396,27 +399,32 @@ class CurriculumTest {
                 "sustain-pedal" to setOf("legato-touch", "c-chord"),
                 "pedal-changes" to setOf("sustain-pedal", "g-and-f-chords"),
                 "pedal-song" to setOf("pedal-changes", "three-four-time"),
+                "legato-song" to setOf("legato-touch", "g-and-f-chords", "three-four-time"),
             ),
             unit6.skills.associateWith { Curriculum.graph.byId(it)!!.prerequisites },
         )
     }
 
     @Test
-    fun `unit 6 passages are the four of the spec and only Amazing Grace is a piece`() {
+    fun `unit 6 passages are the five of the spec and Amazing Grace and Evening song are pieces`() {
         assertEquals(
-            listOf("joined-steps", "ringing-chords", "pedal-changes", "amazing-grace"),
+            listOf("joined-steps", "ringing-chords", "pedal-changes", "evening-song", "amazing-grace"),
             unit6.passages.map { it.id.removePrefix("builtin:") },
         )
-        assertEquals(listOf(66, 60, 60, 72), unit6.passages.map { it.tempoBpm })
-        assertEquals(listOf(false, false, false, true), unit6.passages.map { it.piece })
-        assertEquals(listOf(4, 4, 4, 3), unit6.passages.map { it.timeSignature.beats })
-        unit6.passages.dropLast(1).forEach { assertEquals(RightsStatus.ORIGINAL, it.rights.status, it.id) }
+        assertEquals(listOf(66, 60, 60, 66, 72), unit6.passages.map { it.tempoBpm })
+        assertEquals(listOf(false, false, false, true, true), unit6.passages.map { it.piece })
+        assertEquals(listOf(4, 4, 4, 3, 3), unit6.passages.map { it.timeSignature.beats })
+        unit6.passages
+            .filter {
+                it.id != "builtin:amazing-grace"
+            }.forEach { assertEquals(RightsStatus.ORIGINAL, it.rights.status, it.id) }
         assertEquals(
             listOf(
                 setOf("legato-touch"),
                 setOf("sustain-pedal"),
                 setOf("pedal-changes"),
-                setOf("pedal-song", "pedal-changes", "legato-touch"),
+                setOf("legato-song"),
+                setOf("pedal-song", "pedal-changes", "legato-touch", "legato-song"),
             ),
             unit6.passages.map { it.skills },
         )

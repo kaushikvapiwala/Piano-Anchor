@@ -120,6 +120,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Attempt summary | An attempt reduced to its id, passage id, start time and band (`AttemptSummary`): all the sight-reading staircase reads, fetched without events or played notes (`AttemptRepositoryPort.summariesWithPassagePrefix`). |
 | Sight level | One of the eight rungs of the sight-reading staircase, 1 to 8 (`SightLevel`); a level opens only once its skill, and every skill before it, is learned (`SightLevels.open`). |
 | Sight-reading staircase | The rule that picks the level of the next generated exercise: up one after 2 clean first plays in a row, down one after a keep-practising first play, derived from saved attempts (`SightStaircase`, `docs/algorithms/sight-reading.md`). |
+| Legato song | Concept 37, "A legato song": the original piece Evening song in 3/4, played with the fingers alone. On a piano set to No pedal it stands in for the three pedal concepts and opens Unit 7. |
 | Sustain pedal | The right (damper) pedal, sent as control change 64; values 64–127 hold every released note sounding until it drops below 64. |
 | SysEx | System Exclusive: a variable-length, vendor-specific MIDI message framed by 0xF0 and 0xF7. |
 | Track | A strand of the curriculum a skill belongs to (`Track`: core, songs, ear). All tracks share one skill graph, one due list and one daily budget; new skills rotate between tracks (`docs/algorithms/learner-model.md`). |

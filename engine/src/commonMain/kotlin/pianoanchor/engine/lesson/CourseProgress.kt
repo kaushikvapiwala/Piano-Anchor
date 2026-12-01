@@ -80,9 +80,14 @@ public object CourseProgress {
         }
     }
 
-    /** The first course skill in map order not in [passed]; null when all are. */
+    /**
+     * The first course skill in map order not in [passed]; null when all are. On a piano without a sustain pedal
+     * ([pedal] false) the concepts that use the pedal as music (`Curriculum.pedalIsMusic`) are skipped: they stay
+     * unpassed and come back, in map order, on a piano with one.
+     */
     public fun next(
         curriculum: Curriculum,
         passed: Set<String>,
-    ): Skill? = skills(curriculum).firstOrNull { it.id !in passed }
+        pedal: Boolean = true,
+    ): Skill? = skills(curriculum).firstOrNull { it.id !in passed && (pedal || !curriculum.pedalIsMusic(it.id)) }
 }
