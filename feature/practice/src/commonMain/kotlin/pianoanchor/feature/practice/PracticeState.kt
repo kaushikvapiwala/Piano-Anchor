@@ -57,7 +57,8 @@ import pianoanchor.engine.matcher.TempoRung
  * switch and the Hint button; so does a placement piece, and so does an [unaided] run (the Use step of a lesson), which
  * also glows no next key in Unit 0. [finishedBand] is the band of the attempt that set
  * [finishedAttemptId]. A passage with a chord line ([hasChords]) shows the "Chords + click" chip; [backingOn] is
- * whether its chords play with the click in a timed run (`docs/algorithms/play-along.md`).
+ * whether its chords play with the click in a timed run (`docs/algorithms/play-along.md`). A [check] is the later-day
+ * rest check: a stationary score, no key band, letters or tempo choice; its Hint button makes the take aided.
  * A Today guided step repairs its slips in place (`docs/algorithms/guidance.md`, "Guided repair"): [repair] is the
  * line shown while the next take is [RunPhase.PREPARED], and [stuck] the card offered after
  * `Tunables.GUIDED_REPAIR_TRIES` loop takes in a row without a clean one.
@@ -115,6 +116,7 @@ public data class PracticeState(
     val stuck: StuckCard? = null,
     val tap: TapPhase? = null,
     val preparedStartKey: Int? = null,
+    val check: Boolean = false,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -132,7 +134,8 @@ public data class PracticeState(
     val memory: Boolean get() = mode == RunMode.MEMORY
 
     /** Whether the learner can choose the key band for the current step. */
-    val showsHintButton: Boolean get() = mode == RunMode.PRACTICE && !sightReading && !unaided && tap == null
+    val showsHintButton: Boolean
+        get() = (mode == RunMode.PRACTICE || check) && !sightReading && !unaided && tap == null
 
     /** Whether a mode is selectable for this take. */
     internal fun allows(mode: RunMode): Boolean =
@@ -314,6 +317,7 @@ internal fun PracticeState.resetForRun(
         hintVisible = false,
         climb = climb,
         noteLabels = noteLabels,
+        check = check,
     )
 
 /** Where a timed run is. Wait mode stays [READY]. */

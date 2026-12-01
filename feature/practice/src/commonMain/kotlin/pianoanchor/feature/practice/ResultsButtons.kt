@@ -62,7 +62,15 @@ internal fun buttonsClearance(
     state: ResultsState.Ready,
     hasPrimary: Boolean,
 ): Dp {
-    // "Try again" is always there; a session step or lesson adds its own primary button above it.
-    val shown = listOf(true, hasPrimary, state.slowerRung != null, state.spot != null, state.nextRung != null)
+    // "Try again" is there unless a rest check ruled it out; a session step or lesson adds its own primary button.
+    val shown =
+        listOf(
+            state.offersTryAgain,
+            hasPrimary,
+            state.slowerRung != null,
+            state.spot != null,
+            state.nextRung != null,
+            state.check?.slip != null,
+        )
     return BUTTON_SLOT * shown.count { it } + PEDAL_LINE_SLOT
 }

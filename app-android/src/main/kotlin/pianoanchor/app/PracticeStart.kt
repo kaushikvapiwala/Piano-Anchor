@@ -8,7 +8,8 @@ import pianoanchor.engine.matcher.TempoRung
  * What a Practice opens with (one Koin parameter): its [rung], [mode] and the [spot] bars to loop (null: all);
  * [placement] marks a piece of the onboarding's placement test; [unaided] a lesson's Use step (no hints); [backing]
  * the session's play-along step (chords and click); [climbs] false for a step of the one-tap session, which ends on
- * Results (`docs/algorithms/guidance.md`, "Ladder climb"); [guidedStep] enables the clean Wait-to-tempo handoff.
+ * Results (`docs/algorithms/guidance.md`, "Ladder climb"); [guidedStep] enables the clean Wait-to-tempo handoff;
+ * [check] is the later-day rest check (an unaided perform run).
  */
 data class PracticeStart(
     val rung: TempoRung,
@@ -19,6 +20,7 @@ data class PracticeStart(
     val backing: Boolean = false,
     val climbs: Boolean = true,
     val guidedStep: Boolean = false,
+    val check: Boolean = false,
 )
 
 /** What Results open with (one Koin parameter): the saved run [attemptId], its [rung], and [ladderDone]. */

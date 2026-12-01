@@ -24,12 +24,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
+import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Release
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
+import pianoanchor.core.model.summary
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.CalibrationRepositoryPort
 import pianoanchor.core.ports.InstrumentRepositoryPort
@@ -39,12 +42,17 @@ import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.lesson.CourseMarks
 import pianoanchor.engine.lesson.CourseMarksLoader
 import pianoanchor.engine.lesson.CoursePath
+import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.PianoPedal
+import pianoanchor.engine.lesson.SkillCheckGenerator
+import pianoanchor.engine.lesson.skillCheckAttempts
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.ready
+import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.SessionComposer
 import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.session.WeekPause
@@ -257,7 +265,9 @@ public class TodayViewModel(
             val learned = learner.learnedSkills()
             val placed = learner.placedSkills()
             val pedal = PianoPedal.has(instruments, readyId)
-            val marks = CourseMarksLoader.load(history, placed, learner, zone, pedal = pedal)
+            val checks = attempts.skillCheckAttempts()
+            val marks = CourseMarksLoader.load(history, placed, learner, zone, checks, pedal)
+            val dueCheck = dueCheck(history, marks, checks, learnerDay(now, zone))
             val session =
                 SessionComposer.compose(
                     plan,
@@ -272,6 +282,7 @@ public class TodayViewModel(
                     placed = placed,
                     zone = zone,
                     pedal = pedal,
+                    skillCheck = dueCheck,
                 )
             val path =
                 CoursePath.build(
@@ -298,6 +309,22 @@ public class TodayViewModel(
             mutableState.update { it.copy(session = null, steps = emptyList(), storageFailed = true, path = null) }
         }
     }
+
+    /** The later-day rest check phrase when one is due on [day]: passed before, not transferred, takes left. */
+    private fun dueCheck(
+        history: Map<String, PassageHistory>,
+        marks: CourseMarks,
+        checks: List<Attempt>,
+        day: LocalDate,
+    ): Passage? =
+        SkillCheckGenerator
+            .due(
+                CourseProgress.passedOn(Curriculum, history, zone),
+                marks.transferred,
+                checks.map { it.summary },
+                day,
+                zone,
+            )?.let { SkillCheckGenerator.passage(it, day) }
 
     private suspend fun checkForUpdate() {
         try {

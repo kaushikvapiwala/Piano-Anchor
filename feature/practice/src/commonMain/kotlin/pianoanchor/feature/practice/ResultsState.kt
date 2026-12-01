@@ -8,6 +8,7 @@ import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.guidance.BarHeatMap
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.TempoRung
 
 /** What the results screen shows for one finished run. */
@@ -42,6 +43,7 @@ public sealed interface ResultsState {
      * screen ended the ladder (the top rung clean enough times in a row): the headline says "Ladder done".
      * [pedalMissed] is true for a clean, hint-free Wait run of a passage with pedal marks that pressed the pedal fewer
      * times than there are marks: it won't pass the pedal concept, and a line under the headline says so.
+     * [check] says what a later-day rest check showed (null for any other run).
      */
     public data class Ready(
         val passageTitle: String,
@@ -70,8 +72,26 @@ public sealed interface ResultsState {
         val ladderDone: Boolean = false,
         val memoryReady: Boolean = false,
         val pedalMissed: Boolean = false,
+        val check: CheckOutcome? = null,
     ) : ResultsState
 }
+
+/**
+ * What a later-day rest check of [skillId] showed: the first [slip] after a rest (null when none), whether a hint made
+ * the take [aided], whether it [counted] (clean and unaided: the skill shows as transferred) and whether another take
+ * is [takesLeft] today.
+ */
+public data class CheckOutcome(
+    val skillId: String,
+    val slip: RestEntry?,
+    val aided: Boolean,
+    val counted: Boolean,
+    val takesLeft: Boolean,
+)
+
+/** Whether "Try again" shows: always, except after a rest check that counted or has no takes left today. */
+public val ResultsState.Ready.offersTryAgain: Boolean
+    get() = check == null || (check.takesLeft && !check.counted)
 
 /** The bar [heat] of [passage] over its recent runs, drawn on the passage's staff. */
 public data class ResultsHeat(

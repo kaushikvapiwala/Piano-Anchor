@@ -47,15 +47,10 @@ import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_back_to_pianos
 import pianoanchor.feature.practice.resources.practice_beat
-import pianoanchor.feature.practice.resources.practice_click_glyph
-import pianoanchor.feature.practice.resources.practice_click_off
-import pianoanchor.feature.practice.resources.practice_click_on
 import pianoanchor.feature.practice.resources.practice_count_in
 import pianoanchor.feature.practice.resources.practice_discard
 import pianoanchor.feature.practice.resources.practice_disconnected
 import pianoanchor.feature.practice.resources.practice_end_run
-import pianoanchor.feature.practice.resources.practice_hint
-import pianoanchor.feature.practice.resources.practice_hint_glyph
 import pianoanchor.feature.practice.resources.practice_link_resumed
 import pianoanchor.feature.practice.resources.practice_mode_memory
 import pianoanchor.feature.practice.resources.practice_mode_memory_wait
@@ -256,15 +251,7 @@ private fun TopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        if (!state.sightReading) {
-            TempoRung.entries.forEach { rung ->
-                val label =
-                    rung.percent?.let { stringResource(Res.string.practice_tempo_percent, it.toString()) }
-                        ?: stringResource(Res.string.practice_tempo_wait)
-                TempoChip(label, selected = rung == state.rung, done = rung in state.doneRungs) { onSelectRung(rung) }
-            }
-        }
-        if (state.spotLoop == null && !state.sightReading) ModeSwitch(state, onSelectMode)
+        TempoControls(state, onSelectRung, onSelectMode)
         if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(
@@ -276,6 +263,23 @@ private fun TopBar(
             Text(stringResource(Res.string.practice_end_run), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
+}
+
+/** The tempo chips and the mode switch: not for a sight-reading exercise or a rest check, which have no choice. */
+@Composable
+private fun TempoControls(
+    state: PracticeState,
+    onSelectRung: (TempoRung) -> Unit,
+    onSelectMode: (RunMode) -> Unit,
+) {
+    if (state.sightReading || state.check) return
+    TempoRung.entries.forEach { rung ->
+        val label =
+            rung.percent?.let { stringResource(Res.string.practice_tempo_percent, it.toString()) }
+                ?: stringResource(Res.string.practice_tempo_wait)
+        TempoChip(label, selected = rung == state.rung, done = rung in state.doneRungs) { onSelectRung(rung) }
+    }
+    if (state.spotLoop == null) ModeSwitch(state, onSelectMode)
 }
 
 /**
@@ -366,40 +370,6 @@ private fun Pill(
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = textColor)
-    }
-}
-
-/** The 44 dp lightbulb button that shows the key band on the waiting step, read as "Show hint". */
-@Composable
-private fun HintButton(onHint: () -> Unit) {
-    val label = stringResource(Res.string.practice_hint)
-    TextButton(
-        onClick = onHint,
-        modifier = Modifier.size(44.dp).semantics { contentDescription = label },
-        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-    ) {
-        Text(stringResource(Res.string.practice_hint_glyph), fontSize = 20.sp)
-    }
-}
-
-/** The 44 dp metronome switch: a note glyph, struck through while off; read as "Click on" or "Click off". */
-@Composable
-private fun ClickButton(
-    clickOn: Boolean,
-    onToggle: () -> Unit,
-) {
-    val label = stringResource(if (clickOn) Res.string.practice_click_on else Res.string.practice_click_off)
-    TextButton(
-        onClick = onToggle,
-        modifier = Modifier.size(44.dp).semantics { contentDescription = label },
-        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-    ) {
-        Text(
-            stringResource(Res.string.practice_click_glyph),
-            fontSize = 20.sp,
-            textDecoration = if (clickOn) TextDecoration.None else TextDecoration.LineThrough,
-            color = if (clickOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

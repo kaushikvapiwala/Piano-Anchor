@@ -43,12 +43,6 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest : TodayViewModelFixture() {
-    /** A clean unaided wait-mode run of every passage: every course concept is passed and no Lesson card is offered. */
-    private suspend fun passTheWholeCourse() =
-        Curriculum.passages.forEachIndexed { i, passage ->
-            playedOn("2026-11-10", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
-        }
-
     /** A clean unaided wait-mode run of the first passage of each course skill up to finger-number tunes. */
     private suspend fun teachUpToFingerNumberTunes() =
         CourseProgress
@@ -445,7 +439,8 @@ class TodayViewModelTest : TodayViewModelFixture() {
     fun allCaughtUpState() =
         runTest(dispatcher) {
             // A learner with every skill introduced, nothing due and every concept passed: no cold open, no lesson.
-            passTheWholeCourse()
+            // The course was passed today, so the later-day check is not due yet.
+            passTheWholeCourse("2026-11-18")
             givenStates(
                 *Curriculum.graph.skills
                     .map {
@@ -531,7 +526,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
     @Test
     fun nothingDueOrNewStillOffersTheSongOfALearnedUnit() =
         runTest(dispatcher) {
-            passTheWholeCourse()
+            passTheWholeCourse("2026-11-18")
             givenStates(
                 *Curriculum.graph.skills
                     .map { skillState(it.id, dueDay = LocalDate(2026, 12, 1), learned = true) }

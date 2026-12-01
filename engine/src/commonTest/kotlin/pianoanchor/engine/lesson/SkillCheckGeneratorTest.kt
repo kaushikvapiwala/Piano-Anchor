@@ -122,4 +122,25 @@ class SkillCheckGeneratorTest {
             ),
         )
     }
+
+    @Test
+    fun `a stored check id gives its phrase back`() {
+        val passage = assertNotNull(SkillCheckGenerator.passage(rests, day))
+        assertEquals(passage, SkillCheckGenerator.passageOf(passage.id))
+    }
+
+    @Test
+    fun `an id that is no check of a known day and skill gives no phrase`() {
+        assertNull(SkillCheckGenerator.passageOf("builtin:middle-c-march"))
+        assertNull(SkillCheckGenerator.passageOf(SkillChecks.idOf(rests, "not-a-day")))
+        assertNull(SkillCheckGenerator.passageOf(SkillChecks.idOf(Skills.C_CHORD.id, "2026-12-03")))
+    }
+
+    @Test
+    fun `takes are left until the day's takes are used`() {
+        val id = SkillChecks.idOf(rests, "2026-12-03")
+        val takes = List(Tunables.SKILL_CHECK_TAKES_PER_DAY) { summary("a-$it", id, "2026-12-03T1$it:00:00Z") }
+        assertTrue(SkillCheckGenerator.takesLeft(takes.dropLast(1), rests, day, zone))
+        assertEquals(false, SkillCheckGenerator.takesLeft(takes, rests, day, zone))
+    }
 }
