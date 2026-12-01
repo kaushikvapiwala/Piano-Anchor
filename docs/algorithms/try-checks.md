@@ -84,6 +84,13 @@ drawn and are never judged.
 - **Passage:** piece concepts play the concept's first passage in wait mode with right notes. The practice screen
   checks it, so `TryRun` rejects it.
 
+Practice runs record pedal presses with the same two thresholds (`PedalPresses`): a press is CC 64 reaching
+`PEDAL_DOWN_VALUE` while the pedal is up, and the pedal is up again below `PEDAL_UP_VALUE`. The count runs from the
+first judged moment (a Wait run's start, or the end of a timed run's count-in) to the run's end. A pedal already held
+at that moment counts as one press; a pedal tap that started a prepared run is up again by then, so it doesn't count.
+After a link drop in a Wait run the pedal counts as up, so the next real press counts. The count is saved on the
+attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don't affect the band, but gate passing a pedal concept.
+
 ## The table
 | Skill | Check |
 |---|---|
@@ -118,7 +125,7 @@ drawn and are never judged.
 | c-major-scale | C4 to C5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | g-major-scale | G4 to G5 with F#5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | lh-c-scale | C3 to C4 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
-| the ten piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; scale-song: Joy to the World) |
+| the eleven piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 
