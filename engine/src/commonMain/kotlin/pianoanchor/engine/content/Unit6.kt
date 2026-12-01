@@ -85,10 +85,10 @@ internal val UNIT_6: CurriculumUnit =
                     id = "amazing-grace",
                     title = "Amazing Grace",
                     right =
-                        "rh G3q | C4h E4e C4e | E4h D4q | C4h A3q | G3h G3q | C4h E4e C4e | E4h D4q | G4h E4q | " +
+                        "G3q | C4h E4e C4e | E4h D4q | C4h A3q | G3h G3q | C4h E4e C4e | E4h D4q | G4h E4q | " +
                             "G4h E4e C4e | E4h D4q | C4h A3q | G3h G3q | C4h E4e C4e | E4h D4q | C4h.",
                     left =
-                        "rh. | $C_DH | $C_DH | $F1_DH | $C2_DH | $C_DH | $C_DH | $G1_DH | $C_DH | $C_DH | " +
+                        "rq | $C_DH | $C_DH | $F1_DH | $C2_DH | $C_DH | $C_DH | $G1_DH | $C_DH | $C_DH | " +
                             "$F1_DH | $C2_DH | $C_DH | $G1_DH | $C_DH",
                     tempoBpm = 72,
                     skills = setOf(Skills.PEDAL_SONG.id, Skills.PEDAL_CHANGES.id, Skills.LEGATO_TOUCH.id),
