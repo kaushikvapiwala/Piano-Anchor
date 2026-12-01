@@ -98,6 +98,9 @@
     <string name="practice_link_resumed">The piano disconnected for a moment. Starting again.</string>
     <string name="practice_disconnected">Piano disconnected</string>
     <string name="practice_back_to_pianos">Back to pianos</string>
+    <string name="practice_reconnecting">Reconnecting to %1$s…</string>
+    <string name="practice_open_pianos">Open Pianos</string>
+    <string name="practice_piano_back">%1$s is back.</string>
     <string name="practice_save_failed">Couldn't save this run.</string>
     <string name="practice_retry">Retry</string>
     <string name="practice_discard">Discard</string>

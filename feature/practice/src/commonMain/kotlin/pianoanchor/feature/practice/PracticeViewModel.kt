@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -74,8 +76,10 @@ import pianoanchor.engine.matcher.TempoJudge
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.WaitModeMatcher
 import pianoanchor.engine.matcher.pulseBpm
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.measureLinkLatencyNanos
+import pianoanchor.engine.midi.ready
 import pianoanchor.engine.playalong.Backing
 import pianoanchor.engine.profile
 import pianoanchor.engine.sight.SightReadingGenerator
@@ -150,6 +154,13 @@ import kotlin.time.Instant
  * arms again (a guided prepared take waits for the pedal or Start again), and after
  * `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` of them in a row the screen pauses ([PracticeState.paused]) until a key is
  * played. The slips of a practice run are analysed on [analysisDispatcher], off the main thread.
+ *
+ * A screen opened while [autoConnect] says [device] is Ready recovers from a drop (`docs/protocols/ble-midi.md`,
+ * "Resume after a drop"): the partial take is discarded unsaved, [PracticeState.connection] becomes
+ * [PracticeConnection.RECOVERING] and the screen waits, with no reader open, until [autoConnect] says the same piano is
+ * Ready again. It then prepares the same passage, mode and rung (a timed rung behind the pedal or Start, a Wait rung
+ * ready for its first note) and a fresh count-in follows. The guided-repair counters and the spot loop are kept.
+ * Without [autoConnect] (or a Ready [device] at the start) a drop ends in [PracticeConnection.DISCONNECTED].
  */
 @Suppress("TooManyFunctions", "LargeClass") // ViewModel coordinating WaitRun, TimedRun, TapController, climb & repair.
 public class PracticeViewModel(
@@ -177,6 +188,7 @@ public class PracticeViewModel(
     initialBacking: Boolean = false,
     private val climbs: Boolean = true,
     private val guidedStep: Boolean = false,
+    private val autoConnect: PianoAutoConnect? = null,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val newId: () -> String,
 ) : ViewModel() {
@@ -225,6 +237,17 @@ public class PracticeViewModel(
         guidedRunStart.pedalHint(state).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private var run: Job? = null
+
+    /** Whether a drop can be waited out: the screen opened on the piano [autoConnect] had Ready. */
+    private val recoverable =
+        autoConnect
+            ?.state
+            ?.value
+            ?.ready
+            ?.id == device.id
+
+    /** The wait for the dropped piano, while [PracticeConnection.RECOVERING] and no Pianos screen is on top. */
+    private var recovery: Job? = null
     private val linkLatency = PracticeLinkLatency(device, calibration, input, output, time)
     private var flashTimer: Job? = null
 
@@ -305,7 +328,7 @@ public class PracticeViewModel(
         }
         viewModelScope.launch { refreshDoneRungs() }
         viewModelScope.launch { seedClickOn() }
-        if (guidedStep) viewModelScope.launch { guidedRunStart.watchSettings() }
+        if (guidedStep || recoverable) viewModelScope.launch { guidedRunStart.watchSettings() }
         val first = if (playsAlong && initialRung == TempoRung.WAIT) TempoRung.P60 else initialRung
         start(if (spot == null) first else first.below(), initialMode)
     }
@@ -347,6 +370,7 @@ public class PracticeViewModel(
         banner: ClimbBanner? = null,
     ) {
         guidedRunStart.cancel()
+        recovery?.cancel()
         preparedTake = null
         val rung = if (plain) TempoRung.WAIT else wanted
         val practiceOnly = spot != null || plain || (requested == RunMode.MEMORY && (unaided || isUnitZero(passage)))
@@ -547,6 +571,7 @@ public class PracticeViewModel(
      * A run not yet saved is discarded.
      */
     public suspend fun close() {
+        recovery?.cancelAndJoin()
         guidedRunStart.cancel()
         flashTimer?.cancel()
         hints.cancel()
@@ -568,12 +593,7 @@ public class PracticeViewModel(
                 pattern = null
                 withContext(NonCancellable) { metronome.stop() }
             }
-        if (outcome == RunOutcome.Dropped) {
-            if (preparedStart != null) guidedRunStart.cancel()
-            preparedTake = null
-            failedLoops = 0
-            return mutableState.update { it.disconnected().let { s -> s.copy(spotLoop = s.spotLoop?.restarted()) } }
-        }
+        if (outcome == RunOutcome.Dropped) return dropped()
         // A take with no key in it (nobody there) is not saved: the run arms again, or pauses when it keeps happening.
         if (timed.silent) return afterSilentTake()
         mutableState.update { it.copy(phase = RunPhase.FINISHED, beat = 0, playNow = false) }
@@ -591,6 +611,80 @@ public class PracticeViewModel(
         )
     }
 
+    /**
+     * The piano dropped under a run that was ready, prepared, counting in or running: the take is discarded. A screen
+     * that can recover waits for the same piano ([awaitPiano]) and keeps its checkpoint (passage, mode, rung, spot
+     * loop, repair counters); any other ends in the Disconnected card. A second signal while waiting is ignored.
+     */
+    internal fun dropped() {
+        if (mutableState.value.connection == PracticeConnection.RECOVERING) return
+        guidedRunStart.cancel()
+        preparedTake = null
+        if (!recoverable) {
+            failedLoops = 0
+            return mutableState.update { it.disconnected().let { s -> s.copy(spotLoop = s.spotLoop?.restarted()) } }
+        }
+        mutableState.update {
+            it.disconnected().copy(
+                connection = PracticeConnection.RECOVERING,
+                recovery = Recovery(device, offerPianos = false),
+            )
+        }
+        recovery = viewModelScope.launch { awaitPiano(stale = true) }
+    }
+
+    /**
+     * Waits until [autoConnect] has the same piano Ready, then [resume]s. With [stale] the Ready it still shows right
+     * after a drop does not count: the piano must leave Ready first. After `Tunables.RESUME_HELP_AFTER_MS` the banner
+     * offers Pianos.
+     */
+    private suspend fun awaitPiano(stale: Boolean) {
+        val back =
+            coroutineScope {
+                val help =
+                    launch {
+                        delay(Tunables.RESUME_HELP_AFTER_MS)
+                        mutableState.update { it.copy(recovery = Recovery(device, offerPianos = true)) }
+                    }
+                val ready = checkNotNull(autoConnect).state.map { it.ready }
+                val gone = if (stale) ready.dropWhile { it?.id == device.id } else ready
+                gone.first { it?.id == device.id }.also { help.cancel() }
+            }
+        resume(checkNotNull(back))
+    }
+
+    /**
+     * The same piano is Ready again: a timed rung is prepared behind the pedal or Start, a Wait rung is ready for its
+     * first note; the old reader (if any) closes before the new one opens, and a fresh count-in follows.
+     */
+    private fun resume(back: MidiDevice) {
+        recovery = null
+        val rung = mutableState.value.rung
+        val percent = rung.percent ?: return start(rung, mutableState.value.mode)
+        flashTimer?.cancel()
+        hints.cancel()
+        memory.reset()
+        demo.cancel()
+        unsaved = null
+        val begin = showPrepared(rung, RepairBanner.PianoBack(back.name, percent))
+        relaunch { playPrepared(rung, begin) }
+    }
+
+    /**
+     * Pianos opens on top of this screen: stops waiting (no reader may open under it); [pianosClosed] waits again. The
+     * checkpoint is kept.
+     */
+    public fun openPianos() {
+        recovery?.cancel()
+        recovery = null
+    }
+
+    /** Pianos closed again: a screen still [PracticeConnection.RECOVERING] waits for its piano once more. */
+    public fun pianosClosed() {
+        if (mutableState.value.connection != PracticeConnection.RECOVERING || recovery != null) return
+        recovery = viewModelScope.launch { awaitPiano(stale = false) }
+    }
+
     /** Arms again after a silent take, or waits for a key once `TEMPO_IDLE_TAKES_BEFORE_PAUSE` came in a row. */
     private suspend fun afterSilentTake() {
         idleTakes++
@@ -602,7 +696,7 @@ public class PracticeViewModel(
             } catch (_: MidiDeviceUnavailableException) {
                 null
             }
-        if (key == null) return mutableState.update { it.disconnected() }
+        if (key == null) return dropped()
         idleTakes = 0
         again() // the key itself is not judged
     }
@@ -995,7 +1089,7 @@ public class PracticeViewModel(
                 coroutineContext.cancelChildren() // the reader (closing the piano), a cap timer and the banner timer
             }
             memory.stopWaiting()
-            if (!match.complete) return mutableState.update { it.disconnected() }
+            if (!match.complete) return dropped()
             save(
                 Grader.attempt(
                     id = newId(),

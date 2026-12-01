@@ -108,7 +108,16 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   text).
 - **Finishing**: nothing new shows after the last note. Unless the climb carries on (see "Climb banner"), Results open once the last notes stop sounding (keys up, pedal
   up), at most 3 s after it (`WAIT_MODE_RELEASE_TIMEOUT_MS`); a new key press ends the wait at once.
-- **Disconnected**: the error card "Piano disconnected" with "Back to pianos"; the run is discarded.
+- **Reconnecting**: when the piano drops (link loss, unplug, or Today's background release of Bluetooth pianos) the
+  screen keeps its place and shows the banner "Reconnecting to FP-30X…" (a polite live region). The partial take is
+  discarded unsaved and nothing reads the piano meanwhile. After `RESUME_HELP_AFTER_MS` (15 s) the banner adds "Open
+  Pianos", which opens Pianos on top of the screen; back from Pianos returns to the same checkpoint. When the same
+  piano is Ready again a timed rung is prepared for a fresh start ("FP-30X is back." and, with the pedal control on,
+  "Tap the pedal when ready.", with Start count-in), a Wait rung is ready for its first note. The passage, mode, rung,
+  spot loop and guided-repair counters are kept; a different piano becoming Ready does not resume. Waiting never times
+  out, and back leaves with nothing saved.
+- **Disconnected**: the error card "Piano disconnected" with "Back to pianos", only for a screen that opened with no
+  Ready piano, and for a dropped listen-and-tap take; the run is discarded.
 - **Save failed**: the error card "Couldn't save this run." with "Retry" (saves the same run again) and "Discard"
   (drops it and starts a fresh run on the same piano).
 

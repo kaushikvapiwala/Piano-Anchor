@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -69,6 +70,7 @@ import pianoanchor.feature.onboarding.OnboardingViewModel
 import pianoanchor.feature.practice.CalibrationScreen
 import pianoanchor.feature.practice.CalibrationViewModel
 import pianoanchor.feature.practice.PracticeScreen
+import pianoanchor.feature.practice.PracticeState
 import pianoanchor.feature.practice.PracticeViewModel
 import pianoanchor.feature.practice.ResultsScreen
 import pianoanchor.feature.practice.ResultsState
@@ -604,16 +606,56 @@ private fun PracticeRoute(
             leave { onFinished(id, rung, band, ladderDone) }
         }
     }
+    // "Open Pianos" from the reconnecting banner opens the pianos on top of this route, so back returns to this
+    // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
+    var pianosOpen by remember { mutableStateOf(false) }
+    Box {
+        PracticeScreenOf(
+            viewModel,
+            state,
+            preparedPedalHint,
+            onBack = { askLeave { leave(onBack) } },
+            onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+            onOpenPianos = {
+                viewModel.openPianos()
+                pianosOpen = true
+            },
+        )
+        if (pianosOpen) {
+            MonitorRoute(
+                check = null,
+                onCheckStarted = {},
+                onBack = {
+                    pianosOpen = false
+                    viewModel.pianosClosed()
+                },
+                onPractice = null,
+                onCalibrate = null,
+            )
+        }
+    }
+}
+
+/** The practice screen wired to [viewModel]; [onBack], [onPlayWhole] and [onOpenPianos] are the route's. */
+@Composable
+private fun PracticeScreenOf(
+    viewModel: PracticeViewModel,
+    state: PracticeState,
+    preparedPedalHint: Boolean,
+    onBack: () -> Unit,
+    onPlayWhole: () -> Unit,
+    onOpenPianos: () -> Unit,
+) {
     PracticeScreen(
         state,
-        onBack = { askLeave { leave(onBack) } },
+        onBack = onBack,
         onSelectRung = viewModel::selectRung,
         onToggleClick = viewModel::toggleClick,
         onRetrySave = viewModel::retrySave,
         onDiscard = viewModel::discardRun,
         onHint = viewModel::showHint,
         onSelectMode = viewModel::selectMode,
-        onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+        onPlayWhole = onPlayWhole,
         onKeepLooping = viewModel::keepLooping,
         onToggleBacking = viewModel::toggleBacking,
         onListen = viewModel::listen,
@@ -623,6 +665,7 @@ private fun PracticeRoute(
         onFinishForNow = viewModel::finishForNow,
         onStartTap = viewModel::startTap,
         onSkipTap = viewModel::skipTap,
+        onOpenPianos = onOpenPianos,
         preparedPedalHint = preparedPedalHint,
     )
 }

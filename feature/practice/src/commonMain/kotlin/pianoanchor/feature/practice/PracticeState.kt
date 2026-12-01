@@ -4,6 +4,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
@@ -60,6 +61,8 @@ import pianoanchor.engine.matcher.TempoRung
  * A Today guided step repairs its slips in place (`docs/algorithms/guidance.md`, "Guided repair"): [repair] is the
  * line shown while the next take is [RunPhase.PREPARED], and [stuck] the card offered after
  * `Tunables.GUIDED_REPAIR_TRIES` loop takes in a row without a clean one.
+ * When the piano drops, [connection] is [PracticeConnection.RECOVERING] and [recovery] names the piano waited for: the
+ * partial take is discarded and the screen prepares the same passage, mode and rung once that piano is Ready again.
  */
 public data class PracticeState(
     val passage: Passage,
@@ -70,6 +73,7 @@ public data class PracticeState(
     val flash: KeyFlash? = null,
     val lastKey: KeyFlash? = null,
     val connection: PracticeConnection = PracticeConnection.CONNECTED,
+    val recovery: Recovery? = null,
     val finishedAttemptId: String? = null,
     val saveFailed: Boolean = false,
     val rung: TempoRung = TempoRung.WAIT,
@@ -360,6 +364,12 @@ public sealed interface RepairBanner {
     public data class OneMore(
         override val percent: Int,
     ) : RepairBanner
+
+    /** "FP-30X is back." The piano dropped and returned: the same take is prepared for a fresh start. */
+    public data class PianoBack(
+        val name: String,
+        override val percent: Int,
+    ) : RepairBanner
 }
 
 /**
@@ -388,9 +398,18 @@ public enum class PracticeConnection {
     /** The piano's notes arrive. */
     CONNECTED,
 
-    /** The piano's stream ended or failed; the run is discarded. */
+    /** The piano dropped mid-run: the take is discarded and the screen waits for the same piano ([Recovery]). */
+    RECOVERING,
+
+    /** The piano's stream ended or failed and the screen cannot recover (it opened with no Ready piano). */
     DISCONNECTED,
 }
+
+/** While [PracticeConnection.RECOVERING]: the [device] waited for, and whether the banner offers "Open Pianos" yet. */
+public data class Recovery(
+    val device: MidiDevice,
+    val offerPianos: Boolean,
+)
 
 /**
  * Where the listen-and-tap step stands before the first timed take (`docs/algorithms/tempo-judge.md`, "Tap runs").
