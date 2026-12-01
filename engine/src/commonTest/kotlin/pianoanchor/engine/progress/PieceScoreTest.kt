@@ -96,4 +96,36 @@ class PieceScoreTest {
     fun `no analysis gives null`() {
         assertNull(PieceScore.percent(passage, take(tempoBpm = null)))
     }
+
+    @Test
+    fun `left-hand chord misfits spoil no melody note`() {
+        val lead = pianoanchor.engine.matcher.leadSheet()
+        val nanosPerTick = 60_000_000_000.0 / lead.tempoBpm / 960
+
+        fun at(
+            pitch: Int,
+            tick: Int,
+        ) = (tick * nanosPerTick).toLong().let {
+            PlayedNote(
+                MidiNote(pitch),
+                64,
+                it,
+                it + 100 * MS,
+                it + 100 * MS,
+            )
+        }
+        val melody = listOf(at(64, 0), at(67, 1920), at(69, 3840), at(72, 5760))
+        val attempt =
+            take(
+                *melody.toTypedArray(),
+                at(48, 0),
+                at(53, 3840),
+                at(49, 100),
+                at(50, 200),
+                at(49, 300),
+                tempoBpm = lead.tempoBpm,
+            )
+
+        assertEquals(100, PieceScore.percent(lead, attempt.copy(passageId = lead.id)))
+    }
 }

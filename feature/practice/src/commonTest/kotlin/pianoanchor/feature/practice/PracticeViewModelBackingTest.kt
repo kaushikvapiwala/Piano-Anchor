@@ -326,6 +326,24 @@ class PracticeViewModelBackingTest {
         }
 
     @Test
+    fun `a lead sheet loop keeps its chords for judging but offers and plays no backing`() =
+        runPractice {
+            val lead = chorded.copy(freeLeftHand = true)
+            val vm = practice(passage = lead, spot = BarRange(1, 1))
+            vm.toggleBacking()
+            arm(vm)
+            advance(countInMs + 50)
+
+            assertTrue(
+                vm.state.value.passage.chords
+                    .isNotEmpty(),
+            )
+            assertFalse(vm.state.value.hasChords)
+            assertFalse(vm.state.value.backingOn)
+            assertTrue(tone.played.isEmpty())
+        }
+
+    @Test
     fun `without a speaker the run goes on with the click alone`() =
         runPractice {
             val vm = practice(speaker = null)

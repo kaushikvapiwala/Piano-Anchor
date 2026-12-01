@@ -57,6 +57,36 @@ class PassageSliceTest {
     }
 
     @Test
+    fun `a lead sheet slice keeps its chords in range, rebased, and stays a lead sheet`() {
+        val bar = TimeSignature(4, 4).barTicks
+        val lead =
+            passage.copy(
+                freeLeftHand = true,
+                chords =
+                    listOf(
+                        ChordMark(0, 0, ChordQuality.MAJOR),
+                        ChordMark(bar + 1920, 5, ChordQuality.MAJOR),
+                        ChordMark(2 * bar, 7, ChordQuality.MAJOR),
+                    ),
+            )
+
+        val slice = lead.slice(BarRange(2, 2))
+
+        assertEquals(listOf(ChordMark(0, 0, ChordQuality.MAJOR), ChordMark(1920, 5, ChordQuality.MAJOR)), slice.chords)
+        assertEquals(true, slice.freeLeftHand)
+    }
+
+    @Test
+    fun `a lead sheet slice with no chord left is still a free left hand`() {
+        val lead = passage.copy(freeLeftHand = true, chords = listOf(ChordMark(3 * 3840, 0, ChordQuality.MAJOR)))
+
+        val slice = lead.slice(BarRange(1, 2))
+
+        assertEquals(emptyList(), slice.chords)
+        assertEquals(true, slice.freeLeftHand)
+    }
+
+    @Test
     fun `slice outside the passage is rejected`() {
         assertFailsWith<IllegalArgumentException> { passage.slice(BarRange(4, 5)) }
     }

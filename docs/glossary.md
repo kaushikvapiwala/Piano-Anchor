@@ -152,6 +152,10 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Next lesson | The first course concept in map order that isn't passed (`CourseProgress.next`). Today's Lesson card suggests it, Songs marks its pieces with a "Next" chip and the lesson's Recap offers it. |
 | Lesson step | One of the five steps of a lesson, Why, See, Try, Use, Recap (`LessonStep`); the step reached is saved per concept in `Settings.lessonSteps` until the lesson is finished. |
 | Chord line | The chords of a passage (`Passage.chords`, a list of `ChordMark`): a root, a quality and the tick a chord starts at, sounding until the next one. Our own simple harmony; it only feeds the play-along backing. |
+| Chord fit | Judging a free left hand: a left-hand note must be in the chord sounding then; an empty chord span is an incomplete chord (`docs/algorithms/chord-fit.md`). |
+| Free left hand | `Passage.freeLeftHand`: the written steps are the melody only and the left hand plays any accompaniment that fits the chord line. |
+| Lead sheet | A melody with chord symbols above it; the learner plays the melody and an accompaniment of their own (a passage with a free left hand). |
+| Hand split | The pitch under which notes are left hand on a lead sheet: `HAND_SPLIT_MARGIN_SEMITONES` below the lowest melody note. |
 | Play-along | Playing a song over a soft chord backing and the click after a one-bar count-in (`Backing`, `docs/algorithms/play-along.md`): the session's step after Practise, and the "Chords + click" chip of Practice. |
 | Session step | One part of the one-tap session (`SessionStep`): warm-up, learn, practise, play along, ear or sight-read. Today's Start session runs them in that order, with a 10-second card between steps and a recap at the end. |
 | Paused week | A week the learner paused (`Settings.pausedWeeks`, by its Monday): it counts as met for the weekly streak whatever was played. Two pauses at most are unused at once; each comes back four weeks after use. |

@@ -6,6 +6,7 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Strictness
 import pianoanchor.engine.grading.PITCH_KINDS
 import pianoanchor.engine.grading.ResultsSummary
+import pianoanchor.engine.grading.isOffScore
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.profile
 
@@ -27,7 +28,9 @@ public object PieceScore {
     ): Int? {
         val analysis = WeakSpot.analyse(passage, attempt, Strictness.STANDARD.profile()) ?: return null
         val total = analysis.matches.size
-        val wrong = ResultsSummary.refs(analysis, PITCH_ERRORS).size
+        // Left-hand chord misfits name keys the score has no note for: they spoil no melody note.
+        val offScore = analysis.findings.filter { it.isOffScore(passage) }.mapTo(HashSet()) { it.at }
+        val wrong = (ResultsSummary.refs(analysis, PITCH_ERRORS) - offScore).size
         return ((total - wrong) * PERCENT * 2 + total) / (total * 2)
     }
 }
