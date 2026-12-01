@@ -40,18 +40,10 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
-2. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
-3. **Sight level 15 and Twinkle in placement** (spec #422) [#418]: a hand shift in sight-reading; the placement test's ninth piece.
-4. **Unit 10, pickups and 6/8** (spec #425) [#424, #421]: the pickup, 6/8's two beats, its long-short lilt and Silent Night.
-5. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
-6. **Sight level 16 and Daisy Bell in placement** (spec #430) [#421, #422]: a 3/4 tune in G over a waltz bass.
-7. **Sight level 17 and Silent Night in placement** (spec #431) [#425, #430]: a C-position tune in 6/8.
-8. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
-9. **Ledger-notes check** (spec #433) [#418, #357, #366]: a later-day check on a new high walk.
-10. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
-11. **Card scenes, Units 8 and 9** (spec #435) [#418, #421]: looping animations for concepts 43-51.
-12. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
+1. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
+2. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
+3. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
+4. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
 
 ## Follow-ups from merged work
 
