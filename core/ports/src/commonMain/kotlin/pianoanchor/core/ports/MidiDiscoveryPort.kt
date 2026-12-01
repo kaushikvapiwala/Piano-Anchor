@@ -43,4 +43,11 @@ public interface MidiDiscoveryPort {
      * Empty when Bluetooth can't be used. Never throws.
      */
     public suspend fun known(): List<MidiDevice>
+
+    /**
+     * Bluetooth LE or dual-mode devices bonded to this platform whose cached services are empty or unknown, so they may
+     * be pianos the platform never recorded as MIDI: not listed, not in [known], never Bluetooth Audio-only devices.
+     * Offered for an explicit [connect], which validates them. Empty when Bluetooth can't be used. Never throws.
+     */
+    public suspend fun otherPaired(): List<MidiDevice>
 }

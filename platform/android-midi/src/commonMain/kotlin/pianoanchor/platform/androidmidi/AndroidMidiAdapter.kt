@@ -35,6 +35,7 @@ private const val BYTE_MASK = 0xFF
  * Contract: `MidiInputPortContractTest`, `MidiOutputPortContractTest`, `MidiDiscoveryPortContractTest`; details in
  * `docs/protocols/android-midi.md` and `docs/protocols/ble-midi.md`.
  */
+@Suppress("TooManyFunctions") // One method per port member of three ports.
 public class AndroidMidiAdapter internal constructor(
     private val system: MidiSystem,
     scope: CoroutineScope,
@@ -201,6 +202,17 @@ public class AndroidMidiAdapter internal constructor(
         val last = lastPiano()?.takeIf { it.transport == MidiTransport.BLUETOOTH }
         val listedIds = listed.first().map { it.device.id }.toSet()
         return (bonded + listOfNotNull(last)).distinctBy { it.id }.filter { it.id !in listedIds }
+    }
+
+    override suspend fun otherPaired(): List<MidiDevice> {
+        if (system.bluetoothProblem() != null) return emptyList()
+        // known() already leaves out listed devices and a Bluetooth last piano
+        val excluded = known().map { it.id }.toSet() + listed.first().map { it.device.id }
+        return system
+            .otherBondedBluetooth()
+            .map { it.toDevice() }
+            .distinctBy { it.id }
+            .filter { it.id !in excluded }
     }
 
     private fun requireBluetooth() {

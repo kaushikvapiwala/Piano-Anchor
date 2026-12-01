@@ -41,9 +41,6 @@ private const val GLUE = "thin android.media.midi glue; verified by the 1.4m own
 /** Logcat tag of the MIDI and Bluetooth LE glue (docs/debugging.md); debug and info lines are stripped from release. */
 private const val TAG = "PianoAnchorMidi"
 
-/** Service UUID that Bluetooth LE MIDI devices advertise (BLE MIDI specification). */
-private const val BLE_MIDI_SERVICE_UUID = "03B80E5A-EDE8-4B33-A751-6CE34EC4C700"
-
 /**
  * Creates the adapter over the system MIDI service of [context]; [settings] tells it the piano connected last, which
  * `known()` offers. It lives as long as the app: Bluetooth LE devices it connected are reopened after a drop in a
@@ -67,6 +64,7 @@ public fun AndroidMidiAdapter(
  * MIDI feature it lists nothing. Logs device changes, opens and Bluetooth LE activity under [TAG].
  */
 @ExcludeFromCoverage(GLUE)
+@Suppress("TooManyFunctions") // One method per MidiSystem member, plus small helpers.
 internal class MidiManagerSystem(
     context: Context,
 ) : MidiSystem {
@@ -237,10 +235,14 @@ internal class MidiManagerSystem(
             }
         }
 
+    override fun bondedBluetooth(): List<BluetoothAdvertisement> = bonded(BondedKind.KNOWN_MIDI)
+
+    override fun otherBondedBluetooth(): List<BluetoothAdvertisement> = bonded(BondedKind.MAY_BE_MIDI)
+
     // Bonded devices need only BLUETOOTH_CONNECT; a revoked permission or a Bluetooth switched off just now ends in
     // an empty list. `uuids` is the service list Android cached when it bonded (or last refreshed) the device.
     @SuppressLint("MissingPermission")
-    override fun bondedBluetooth(): List<BluetoothAdvertisement> {
+    private fun bonded(kind: BondedKind): List<BluetoothAdvertisement> {
         val adapter = bluetooth
         if (adapter == null || context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
             PackageManager.PERMISSION_GRANTED
@@ -250,9 +252,8 @@ internal class MidiManagerSystem(
         return try {
             adapter.bondedDevices
                 .orEmpty()
-                .filter(
-                    ::isBondedMidiDevice,
-                ).map { BluetoothAdvertisement(it.address, it.name) }
+                .filter { bondedKind(it) == kind }
+                .map { BluetoothAdvertisement(it.address, it.name) }
         } catch (e: SecurityException) {
             Log.w(TAG, "listing bonded devices refused", e)
             emptyList()
@@ -351,12 +352,14 @@ internal class MidiManagerSystem(
         }
 }
 
-/** A bonded Bluetooth LE (or dual-mode) device whose cached services include the BLE MIDI service. */
+/** What a bonded device may be, from its Bluetooth type and cached services (see [classifyBonded]). */
 @SuppressLint("MissingPermission")
 @ExcludeFromCoverage(GLUE)
-private fun isBondedMidiDevice(device: BluetoothDevice): Boolean =
-    (device.type == BluetoothDevice.DEVICE_TYPE_LE || device.type == BluetoothDevice.DEVICE_TYPE_DUAL) &&
-        device.uuids.orEmpty().any { it.uuid.toString().equals(BLE_MIDI_SERVICE_UUID, ignoreCase = true) }
+private fun bondedKind(device: BluetoothDevice): BondedKind =
+    classifyBonded(
+        leOrDual = device.type == BluetoothDevice.DEVICE_TYPE_LE || device.type == BluetoothDevice.DEVICE_TYPE_DUAL,
+        serviceUuids = device.uuids?.map { it.uuid.toString() },
+    )
 
 @ExcludeFromCoverage(GLUE)
 private fun toSystemDevice(info: MidiDeviceInfo): SystemDevice {

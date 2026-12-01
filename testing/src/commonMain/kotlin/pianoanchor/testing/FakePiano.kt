@@ -63,6 +63,12 @@ class FakePiano(
     /** Pianos [known] offers (when not listed) and [connect] can open without a scan, as bonded Bluetooth pianos. */
     var bonded: List<MidiDevice> = emptyList()
 
+    /**
+     * Paired devices [otherPaired] offers (when not listed or in [bonded]). [connect] opens one only if it is also
+     * [advertised] with a `ble:` id, as a device that turns out to speak BLE MIDI; otherwise it fails.
+     */
+    var otherPaired: List<MidiDevice> = emptyList()
+
     /** Every device passed to [connect], in order, whether it succeeded or not. */
     val connectCalls = mutableListOf<MidiDevice>()
 
@@ -167,6 +173,15 @@ class FakePiano(
             emptyList()
         } else {
             bonded.filter { known -> devices.value.none { it.id == known.id } }
+        }
+
+    override suspend fun otherPaired(): List<MidiDevice> =
+        if (bluetoothProblem != null) {
+            emptyList()
+        } else {
+            otherPaired
+                .filter { other -> devices.value.none { it.id == other.id } && bonded.none { it.id == other.id } }
+                .distinctBy { it.id }
         }
 
     /**

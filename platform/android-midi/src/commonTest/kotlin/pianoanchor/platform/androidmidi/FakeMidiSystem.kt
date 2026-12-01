@@ -79,6 +79,9 @@ internal class FakeMidiSystem(
     /** What [bondedBluetooth] lists; these open without advertising, as a bonded piano that is already linked. */
     var bonded = emptyList<BluetoothAdvertisement>()
 
+    /** What [otherBondedBluetooth] lists; they open only if they also advertise (a non-MIDI device never opens). */
+    var otherBonded = emptyList<BluetoothAdvertisement>()
+
     /** Every byte range handed to an open sender, in order (copies). */
     val sent: List<ByteArray> get() = sentBytes.toList()
 
@@ -149,6 +152,9 @@ internal class FakeMidiSystem(
     }
 
     override fun bondedBluetooth(): List<BluetoothAdvertisement> = if (bluetoothState == null) bonded else emptyList()
+
+    override fun otherBondedBluetooth(): List<BluetoothAdvertisement> =
+        if (bluetoothState == null) otherBonded else emptyList()
 
     /** Adds an advertisement (repeats allowed); every running scan sees all current ones again. */
     fun advertise(advertisement: BluetoothAdvertisement) = advertising.update { it + advertisement }
