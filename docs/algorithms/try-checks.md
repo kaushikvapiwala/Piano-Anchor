@@ -75,14 +75,15 @@ itself (hold length, the beat-1 accent, the spacing of a rhythm's taps).
 - **The pedal in the run:** `TryRun.onPedal(value, atMs)` takes CC 64. The pedal is down at `PEDAL_DOWN_VALUE` or more
   and up again below `PEDAL_UP_VALUE`; only those crossings count. Checks that do not read the pedal ignore it. The
   lesson screen feeds the pedal to the run in Try only. A rep that starts while the pedal is held is seeded with it down (`TryRun(check, pedalDown)`). The three kinds use no click and no count-in.
-
-Practice runs count pedal presses with the same two thresholds (`PedalPresses`, `docs/glossary.md`: sustain pedal): a press is
-CC 64 reaching `PEDAL_DOWN_VALUE` while the pedal is up, and the pedal is up again below `PEDAL_UP_VALUE`. The count
-runs from the run's start (a Wait run) or from the end of the count-in (a timed run) to its end, so a pedal tap that
-starts a prepared run is not counted, and is saved on the attempt as `pedalPresses` (synced with it). Pedal marks stay
-drawn and are never judged.
 - **Passage:** piece concepts play the concept's first passage in wait mode with right notes. The practice screen
   checks it, so `TryRun` rejects it.
+
+Practice runs record pedal presses with the same two thresholds (`PedalPresses`): a press is CC 64 reaching
+`PEDAL_DOWN_VALUE` while the pedal is up, and the pedal is up again below `PEDAL_UP_VALUE`. The count runs from the
+first judged moment (a Wait run's start, or the end of a timed run's count-in) to the run's end. A pedal already held
+at that moment counts as one press; a pedal tap that started a prepared run is up again by then, so it doesn't count.
+After a link drop in a Wait run the pedal counts as up, so the next real press counts. The count is saved on the
+attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks stay drawn and are never judged.
 
 ## The table
 | Skill | Check |

@@ -20,7 +20,7 @@ public enum class Band { CLEAN, GOOD, KEEP_PRACTISING }
  * faded are FULL and shown. [mode] is how the run was played (attempts stored before perform mode are PRACTICE). [spot]
  * is the bar range a spot-loop run played (of a passage sliced to it), null for a full run: a spot attempt is practice
  * only, never a cold check and never counted for hint fading or clean tempos. [pedalPresses] counts the run's
- * sustain-pedal presses (0 for attempts stored before they were counted).
+ * sustain-pedal presses (0 for attempts stored before they were counted, and for tap runs).
  */
 public data class Attempt(
     val id: String,
@@ -42,7 +42,7 @@ public data class Attempt(
     val hintShown: Boolean = true,
     val mode: RunMode = RunMode.PRACTICE,
     val spot: BarRange? = null,
-    /** How many times the sustain pedal went down during the run (CC 64 down transitions, hysteresis); 0 with none. */
+    /** Sustain-pedal presses during the run (CC 64 down transitions, with hysteresis); 0 with none or in a tap run. */
     val pedalPresses: Int = 0,
 ) {
     init {

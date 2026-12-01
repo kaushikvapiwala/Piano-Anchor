@@ -39,4 +39,36 @@ class PedalPressesTest {
     @Test
     fun aPedalHeldDownCountsOnceWhateverTheValuesAbovePressAre() =
         assertEquals(1, count(Tunables.PEDAL_DOWN_VALUE, down, Tunables.PEDAL_DOWN_VALUE))
+
+    @Test
+    fun aSeededDownPedalsJitterIsNotAPress() {
+        val presses = PedalPresses().apply { seed(down = true) }
+        presses.onPedal(down)
+        presses.onPedal(Tunables.PEDAL_UP_VALUE)
+        assertEquals(0, presses.count)
+    }
+
+    @Test
+    fun followingCountsNothingButHeldCountsOnce() {
+        val presses = PedalPresses()
+        presses.follow(down)
+        presses.follow(down)
+        assertEquals(0, presses.count)
+        presses.countHeld()
+        assertEquals(1, presses.count)
+        presses.onPedal(up)
+        presses.follow(up)
+        presses.countHeld()
+        assertEquals(1, presses.count)
+    }
+
+    @Test
+    fun followingLetsGoBelowTheUpValue() {
+        val presses = PedalPresses()
+        presses.follow(down)
+        presses.follow(up)
+        presses.countHeld()
+        assertEquals(false, presses.isDown)
+        assertEquals(0, presses.count)
+    }
 }

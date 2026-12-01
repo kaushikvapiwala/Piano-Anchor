@@ -134,38 +134,81 @@ class PracticeViewModelPedalTest {
             assertEquals(2, assertNotNull(attempts.get("attempt-1")).pedalPresses)
         }
 
-    @Test
-    fun `a pedal tap that starts a prepared timed run is not counted`() =
-        runPedal {
-            settings.update { it.copy(pedalControlOn = true) }
-            val vm = practice(TempoRung.P85)
-            repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
-            piano.unplug()
-            runCurrent()
-            piano.plugIn()
-            runCurrent()
-            advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
-            runCurrent()
-            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+    /** A prepared timed run (the piano dropped and came back), started by a pedal tap and left in its count-in. */
+    private suspend fun TestScope.inCountIn(): PracticeViewModel {
+        settings.update { it.copy(pedalControlOn = true) }
+        val vm = practice(TempoRung.P85)
+        repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
+        piano.unplug()
+        runCurrent()
+        piano.plugIn()
+        runCurrent()
+        advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
+        runCurrent()
+        assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+        pedal(pedalDown, pedalUp) // the tap that starts the run
+        repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
+        assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+        return vm
+    }
 
-            pedal(pedalDown, pedalUp) // the tap that starts the run
-            repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
-            advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + COUNT_IN_BEATS * BEAT_MS)
-            pedal(pedalDown)
-            listOf(c4, d4, e4).forEachIndexed { step, note ->
-                piano.press(note)
-                runCurrent()
-                advance(if (note == e4) 2 * BEAT_MS else BEAT_MS * 72 / 100 / STEP_MS * STEP_MS)
-                piano.release(note)
-                runCurrent()
-                advance(BEAT_MS - if (note == e4) 2 * BEAT_MS else BEAT_MS * 72 / 100 / STEP_MS * STEP_MS)
-            }
-            pedal(pedalUp)
-            advance(4 * BEAT_MS)
-            repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase == RunPhase.PLAYING) advance(COUNT_IN_POLL_MS) }
+    /** Plays C D E as a timed take from the end of the count-in on, lets it finish. */
+    private fun TestScope.playTake(
+        vm: PracticeViewModel,
+        duringRun: () -> Unit = {},
+    ) {
+        advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + COUNT_IN_BEATS * BEAT_MS)
+        duringRun()
+        listOf(c4, d4, e4).forEach { note ->
+            val held = if (note == e4) 2 * BEAT_MS else BEAT_MS * 72 / 100 / STEP_MS * STEP_MS
+            piano.press(note)
             runCurrent()
+            advance(held)
+            piano.release(note)
+            runCurrent()
+            if (held < BEAT_MS) advance(BEAT_MS - held)
+        }
+        advance(4 * BEAT_MS)
+        repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase == RunPhase.PLAYING) advance(COUNT_IN_POLL_MS) }
+        runCurrent()
+    }
+
+    @Test
+    fun `a pedal tap that starts a prepared timed run and a press in the count-in are not counted`() =
+        runPedal {
+            val vm = inCountIn()
+            pedal(pedalDown, pedalUp) // a press during the count-in is not judged
+
+            playTake(vm) { pedal(pedalDown, pedalUp) }
 
             assertEquals(1, assertNotNull(attempts.get("attempt-1")).pedalPresses)
+        }
+
+    @Test
+    fun `a pedal pressed in the count-in and held counts as one press`() =
+        runPedal {
+            val vm = inCountIn()
+            pedal(pedalDown)
+
+            playTake(vm)
+
+            assertEquals(1, assertNotNull(attempts.get("attempt-1")).pedalPresses)
+        }
+
+    @Test
+    fun `the first press after a link drop in a Wait run counts`() =
+        runPedal {
+            practice(TempoRung.WAIT)
+            pedal(pedalDown)
+            piano.dropLink()
+            runCurrent()
+            pedal(pedalDown) // lifted and pressed again while the link was down: the lift was lost
+            tap(c4)
+            tap(d4)
+            tap(e4)
+            pedal(pedalUp) // a held pedal keeps the take's tail open
+
+            assertEquals(2, assertNotNull(attempts.get("attempt-1")).pedalPresses)
         }
 
     private companion object {
