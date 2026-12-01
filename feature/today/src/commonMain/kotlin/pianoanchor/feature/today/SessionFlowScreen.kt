@@ -44,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.BarRange
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.session.Card
+import pianoanchor.engine.session.SessionStep
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.leave_keep
 import pianoanchor.feature.today.resources.leave_leave
@@ -66,6 +67,7 @@ import pianoanchor.feature.today.resources.session_pause
 import pianoanchor.feature.today.resources.session_resume
 import pianoanchor.feature.today.resources.session_seconds_description
 import pianoanchor.feature.today.resources.session_skip_step
+import pianoanchor.feature.today.resources.session_song_alternative
 import pianoanchor.feature.today.resources.session_song_reason
 import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.rememberReduceMotion
@@ -80,6 +82,7 @@ public data class SessionFlowActions(
     val onResume: () -> Unit = {},
     val onSkip: () -> Unit = {},
     val onGoNow: () -> Unit = {},
+    val onPlayAlternative: () -> Unit = {},
     val onDone: () -> Unit = {},
 )
 
@@ -155,6 +158,13 @@ private fun BetweenCard(
                     OutlinedButton(onClick = actions.onSkip, modifier = Modifier.heightIn(min = TouchTarget)) {
                         Text(stringResource(Res.string.session_skip_step))
                     }
+                }
+                // Only before the song's Practise step: a swap at its play-along would leave the song half played.
+                (between.next as? SessionStep.Practise)?.card?.alternative?.let { alternative ->
+                    OutlinedButton(
+                        onClick = actions.onPlayAlternative,
+                        modifier = Modifier.heightIn(min = TouchTarget),
+                    ) { Text(stringResource(Res.string.session_song_alternative, alternative.passage.title)) }
                 }
                 PedalHintLine(state.pedalHint)
             }
