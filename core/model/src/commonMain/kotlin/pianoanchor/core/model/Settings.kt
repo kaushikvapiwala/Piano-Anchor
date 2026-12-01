@@ -60,6 +60,8 @@ public data class Settings(
     val sessionFinished: Set<String> = emptySet(),
     val sessionCompleted: Boolean = false,
     val firstSyncDone: Boolean = false,
+    /** Ids of pianos forgotten on this phone. Automatic connection skips them until an explicit connection. */
+    val forgottenPianos: Set<String> = emptySet(),
 ) {
     init {
         require(weeklyGoalDays in WEEKLY_GOAL_DAYS_RANGE) {

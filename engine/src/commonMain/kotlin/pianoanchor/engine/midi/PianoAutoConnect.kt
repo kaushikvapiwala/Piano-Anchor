@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +22,7 @@ import pianoanchor.core.model.BluetoothUnavailableException.Reason
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
+import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
@@ -82,7 +82,8 @@ public val AutoConnectState.ready: MidiDevice? get() = (this as? AutoConnectStat
  * letting go of every Bluetooth piano when it leaves it (see `docs/protocols/ble-midi.md`). One helper for Today,
  * the session, Songs, Pianos and the lifecycle hook.
  *
- * Selection rules, re-evaluated whenever listed inputs or `Settings.lastPiano` change while started:
+ * Selection rules, re-evaluated when listed inputs, the remembered piano, or exclusions change:
+ * - forgotten pianos are skipped, except for a remembered piano already listed;
  * - remembered and listed (by id) → [AutoConnectState.Ready];
  * - nothing remembered, one listed → [AutoConnectState.Ready] (without writing to settings);
  * - nothing remembered, two or more listed → [AutoConnectState.Ambiguous] (no connect attempt);
@@ -105,6 +106,8 @@ public class PianoAutoConnect(
     public val state: StateFlow<AutoConnectState> = mutableState.asStateFlow()
 
     private val lifecycle = Mutex() // held by [stop], which a new loop waits for before it begins
+    private val manualConnection = Mutex()
+    private val choosing = MutableStateFlow<String?>(null)
     private var loop: Job? = null
     private val tried = mutableSetOf<MidiDevice>() // Bluetooth pianos a connect was started for; touched by the loop
 
@@ -117,12 +120,12 @@ public class PianoAutoConnect(
             scope.launch {
                 running?.join()
                 lifecycle.withLock { } // a stop that is still disconnecting finishes first
-                val lastPianoFlow =
-                    settings.settings
-                        .map<_, MidiDevice?> { it.lastPiano }
-                        .catch { emit(null) }
-                combine(inputs.inputDevices, lastPianoFlow) { listed, last -> Selection(listed, last) }
-                    .distinctUntilChanged()
+                val preferences = settings.settings.catch { emit(Settings()) }
+                combine(inputs.inputDevices, preferences, choosing) { listed, stored, explicit ->
+                    val excluded = stored.forgottenPianos + listOfNotNull(explicit)
+                    val eligible = listed.filter { it.id !in excluded || it.id == stored.lastPiano?.id }
+                    Selection(eligible, stored.lastPiano, excluded)
+                }.distinctUntilChanged()
                     .collectLatest { selection -> handle(selection) }
             }
     }
@@ -132,7 +135,47 @@ public class PianoAutoConnect(
      * (Pianos and onboarding connect through the same port), so the phone and other apps can reach them again. Wired
      * pianos are left alone. Suspends until closed.
      */
-    public suspend fun stop() {
+    public suspend fun stop(): Unit =
+        stopLoop {
+            val listed = inputs.inputDevices.first().filter { it.transport == MidiTransport.BLUETOOTH }
+            (tried + listed).forEach { discovery.disconnect(it) }
+            tried.clear()
+        }
+
+    /** Stops the automatic loop, then disconnects and excludes [device] before starting again in [scope]. */
+    public suspend fun forget(
+        device: MidiDevice,
+        scope: CoroutineScope,
+    ) {
+        manualConnection.withLock {
+            stopLoop {
+                discovery.disconnect(device)
+                tried.removeAll { it.id == device.id }
+                settings.updateSelection {
+                    it.copy(
+                        lastPiano = it.lastPiano?.takeUnless { last -> last.id == device.id },
+                        forgottenPianos = it.forgottenPianos + device.id,
+                    )
+                }
+            }
+            start(scope)
+        }
+    }
+
+    /** Gives [device] an explicit connection. The first-note check can select it afterwards. */
+    public suspend fun connectChosen(device: MidiDevice) {
+        manualConnection.withLock {
+            choosing.value = device.id
+            try {
+                settings.updateSelection { it.copy(forgottenPianos = it.forgottenPianos - device.id) }
+                discovery.connect(device)
+            } finally {
+                choosing.value = null
+            }
+        }
+    }
+
+    private suspend fun stopLoop(disconnect: suspend () -> Unit) {
         // Not cancellable: the host calls it as the app leaves the foreground, where its scope may be cancelled.
         withContext(NonCancellable) {
             // Cancelled before the lock, so a start that comes in while another stop is still disconnecting does not
@@ -142,10 +185,11 @@ public class PianoAutoConnect(
             running?.cancel()
             lifecycle.withLock {
                 running?.join()
-                val listed = inputs.inputDevices.first().filter { it.transport == MidiTransport.BLUETOOTH }
-                (tried + listed).forEach { discovery.disconnect(it) }
-                tried.clear()
-                mutableState.value = AutoConnectState.Idle
+                try {
+                    disconnect()
+                } finally {
+                    mutableState.value = AutoConnectState.Idle
+                }
             }
         }
     }
@@ -154,31 +198,36 @@ public class PianoAutoConnect(
      * The learner chose [device] (a listed input): remembers it as `Settings.lastPiano`, so it becomes the selected
      * piano. A storage failure leaves the selection unchanged. Never connects anything.
      */
-    public suspend fun use(device: MidiDevice) {
-        try {
-            settings.update { it.copy(lastPiano = device) }
-        } catch (_: StorageUnavailableException) {
-            // Selection stays unchanged when settings can't be written.
-        }
-    }
+    public suspend fun use(device: MidiDevice): Unit = settings.updateSelection { it.copy(lastPiano = device) }
 
     private suspend fun handle(selection: Selection) {
         val listed = selection.listed
         val last = selection.last
-        if (last != null) {
-            val match = listed.firstOrNull { it.id == last.id }
-            if (match != null) {
+        val match = last?.let { listed.firstOrNull { it.id == last.id } }
+        when {
+            match != null -> {
                 mutableState.value = AutoConnectState.Ready(match)
-            } else if (last.transport == MidiTransport.BLUETOOTH) {
-                retryBluetooth(remembered = last, alternative = listed.firstOrNull())
-            } else {
-                mutableState.value = AutoConnectState.Unavailable(last, listed.firstOrNull())
             }
-        } else {
-            when (listed.size) {
-                0 -> retryBluetooth(remembered = null, alternative = null)
-                1 -> mutableState.value = AutoConnectState.Ready(listed.single())
-                else -> mutableState.value = AutoConnectState.Ambiguous(listed)
+
+            last != null && last.id !in selection.excluded -> {
+                val alternative = listed.firstOrNull()
+                if (last.transport == MidiTransport.BLUETOOTH) {
+                    retryBluetooth(last, alternative, selection.excluded)
+                } else {
+                    mutableState.value = AutoConnectState.Unavailable(last, alternative)
+                }
+            }
+
+            listed.isEmpty() -> {
+                retryBluetooth(null, null, selection.excluded)
+            }
+
+            listed.size == 1 -> {
+                mutableState.value = AutoConnectState.Ready(listed.single())
+            }
+
+            else -> {
+                mutableState.value = AutoConnectState.Ambiguous(listed)
             }
         }
     }
@@ -186,13 +235,14 @@ public class PianoAutoConnect(
     private suspend fun retryBluetooth(
         remembered: MidiDevice?,
         alternative: MidiDevice?,
+        excluded: Set<String>,
     ) {
         var waitMs = Tunables.AUTO_CONNECT_RETRY_INITIAL_MS
         val failures = mutableMapOf<String, Int>()
         while (true) {
-            val result = round(remembered, alternative, failures)
+            val result = round(remembered, alternative, failures, excluded)
             if (result != Round.RETRY) break
-            // Waiting ends early when the outer collectLatest cancels on an input or lastPiano change.
+            // The outer collectLatest cancels the wait when the inputs, selection, or exclusions change.
             withTimeoutOrNull(waitMs) { awaitCancellation() }
             waitMs = minOf(waitMs * 2, Tunables.AUTO_CONNECT_RETRY_MAX_MS)
         }
@@ -203,12 +253,14 @@ public class PianoAutoConnect(
         remembered: MidiDevice?,
         alternative: MidiDevice?,
         failures: MutableMap<String, Int>,
+        excluded: Set<String>,
     ): Round {
-        val reason = blockedReason()
+        val reason = discovery.blockedReason()
         return if (reason != null) {
             blocked(reason, remembered, alternative)
         } else {
-            val candidates = if (remembered != null) listOf(remembered) else discovery.known()
+            val available = if (remembered == null) discovery.known() else listOf(remembered)
+            val candidates = available.filter { it.id !in excluded && it.id != choosing.value }
             if (candidates.isEmpty()) {
                 mutableState.value = AutoConnectState.Idle
                 Round.RETRY
@@ -219,15 +271,6 @@ public class PianoAutoConnect(
             }
         }
     }
-
-    /** Why Bluetooth can't be used right now, or null. The scan is only started to be refused: no radio scan runs. */
-    private suspend fun blockedReason(): Reason? =
-        try {
-            discovery.scan().first()
-            null
-        } catch (e: BluetoothUnavailableException) {
-            e.reason
-        }
 
     /** Connects [device]: STOP on success or missing permission, RETRY if Bluetooth turns off, null on failure. */
     private suspend fun attempt(
@@ -251,7 +294,9 @@ public class PianoAutoConnect(
                     var saved = true
                     try {
                         settings.update { stored ->
-                            saved = stored.lastPiano == null
+                            saved =
+                                stored.lastPiano == null && device.id !in stored.forgottenPianos &&
+                                device.id != choosing.value
                             if (saved) stored.copy(lastPiano = device) else stored
                         }
                     } catch (_: StorageUnavailableException) {
@@ -302,6 +347,7 @@ public class PianoAutoConnect(
     private data class Selection(
         val listed: List<MidiDevice>,
         val last: MidiDevice?,
+        val excluded: Set<String>,
     )
 
     private enum class Round { STOP, RETRY }
@@ -316,4 +362,21 @@ private fun unavailableOr(
         AutoConnectState.Unavailable(remembered, alternative)
     } else {
         fallback
+    }
+
+private suspend fun SettingsRepositoryPort.updateSelection(change: (Settings) -> Settings) {
+    try {
+        update(change)
+    } catch (_: StorageUnavailableException) {
+        // The connection action still works when the change can't be persisted.
+    }
+}
+
+/** Why Bluetooth can't be used right now, or null. The scan is only started to be refused: no radio scan runs. */
+private suspend fun MidiDiscoveryPort.blockedReason(): Reason? =
+    try {
+        scan().first()
+        null
+    } catch (e: BluetoothUnavailableException) {
+        e.reason
     }

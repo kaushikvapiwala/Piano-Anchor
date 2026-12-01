@@ -32,6 +32,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Eighth note | A note of half a click (480 ticks), two to a quarter; counted "1 &", written with a flag or, in a pair inside one click, a beam. The Rhythm Try judges the gaps between taps against the written lengths within `TRY_RHYTHM_TOLERANCE` of an eighth (`docs/algorithms/try-checks.md`). |
 | Error kind | What the performance analyser can report about a score note (`ErrorKind`): wrong note, missed note, extra note, incomplete chord, mistouch, octave, early, late, hesitation, too short, too long (`docs/algorithms/performance-analysis.md`). |
 | FakePiano | In-memory test double in `testing/` that implements both MIDI ports for one wired device, MIDI discovery for the devices it advertises, and decodes incoming bytes with the real parser. |
+| Forgotten piano | A device id the phone excludes from automatic connection until the learner connects it explicitly. |
 | Finding | One error the analyser found (`Finding` in `:core:model`): its error kind, the score note it concerns (`ScoreNoteRef`: step and pitch) and the played note involved, if any. |
 | Fixture | A recorded MIDI session as a JSONL file (`fixtures/SCHEMA.md`): a header, then each message's canonical bytes and its time since the first message. Feeds the matcher and replay tests. |
 | Contribution kit | One `.json` file saved from the note monitor (`docs/contribute-a-piano.md`): the app version, the piano's Identity Reply and a short fixture. Attached to a "Support for my piano" issue. |

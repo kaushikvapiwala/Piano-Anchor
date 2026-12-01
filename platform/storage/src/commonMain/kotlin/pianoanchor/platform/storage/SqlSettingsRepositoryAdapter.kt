@@ -35,6 +35,8 @@ private const val LATEST_RELEASE = "latest_release"
 private const val DISMISSED_UPDATE = "dismissed_update"
 private const val STRICTNESS = "strictness"
 private const val LAST_PIANO = "last_piano"
+private const val FORGOTTEN_PIANOS = "forgotten_pianos"
+private const val FORGOTTEN_PIANOS_SEPARATOR = "|"
 private const val LESSON_STEPS = "lesson_steps"
 private const val PEDAL_CONTROL_ON = "pedal_control_on"
 private const val NOTE_NAMES = "note_names"
@@ -106,6 +108,10 @@ public class SqlSettingsRepositoryAdapter(
                         queries.putDevice(LATEST_RELEASE, updated.latestRelease.stored())
                         queries.putDevice(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
                         queries.putDevice(LAST_PIANO, updated.lastPiano.stored())
+                        queries.putDevice(
+                            FORGOTTEN_PIANOS,
+                            updated.forgottenPianos.sorted().joinToString(FORGOTTEN_PIANOS_SEPARATOR),
+                        )
                         queries.putDevice(FIRST_SYNC_DONE, updated.firstSyncDone.toString())
                     }
                 }
@@ -160,6 +166,10 @@ private fun Map<String, String>.toSettings(): Settings {
                 defaults.strictness,
             ) { name -> Strictness.entries.firstOrNull { it.name == name } },
         lastPiano = this[LAST_PIANO]?.toPianoOrNull(),
+        forgottenPianos =
+            this[FORGOTTEN_PIANOS].orEmpty().split(FORGOTTEN_PIANOS_SEPARATOR).filterTo(HashSet()) {
+                it.isNotBlank()
+            },
         lessonSteps = this[LESSON_STEPS]?.toLessonSteps().orEmpty(),
         pedalControlOn = read(PEDAL_CONTROL_ON, defaults.pedalControlOn, String::toBooleanStrictOrNull),
         noteNames = read(NOTE_NAMES, defaults.noteNames) { name -> NoteNames.entries.firstOrNull { it.name == name } },

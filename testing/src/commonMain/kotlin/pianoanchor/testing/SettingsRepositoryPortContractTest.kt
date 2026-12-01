@@ -28,6 +28,20 @@ abstract class SettingsRepositoryPortContractTest {
     protected abstract fun createSubject(): SettingsRepositoryPort
 
     @Test
+    fun forgottenPianosRoundTrip() =
+        runTest {
+            val repository = createSubject()
+            val ids = setOf("ble:AA:BB:CC:DD:EE:01", "ble:AA:BB:CC:DD:EE:02")
+            assertEquals(emptySet(), repository.settings.first().forgottenPianos)
+
+            repository.update { it.copy(forgottenPianos = ids) }
+            assertEquals(ids, repository.settings.first().forgottenPianos)
+
+            repository.update { it.copy(forgottenPianos = emptySet()) }
+            assertEquals(emptySet(), repository.settings.first().forgottenPianos)
+        }
+
+    @Test
     fun readsTheDefaultsBeforeAnyUpdate() =
         runTest {
             assertEquals(Settings(), createSubject().settings.first())
