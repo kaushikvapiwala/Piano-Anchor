@@ -60,6 +60,30 @@ class PracticeScreenReconnectTest {
         }
 
     @Test
+    fun withoutAWayToOpenPianosTheBannerOffersNone() =
+        runComposeUiTest {
+            val piano = MidiDevice("usb:Roland/FP-30X", "FP-30X")
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(
+                        PracticeState.start(Passages.CDE).copy(
+                            connection = PracticeConnection.RECOVERING,
+                            recovery = Recovery(piano, offerPianos = true),
+                        ),
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                    )
+                }
+            }
+
+            onNodeWithText("Reconnecting to FP-30X…").assertIsDisplayed()
+            onNodeWithText("Open Pianos").assertDoesNotExist()
+        }
+
+    @Test
     fun aPreparedTakeAfterTheDropNamesThePianoThatIsBack() =
         runComposeUiTest {
             setContent {

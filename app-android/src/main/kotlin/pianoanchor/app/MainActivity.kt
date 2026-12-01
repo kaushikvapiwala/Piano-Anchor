@@ -33,6 +33,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -492,6 +493,7 @@ private fun PracticeDestination(
                 )
             },
             onPlayWhole = { rung -> go(current.copy(rung = rung, spot = null)) },
+            canOpenPianos = true,
         )
     }
 }
@@ -571,6 +573,7 @@ private fun PracticeRoute(
     onFinished: (attemptId: String, rung: TempoRung, band: Band?, ladderDone: Boolean) -> Unit,
     onPlayWhole: (TempoRung) -> Unit,
     stopRequested: Boolean = false,
+    canOpenPianos: Boolean = false,
 ) {
     val viewModel: PracticeViewModel =
         koinViewModel(viewModelStoreOwner = rememberRouteViewModelStoreOwner()) {
@@ -610,30 +613,52 @@ private fun PracticeRoute(
     // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
     var pianosOpen by remember { mutableStateOf(false) }
     Box {
-        PracticeScreenOf(
-            viewModel,
-            state,
-            preparedPedalHint,
-            onBack = { askLeave { leave(onBack) } },
-            onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
-            onOpenPianos = {
-                viewModel.openPianos()
-                pianosOpen = true
-            },
-        )
         if (pianosOpen) {
-            MonitorRoute(
-                check = null,
-                onCheckStarted = {},
+            PianosOnTop(
                 onBack = {
                     pianosOpen = false
                     viewModel.pianosClosed()
                 },
-                onPractice = null,
-                onCalibrate = null,
+            )
+        } else {
+            // While Pianos is up the practice screen is not composed, so TalkBack reaches only Pianos.
+            PracticeScreenOf(
+                viewModel,
+                state,
+                preparedPedalHint,
+                onBack = { askLeave { leave(onBack) } },
+                onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+                // Only the top-level screen has Pianos to open (not the onboarding's placement test, whose Stop here
+                // would leave the overlay unclosed); the ViewModel says no when the piano is back already.
+                onOpenPianos =
+                    if (canOpenPianos) {
+                        { if (viewModel.openPianos()) pianosOpen = true }
+                    } else {
+                        null
+                    },
             )
         }
     }
+}
+
+/**
+ * The pianos on top of the practice screen (see `PracticeViewModel.openPianos`): back closes them, and so does any
+ * other way out of the composition, after closing the monitor's reader (one reader per input).
+ */
+@Composable
+private fun PianosOnTop(onBack: () -> Unit) {
+    val monitor: MonitorViewModel = koinViewModel()
+    DisposableEffect(monitor) {
+        onDispose { monitor.viewModelScope.launch { monitor.setDeviceOpen(false) } }
+    }
+    MonitorRoute(
+        check = null,
+        onCheckStarted = {},
+        onBack = onBack,
+        onPractice = null,
+        onCalibrate = null,
+        viewModel = monitor,
+    )
 }
 
 /** The practice screen wired to [viewModel]; [onBack], [onPlayWhole] and [onOpenPianos] are the route's. */
@@ -644,7 +669,7 @@ private fun PracticeScreenOf(
     preparedPedalHint: Boolean,
     onBack: () -> Unit,
     onPlayWhole: () -> Unit,
-    onOpenPianos: () -> Unit,
+    onOpenPianos: (() -> Unit)?,
 ) {
     PracticeScreen(
         state,

@@ -99,8 +99,8 @@ import pianoanchor.ui.shell.rememberReduceMotion
  * card ([PracticeState.stuck]) has [onSlowerLoop] and [onFinishForNow].
  * [preparedPedalHint] tells the learner
  * when a pedal tap can start it too. While the piano is away ([PracticeState.recovery]) a banner says
- * "Reconnecting to <piano>…", with [onOpenPianos] once `Tunables.RESUME_HELP_AFTER_MS` has passed. [onStartTap] and
- * [onSkipTap] drive the listen-and-tap step (`PracticeState.tap`).
+ * "Reconnecting to <piano>…", with [onOpenPianos] (null: none) once `Tunables.RESUME_HELP_AFTER_MS` has passed.
+ * [onStartTap] and [onSkipTap] drive the listen-and-tap step (`PracticeState.tap`).
  */
 @Composable
 public fun PracticeScreen(
@@ -124,7 +124,7 @@ public fun PracticeScreen(
     onFinishForNow: () -> Unit = {},
     onStartTap: () -> Unit = {},
     onSkipTap: () -> Unit = {},
-    onOpenPianos: () -> Unit = {},
+    onOpenPianos: (() -> Unit)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
     nowNanos: (() -> Long)? = null,
 ) {
@@ -181,7 +181,7 @@ private fun StatusCards(
     onKeepLooping: () -> Unit,
     onSlowerLoop: () -> Unit,
     onFinishForNow: () -> Unit,
-    onOpenPianos: () -> Unit,
+    onOpenPianos: (() -> Unit)?,
 ) {
     state.recovery?.let { ReconnectingBanner(it, onOpenPianos, modifier = CARD_MODIFIER) }
     if (state.connection == PracticeConnection.DISCONNECTED) {

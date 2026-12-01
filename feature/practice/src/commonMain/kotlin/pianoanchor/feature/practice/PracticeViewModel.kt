@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -248,6 +247,9 @@ public class PracticeViewModel(
 
     /** The wait for the dropped piano, while [PracticeConnection.RECOVERING] and no Pianos screen is on top. */
     private var recovery: Job? = null
+
+    /** Whether the drop being waited out was a listen-and-tap run's: the screen then returns to the Tap cue. */
+    private var tapDropped = false
     private val linkLatency = PracticeLinkLatency(device, calibration, input, output, time)
     private var flashTimer: Job? = null
 
@@ -314,6 +316,7 @@ public class PracticeViewModel(
                     onPatternChange = { pattern = it },
                     onSaveFailed = { attempt -> settle(attempt, saved = false) },
                     onCleanTap = { prepareRun(mutableState.value.rung, null) },
+                    onDropped = { dropped(tap = true) },
                 ),
         )
 
@@ -614,31 +617,36 @@ public class PracticeViewModel(
     /**
      * The piano dropped under a run that was ready, prepared, counting in or running: the take is discarded. A screen
      * that can recover waits for the same piano ([awaitPiano]) and keeps its checkpoint (passage, mode, rung, spot
-     * loop, repair counters); any other ends in the Disconnected card. A second signal while waiting is ignored.
+     * loop, repair counters); any other ends in the Disconnected card. A second signal while waiting is ignored. After
+     * a [tap] run's drop the screen goes back to the Tap cue when the piano is back.
      */
-    internal fun dropped() {
+    internal fun dropped(tap: Boolean = false) {
         if (mutableState.value.connection == PracticeConnection.RECOVERING) return
         guidedRunStart.cancel()
+        guidedRunStart.linkLost()
         preparedTake = null
         if (!recoverable) {
             failedLoops = 0
             return mutableState.update { it.disconnected().let { s -> s.copy(spotLoop = s.spotLoop?.restarted()) } }
         }
+        idleTakes = 0
+        tapDropped = tap
         mutableState.update {
             it.disconnected().copy(
                 connection = PracticeConnection.RECOVERING,
                 recovery = Recovery(device, offerPianos = false),
+                paused = false,
             )
         }
-        recovery = viewModelScope.launch { awaitPiano(stale = true) }
+        recovery = viewModelScope.launch { awaitPiano() }
     }
 
     /**
-     * Waits until [autoConnect] has the same piano Ready, then [resume]s. With [stale] the Ready it still shows right
-     * after a drop does not count: the piano must leave Ready first. After `Tunables.RESUME_HELP_AFTER_MS` the banner
-     * offers Pianos.
+     * Waits until [autoConnect] has the same piano Ready, then [resume]s. The Ready may be stale (the drop is not on
+     * the list yet, or the reopen failed), so each Ready waits `Tunables.RESUME_RETRY_MS` and must still hold; a reopen
+     * that fails drops again and waits again. After `Tunables.RESUME_HELP_AFTER_MS` the banner offers Pianos.
      */
-    private suspend fun awaitPiano(stale: Boolean) {
+    private suspend fun awaitPiano() {
         val back =
             coroutineScope {
                 val help =
@@ -646,16 +654,23 @@ public class PracticeViewModel(
                         delay(Tunables.RESUME_HELP_AFTER_MS)
                         mutableState.update { it.copy(recovery = Recovery(device, offerPianos = true)) }
                     }
-                val ready = checkNotNull(autoConnect).state.map { it.ready }
-                val gone = if (stale) ready.dropWhile { it?.id == device.id } else ready
-                gone.first { it?.id == device.id }.also { help.cancel() }
+                val ready = checkNotNull(autoConnect).state
+                var found: MidiDevice?
+                do {
+                    ready.map { it.ready }.first { it?.id == device.id }
+                    delay(Tunables.RESUME_RETRY_MS)
+                    found = ready.value.ready?.takeIf { it.id == device.id }
+                } while (found == null)
+                help.cancel()
+                found
             }
-        resume(checkNotNull(back))
+        resume(back)
     }
 
     /**
      * The same piano is Ready again: a timed rung is prepared behind the pedal or Start, a Wait rung is ready for its
-     * first note; the old reader (if any) closes before the new one opens, and a fresh count-in follows.
+     * first note, a dropped tap run goes back to the Tap cue; the old reader (if any) closes before the new one opens,
+     * and a fresh count-in follows.
      */
     private fun resume(back: MidiDevice) {
         recovery = null
@@ -666,23 +681,37 @@ public class PracticeViewModel(
         memory.reset()
         demo.cancel()
         unsaved = null
+        if (tapDropped) {
+            tapDropped = false
+            mutableState.update {
+                it
+                    .resetForRun(passage, rung, RunMode.PRACTICE, player != null && !plain, false)
+                    .copy(tap = TapPhase.Cue)
+            }
+            return
+        }
         val begin = showPrepared(rung, RepairBanner.PianoBack(back.name, percent))
+        // Only a guided screen re-prepares its take (behind a pedal or Start); any other one arms itself again.
+        if (!guidedStep) preparedTake = null
         relaunch { playPrepared(rung, begin) }
     }
 
     /**
      * Pianos opens on top of this screen: stops waiting (no reader may open under it); [pianosClosed] waits again. The
-     * checkpoint is kept.
+     * checkpoint is kept. Returns false, and does nothing, when the screen is not waiting (the piano is back already):
+     * the host must not open Pianos then, as the screen reads the piano.
      */
-    public fun openPianos() {
-        recovery?.cancel()
-        recovery = null
+    public fun openPianos(): Boolean {
+        val waiting = recovery?.takeIf { mutableState.value.connection == PracticeConnection.RECOVERING }
+        waiting?.cancel()
+        if (waiting != null) recovery = null
+        return waiting != null
     }
 
     /** Pianos closed again: a screen still [PracticeConnection.RECOVERING] waits for its piano once more. */
     public fun pianosClosed() {
         if (mutableState.value.connection != PracticeConnection.RECOVERING || recovery != null) return
-        recovery = viewModelScope.launch { awaitPiano(stale = false) }
+        recovery = viewModelScope.launch { awaitPiano() }
     }
 
     /** Arms again after a silent take, or waits for a key once `TEMPO_IDLE_TAKES_BEFORE_PAUSE` came in a row. */
@@ -1589,4 +1618,5 @@ private fun PracticeState.disconnected() =
         countInPulses = 0,
         positionTicks = null,
         liveMarks = emptyMap(),
+        tap = null,
     )

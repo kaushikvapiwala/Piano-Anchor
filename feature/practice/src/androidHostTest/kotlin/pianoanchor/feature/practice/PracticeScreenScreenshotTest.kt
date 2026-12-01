@@ -63,6 +63,7 @@ class PracticeScreenScreenshotTest {
                         {},
                         {},
                         preparedPedalHint = preparedPedalHint,
+                        onOpenPianos = {},
                         nowNanos = nowNanos,
                     )
                 }

@@ -142,11 +142,14 @@ background release above, end a practice run's reader. The practice screen (`Pra
 in memory (passage, mode, rung, spot loop, guided-repair counters; no new storage):
 - It discards the partial take (nothing saved, no learner record, no Results) and shows "Reconnecting to <name>…".
   No reader is open while it waits.
-- It waits for `PianoAutoConnect.state` to show the same piano (by id) Ready again after it has left Ready. A different
-  piano becoming Ready does not resume the screen. Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) the
+- It waits for `PianoAutoConnect.state` to show the same piano (by id) Ready. That Ready may be stale (the drop is not
+  on the list yet) or the first reopen may fail, so it waits `RESUME_RETRY_MS` (1 s) with the Ready still holding before
+  it reopens; a failed reopen is a new drop and waits again. A different piano becoming Ready does not resume the
+  screen. Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) the
   banner also offers "Open Pianos", which sits on top of the screen so back returns to the same checkpoint.
 - It then opens one new reader (the old one is closed first) and prepares the same rung: a timed rung waits for the
-  pedal or Start and then counts in afresh, a Wait rung waits for its first note. The foreground return after the
+  pedal or Start and then counts in afresh, a Wait rung waits for its first note, a dropped listen-and-tap take returns
+  to the Tap cue. The foreground return after the
   background release comes back the same way.
 - A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 

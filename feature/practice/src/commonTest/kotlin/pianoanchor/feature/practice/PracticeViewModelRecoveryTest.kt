@@ -35,8 +35,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
@@ -136,8 +138,15 @@ class PracticeViewModelRecoveryTest {
     }
 
     /** The piano is plugged in again and the auto-connect has listed it. */
-    private fun TestScope.comeBack() {
+    private fun TestScope.relist() {
         piano.plugIn()
+        runCurrent()
+    }
+
+    /** [relist], then the short wait the screen makes before it reopens the piano. */
+    private fun TestScope.comeBack() {
+        relist()
+        advanceTimeBy(Tunables.RESUME_RETRY_MS)
         runCurrent()
     }
 
@@ -400,14 +409,17 @@ class PracticeViewModelRecoveryTest {
     fun `pianos open on top of the screen wait no more until they close`() =
         runRecovery {
             val vm = practice()
+            assertFalse(vm.openPianos()) // nothing is waited for yet
             drop()
-            vm.openPianos()
+            assertTrue(vm.openPianos())
+            assertFalse(vm.openPianos()) // the wait is already stopped
             comeBack()
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
             assertEquals(0, piano.openReaders)
 
             vm.pianosClosed()
             vm.pianosClosed() // already waiting again: no second wait
+            advanceTimeBy(Tunables.RESUME_RETRY_MS)
             runCurrent()
             assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
             assertEquals(RunPhase.PREPARED, vm.state.value.phase)
@@ -415,10 +427,106 @@ class PracticeViewModelRecoveryTest {
 
             vm.pianosClosed() // not recovering: nothing to wait for
             assertEquals(1, piano.openReaders)
+            assertFalse(vm.openPianos()) // the screen reads the piano again: Pianos must not open under it
+        }
+
+    @Test
+    fun `a drop while the piano stays Ready resumes after the short wait`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            piano.unplug()
+            piano.plugIn() // listed again before anyone looked: Ready never changes
+            runCurrent()
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+            assertEquals(0, piano.openReaders)
+
+            advanceTimeBy(Tunables.RESUME_RETRY_MS)
+            runCurrent()
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+            assertEquals(1, piano.openReaders)
+        }
+
+    @Test
+    fun `a Ready that does not last is waited out again`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            drop()
+            relist()
+            advanceTimeBy(Tunables.RESUME_RETRY_MS / 2)
+            drop() // gone again before the short wait ended
+            advanceTimeBy(Tunables.RESUME_RETRY_MS)
+            runCurrent()
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+
+            comeBack()
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+            assertEquals(1, piano.openReaders)
+        }
+
+    @Test
+    fun `a dropped tap run returns to the Tap cue`() =
+        runRecovery {
+            val vm = practice()
+            vm.startTap()
+            advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + 100)
+            assertEquals(1, piano.openReaders)
+            drop()
+
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+            assertNull(vm.state.value.tap)
+            assertNull(attempts.get("attempt-1"))
+            comeBack()
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(TempoRung.P85, vm.state.value.rung)
+            assertEquals(0, piano.openReaders)
+        }
+
+    @Test
+    fun `a screen that arms itself arms the resumed take again after a silent one`() =
+        runRecovery {
+            val vm = practice()
+            drop()
+            comeBack()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+
+            timedTake(vm, P85_BEAT_MS, emptyList())
+            advance(Tunables.TEMPO_AUTO_START_DELAY_MS)
+
+            assertNull(vm.state.value.repair)
+            assertEquals(false, vm.state.value.phase == RunPhase.PREPARED)
+        }
+
+    @Test
+    fun `a drop while paused ends the pause`() =
+        runRecovery {
+            val vm = practice()
+            repeat(PAUSE_POLL_LIMIT) { if (!vm.state.value.paused) advance(10_000) }
+            assertTrue(vm.state.value.paused)
+            drop()
+
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+            assertEquals(false, vm.state.value.paused)
+        }
+
+    @Test
+    fun `a pedal held when the link dropped does not block the first tap after resume`() =
+        runRecovery {
+            settings.update { it.copy(pedalControlOn = true) }
+            val vm = practice()
+            piano.play(byteArrayOf(0xB0.toByte(), 64, 127)) // pedal down; its release is lost with the link
+            runCurrent()
+            drop()
+            comeBack()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+
+            pedalTap()
+            awaitCountIn(vm)
         }
 
     private companion object {
         val OTHER = MidiDevice("ble:AA:BB:CC:DD:EE:09", "Other Piano", MidiTransport.BLUETOOTH)
+        const val PAUSE_POLL_LIMIT = 40
         const val P85_BEAT_MS = 882L
         const val P70_BEAT_MS = 1_071L
     }

@@ -15,11 +15,11 @@ import pianoanchor.feature.practice.resources.practice_reconnecting
 @Composable
 internal fun ReconnectingBanner(
     recovery: Recovery,
-    onOpenPianos: () -> Unit,
+    onOpenPianos: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val actions =
-        if (recovery.offerPianos) {
+        if (recovery.offerPianos && onOpenPianos != null) {
             arrayOf(CardAction(stringResource(Res.string.practice_open_pianos), onOpenPianos))
         } else {
             emptyArray()
