@@ -61,6 +61,7 @@ public data class LessonState(
     val seeHand: HandTimeline? = null,
     val seeElapsedMs: Long = 0,
     val pedalCue: Boolean? = null,
+    val seePreviewKeys: Set<Int> = emptySet(),
     val check: TryCheck? = Curriculum.tryCheck(skill.id),
     /** True on a concept that uses the pedal as music: the card offers "No pedal on this piano". */
     val offersNoPedal: Boolean = false,
@@ -95,6 +96,7 @@ public data class LessonState(
      */
     val glowKeys: Set<Int>
         get() {
+            if (step == LessonStep.SEE) return seePreviewKeys
             val progress = tryProgress?.takeIf { step == LessonStep.TRY && !it.finished } ?: return emptySet()
             val expected = progress.expected ?: return emptySet()
             val lit =

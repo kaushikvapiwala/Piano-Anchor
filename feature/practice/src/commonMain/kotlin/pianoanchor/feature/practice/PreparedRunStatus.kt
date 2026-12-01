@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.engine.lesson.ChordChangeKind
+import pianoanchor.engine.lesson.ChordChangeSlip
 import pianoanchor.engine.lesson.EntrySlip
 import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.RestEntry
@@ -24,6 +26,10 @@ import pianoanchor.feature.practice.resources.practice_pedal_or_key_when_ready
 import pianoanchor.feature.practice.resources.practice_pedal_when_ready
 import pianoanchor.feature.practice.resources.practice_piano_back
 import pianoanchor.feature.practice.resources.practice_repair_both_hands
+import pianoanchor.feature.practice.resources.practice_repair_chord_early
+import pianoanchor.feature.practice.resources.practice_repair_chord_hesitation
+import pianoanchor.feature.practice.resources.practice_repair_chord_incomplete
+import pianoanchor.feature.practice.resources.practice_repair_chord_late
 import pianoanchor.feature.practice.resources.practice_repair_left_early
 import pianoanchor.feature.practice.resources.practice_repair_left_late
 import pianoanchor.feature.practice.resources.practice_repair_left_missed
@@ -98,7 +104,8 @@ private fun repairText(repair: RepairBanner): String {
     val percent = repair.percent.toString()
     return when (repair) {
         is RepairBanner.Slips -> {
-            repair.left?.let { leftRepairText(it, percent) }
+            repair.chord?.let { chordRepairText(it) }
+                ?: repair.left?.let { leftRepairText(it, percent) }
                 ?: repair.rest?.let { restRepairText(it, percent) }
                 ?: barsText(
                     repair.bars,
@@ -153,3 +160,23 @@ private fun leftRepairText(
         }
     return stringResource(line, left.bar.toString(), percent)
 }
+
+@Composable
+private fun chordRepairText(chord: ChordChangeSlip): String =
+    when (chord.kind) {
+        ChordChangeKind.EARLY -> {
+            stringResource(Res.string.practice_repair_chord_early, chord.chord, chord.bar.toString())
+        }
+
+        ChordChangeKind.LATE -> {
+            stringResource(Res.string.practice_repair_chord_late, chord.chord, chord.bar.toString())
+        }
+
+        ChordChangeKind.INCOMPLETE -> {
+            stringResource(Res.string.practice_repair_chord_incomplete, chord.chord, chord.bar.toString())
+        }
+
+        ChordChangeKind.HESITATION -> {
+            stringResource(Res.string.practice_repair_chord_hesitation, chord.bar.toString())
+        }
+    }

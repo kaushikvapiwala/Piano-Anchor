@@ -51,6 +51,18 @@ internal val UNIT_3: CurriculumUnit =
                     rights = exerciseRights("changing between C, G and F in half notes"),
                 ),
                 chordPassage(
+                    id = "change-and-sing",
+                    title = "Change and Sing",
+                    right =
+                        "C4q E4q G4h | F4q E4q C4h | D4q G4q E4h | C4q E4q F4h | " +
+                            "G4h E4h | D4h C4h | E4q G4q F4q D4q | C4w",
+                    left = "$C_W | $F_H $C_H | $G_H $C_H | $C_H $F_H | $C_H $G_H | $G_H $C_H | $C_H $G_H | $C_W",
+                    tempoBpm = 66,
+                    skills = setOf(Skills.G_AND_F_CHORDS.id),
+                    rights = exerciseRights("a C-position melody over changes on beats one and three"),
+                    chords = "C | F C | G C | C F | C G | G C | C G | C",
+                ),
+                chordPassage(
                     id = "hold-and-sing",
                     title = "Hold and sing",
                     right = "C4q D4q E4q D4q | E4q F4q G4h | G4q F4q E4q D4q | C4w",

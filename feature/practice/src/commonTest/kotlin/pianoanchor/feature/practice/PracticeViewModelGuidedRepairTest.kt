@@ -20,6 +20,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.ChordChangeKind
 import pianoanchor.engine.lesson.EntrySlip
 import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.NoteLabelsUseCase
@@ -251,9 +252,10 @@ class PracticeViewModelGuidedRepairTest {
         val down: Boolean,
     )
 
-    private fun TestScope.playHandsPhrase(
+    private fun TestScope.playPolyphonicPhrase(
         vm: PracticeViewModel,
         late: MidiNote? = null,
+        lateChord: Int? = null,
     ) {
         if (vm.state.value.phase == RunPhase.PREPARED) vm.startPreparedRun()
         runCurrent()
@@ -265,7 +267,9 @@ class PracticeViewModelGuidedRepairTest {
             state.passage.steps
                 .flatMap { step ->
                     step.notes.flatMap { note ->
-                        val shifted = step.onsetTicks == state.passage.timeSignature.barTicks && late == note.pitch
+                        val shifted =
+                            step.onsetTicks == lateChord ||
+                                (step.onsetTicks == state.passage.timeSignature.barTicks && late == note.pitch)
                         val slip = if (shifted) 450 * ms else 0
                         val down = anchor + beat * step.onsetTicks / TICKS_PER_QUARTER + slip
                         val up = down - slip + beat * note.lengthTicks / TICKS_PER_QUARTER - 50 * ms
@@ -288,21 +292,21 @@ class PracticeViewModelGuidedRepairTest {
             val vm = practice(TempoRung.P70, music = music, pieceId = music.id, lessonTry = true)
             val bars = BarRange(2, 2)
 
-            playHandsPhrase(vm, late = MidiNote(48))
+            playPolyphonicPhrase(vm, late = MidiNote(48))
             assertEquals(RepairBanner.Slips(bars, 60, left = LeftHandSlip(2, EntrySlip.LATE)), vm.state.value.repair)
             assertTrue(
                 vm.state.value.passage.steps
                     .all { step -> step.pitches.all { it.number < 60 } },
             )
 
-            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playHandsPhrase(vm) }
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playPolyphonicPhrase(vm) }
             assertEquals(RepairBanner.BothHands(60), vm.state.value.repair)
             assertTrue(
                 vm.state.value.passage.steps
                     .any { step -> step.pitches.any { it.number >= 60 } },
             )
 
-            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playHandsPhrase(vm) }
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playPolyphonicPhrase(vm) }
             assertEquals(RepairBanner.WholePiece(bars, 70), vm.state.value.repair)
             assertEquals(music, vm.state.value.passage)
         }
@@ -313,7 +317,7 @@ class PracticeViewModelGuidedRepairTest {
             val music = assertNotNull(Curriculum.passage("builtin:steady-left")).slice(BarRange(1, 2))
             val vm = practice(TempoRung.P70, music = music, pieceId = music.id, lessonTry = true)
 
-            playHandsPhrase(vm, late = MidiNote(67))
+            playPolyphonicPhrase(vm, late = MidiNote(67))
             val repair =
                 assertIs<RepairBanner.Slips>(
                     vm.state.value.repair,
@@ -324,6 +328,32 @@ class PracticeViewModelGuidedRepairTest {
                 vm.state.value.passage.steps
                     .any { step -> step.pitches.any { it.number >= 60 } },
             )
+        }
+
+    @Test
+    fun aChordTryGoesFromWaitToATwoBeatRepairAndBack() =
+        runClimbs {
+            val music = assertNotNull(Curriculum.passage("builtin:change-on-the-beat"))
+            val vm = practice(music = music, pieceId = music.id, lessonTry = true)
+            assertEquals(TempoRung.WAIT, vm.state.value.rung)
+            for (step in music.steps) {
+                advance(400)
+                step.pitches.forEach { piano.press(it) }
+                runCurrent()
+                step.pitches.forEach { piano.release(it) }
+                runCurrent()
+            }
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertEquals(TempoRung.P70, vm.state.value.rung)
+            playPolyphonicPhrase(vm, lateChord = music.steps[1].onsetTicks)
+            val repair = assertIs<RepairBanner.Slips>(vm.state.value.repair)
+            assertEquals("G", repair.chord?.chord)
+            assertEquals(ChordChangeKind.LATE, repair.chord?.kind)
+            assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(2 * TICKS_PER_QUARTER, vm.state.value.passage.timeSignature.barTicks)
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playPolyphonicPhrase(vm) }
+            assertEquals(TempoRung.P70, vm.state.value.rung)
+            assertEquals(music, vm.state.value.passage)
         }
 
     private val p85 = 882L

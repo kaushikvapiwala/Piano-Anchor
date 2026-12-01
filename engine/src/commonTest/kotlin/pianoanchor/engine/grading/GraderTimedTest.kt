@@ -90,6 +90,14 @@ class GraderTimedTest {
     }
 
     @Test
+    fun aChordTimingTakeCanIgnoreReleases() {
+        val short = listOf(note(c4, 0, heldMs = 100), note(d4, 1_000), note(e4, 2_000))
+        assertEquals(2.0 / 3, grade(short).accuracy)
+        val timing = Grader.timedAttempt("a", passage, "usb-1", startedAt, 60, short, gradeLength = false)
+        assertEquals(Band.CLEAN, timing.band)
+    }
+
+    @Test
     fun lateNotesAreFindingsToo() {
         val late = grade(listOf(note(c4, 0), note(d4, 1_400), note(e4, 2_000)))
         assertEquals(2.0 / 3, late.accuracy)

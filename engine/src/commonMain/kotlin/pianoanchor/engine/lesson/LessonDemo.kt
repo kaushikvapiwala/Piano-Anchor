@@ -17,6 +17,7 @@ private const val PEDAL_CHANGE_BEATS = 2
 private const val LOW_C = 48
 private const val E4 = 64
 private const val G4 = 67
+private const val CHORD_DEMO_STEPS = 3
 
 /** The sustain pedal going [down] (else up) [atMs] after the demo begins. */
 public data class PedalCue(
@@ -192,9 +193,24 @@ public object LessonDemo {
     private fun passageDemo(check: TryCheck.Passage): Demo {
         val passage = Curriculum.passage(check.passageId) ?: return Demo(emptyList())
         return when {
-            passage.id == "builtin:steady-left" -> steadyLeftDemo(passage.tempoBpm)
-            check.usePassageId == null -> Demo(passageTones(passage))
-            else -> Demo(passageTones(passage), clickBpm = passage.tempoBpm)
+            passage.id == "builtin:steady-left" -> {
+                steadyLeftDemo(passage.tempoBpm)
+            }
+
+            passage.id == "builtin:change-on-the-beat" -> {
+                Demo(
+                    passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))),
+                    clickBpm = passage.tempoBpm,
+                )
+            }
+
+            check.usePassageId == null -> {
+                Demo(passageTones(passage))
+            }
+
+            else -> {
+                Demo(passageTones(passage), clickBpm = passage.tempoBpm)
+            }
         }
     }
 

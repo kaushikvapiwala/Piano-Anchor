@@ -85,4 +85,7 @@
     <string name="lesson_recap_rests">You kept the beat through rests. On another day, a new phrase checks that you still can, without help.</string>
     <string name="lesson_see_steady_left">Left hand: keep the beat. Use finger 5. The app hears keys, not fingers.</string>
     <string name="lesson_recap_steady_left">Your left hand kept the beat under a moving tune. Another day, a new tune checks it.</string>
+    <string name="lesson_recap_chord_change">You changed chords on the beat. Another day, a new progression checks it.</string>
+    <string name="lesson_see_chord_change">Get ready… change!</string>
+    <string name="lesson_try_chord_change">Practise the change out of time, then land each chord on the beat.</string>
 </resources>
