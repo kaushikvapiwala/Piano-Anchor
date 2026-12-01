@@ -134,7 +134,8 @@ one) would not mark them placed. The final `place` call covers every unit before
 
 ## Course mastery: passed and learned
 A course concept is **passed** by a clean wait-mode run with no hint shown (the Use piece of a lesson runs with hints
-off); `CourseProgress.passed` reads that from the passage history, plus placed skills. The run is also a cold check, so
+off); `CourseProgress.passed` reads that from the passage history, plus placed skills. A pedal concept passes only with a pedal
+press count at least the passage's pedal marks (`PedalGate`); the band ignores the pedal. The run is also a cold check, so
 the concept enters review and its first quiz is due no earlier than the next learner day. It is **learned** (the star)
 when an unaided review of it, rated Hard, Good or Easy, falls on a learner day after the learner day of the first
 passing run (`CourseProgress.passedOn`, `CourseProgress.learned`); placed skills are learned. A failed quiz leaves it

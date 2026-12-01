@@ -21,7 +21,8 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
   know, or with no passage, is skipped for the next one. Nothing due means no card.
 - **Lesson.** The first course concept in map order that isn't passed (`CourseProgress.next`): a course skill (core
   track, the 32 skills of Units 0 to 5) is passed when any passage that exercises it has a clean wait-mode run with no
-  hint shown in the passage history (`PassageHistory.cleanUnaidedWait`). The plan's new skills play no part, so a concept with a later concept
+  hint shown in the passage history (`PassageHistory.firstCleanUnaidedWait`; for a concept that uses the pedal as music on a
+  passage with pedal marks, `firstCleanUnaidedPedalWait`: a run with at least as many pedal presses as the passage has marks). The plan's new skills play no part, so a concept with a later concept
   passed is still suggested first. The card carries the concept and its first passage (the lesson's Use step), at
   WAIT; "why now" lists the concept's prerequisites. It opens the five-step lesson, not Practice. With every concept
   passed there is no Lesson card and its share goes to the others, as for any missing card.

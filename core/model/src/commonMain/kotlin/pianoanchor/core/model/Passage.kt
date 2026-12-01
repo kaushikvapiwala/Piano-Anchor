@@ -118,7 +118,8 @@ public data class PedalSpan(
  * exercises (may be empty: such a passage is never scheduled). A [piece] is a tune or song, listed on the Songs
  * screen; an exercise is not. [keySignature] is the key the staff draws (C by default). [chords] is the chord line
  * the play-along backing sounds (`docs/algorithms/play-along.md`): empty when the passage has none, else sorted by
- * strictly increasing onset. [pedal] is where the sustain pedal is held (marks only, never judged): sorted by start,
+ * strictly increasing onset. [pedal] is where the sustain pedal is held (marks: they don't affect the band, but gate
+ * passing a pedal concept): sorted by start,
  * none overlapping (one may end where the next starts: a change), all within the passage.
  */
 public data class Passage(

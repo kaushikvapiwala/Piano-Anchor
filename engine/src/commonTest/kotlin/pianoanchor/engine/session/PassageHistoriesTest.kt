@@ -10,6 +10,7 @@ import pianoanchor.testing.FakeAttemptRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class PassageHistoriesTest {
@@ -73,6 +74,52 @@ class PassageHistoriesTest {
                 histories[passage.id],
             )
             assertEquals(PassageHistory(null, emptySet(), cleanWait = false), histories[other.id])
+        }
+
+    private suspend fun playPedalCleanWait(
+        id: String,
+        passageId: String,
+        presses: Int,
+    ) = attempts.save(
+        Attempt(
+            id = id,
+            passageId = passageId,
+            deviceId = "usb-1",
+            startedAt = startedAt,
+            durationNanos = 1,
+            stepCount = 1,
+            wrongNotes = 0,
+            incompleteChords = 0,
+            accuracy = 1.0,
+            band = Band.CLEAN,
+            events = emptyList(),
+            tempoBpm = null,
+            playedNotes = emptyList(),
+            hintShown = false,
+            pedalPresses = presses,
+        ),
+    )
+
+    @Test
+    fun aPassageWithPedalMarksAsksForOnePressPerMark() =
+        runTest {
+            val grace = checkNotNull(Curriculum.passage("builtin:amazing-grace"))
+            playPedalCleanWait("a", grace.id, grace.pedal.size - 1)
+            assertNull(attempts.passageHistories(listOf(grace)).getValue(grace.id).firstCleanUnaidedPedalWait)
+            playPedalCleanWait("b", grace.id, grace.pedal.size)
+            val history = attempts.passageHistories(listOf(grace)).getValue(grace.id)
+            assertEquals(startedAt, history.firstCleanUnaidedWait)
+            assertEquals(startedAt, history.firstCleanUnaidedPedalWait)
+        }
+
+    @Test
+    fun aPassageWithoutMarksGetsBothFieldsEqual() =
+        runTest {
+            val joined = checkNotNull(Curriculum.passage("builtin:joined-steps"))
+            playPedalCleanWait("a", joined.id, 0)
+            val history = attempts.passageHistories(listOf(joined)).getValue(joined.id)
+            assertEquals(startedAt, history.firstCleanUnaidedWait)
+            assertEquals(history.firstCleanUnaidedWait, history.firstCleanUnaidedPedalWait)
         }
 
     @Test

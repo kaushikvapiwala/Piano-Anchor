@@ -195,6 +195,31 @@ abstract class AttemptRepositoryPortContractTest {
             assertEquals(Instant.fromEpochSeconds(2_000), repository.lastPlayed("c-d-e"))
         }
 
+    @Suppress("MagicNumber") // Epoch seconds and press counts of the scenario.
+    @Test
+    fun firstCleanUnaidedWaitRunWithMinPresses() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-1", startedAtSeconds = 1_000, band = Band.CLEAN, hintShown = false))
+            repository.save(
+                attempt("a-2", startedAtSeconds = 2_000, band = Band.CLEAN, hintShown = false, pedalPresses = 3),
+            )
+            assertEquals(Instant.fromEpochSeconds(2_000), repository.firstCleanUnaidedWaitRun("c-d-e", 2))
+            assertEquals(Instant.fromEpochSeconds(1_000), repository.firstCleanUnaidedWaitRun("c-d-e", 0))
+            assertEquals(Instant.fromEpochSeconds(1_000), repository.firstCleanUnaidedWaitRun("c-d-e"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds and press counts of the scenario.
+    @Test
+    fun noRunWithEnoughPressesIsNull() =
+        runTest {
+            val repository = createSubject()
+            repository.save(
+                attempt("a-1", startedAtSeconds = 1_000, band = Band.CLEAN, hintShown = false, pedalPresses = 1),
+            )
+            assertNull(repository.firstCleanUnaidedWaitRun("c-d-e", 2))
+        }
+
     @Suppress("MagicNumber") // Epoch seconds and calendar dates of the scenario.
     @Test
     fun practiceDaysCountSpotAttempts() =

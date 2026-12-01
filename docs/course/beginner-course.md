@@ -206,7 +206,9 @@ melody and the left-hand chords are our own arrangement). The sight-reading stai
 
 Prerequisites: legato needs the right-hand C position and the song of Unit 5; the pedal needs legato and the C chord;
 pedal changes need the pedal and the G and F chords; the song needs pedal changes and 3/4 time; the legato song needs legato, the G and F chords and 3/4 time. Pedal marks show as a
-line under the staff with a notch at each change; they are drawn, never judged in Practice or Results. A concept that
+line under the staff with a notch at each change; they are drawn and don't affect the band, but they gate passing a pedal
+concept: it passes only on a clean, hint-free Wait run with at least as many pedal presses as the passage has pedal marks.
+A concept that
 uses the pedal as music (the pedal, pedal changes, the song) turns off the pedal tap's "continue" in its lesson.
 
 Passages: Joined steps (4/4), Ringing chords (the pedal rings through the rest bars), Pedal changes (one pedal span per

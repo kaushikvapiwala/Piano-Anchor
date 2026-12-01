@@ -47,6 +47,7 @@ class ResultsViewModelLessonTest {
         band: Band = Band.CLEAN,
         tempoBpm: Int? = null,
         hintShown: Boolean = true,
+        pedalPresses: Int = 0,
     ) = Attempt(
         id = id,
         passageId = passageId,
@@ -62,6 +63,7 @@ class ResultsViewModelLessonTest {
         tempoBpm = tempoBpm,
         playedNotes = emptyList(),
         hintShown = hintShown,
+        pedalPresses = pedalPresses,
     )
 
     private suspend fun TestScope.results(
@@ -89,6 +91,35 @@ class ResultsViewModelLessonTest {
             val march = "builtin:middle-c-march"
             val vm = results("a-1", attempt("a-1", 1_000, march, hintShown = false))
             assertEquals(LessonResult.PASSED, vm.lesson())
+        }
+
+    @Test
+    fun aPedalFreeCleanRunDoesNotPassAPedalLessonButALaterRunWithThePressesDoes() =
+        runTest(dispatcher) {
+            val ringing = checkNotNull(Curriculum.passage("builtin:ringing-chords"))
+            val free = results("a-1", attempt("a-1", 1_000, ringing.id, hintShown = false))
+            assertNull(free.lesson())
+
+            val pressed =
+                results(
+                    "a-2",
+                    attempt("a-2", 2_000, ringing.id, hintShown = false, pedalPresses = ringing.pedal.size),
+                )
+            assertEquals(LessonResult.PASSED, pressed.lesson())
+        }
+
+    @Test
+    fun aRunAfterAPedalRunThatCountedDoesNotPassAgain() =
+        runTest(dispatcher) {
+            val ringing = checkNotNull(Curriculum.passage("builtin:ringing-chords"))
+            val again =
+                results(
+                    "a-3",
+                    attempt("a-1", 1_000, ringing.id, hintShown = false),
+                    attempt("a-2", 2_000, ringing.id, hintShown = false, pedalPresses = ringing.pedal.size),
+                    attempt("a-3", 3_000, ringing.id, hintShown = false, pedalPresses = ringing.pedal.size),
+                )
+            assertNull(again.lesson())
         }
 
     @Test

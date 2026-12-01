@@ -54,6 +54,7 @@ import pianoanchor.engine.guidance.BarHeat
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.PedalGate
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
@@ -313,18 +314,30 @@ public class ResultsViewModel(
         val placed = learner.placedSkills()
         val concepts = courseConceptsOf(attempt).filter { it.id !in placed }
         if (concepts.isEmpty()) return null
-        // For each concept, when each of its passages first had a clean run with no hint.
+        // For each concept, when each of its passages first had a clean run with no hint that counts for it (a pedal
+        // concept needs the presses: `PedalGate`).
         val firstRuns =
             concepts.map { concept ->
                 Curriculum.passages
                     .filter { concept.id in it.skills }
-                    .mapNotNull { attempts.firstCleanUnaidedWaitRun(it.id) }
+                    .mapNotNull {
+                        attempts.firstCleanUnaidedWaitRun(
+                            it.id,
+                            PedalGate.minPresses(Curriculum, it, concept.id),
+                        )
+                    }
             }
         return if (attempt.hintShown) {
             LessonResult.CLEAN_WITH_HINTS.takeIf { firstRuns.any { it.isEmpty() } }
         } else {
-            // No passage of the concept had a clean run with no hint before this one.
-            LessonResult.PASSED.takeIf { firstRuns.any { runs -> runs.none { it < attempt.startedAt } } }
+            // This run counts for the concept, and no passage of it had a counting run before this one.
+            val passage = Curriculum.passage(attempt.passageId)
+            LessonResult.PASSED.takeIf {
+                concepts.indices.any { i ->
+                    val needed = passage?.let { PedalGate.minPresses(Curriculum, it, concepts[i].id) } ?: 0
+                    attempt.pedalPresses >= needed && firstRuns[i].none { it < attempt.startedAt }
+                }
+            }
         }
     }
 

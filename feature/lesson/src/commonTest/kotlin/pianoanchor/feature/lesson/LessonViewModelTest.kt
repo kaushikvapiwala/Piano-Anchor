@@ -723,6 +723,7 @@ class LessonViewModelTest {
                 tempoBpm = null,
                 playedNotes = emptyList(),
                 hintShown = false,
+                pedalPresses = passage.pedal.size,
             ),
         )
     }
