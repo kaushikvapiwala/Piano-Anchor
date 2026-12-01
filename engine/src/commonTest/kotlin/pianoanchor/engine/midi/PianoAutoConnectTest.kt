@@ -1,7 +1,10 @@
 package pianoanchor.engine.midi
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -389,5 +392,196 @@ class PianoAutoConnectTest {
             runCurrent()
 
             assertEquals(last, settings.settings.first().lastPiano)
+        }
+
+    @Test
+    fun `a forgotten piano is never tried`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(forgottenPianos = setOf(bonded.id)) }
+            piano.bonded = listOf(bonded, otherBonded)
+            started()
+            assertEquals(listOf(otherBonded), piano.connectCalls)
+        }
+
+    @Test
+    fun `a forgotten last piano is skipped while absent and ready when already listed`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(lastPiano = bonded, forgottenPianos = setOf(bonded.id)) }
+            piano.bonded = listOf(bonded)
+            started()
+            assertEquals(AutoConnectState.Idle, autoConnect.state.value)
+            assertTrue(piano.connectCalls.isEmpty())
+
+            piano.connect(bonded)
+            runCurrent()
+            assertEquals(AutoConnectState.Ready(bonded), autoConnect.state.value)
+        }
+
+    @Test
+    fun `a forgotten input listed outside auto connect is skipped until selected`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(forgottenPianos = setOf(bonded.id)) }
+            piano.bonded = listOf(bonded, otherBonded)
+            piano.connect(bonded)
+            started()
+            assertEquals(listOf(bonded, otherBonded), piano.connectCalls)
+            assertEquals(AutoConnectState.Ready(otherBonded), autoConnect.state.value)
+        }
+
+    @Test
+    fun `forget disconnects even if there was no saved piano`() =
+        runTest {
+            unplugged()
+            piano.bonded = listOf(bonded)
+            piano.connect(bonded)
+            started()
+            autoConnect.forget(bonded, backgroundScope)
+            runCurrent()
+
+            assertTrue(listed().isEmpty())
+            assertEquals(null, settings.settings.first().lastPiano)
+            assertEquals(setOf(bonded.id), settings.settings.first().forgottenPianos)
+        }
+
+    @Test
+    fun `forget disconnects even when the settings write fails`() =
+        runTest {
+            piano.bonded = listOf(bonded)
+            piano.connect(bonded)
+            started()
+            settings.failing = true
+            autoConnect.forget(bonded, backgroundScope)
+            runCurrent()
+
+            assertEquals(listOf(piano.device), listed())
+            settings.failing = false
+            assertTrue(
+                settings.settings
+                    .first()
+                    .forgottenPianos
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `forget leaves a different selected piano connected`() =
+        runTest {
+            piano.bonded = listOf(bonded)
+            piano.connect(bonded)
+            settings.update { it.copy(lastPiano = piano.device) }
+            started()
+            autoConnect.forget(bonded, backgroundScope)
+            runCurrent()
+
+            assertEquals(listOf(piano.device), listed())
+            assertEquals(piano.device, settings.settings.first().lastPiano)
+            assertEquals(AutoConnectState.Ready(piano.device), autoConnect.state.value)
+        }
+
+    @Test
+    fun `an automatic connect that finishes after exclusion does not remember the piano`() =
+        runTest {
+            unplugged()
+            piano.bonded = listOf(bonded)
+            val racing =
+                object : pianoanchor.core.ports.MidiDiscoveryPort by piano {
+                    override suspend fun connect(device: MidiDevice) {
+                        settings.update { it.copy(forgottenPianos = setOf(device.id)) }
+                        piano.connect(device)
+                    }
+                }
+            val connect = PianoAutoConnect(racing, piano, settings)
+            connect.start(backgroundScope)
+            runCurrent()
+
+            assertEquals(null, settings.settings.first().lastPiano)
+            assertEquals(AutoConnectState.Idle, connect.state.value)
+        }
+
+    @Test
+    fun `forget disconnects, clears the last piano and keeps the exclusion`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(lastPiano = bonded) }
+            piano.bonded = listOf(bonded)
+            started()
+            autoConnect.forget(bonded, backgroundScope)
+            runCurrent()
+            val stored = settings.settings.first()
+            assertEquals(null, stored.lastPiano)
+            assertEquals(setOf(bonded.id), stored.forgottenPianos)
+            assertTrue(listed().none { it.id == bonded.id })
+            advance(Tunables.AUTO_CONNECT_RETRY_MAX_MS)
+            assertEquals(1, piano.connectCalls.size)
+        }
+
+    @Test
+    fun `forget survives leaving and coming back`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(lastPiano = bonded) }
+            piano.bonded = listOf(bonded)
+            started()
+            autoConnect.forget(bonded, backgroundScope)
+            autoConnect.stop()
+            autoConnect.start(backgroundScope)
+            runCurrent()
+            assertEquals(1, piano.connectCalls.size)
+        }
+
+    @Test
+    fun `an explicit connection owns its device while automatic discovery is completing`() =
+        runTest {
+            unplugged()
+            piano.bonded = listOf(bonded)
+            val allowConnect = CompletableDeferred<Unit>()
+            lateinit var connect: PianoAutoConnect
+            var manualStarted = false
+            val racing =
+                object : pianoanchor.core.ports.MidiDiscoveryPort by piano {
+                    override suspend fun known(): List<MidiDevice> {
+                        val devices = piano.known()
+                        if (!manualStarted) {
+                            manualStarted = true
+                            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                connect.connectChosen(bonded)
+                            }
+                        }
+                        return devices
+                    }
+
+                    override suspend fun connect(device: MidiDevice) {
+                        allowConnect.await()
+                        piano.connect(device)
+                    }
+                }
+            connect = PianoAutoConnect(racing, piano, settings)
+            connect.start(backgroundScope)
+            runCurrent()
+            assertEquals(AutoConnectState.Idle, connect.state.value)
+
+            allowConnect.complete(Unit)
+            runCurrent()
+            assertEquals(listOf(bonded), piano.connectCalls)
+            assertEquals(null, settings.settings.first().lastPiano)
+            assertEquals(AutoConnectState.Ready(bonded), connect.state.value)
+        }
+
+    @Test
+    fun `an explicit connect clears the exclusion without remembering`() =
+        runTest {
+            unplugged()
+            settings.update { it.copy(forgottenPianos = setOf(bonded.id)) }
+            piano.bonded = listOf(bonded)
+            started()
+            autoConnect.connectChosen(bonded)
+            runCurrent()
+            val stored = settings.settings.first()
+            assertEquals(emptySet(), stored.forgottenPianos)
+            assertEquals(null, stored.lastPiano)
+            assertEquals(AutoConnectState.Ready(bonded), autoConnect.state.value)
         }
 }

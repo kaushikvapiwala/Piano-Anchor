@@ -46,7 +46,7 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
             repository.update { it.copy(dailyBudget = DailyBudget.MIN_15) }
 
             assertEquals(Settings(DailyBudget.MIN_15, updateCheckOn = false), repository.settings.first())
-            assertEquals(18, driver.count("setting"))
+            assertEquals(19, driver.count("setting"))
         }
 
     @Test
@@ -73,6 +73,16 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
             val stored = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 
             assertEquals(Strictness.STANDARD, stored.strictness)
+        }
+
+    @Test
+    fun anExistingStoreWithoutAForgottenPianosRowReadsTheEmptySet() =
+        runTest {
+            val driver = drivers.open()
+            driver.exec("INSERT INTO setting(profile_id, key, text_value) VALUES ('', 'last_piano', 'usb:old')")
+            val settings = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
+
+            assertEquals(emptySet(), settings.forgottenPianos)
         }
 
     @Test

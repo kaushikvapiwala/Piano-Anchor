@@ -88,6 +88,8 @@ stopped by `onStop`, through one helper that Today, the session, Songs, Pianos a
 - **Every screen reads the selected piano.** Today, the session, Songs and the screens they open (Practice, Lesson,
   Quiz, Ear, Calibration) practise on the `Ready` device; with none `Ready`, a start goes to Pianos. Pianos keeps its
   own selected device, the one being inspected.
+- **Forget.** The phone stores forgotten device ids and skips them on automatic connection. A forgotten listed piano
+  is eligible only if already selected. The Android bond remains paired. An explicit connection clears the exclusion, and selection is saved after the first-note check.
 - **Rounds.** Before connecting, the helper probes `scan()`, which fails at once when Bluetooth can't be used without
   starting a radio scan: a missing permission ends in `NeedsPermission` (the chip reads "Allow Bluetooth"; granting the
   permission calls `start` again), `BLUETOOTH_OFF` enters `BluetoothOff` and waits without counting an attempt, and a
