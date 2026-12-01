@@ -70,6 +70,31 @@ class MonitorScreenScreenshotTest {
             MonitorState(devices = listOf(usbPiano, blePiano), lastPiano = blePiano),
         )
 
+    private val mystery = MidiDevice(id = "ble:BB", name = "Mystery Keys")
+
+    @Test
+    fun otherPairedCollapsed() =
+        capture("other_paired_collapsed", MonitorState(devices = listOf(usbPiano), otherPaired = listOf(mystery)))
+
+    @Test
+    fun otherPairedExpanded() =
+        capture(
+            "other_paired_expanded",
+            MonitorState(devices = listOf(usbPiano), otherPaired = listOf(mystery), otherPairedOpen = true),
+        )
+
+    @Test
+    fun notMidiCard() =
+        capture(
+            "not_midi",
+            MonitorState(
+                devices = listOf(usbPiano),
+                otherPaired = listOf(mystery),
+                otherPairedOpen = true,
+                notMidi = mystery,
+            ),
+        )
+
     @Test
     fun pairedPianosWithConnectingRow() =
         capture(

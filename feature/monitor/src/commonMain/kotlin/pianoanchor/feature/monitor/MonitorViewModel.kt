@@ -213,6 +213,7 @@ public class MonitorViewModel(
                 try {
                     discovery.scan().collect { found -> mutableState.update { it.copy(scanned = found) } }
                     ranToTheEnd = true
+                    refreshKnown()
                 } catch (e: BluetoothUnavailableException) {
                     mutableState.update { it.copy(error = e.toMonitorError()) }
                 } finally {
@@ -230,15 +231,27 @@ public class MonitorViewModel(
     }
 
     /**
-     * Connects a [device] found by [scanBluetooth] or paired with the phone ([MonitorState.paired]), then selects it.
-     * It is selected at once with [Connection.CONNECTING] while the connect runs; if that fails, the piano that was
-     * selected before is selected again.
+     * Connects a [device] found by [scanBluetooth] or paired with the phone ([MonitorState.paired]) as the learner's
+     * explicit choice (`autoConnect.connectChosen`, which also clears a Forget), then starts the first-note check on
+     * it: nothing is remembered before its first note. It is selected at once with [Connection.CONNECTING] while the
+     * connect runs; if that fails, the piano that was selected before is selected again.
      */
-    public fun connect(device: MidiDevice) {
+    public fun connect(device: MidiDevice): Unit = choose(device, tryAsPiano = false)
+
+    /**
+     * Like [connect] for a device of [MonitorState.otherPaired], whose services the platform never recorded as MIDI.
+     * If it does not answer as a MIDI piano, [MonitorState.notMidi] names it and its row stays.
+     */
+    public fun tryAsPiano(device: MidiDevice): Unit = choose(device, tryAsPiano = true)
+
+    private fun choose(
+        device: MidiDevice,
+        tryAsPiano: Boolean,
+    ) {
         viewModelScope.launch {
             val previous = state.value.selected?.takeIf { released == null }
             cancelCheck()
-            session?.cancel()
+            session?.cancelAndJoin() // an input has one reader: the old one closes before the next opens
             session = null
             released = null
             mutableState.update {
@@ -248,12 +261,13 @@ public class MonitorViewModel(
                     log = emptyList(),
                     recording = false,
                     error = null,
+                    notMidi = null,
                     instrument = null,
                 )
             }
             val error =
                 try {
-                    discovery.connect(device)
+                    autoConnect.connectChosen(device)
                     null
                 } catch (e: BluetoothUnavailableException) {
                     e.toMonitorError()
@@ -261,20 +275,35 @@ public class MonitorViewModel(
                     MonitorError.DEVICE_UNAVAILABLE
                 }
             if (error != null) {
-                mutableState.update { it.copy(selected = null, connection = Connection.NONE, error = error) }
+                val notAPiano = tryAsPiano && error == MonitorError.DEVICE_UNAVAILABLE
+                // Lets go of a half-open device, so no reconnect keeps running for it.
+                if (notAPiano) discovery.disconnect(device)
+                mutableState.update {
+                    it.copy(
+                        selected = null,
+                        connection = Connection.NONE,
+                        error = error.takeUnless { notAPiano },
+                        notMidi = device.takeIf { notAPiano },
+                    )
+                }
                 previous?.let(::select)
                 return@launch
             }
-            remember(device)
             mutableState.update { it.copy(scanned = it.scanned - device) }
-            select(device)
+            refreshKnown()
+            checkPiano(device)
         }
     }
 
+    /** Opens or closes the group "Other paired Bluetooth devices" (closed at first). */
+    public fun toggleOtherPaired() {
+        mutableState.update { it.copy(otherPairedOpen = !it.otherPairedOpen) }
+    }
+
     /**
-     * Forgets the remembered piano ([MonitorState.lastPiano]): deselects it if it is selected, disconnects it and
-     * stops Today reconnecting it.
-     * Does nothing when none is remembered.
+     * Forgets the remembered piano ([MonitorState.lastPiano]): deselects it if it is selected, then
+     * `autoConnect.forget` disconnects it and keeps it excluded, also after a restart, until it is connected again
+     * explicitly. Does nothing when none is remembered.
      */
     public fun forget() {
         val device = state.value.lastPiano ?: return
@@ -286,29 +315,16 @@ public class MonitorViewModel(
                 released = null
                 mutableState.update { it.copy(selected = null, connection = Connection.NONE, instrument = null) }
             }
-            // After the session ends, as this lets Bluetooth pianos go; otherwise the loop takes the piano again.
-            autoConnect.stop()
-            discovery.disconnect(device)
-            try {
-                settings.update { it.copy(lastPiano = null) }
-            } catch (_: StorageUnavailableException) {
-                // Still remembered: Pianos keeps offering "Forget".
-            }
+            autoConnect.forget(device, viewModelScope)
+            refreshKnown()
         }
     }
 
-    /** Reads the pianos the platform knows and keeps the ones not listed. */
+    /** Reads the pianos the platform knows, and the other paired devices that are not among them. */
     private suspend fun refreshKnown() {
         val known = discovery.known()
-        mutableState.update { it.copy(known = known) }
-    }
-
-    private suspend fun remember(device: MidiDevice) {
-        try {
-            settings.update { it.copy(lastPiano = device) }
-        } catch (_: StorageUnavailableException) {
-            // The piano works now; Today just won't reconnect it on the next start.
-        }
+        val other = discovery.otherPaired().filter { o -> known.none { it.id == o.id } }
+        mutableState.update { it.copy(known = known, otherPaired = other) }
     }
 
     /** Starts a new recording (discarding the previous one); times count from its first message. */
@@ -340,7 +356,7 @@ public class MonitorViewModel(
         }
 
     public fun dismissError() {
-        mutableState.update { it.copy(error = null) }
+        mutableState.update { it.copy(error = null, notMidi = null) }
     }
 
     private suspend fun monitor(device: MidiDevice): Unit =

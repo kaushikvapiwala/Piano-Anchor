@@ -91,6 +91,50 @@ class MonitorScreenTest {
         }
 
     @Test
+    fun otherPairedDevicesAreCollapsedUntilOpenedAndOfferTryAsPiano() =
+        runComposeUiTest {
+            val mystery = MidiDevice("ble:BB", "Mystery")
+            var state by mutableStateOf(MonitorState(otherPaired = listOf(mystery)))
+            var toggled = 0
+            var tried: MidiDevice? = null
+            setContent {
+                PianoAnchorTheme {
+                    MonitorScreen(
+                        state,
+                        MonitorActions(onToggleOtherPaired = { toggled++ }, onTryAsPiano = { tried = it }),
+                    )
+                }
+            }
+            onNodeWithContentDescription("Other paired Bluetooth devices, collapsed").assertExists()
+            onNodeWithText("Mystery").assertDoesNotExist()
+
+            onNodeWithContentDescription("Other paired Bluetooth devices, collapsed").performClick()
+            assertEquals(1, toggled)
+
+            state = state.copy(otherPairedOpen = true)
+            onNodeWithContentDescription("Other paired Bluetooth devices, expanded").assertExists()
+            onNodeWithContentDescription("Try Mystery as piano").performClick()
+            assertEquals(mystery, tried)
+        }
+
+    @Test
+    fun theNotMidiCardNamesTheDeviceAndDismisses() =
+        runComposeUiTest {
+            var dismissed = 0
+            setContent {
+                PianoAnchorTheme {
+                    MonitorScreen(
+                        MonitorState(notMidi = MidiDevice("ble:BB", "Mystery")),
+                        MonitorActions(onDismissError = { dismissed++ }),
+                    )
+                }
+            }
+            onNodeWithText("Mystery didn't answer as a MIDI piano.").assertExists()
+            onNodeWithText("Dismiss").performClick()
+            assertEquals(1, dismissed)
+        }
+
+    @Test
     fun forgetIsOnlyOnTheRememberedPianosRowAndForgets() =
         runComposeUiTest {
             val remembered = MidiDevice("ble:AA", "FP-30X")

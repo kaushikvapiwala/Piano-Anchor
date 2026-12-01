@@ -1,7 +1,9 @@
 package pianoanchor.feature.monitor
 
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -54,7 +56,7 @@ class MonitorLastPianoTest {
         ).also { runCurrent() }
 
     @Test
-    fun aConnectedBluetoothPianoIsRememberedAndShownAsLastPiano() =
+    fun aConnectedBluetoothPianoIsRememberedOnlyAfterItsFirstNote() =
         runTest(dispatcher) {
             piano.advertised = listOf(bluetoothPiano)
             val vm = monitor()
@@ -63,8 +65,9 @@ class MonitorLastPianoTest {
             vm.connect(bluetoothPiano)
             runCurrent()
 
-            assertEquals(bluetoothPiano, settings.settings.first().lastPiano)
-            assertEquals(bluetoothPiano, vm.state.value.lastPiano)
+            assertNull(settings.settings.first().lastPiano)
+            assertEquals(PianoCheck.Waiting(bluetoothPiano), vm.state.value.check)
+            vm.cancelCheck()
         }
 
     @Test
@@ -101,6 +104,8 @@ class MonitorLastPianoTest {
             runCurrent()
             vm.connect(bluetoothPiano)
             runCurrent()
+            settings.update { it.copy(lastPiano = bluetoothPiano) } // as its first note would
+            runCurrent()
 
             vm.forget()
             runCurrent()
@@ -108,6 +113,7 @@ class MonitorLastPianoTest {
             assertNull(settings.settings.first().lastPiano)
             assertNull(vm.state.value.lastPiano)
             assertEquals(listOf(piano.device), vm.state.value.devices)
+            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -119,6 +125,8 @@ class MonitorLastPianoTest {
             runCurrent()
             vm.connect(bluetoothPiano)
             runCurrent()
+            settings.update { it.copy(lastPiano = bluetoothPiano) }
+            runCurrent()
             assertEquals(bluetoothPiano, vm.state.value.selected)
 
             vm.forget()
@@ -127,6 +135,7 @@ class MonitorLastPianoTest {
             assertNull(vm.state.value.selected)
             assertEquals(Connection.NONE, vm.state.value.connection)
             assertNull(vm.state.value.error)
+            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -137,5 +146,6 @@ class MonitorLastPianoTest {
             runCurrent()
 
             assertEquals(listOf(piano.device), vm.state.value.devices)
+            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 }

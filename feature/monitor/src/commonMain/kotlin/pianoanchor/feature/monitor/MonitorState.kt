@@ -13,7 +13,9 @@ import pianoanchor.engine.midi.AutoConnectState
  * the phone) that are not listed; [paired] is what the screen offers under "Paired with this phone": those plus
  * [lastPiano], without anything listed. [autoConnect] is what the app's automatic connect is doing: when it is
  * `Failing` the screen explains how to fix a stale pairing. [choose] are the candidates of `Ambiguous` (the card asks
- * which piano is being played); [check] is the first-note check of the piano just chosen, or null.
+ * which piano is being played); [otherPaired] are paired Bluetooth devices the platform has no MIDI service for (shown
+ * in a group that is open when [otherPairedOpen]; "Try as piano" connects one; [notMidi] is the one that just did not
+ * answer as a MIDI piano); [check] is the first-note check of the piano just chosen, or null.
  */
 public data class MonitorState(
     val devices: List<MidiDevice> = emptyList(),
@@ -28,6 +30,9 @@ public data class MonitorState(
     val instrument: Instrument? = null,
     val lastPiano: MidiDevice? = null,
     val known: List<MidiDevice> = emptyList(),
+    val otherPaired: List<MidiDevice> = emptyList(),
+    val otherPairedOpen: Boolean = false,
+    val notMidi: MidiDevice? = null,
     val autoConnect: AutoConnectState = AutoConnectState.Idle,
     val choose: List<MidiDevice> = emptyList(),
     val check: PianoCheck? = null,

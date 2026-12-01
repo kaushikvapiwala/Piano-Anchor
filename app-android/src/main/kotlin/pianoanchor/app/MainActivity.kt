@@ -1313,6 +1313,8 @@ private fun MonitorRoute(
                 onScan = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
                 onCheckPiano = viewModel::checkPiano,
                 onConnect = viewModel::connect,
+                onTryAsPiano = viewModel::tryAsPiano,
+                onToggleOtherPaired = viewModel::toggleOtherPaired,
                 onForget = viewModel::forget,
                 onStartRecording = viewModel::startRecording,
                 onStopRecording = viewModel::stopRecording,

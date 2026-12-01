@@ -513,8 +513,18 @@ reads "Connecting…" in place of the button and the status line says "Connectin
 "not available" card. Scanned pianos that are already known appear only under "Paired with this phone".
 
 The piano connected last through onboarding or Pianos is remembered. Its row on Pianos, in "Paired with this phone"
-when it is not listed, has a "Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano, stops the
-automatic connect and stops Today reconnecting it.
+when it is not listed, has a "Forget" text button (TalkBack: "Forget FP-30X"): it disconnects the piano and keeps it
+out of the automatic connect, also after the app restarts. A forgotten piano stays under "Paired with this phone" with
+"Connect"; an explicit Connect lifts the exclusion. Connect never remembers the piano by itself: it starts the
+first-note check ("Play any key on FP-30X."), and the first note remembers it.
+
+Paired devices the phone has no MIDI service for (for example a Bluetooth LE keyboard bonded before it was ever used
+for MIDI) sit in a group "Other paired Bluetooth devices", closed at first (TalkBack: "Other paired Bluetooth devices,
+collapsed"; "expanded" when open), shown only when there is one. Each row has a "Try as piano" text button (TalkBack:
+"Try FP-30X as piano") and reads "Connecting…" while it runs. If it answers as a MIDI piano it is listed and the
+first-note check starts on it. If not, a card in the "not available" style says "<name> didn't answer as a MIDI
+piano." with "Dismiss", the row stays and nothing keeps reconnecting it. Nothing in either group connects by itself.
+The group refreshes when Pianos opens, after a scan and after a connect.
 
 When the automatic connect has failed three times on a paired piano, a card at the top of the devices says "Can't reach
 <name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the piano off and on."

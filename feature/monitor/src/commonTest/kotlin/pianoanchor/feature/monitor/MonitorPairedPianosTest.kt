@@ -1,8 +1,10 @@
 package pianoanchor.feature.monitor
 
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -51,7 +53,7 @@ class MonitorPairedPianosTest {
             piano,
             piano,
             discovery,
-            autoConnect,
+            if (discovery === piano) autoConnect else PianoAutoConnect(discovery, piano, settings),
             FakeInstrumentRepository(),
             settings,
             clock,
@@ -140,6 +142,7 @@ class MonitorPairedPianosTest {
             runCurrent()
             assertNull(settings.settings.first().lastPiano)
             assertEquals(emptyList(), vm.state.value.paired)
+            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -155,6 +158,7 @@ class MonitorPairedPianosTest {
             runCurrent()
             advanceTimeBy(Tunables.AUTO_CONNECT_RETRY_MAX_MS * 2)
             assertEquals(calls, piano.connectCalls.size)
+            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
