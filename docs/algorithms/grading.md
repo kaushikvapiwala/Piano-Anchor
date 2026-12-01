@@ -18,6 +18,18 @@ music asked.
 The band names the result for the learner: `CLEAN` from `BAND_CLEAN_MIN_ACCURACY`, `GOOD` from
 `BAND_GOOD_MIN_ACCURACY`, `KEEP_PRACTISING` below. An accuracy exactly at a threshold gets the higher band.
 
+### Tap band
+`TapJudge` grades pitch-free tap and tap-and-hold runs (`docs/algorithms/tempo-judge.md`, "Tap runs") directly to a
+`Band`:
+- `CLEAN`: every expected onset is `OnTime`, there are no `ExtraTap`s, and (for tap-and-hold) every step has a release
+  marked `ok = true`.
+- `GOOD`: no onset is `Missed`, at least `TAP_GOOD_ON_TIME_FRACTION` (0.85) of expected onsets are `OnTime`, and there
+  are at most `TAP_GOOD_MAX_EXTRAS` (2) extra taps.
+- `KEEP_PRACTISING`: otherwise.
+
+Tap and tap-and-hold attempts (`RunMode.TAP`, `RunMode.TAP_HOLD`) are kept out of pitched history (`cleanTempos`,
+wait-mode passes and skill reviews) while still counting toward `lastPlayed` and practice days.
+
 ## Strictness
 The learner's strictness (Settings: Gentle, Standard or Strict, default Standard) maps to a `StrictnessProfile` with the
 timing tolerance, its beat fraction and the two band thresholds. `Grader`, `TempoJudge` and `PerformanceAnalyser` take

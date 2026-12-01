@@ -50,3 +50,14 @@ judges note length. The judge sees none of that. A learner who is a beat late th
 live, and the analyser may read the same take differently. Both use the same tolerance so they usually agree.
 
 The scrolling staff reads the same timebase: its position is `tickAt(frame time)`, so the note meets the play line at the instant the judge expects it.
+
+## Tap runs
+`TapJudge` (in `:engine`, package `matcher`) is the pitch-free judge for `RunMode.TAP` (`hold = false`) and `RunMode.TAP_HOLD` (`hold = true`). It reads the same `RunTimebase` and subtracts the piano's `latencyOffsetNanos` from every played timestamp before judging.
+
+1. **Expected onsets** are the passage's steps (one tap per step, so a chord counts as one tap), placed at their written onsets on `RunTimebase`.
+2. **Matching and timing band:** a NoteOn on **any key** is matched to the nearest unjudged step whose written onset is within half the gap to its neighbouring steps (a lone step uses one beat either side). Inside the tempo judge's timing band (`TIMING_TOLERANCE_MS` or `TIMING_TOLERANCE_BEAT_FRACTION` of a beat, whichever is larger, with strictness presets applied) the tap is `OnTime`; outside it is `Early` or `Late` with the signed millisecond deviation (`+` late, `-` early).
+3. **Clusters and extras:** other keys pressed within `CHORD_CLUSTER_MS` of a matched tap belong to the same tap (e.g. a learner pressing two keys together) and are ignored rather than treated as extras. A NoteOn that matches no unjudged step (during a rest, a second tap past the cluster window for an already judged step, or outside every window) is recorded as an `ExtraTap` with `inRest = true` when it falls inside a written rest's span.
+4. **Missed onsets:** any step still unjudged when `finish()` is called becomes `Missed`.
+5. **Hold (`hold = true`):** the first NoteOff after a matched tap is paired with that step in order and compared against the step's written end (step onset plus the longest note's written length). It is `ok = true` within `HOLD_RELEASE_TOLERANCE_BEAT_FRACTION` (0.25) of a quarter-note beat either side; earlier is short and later is long (`ok = false`).
+6. **Band:** `TapJudge.finish()` grades the run into `Band` (`docs/algorithms/grading.md`, "Tap band").
+
