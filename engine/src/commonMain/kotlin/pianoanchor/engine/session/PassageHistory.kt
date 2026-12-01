@@ -22,8 +22,8 @@ public data class PassageHistory(
     val cleanMemoryRuns: List<Instant> = emptyList(),
     val lastMemoryRun: Instant? = null,
     /**
-     * The first clean unaided wait-mode run with a pedal press per pedal mark; equals [firstCleanUnaidedWait] for a
-     * passage without marks.
+     * The first clean unaided wait-mode run with at least as many pedal presses as the passage has pedal marks;
+     * equals [firstCleanUnaidedWait] for a passage without marks.
      */
     val firstCleanUnaidedPedalWait: Instant? = firstCleanUnaidedWait,
 )

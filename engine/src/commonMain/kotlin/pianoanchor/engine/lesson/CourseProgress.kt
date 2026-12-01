@@ -31,8 +31,8 @@ public object CourseProgress {
      * ([PassageHistory.firstCleanUnaidedWait]) of any of their passages, by passage id in [history], and every course
      * skill in [placed] (the onboarding's placement test): a placed learner starts at the first concept after them.
      * A clean run with a hint, or a clean timed run alone, doesn't pass. A concept that uses the pedal as music
-     * passes only on a run that pressed the pedal at least once per pedal mark
-     * ([PassageHistory.firstCleanUnaidedPedalWait]).
+     * passes only on a run with at least as many pedal presses as the passage has pedal marks (`PedalGate`,
+     * [PassageHistory.firstCleanUnaidedPedalWait]).
      */
     public fun passed(
         curriculum: Curriculum,
@@ -89,15 +89,15 @@ public object CourseProgress {
 
     /**
      * The first clean unaided wait-mode run of [passage] that passes [skill]: for a concept that uses the pedal as
-     * music (`Curriculum.pedalIsMusic`) on a passage with pedal marks, one that pressed the pedal at every mark;
-     * otherwise any.
+     * music (`Curriculum.pedalIsMusic`) on a passage with pedal marks, one with at least as many pedal presses as the
+     * passage has marks (`PedalGate`); otherwise any.
      */
     private fun PassageHistory.firstPassingRun(
         curriculum: Curriculum,
         passage: Passage,
         skill: String,
     ): Instant? =
-        if (passage.pedal.isNotEmpty() && curriculum.pedalIsMusic(skill)) {
+        if (PedalGate.minPresses(curriculum, passage, skill) > 0) {
             firstCleanUnaidedPedalWait
         } else {
             firstCleanUnaidedWait

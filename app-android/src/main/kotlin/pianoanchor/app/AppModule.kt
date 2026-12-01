@@ -209,6 +209,7 @@ val appModule =
                 get(),
                 get(),
                 get(),
+                get(),
                 device,
                 get(),
                 ladderDone = start.ladderDone,

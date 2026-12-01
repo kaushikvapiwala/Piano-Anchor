@@ -105,6 +105,8 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
   `profile_tombstone` table that `SqlProfileRepositoryAdapter.delete` writes.
 - Schema 16 added `instrument.sustain_pedal` (default yes): whether the piano has a sustain pedal, set by
   `InstrumentRepositoryPort.setSustainPedal` and synced with the piano's record.
+- Schema 17 added `attempt.pedal_presses` (default 0): how many times the sustain pedal went down during the run
+  (`PedalPresses`), saved by Practice's Wait and timed runs (tap runs save 0) and synced with the attempt.
 
 ## Storage error model
 - The repository ports throw `StorageUnavailableException` when the store can't be read or written (`recent`'s flow
