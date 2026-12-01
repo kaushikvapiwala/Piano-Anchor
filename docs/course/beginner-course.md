@@ -79,6 +79,11 @@ Rules:
   The rest check becomes due the day after the concept passes. It offers up to two takes of a fresh phrase per
   learner day until the skill is transferred. Feedback names the first early, late, or missed entry after a rest
   and the bar where it happened.
+  Today offers the check as an optional first warm-up card, "New music: keep the beat through a rest" (about a
+  minute); skipping it changes nothing. The run is unaided: a still score, no key band or note letters, and the click
+  sounds in the one-bar lead-in only. The Hint button stays, but a take with a hint is aided and counts for nothing.
+  After a slip Results name the bar and offer "Practise the rest" (the lesson at Try) and "Try again" while takes
+  remain, else "Tomorrow, a new phrase."; a clean take says "Shown in new music."
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
   the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from

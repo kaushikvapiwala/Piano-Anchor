@@ -10,6 +10,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
@@ -17,6 +18,8 @@ import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.guidance.BarHeatEntry
 import pianoanchor.engine.guidance.BarHeatMap
 import pianoanchor.engine.guidance.HeatLevel
+import pianoanchor.engine.lesson.EntrySlip
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 
@@ -48,6 +51,7 @@ class ResultsScreenScreenshotTest {
         fromLesson: Boolean = false,
         pedalHint: Boolean = false,
         detailsOpen: Boolean = false,
+        inSession: Boolean = false,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
@@ -61,11 +65,46 @@ class ResultsScreenScreenshotTest {
                         onFinishLesson = if (fromLesson) ({}) else null,
                         pedalHint = pedalHint,
                         detailsOpen = detailsOpen,
+                        onContinue = if (inSession) ({}) else null,
                     )
                 }
             }
         }
     }
+
+    private val restCheck =
+        clean.copy(
+            band = Band.KEEP_PRACTISING,
+            tempoBpm = 70,
+            mode = RunMode.PERFORM,
+            rung = TempoRung.P70,
+            words = ResultsWords(listOf(Observation.WRONG_NOTES), null),
+            wrongNotes = 1,
+            check =
+                CheckOutcome(
+                    Skills.GRAND_STAFF_TURNS_RESTS.id,
+                    RestEntry(2, EntrySlip.EARLY),
+                    aided = false,
+                    counted = false,
+                    takesLeft = true,
+                ),
+        )
+
+    @Test
+    fun restCheckEarlyEntry() = capture("rest_check_early", restCheck, inSession = true)
+
+    @Test
+    fun restCheckClean() =
+        capture(
+            "rest_check_clean",
+            restCheck.copy(
+                band = Band.CLEAN,
+                wrongNotes = 0,
+                words = ResultsWords(listOf(Observation.CLEAN), null),
+                check = restCheck.check?.copy(slip = null, counted = true),
+            ),
+            inSession = true,
+        )
 
     @Test
     fun everyNoteRight() = capture("clean", clean)

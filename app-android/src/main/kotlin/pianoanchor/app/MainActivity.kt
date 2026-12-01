@@ -205,6 +205,7 @@ internal sealed interface Destination {
      * one-tap session: finishing it opens Results with "Continue" back to the session (a [backing] play-along step
      * returns to the session at once). [backing] is the session's play-along
      * step: chords and click, on a timed rung. [guidedStep] lets a clean Wait take in Practise prepare a timed take.
+     * A [check] is the later-day rest check: an unaided perform run in new music.
      */
     data class Practice(
         val device: MidiDevice,
@@ -218,6 +219,7 @@ internal sealed interface Destination {
         val flowStep: Boolean = false,
         val backing: Boolean = false,
         val guidedStep: Boolean = false,
+        val check: Boolean = false,
     ) : Destination
 
     /**
@@ -281,6 +283,7 @@ internal fun TodayTarget.Practice.sessionDestination(): Destination.Practice =
         flowStep = true,
         backing = backing,
         guidedStep = guidedStep,
+        check = check,
     )
 
 @Composable
@@ -589,6 +592,7 @@ private fun PracticeRoute(
                     practice.backing,
                     climbs = !practice.flowStep,
                     guidedStep = practice.guidedStep,
+                    check = practice.check,
                 ),
             )
         }
@@ -918,6 +922,11 @@ private fun ResultsRoute(
         onFinishLesson = onFinishLesson,
         onContinue = onContinue,
         pedalHint = pedalHint,
+        onPractiseRest = {
+            (state as? ResultsState.Ready)?.check?.let { check ->
+                leave(Destination.Lesson(results.practice.device, check.skillId, LessonStep.TRY))
+            }
+        },
         onLoopBars = { spot ->
             (state as? ResultsState.Ready)?.let {
                 leave(results.practice.copy(rung = it.rung, mode = RunMode.PRACTICE, spot = spot))

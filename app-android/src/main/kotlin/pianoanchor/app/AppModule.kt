@@ -32,6 +32,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.ReviewReplay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.Quiz
+import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.sight.SightReadingGenerator
@@ -136,9 +137,11 @@ val appModule =
         }
         viewModel { (device: MidiDevice, passageId: String, start: PracticeStart) ->
             val passage =
-                requireNotNull(Curriculum.passage(passageId) ?: SightReadingGenerator.fromId(passageId)) {
-                    "unknown passage $passageId"
-                }
+                requireNotNull(
+                    Curriculum.passage(passageId)
+                        ?: SightReadingGenerator.fromId(passageId)
+                        ?: SkillCheckGenerator.passageOf(passageId),
+                ) { "unknown passage $passageId" }
             PracticeViewModel(
                 device,
                 start.spot?.let { passage.slice(it) } ?: passage,
@@ -164,6 +167,7 @@ val appModule =
                 start.backing,
                 start.climbs,
                 guidedStep = start.guidedStep,
+                check = start.check,
                 autoConnect = get(),
             ) {
                 Uuid.random().toString()

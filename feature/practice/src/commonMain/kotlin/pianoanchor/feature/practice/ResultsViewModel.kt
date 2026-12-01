@@ -54,9 +54,14 @@ import pianoanchor.engine.grading.noteValue
 import pianoanchor.engine.guidance.BarHeat
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.PedalGate
 import pianoanchor.engine.lesson.PianoPedal
+import pianoanchor.engine.lesson.RestEntries
+import pianoanchor.engine.lesson.SKILL_CHECK_ID_PREFIX
+import pianoanchor.engine.lesson.SkillCheckGenerator
+import pianoanchor.engine.lesson.SkillChecks
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
@@ -84,6 +89,9 @@ import pianoanchor.engine.sight.SightStaircase
  *
  * A daily sight-reading exercise has no run number and no spot loop; [ResultsState.Ready.sight] says how it moved the
  * level, from the staircase over the attempts up to and before this one, capped at the level [learner] has opened.
+ *
+ * A later-day rest check ([ResultsState.Ready.check]) says where the first slip after a rest was and whether another
+ * take is left today.
  */
 @Suppress("TooManyFunctions") // One small function per part of the results.
 public class ResultsViewModel(
@@ -96,7 +104,10 @@ public class ResultsViewModel(
     private val device: MidiDevice,
     private val input: MidiInputPort,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val passageOf: (String) -> Passage? = { Curriculum.passage(it) ?: SightReadingGenerator.fromId(it) },
+    private val passageOf: (String) -> Passage? = {
+        Curriculum.passage(it) ?: SightReadingGenerator.fromId(it)
+            ?: SkillCheckGenerator.passageOf(it)
+    },
     private val ladderDone: Boolean = false,
     private val zone: TimeZone = TimeZone.UTC,
 ) : ViewModel() {
@@ -210,7 +221,35 @@ public class ResultsViewModel(
             ladderDone = ladderDone,
             memoryReady = memoryReady(passage, attempt.mode),
             pedalMissed = pedalMissed(attempt, lesson),
+            check = checkOutcome(attempt, passage, strictness),
         )
+    }
+
+    /**
+     * What a later-day rest check said: the first slip after a rest, whether a hint aided the take, whether it counts
+     * and whether takes are left today. Null for any other run, and when the store can't be read.
+     */
+    private suspend fun checkOutcome(
+        attempt: Attempt,
+        passage: Passage?,
+        strictness: StrictnessProfile,
+    ): CheckOutcome? {
+        val check = SkillChecks.parse(attempt.passageId) ?: return null
+        val slip =
+            passage?.let { music ->
+                withContext(analysisDispatcher) {
+                    WeakSpot.analyse(music, attempt, strictness)?.let { RestEntries.firstSlip(music, it) }
+                }
+            }
+        val takesLeft =
+            try {
+                val checks = attempts.summariesWithPassagePrefix(SKILL_CHECK_ID_PREFIX)
+                SkillCheckGenerator.takesLeft(checks, check.skillId, learnerDay(attempt.startedAt, zone), zone)
+            } catch (_: StorageUnavailableException) {
+                false
+            }
+        val counted = attempt.band == Band.CLEAN && !attempt.hintShown && attempt.tempoBpm != null
+        return CheckOutcome(check.skillId, slip, attempt.hintShown, counted, takesLeft)
     }
 
     /**

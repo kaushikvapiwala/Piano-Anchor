@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,9 +25,11 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
+import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
@@ -84,6 +87,18 @@ class PracticeScreenScreenshotTest {
             "letters_target_only",
             start.copy(noteLabels = NoteLabels(NoteNameStage.TARGET_ONLY, sharpsPassed = true, hints = true)),
         )
+
+    @Test
+    fun theRestCheckRun() {
+        val check =
+            checkNotNull(SkillCheckGenerator.passage(Skills.GRAND_STAFF_TURNS_RESTS.id, LocalDate(2026, 11, 18)))
+        capture(
+            "rest_check",
+            PracticeState
+                .start(check)
+                .copy(rung = TempoRung.P70, mode = RunMode.PERFORM, check = true, noteLabels = NoteLabels()),
+        )
+    }
 
     @Test
     fun waitingForTheFirstNote() = capture("start", start)

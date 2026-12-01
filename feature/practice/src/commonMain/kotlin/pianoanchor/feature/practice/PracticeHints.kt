@@ -36,7 +36,8 @@ internal class PracticeHints(
 
     /** Shows the key band on the waiting step, for that step only (the Hint button). */
     fun show() {
-        if (!state.value.showsVerdicts || noHints()) return
+        // A check shows no band by itself, but the Hint button stays: its take is then aided.
+        if (!state.value.check && (!state.value.showsVerdicts || noHints())) return
         shown = true
         state.update { it.copy(hintVisible = true) }
     }

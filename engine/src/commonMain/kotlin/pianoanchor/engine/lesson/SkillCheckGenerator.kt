@@ -31,6 +31,23 @@ public object SkillCheckGenerator {
         }
     }
 
+    /** The phrase a stored check [passageId] names, or null for any other id, an unknown skill or a bad day. */
+    public fun passageOf(passageId: String): Passage? {
+        val check = SkillChecks.parse(passageId)
+        val day = check?.let { runCatching { LocalDate.parse(it.variant) }.getOrNull() }
+        return if (check != null && day != null) passage(check.skillId, day) else null
+    }
+
+    /** Whether [skillId] has fewer than `SKILL_CHECK_TAKES_PER_DAY` takes in [checks] on learner day [day]. */
+    public fun takesLeft(
+        checks: List<AttemptSummary>,
+        skillId: String,
+        day: LocalDate,
+        zone: TimeZone,
+    ): Boolean =
+        checks.count { SkillChecks.parse(it.passageId)?.skillId == skillId && learnerDay(it.startedAt, zone) == day } <
+            Tunables.SKILL_CHECK_TAKES_PER_DAY
+
     /** The first checkable skill passed before [day], still without transfer evidence or two takes that day. */
     public fun due(
         passedOn: Map<String, LocalDate>,
@@ -41,14 +58,7 @@ public object SkillCheckGenerator {
     ): String? =
         checkable.firstOrNull { skillId ->
             val passed = passedOn[skillId]
-            passed != null && passed < day && skillId !in transferred &&
-                checks.count {
-                    SkillChecks
-                        .parse(
-                            it.passageId,
-                        )?.skillId == skillId && learnerDay(it.startedAt, zone) == day
-                } <
-                Tunables.SKILL_CHECK_TAKES_PER_DAY
+            passed != null && passed < day && skillId !in transferred && takesLeft(checks, skillId, day, zone)
         }
 }
 

@@ -205,6 +205,13 @@
     <string name="results_finish_lesson">Finish lesson</string>
     <string name="results_continue">Continue</string>
     <string name="results_try_again">Try again</string>
+    <string name="results_check_early">You came in early after the rest in bar %1$s.</string>
+    <string name="results_check_late">You came in late after the rest in bar %1$s.</string>
+    <string name="results_check_missed">You missed the note after the rest in bar %1$s.</string>
+    <string name="results_check_clean">Shown in new music. Kept the beat through the rest.</string>
+    <string name="results_check_aided">With a hint this time, so it doesn't count yet.</string>
+    <string name="results_check_tomorrow">Tomorrow, a new phrase.</string>
+    <string name="results_practise_rest">Practise the rest</string>
     <string name="results_loop_bars">Loop bars %1$s–%2$s</string>
     <string name="results_loop_bar">Loop bar %1$s</string>
     <string name="practice_spot_subtitle_bars">Spot loop · bars %1$s–%2$s · clean %3$s of %4$s</string>
