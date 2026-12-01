@@ -266,4 +266,7 @@
     <string name="calibration_cancel">Cancel</string>
     <string name="practice_pedal_or_key_when_ready">Tap the pedal or %1$s when ready</string>
     <string name="practice_key_when_ready">Tap %1$s when ready</string>
+    <string name="practice_repair_rest_early">You came in early after the rest in bar %1$s. Loop it at %2$s %%.</string>
+    <string name="practice_repair_rest_late">You came in late after the rest in bar %1$s. Loop it at %2$s %%.</string>
+    <string name="practice_repair_rest_missed">You missed the note after the rest in bar %1$s. Loop it at %2$s %%.</string>
 </resources>

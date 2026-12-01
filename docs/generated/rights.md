@@ -34,6 +34,8 @@ and tempo) is original to Piano Anchor; the status says where the music comes fr
 | `builtin:low-whole-notes` | Low whole notes | ORIGINAL | Piano Anchor, 2026 | An exercise on whole notes in the left hand, written for Piano Anchor. | 2026-11-15 |
 | `builtin:turn-taking` | Turn-taking | ORIGINAL | Piano Anchor, 2026 | An exercise on the right hand and the left hand taking turns, written for Piano Anchor. | 2026-11-15 |
 | `builtin:echo` | Echo | ORIGINAL | Piano Anchor, 2026 | An exercise on the left hand answering the right, an octave lower, written for Piano Anchor. | 2026-11-15 |
+| `builtin:rest-steps` | Rest steps | ORIGINAL | Piano Anchor, 2026 | An exercise on counting the beat through a rest, written for Piano Anchor. | 2026-11-15 |
+| `builtin:quiet-turns` | Quiet turns | ORIGINAL | Piano Anchor, 2026 | An exercise on taking turns between the two hands with rests, written for Piano Anchor. | 2026-11-15 |
 | `builtin:waltz-in-c` | Waltz in C | ORIGINAL | Piano Anchor, 2026 | An exercise on counting three beats to the bar, written for Piano Anchor. | 2026-11-15 |
 | `builtin:three-beat-steps` | Three-beat steps | ORIGINAL | Piano Anchor, 2026 | An exercise on steps and a dotted half note in 3/4, written for Piano Anchor. | 2026-11-15 |
 | `builtin:held-bass` | Hold and play | ORIGINAL | Piano Anchor, 2026 | An exercise on a left-hand whole note held under a right-hand line, written for Piano Anchor. | 2026-11-15 |

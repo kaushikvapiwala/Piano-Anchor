@@ -49,6 +49,7 @@ import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
+import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.ear.EarActions
@@ -221,6 +222,8 @@ internal sealed interface Destination {
         val backing: Boolean = false,
         val guidedStep: Boolean = false,
         val check: Boolean = false,
+        val tryLesson: Destination.Lesson? = null,
+        val tapFirst: Boolean = false,
     ) : Destination
 
     /**
@@ -489,10 +492,10 @@ private fun PracticeDestination(
             onBack = { go(current.from) },
             onFinished = { id, rung, _, ladderDone ->
                 go(
-                    if (current.flowStep && current.backing) {
-                        home()
-                    } else {
-                        Destination.Results(id, rung, current, ladderDone)
+                    when {
+                        current.tryLesson != null -> current.tryLesson.copy(startAt = LessonStep.USE)
+                        current.flowStep && current.backing -> home()
+                        else -> Destination.Results(id, rung, current, ladderDone)
                     },
                 )
             },
@@ -591,9 +594,11 @@ private fun PracticeRoute(
                     practice.placement,
                     practice.fromLesson != null,
                     practice.backing,
-                    climbs = !practice.flowStep,
+                    climbs = !practice.flowStep && practice.tryLesson == null,
                     guidedStep = practice.guidedStep,
                     check = practice.check,
+                    tapFirst = practice.tapFirst,
+                    lessonTry = practice.tryLesson != null,
                 ),
             )
         }
@@ -785,6 +790,22 @@ private fun QuizRoute(
     QuizScreen(state, QuizActions(onBack = { askLeave { leave() } }, onSkip = viewModel::skip, onDone = { leave() }))
 }
 
+private fun guidedTryDestination(
+    lesson: Destination.Lesson,
+    check: TryCheck.Passage,
+): Destination.Practice {
+    val back = lesson.copy(startAt = LessonStep.TRY)
+    return Destination.Practice(
+        lesson.device,
+        check.passageId,
+        if (check.tapFirst) TempoRung.P70 else TempoRung.WAIT,
+        from = back,
+        guidedStep = true,
+        tryLesson = back,
+        tapFirst = check.tapFirst,
+    )
+}
+
 /**
  * The lesson screen, landscape. Its ViewModel lives as long as the route. Leaving (back, Done, Play it, Next lesson)
  * closes the piano first, so the next screen can open it (one reader per input).
@@ -824,9 +845,21 @@ private fun LessonRoute(
     LaunchedEffect(viewModel) {
         viewModel.exits.collect { exit ->
             when (exit) {
-                LessonExit.PLAY_IT -> playIt()
-                LessonExit.NEXT_LESSON -> nextLesson()
-                LessonExit.DONE -> leave(home())
+                LessonExit.PLAY_IT -> {
+                    playIt()
+                }
+
+                LessonExit.TRY_IT -> {
+                    state.guidedTry?.let { leave(guidedTryDestination(lesson, it)) }
+                }
+
+                LessonExit.NEXT_LESSON -> {
+                    nextLesson()
+                }
+
+                LessonExit.DONE -> {
+                    leave(home())
+                }
             }
         }
     }
@@ -839,6 +872,7 @@ private fun LessonRoute(
             onSkip = viewModel::skip,
             onPlayAgain = viewModel::replaySee,
             onPlayIt = { playIt() },
+            onTryIt = viewModel::tryIt,
             onNextLesson = { nextLesson() },
             onDone = { leave(home()) },
             onNoPedal = viewModel::noPedal,

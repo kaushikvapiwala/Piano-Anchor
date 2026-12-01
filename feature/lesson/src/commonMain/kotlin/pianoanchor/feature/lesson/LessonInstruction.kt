@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.TryCheck
+import pianoanchor.engine.guidance.wrongKeyHint
+import pianoanchor.engine.lesson.TryProgress
 import pianoanchor.engine.lesson.rhythmCount
 import pianoanchor.feature.lesson.resources.Res
 import pianoanchor.feature.lesson.resources.lesson_try_any_key
@@ -21,6 +23,8 @@ import pianoanchor.feature.lesson.resources.lesson_try_rhythm
 import pianoanchor.feature.lesson.resources.lesson_try_sequence
 import pianoanchor.feature.lesson.resources.lesson_try_soft_loud
 import pianoanchor.feature.lesson.resources.lesson_try_stress
+import pianoanchor.feature.lesson.resources.lesson_try_wrong_any
+import pianoanchor.ui.shell.wrongKeyHintText
 
 private const val MIDDLE_C = 60
 
@@ -120,3 +124,15 @@ private fun pedalInstruction(check: TryCheck): String =
             )
         }
     }
+
+/** The line after a wrong key: what it was and what the app waits for. */
+@Composable
+internal fun wrongKeyLine(progress: TryProgress): String? {
+    val wrong = progress.lastWrong ?: return null
+    val expected = progress.expected
+    return if (expected == null) {
+        stringResource(Res.string.lesson_try_wrong_any, MidiNote(wrong).name)
+    } else {
+        wrongKeyHintText(wrongKeyHint(wrong, expected))
+    }
+}

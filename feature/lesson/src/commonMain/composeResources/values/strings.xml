@@ -80,4 +80,7 @@
     <string name="quiz_summary">%1$s quizzes: %2$s clean</string>
     <string name="quiz_summary_one">1 quiz: %1$s clean</string>
     <string name="quiz_not_saved">Your results couldn't be saved.</string>
+    <string name="lesson_try_it">Try it</string>
+    <string name="lesson_try_passage">Play the phrase first without a timer, then with the beat.</string>
+    <string name="lesson_recap_rests">You kept the beat through rests. On another day, a new phrase checks that you still can, without help.</string>
 </resources>
