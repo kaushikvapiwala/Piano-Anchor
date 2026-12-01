@@ -12,7 +12,8 @@ import pianoanchor.engine.midi.AutoConnectState
  * reconnects on start (it can be forgotten), or null. [known] are the pianos the platform already knows (paired with
  * the phone) that are not listed; [paired] is what the screen offers under "Paired with this phone": those plus
  * [lastPiano], without anything listed. [autoConnect] is what the app's automatic connect is doing: when it is
- * `Failing` the screen explains how to fix a stale pairing.
+ * `Failing` the screen explains how to fix a stale pairing. [choose] are the candidates of `Ambiguous` (the card asks
+ * which piano is being played); [check] is the first-note check of the piano just chosen, or null.
  */
 public data class MonitorState(
     val devices: List<MidiDevice> = emptyList(),
@@ -28,6 +29,8 @@ public data class MonitorState(
     val lastPiano: MidiDevice? = null,
     val known: List<MidiDevice> = emptyList(),
     val autoConnect: AutoConnectState = AutoConnectState.Idle,
+    val choose: List<MidiDevice> = emptyList(),
+    val check: PianoCheck? = null,
     /**
      * True after a Bluetooth scan ended with no new piano while no piano is listed; cleared when a scan starts or a
      * piano appears.
@@ -37,6 +40,24 @@ public data class MonitorState(
     /** Pianos to offer as "Paired with this phone": [known] and the [lastPiano], without any that is listed. */
     val paired: List<MidiDevice>
         get() = (known + listOfNotNull(lastPiano)).distinctBy { it.id }.filter { p -> devices.none { it.id == p.id } }
+}
+
+/** The first-note check of a chosen piano: its first Note On remembers it. Nothing is remembered before that. */
+public sealed interface PianoCheck {
+    /** Waiting for a key on [device] ("Play any key on FP-30X."). */
+    public data class Waiting(
+        val device: MidiDevice,
+    ) : PianoCheck
+
+    /** A note arrived: [device] is remembered ("FP-30X is your piano."); shown for a few seconds. */
+    public data class Confirmed(
+        val device: MidiDevice,
+    ) : PianoCheck
+
+    /** No note came within `Tunables.FIRST_NOTE_CHECK_MS`: nothing is remembered ("Try another piano."). */
+    public data class NoNotes(
+        val device: MidiDevice,
+    ) : PianoCheck
 }
 
 /** The link to the selected device. */

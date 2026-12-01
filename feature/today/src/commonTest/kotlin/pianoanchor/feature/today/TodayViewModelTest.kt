@@ -3,6 +3,7 @@ package pianoanchor.feature.today
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -408,19 +409,21 @@ class TodayViewModelTest : TodayViewModelFixture() {
         }
 
     @Test
-    fun `use remembers the alternative piano and makes the chip Ready`() =
+    fun `the Use chip opens Pianos with that device to check`() =
         runTest(dispatcher) {
             settings.update { it.copy(lastPiano = remembered) }
             val vm = viewModel()
             assertEquals(AutoConnectState.Unavailable(remembered, piano.device), vm.state.value.autoConnect)
-            assertNull(vm.state.value.piano)
+            val checks = mutableListOf<MidiDevice>()
+            backgroundScope.launch { vm.pianoChecks.collect { checks += it } }
 
             vm.use(piano.device)
             runCurrent()
 
-            assertEquals(piano.device, settings.settings.first().lastPiano)
-            assertEquals(AutoConnectState.Ready(piano.device), vm.state.value.autoConnect)
-            assertEquals(PianoChip(piano.device, Transport.USB, null), vm.state.value.piano)
+            assertEquals(listOf(piano.device), checks)
+            // Nothing is remembered until a note arrives on Pianos.
+            assertEquals(remembered, settings.settings.first().lastPiano)
+            assertNull(vm.state.value.piano)
         }
 
     @Test

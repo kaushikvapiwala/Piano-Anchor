@@ -85,6 +85,11 @@ stopped by `onStop`, through one helper that Today, the session, Songs, Pianos a
   another input is listed; if nothing is remembered and nothing is listed, rounds try `known()`. A connect that
   finishes after the selection changed never sets `Ready` or overwrites `lastPiano`. Calling `use(device)` remembers a
   listed input as `lastPiano` without connecting anything.
+- **Confirmation by first note.** A piano the learner picks on Pianos that is not remembered is not remembered at once:
+  Pianos selects it, so its own note-log session is the only reader, and the first Note On from that session calls
+  `use(device)`. Pedal, clock and other messages don't count and nothing is read from other inputs. After
+  `FIRST_NOTE_CHECK_MS` (20 s) with no Note On nothing is remembered. Leaving Pianos ends the check, and the input is
+  released first as for any handoff. A remembered piano that comes back is never re-checked.
 - **Every screen reads the selected piano.** Today, the session, Songs and the screens they open (Practice, Lesson,
   Quiz, Ear, Calibration) practise on the `Ready` device; with none `Ready`, a start goes to Pianos. Pianos keeps its
   own selected device, the one being inspected.

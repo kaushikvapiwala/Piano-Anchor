@@ -507,6 +507,16 @@ When the automatic connect has failed three times on a paired piano, a card at t
 with a "Bluetooth settings" button. A scan the platform could not run (not Bluetooth being off) gives the error card
 "Couldn't search right now. Try again in a few seconds."
 
+When several inputs are connected and none is remembered, a card at the top of the devices asks "Which piano are you
+playing?", with one outlined button per candidate ("FP-30X · BLE", 48 dp; TalkBack "Use FP-30X"). Every listed input
+that is not the selected piano also has a "Use this piano" text button on its row (TalkBack "Use FP-30X"). Both start the
+**first-note check** on that input: it is selected (its note log is the only reader) and the line "Play any key on
+FP-30X." appears. Its first Note On remembers the piano and the line becomes "FP-30X is your piano." for three seconds;
+CC, pedal and clock messages don't count. After 20 seconds without a note the line says "No notes from FP-30X. Try
+another piano." and nothing is remembered. Leaving Pianos ends the check. A remembered piano that comes back is never
+re-checked. The check lines are polite live regions. Today's "Use <other>" chip opens Pianos and starts this check for
+that piano. Onboarding step 2 is unchanged: it is a chooser and a check in one.
+
 
 ## Today screen
 

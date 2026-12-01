@@ -42,4 +42,14 @@
     <string name="monitor_action_dismiss">Dismiss</string>
     <string name="monitor_practice">Practice</string>
     <string name="monitor_calibrate">Fine-tune timing</string>
+    <string name="monitor_choose_title">Which piano are you playing?</string>
+    <string name="monitor_choose_option">%1$s · %2$s</string>
+    <string name="monitor_choose_use">Use %1$s</string>
+    <string name="monitor_transport_ble">BLE</string>
+    <string name="monitor_transport_usb">USB</string>
+    <string name="monitor_use_this_piano">Use this piano</string>
+    <string name="monitor_use_this_piano_device">Use %1$s</string>
+    <string name="monitor_check_waiting">Play any key on %1$s.</string>
+    <string name="monitor_check_confirmed">%1$s is your piano.</string>
+    <string name="monitor_check_no_notes">No notes from %1$s. Try another piano.</string>
 </resources>
