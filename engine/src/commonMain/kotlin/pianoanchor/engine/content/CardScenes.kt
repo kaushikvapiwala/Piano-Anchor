@@ -793,5 +793,162 @@ internal object CardScenes {
             Skills.G_MAJOR_SCALE.id to gMajorScale,
             Skills.LH_C_SCALE.id to lhCScale,
             Skills.SCALE_SONG.id to scaleSong,
+            Skills.MIDDLE_C_POSITION.id to middleCPosition,
+            Skills.HAND_SHIFT.id to handShift,
+            Skills.HIGH_LEDGER_NOTES.id to highLedgerNotes,
+            Skills.LOW_LEDGER_NOTES.id to lowLedgerNotes,
+            Skills.SHIFT_SONG.id to shiftSong,
+            Skills.INVERSIONS.id to inversions,
+            Skills.BROKEN_CHORDS.id to brokenChords,
+            Skills.WALTZ_BASS.id to waltzBass,
+            Skills.WALTZ_SONG.id to waltzSong,
         )
 }
+
+private const val POSITION_NOTE_MS = 300
+private const val POSITION_LIGHT_MS = 280
+private const val THUMB_AT_MS = 1400
+private const val RIGHT_THUMB_AT_MS = 2700
+private const val SHIFT_AT_MS = 2000
+private const val SHIFT_NOTE_MS = 400
+private const val SHIFT_LIGHT_MS = 350
+private const val LEDGER_NOTE_MS = 700
+private const val BROKEN_NOTE_MS = 450
+private const val WALTZ_LIGHT_MS = 500
+private const val INVERSION_CHANGE_MS = 1500
+private const val INVERSION_SPACING_MS = 1250
+private const val DAISY_NOTE_MS = 900
+private const val DAISY_LIGHT_MS = 850
+private const val G2 = 43
+
+/** The white keys played on either side of the shared middle C. */
+private val FLOW_LEFT = listOf(53, 55, 57, 59)
+private val FLOW_RIGHT = listOf(62, 64, 65, 67)
+
+/** Notes played after moving to G position. */
+private val SHIFT_KEYS = listOf(67, 71, 74)
+
+/** Ledger walks from the outer staff line towards the outer C. */
+private val HIGH_LEDGER = listOf(77, 79, 81, 83, 84)
+private val LOW_LEDGER = listOf(43, 41, 40, 38, 36)
+
+/** The opening tune of each unit's piece. */
+private val TWINKLE_START = listOf(60, 60, 67, 67, 69, 69, 67)
+private val DAISY_START = listOf(74, 71, 67, 62)
+
+/** The upper inversions of C and the bass patterns for the harmony scenes. */
+private val INVERSION_FIRST = listOf(52, 55, 60)
+private val INVERSION_SECOND = listOf(55, 60, 64)
+private val BROKEN_C = listOf(48, 55, 52, 55)
+private val G_LOW_TRIAD = listOf(43, 47, 50)
+
+private fun courseCaption(text: String): SceneCue = cue(RHODY_START_MS, CAPTION_END_MS - RHODY_START_MS, Caption(text))
+
+private fun noteLights(
+    notes: List<Int>,
+    start: Int,
+    spacing: Int,
+    length: Int,
+): List<SceneCue> = notes.mapIndexed { i, note -> cue(start + i * spacing, length, LightKey(note)) }
+
+private fun ledgerScene(
+    notes: List<Int>,
+    staff: SceneStaff,
+    caption: String,
+    description: String,
+): CardScene =
+    CardScene(
+        SceneStage(notes.min()..notes.max(), staff = staff),
+        notes.withIndex().flatMap { (index, note) ->
+            val at = RHODY_START_MS + index * LEDGER_NOTE_MS
+            listOf(cue(at, WALTZ_BEAT_MS, SceneAction.StaffNote(note)), cue(at, WALTZ_BEAT_MS, LightKey(note)))
+        } + courseCaption(caption),
+        description,
+    )
+
+private val middleCPosition =
+    CardScene(
+        SceneStage(FLOW_LEFT.first()..FLOW_RIGHT.last()),
+        noteLights(FLOW_LEFT, RHODY_START_MS, POSITION_NOTE_MS, POSITION_LIGHT_MS) +
+            cue(THUMB_AT_MS, SYMBOL_MS, LightKey(MIDDLE_C, strong = true)) +
+            noteLights(FLOW_RIGHT, RIGHT_THUMB_AT_MS, POSITION_NOTE_MS, POSITION_LIGHT_MS) +
+            courseCaption("Thumbs share middle C"),
+        "The left hand's keys F to B light, then middle C for both thumbs, then the right hand's D to G.",
+    )
+
+private val handShift =
+    CardScene(
+        SceneStage(MIDDLE_C..SHIFT_KEYS.last(), hand = SceneHand.RIGHT),
+        listOf(
+            cue(0, WALTZ_BAR_MS, SceneAction.HandPose(curved = true, overNote = MIDDLE_C)),
+            cue(SHIFT_AT_MS, SHIFT_AT_MS, SceneAction.HandPose(curved = true, overNote = G_ABOVE_MIDDLE_C)),
+        ) + noteLights(C_CHORD_NOTES, RHODY_START_MS, SHIFT_NOTE_MS, SHIFT_LIGHT_MS) +
+            noteLights(SHIFT_KEYS, SHIFT_AT_MS + RHODY_START_MS, SHIFT_NOTE_MS, SHIFT_LIGHT_MS) +
+            courseCaption("Lift on the rest"),
+        "The hand plays C, E and G, lifts and lands one position up, then plays G, B and D.",
+    )
+
+private val highLedgerNotes =
+    ledgerScene(
+        HIGH_LEDGER,
+        SceneStaff.TREBLE,
+        "Ledger lines go up",
+        "Notes climb from the top line F through G to A, B and C on ledger lines above the staff.",
+    )
+
+private val lowLedgerNotes =
+    ledgerScene(
+        LOW_LEDGER,
+        SceneStaff.BASS,
+        "Ledger lines go down",
+        "Notes fall from the bottom line G through F to E, D and C on ledger lines below the bass staff.",
+    )
+
+private val shiftSong =
+    CardScene(
+        SceneStage(TWINKLE_START.min()..TWINKLE_START.max(), hand = SceneHand.RIGHT),
+        TWINKLE_START.mapIndexed { index, note ->
+            val length = if (index == TWINKLE_START.lastIndex) LEDGER_NOTE_MS else BROKEN_NOTE_MS
+            cue(RHODY_START_MS + index * WALTZ_LIGHT_MS, length, LightKey(note))
+        } + courseCaption("Twinkle, Twinkle"),
+        "The right hand lights C, C, G, G, A, A and G, the start of Twinkle, Twinkle.",
+    )
+
+private val inversions =
+    CardScene(
+        SceneStage(LOW_C..E_ABOVE_MIDDLE_C),
+        chord(SYMBOL_AT_MS, "C E G", LOW_C_CHORD_NOTES) +
+            chord(INVERSION_CHANGE_MS, "E G C", INVERSION_FIRST) +
+            chord(INVERSION_CHANGE_MS + INVERSION_SPACING_MS, "G C E", INVERSION_SECOND),
+        "The C chord lights three ways in turn: C E G, then E G C, then G C E.",
+    )
+
+private val brokenChords =
+    CardScene(
+        SceneStage(LOW_C..G_ABOVE_LOW_C),
+        noteLights(BROKEN_C + BROKEN_C, RHODY_START_MS, BROKEN_NOTE_MS, SHIFT_NOTE_MS) +
+            courseCaption("Low, high, middle, high"),
+        "The C chord plays one key at a time, low, high, middle, high, twice.",
+    )
+
+private val waltzBass =
+    CardScene(
+        SceneStage(G2..G_ABOVE_LOW_C),
+        listOf(LOW_C_CHORD_NOTES, G_LOW_TRIAD).withIndex().flatMap { (bar, chord) ->
+            val start = RHODY_START_MS + bar * WALTZ_BAR_MS
+            (0 until THREE_BEATS).flatMap { beat ->
+                val at = start + beat * WALTZ_BEAT_MS
+                val notes = if (beat == 0) chord.take(1) else chord.drop(1)
+                notes.map { cue(at, WALTZ_LIGHT_MS, LightKey(it, strong = beat == 0)) } +
+                    cue(at, WALTZ_LIGHT_MS, Pulse(accent = beat == 0))
+            }
+        } + courseCaption("ONE two three"),
+        "A low C, then E and G twice, then a low G, then B and D twice. One, two, three.",
+    )
+
+private val waltzSong =
+    CardScene(
+        SceneStage(DAISY_START.min()..DAISY_START.max(), hand = SceneHand.RIGHT),
+        noteLights(DAISY_START, RHODY_START_MS, DAISY_NOTE_MS, DAISY_LIGHT_MS) + courseCaption("Daisy Bell"),
+        "The right hand lights D, B, G and D, the long notes that open Daisy Bell.",
+    )
