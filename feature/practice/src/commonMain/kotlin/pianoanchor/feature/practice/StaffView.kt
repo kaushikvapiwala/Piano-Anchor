@@ -163,6 +163,7 @@ internal fun StaffView(
     val description = staffDescription(steps, time, passage.keySignature, engraved, timed)
     val tags = timingTags(liveMarks)
     val tagStyle = TextStyle(colors.timing, TAG_SP.sp, FontWeight.SemiBold)
+    val okTagStyle = TextStyle(colors.correct, TAG_SP.sp, FontWeight.SemiBold)
     val primary = MaterialTheme.colorScheme.primary
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val cache = remember(measurer, notation) { StaffCache() }
@@ -187,11 +188,12 @@ internal fun StaffView(
                     val mark = liveMarks[ref]
                     val color = mark.color(step.status, colors)
                     val (staff, accidental) = placed.getValue(ref)
-                    val hollow = note in layout.hollow[i] || mark is LiveMark.TimingOff
+                    val hollow = note in layout.hollow[i] || mark.isOnsetTimingOff()
                     painter.drawNote(note, x, color, hollow, staff, accidental)
-                    tags[ref]?.let {
+                    tags[ref]?.let { tag ->
                         val head = Offset(x, painter.y(note.staffPosition(engraved.key)))
-                        centered(measurer.measure(it, tagStyle), head - Offset(0f, TAG_GAP.toPx()))
+                        val style = if (tag.ok) okTagStyle else tagStyle
+                        centered(measurer.measure(tag.text, style), head - Offset(0f, TAG_GAP.toPx()))
                     }
                 }
                 if (step.status == StepStatus.WAITING) painter.drawCursor(x, primary)

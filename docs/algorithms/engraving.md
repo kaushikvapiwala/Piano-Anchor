@@ -96,3 +96,13 @@ sits at the chord's onset, its left edge level with the notehead that starts the
 starts at that tick. The text is music notation, not a translatable word, so the engine builds it
 (`ChordMark.symbol(key)`). Play-along passages draw none. TalkBack adds "Bar 2: chord F." for each bar a chord starts in ("Pickup: chord C." for the pickup bar). The symbol row sits above the highest notehead and its timing tag, and above the heat tag, so none overlap; in a memory run symbols ahead of the play line are not drawn.
 The left hand itself has no notes to draw: a key that misfits the chord goes red on the key strip like any wrong note.
+
+## Count syllables
+
+`CountSyllables.of(passage)` (`engine/src/commonMain/kotlin/pianoanchor/engine/notation/CountSyllables.kt`) returns `(tick, syllable)` pairs for every distinct note onset and written rest start in the passage, sorted by tick:
+
+- **Simple metres** (such as 4/4, 3/4, 2/4): an onset or rest start on beat *n* gets `"n"`, and one on the eighth half-beat between beats gets `"&"`.
+- **Compound metres** (`6/8`, `9/8`, `12/8`): each eighth position within the bar gets its number (`"1"`–`"6"` in `6/8`).
+- **Other subdivisions** (such as sixteenths): no syllable is emitted.
+- **Pickups:** a pickup note or rest keeps its offset inside bar 0, so a one-beat pickup in 4/4 is `"4"`.
+

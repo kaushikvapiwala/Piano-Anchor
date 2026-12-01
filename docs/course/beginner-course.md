@@ -172,7 +172,9 @@ like the first 23 and continue the map order. Prerequisites only steer "Next"; e
 
 The prerequisites are bars-and-counting and melody-and-chords for eighth notes, then each concept needs the one before
 it; the song also needs melody-and-chords. A Rhythm Try plays with the click after a one-bar count-in and judges each
-gap between taps (`docs/algorithms/try-checks.md`).
+gap between taps (`docs/algorithms/try-checks.md`). The three length concepts (`quarter-and-half`,
+`bass-clef-whole-note`, and `dotted-quarter`) set `holdFirst` (`RhythmPrep.HOLD`) so their Use step starts with tap
+and hold before the pitched run.
 
 Passages: Running steps (eighth notes), Skipping eighths (eighth pairs, both hands), Long, short (dotted quarter) and
 Jingle Bells (chorus only, public domain, 1857; the left-hand chords are our own arrangement). The sight-reading

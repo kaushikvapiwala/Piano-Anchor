@@ -4,6 +4,7 @@ import pianoanchor.core.model.CardScene
 import pianoanchor.core.model.ConceptCard
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.Skill
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.content.Curriculum
@@ -81,6 +82,12 @@ public data class LessonState(
 
     /** The passage for a separate guided Try step. */
     val guidedTry: TryCheck.Passage? get() = (check as? TryCheck.Passage)?.takeIf { it.usePassageId != null }
+
+    /** Whether opening Use offers a tap or tap-and-hold preparation step before playing. */
+    val rhythmPrep: RhythmPrep get() = check?.rhythmPrep ?: RhythmPrep.NONE
+
+    /** True when the concept's Use step starts with tap-and-hold instead of plain tap. */
+    val holdFirst: Boolean get() = check?.holdFirst == true
 
     /**
      * The keys that glow in the accent: the expected key of a Try that lights it (a lit key or a sequence), and of

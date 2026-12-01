@@ -1,6 +1,7 @@
 package pianoanchor.app
 
 import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.matcher.TempoRung
 
@@ -9,7 +10,7 @@ import pianoanchor.engine.matcher.TempoRung
  * [placement] marks a piece of the onboarding's placement test; [unaided] a lesson's Use step (no hints); [backing]
  * the session's play-along step (chords and click); [climbs] false for a step of the one-tap session, which ends on
  * Results (`docs/algorithms/guidance.md`, "Ladder climb"); [guidedStep] enables the clean Wait-to-tempo handoff;
- * [check] is the later-day rest check (an unaided perform run).
+ * [check] is the later-day rest check (an unaided perform run); [rhythmPrep] opens Tap or Tap-and-hold first.
  */
 data class PracticeStart(
     val rung: TempoRung,
@@ -21,6 +22,7 @@ data class PracticeStart(
     val climbs: Boolean = true,
     val guidedStep: Boolean = false,
     val check: Boolean = false,
+    val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
     val tapFirst: Boolean = false,
     val lessonTry: Boolean = false,
 )

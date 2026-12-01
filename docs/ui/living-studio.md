@@ -199,10 +199,15 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
 - **Key strip text** in a timed run: "E4 · on time", "E4 · late, 92 ms", "E4 · early, 40 ms", "F4 · wrong note".
   TalkBack announces "Correct", "Late, 92 ms", "Early, 40 ms" or "Wrong, F4". The staff reads "… Cursor on D4."
 - **Tap rhythm first** (`docs/algorithms/tempo-judge.md`, "Tap runs"): before the first timed take of a passage with a
-  rest or unequal onset gaps, the status row offers "Tap the rhythm on any key" with **Tap** and **Skip**. Tapping plays
-  the rhythm once on a single pitch with the click ("Listen to the rhythm…"), counts in, and lets the learner tap any
-  key while the scrolling staff runs (flagging extra taps during a rest). A clean tap prepares the pitched run at the
-  same rung; slips name the first timing miss, missed onsets and rest extras with **Tap again** and **Play anyway**.
+  rest or unequal onset gaps (or when a lesson opens with `RhythmPrep.TAP`), the status row offers "Tap the rhythm on
+  any key" with **Tap** and **Skip**. For length concepts (`RhythmPrep.HOLD`), the cue reads "Tap and hold each note",
+  judges releases too (`RunMode.TAP_HOLD`), and tags each notehead on release as "Held" (blue), "Short" (orange), or
+  "Long" (orange). Tapping plays the rhythm once on a single pitch with the click ("Listen to the rhythm…"), counts in,
+  and lets the learner tap any key while the scrolling staff runs (flagging extra taps during a rest). While the tap
+  phase is active, count syllables (`CountSyllables`, e.g. "1 & 2 &" or "1 2 3 4 5 6" in 6/8) appear under the bottom
+  staff aligned with each note or rest; pitched runs keep the staff clean. A clean tap take prepares the pitched run at
+  the same rung; slips name the first timing miss, first short or long note, missed onsets and rest extras with **Tap
+  again** and **Play anyway**.
 
 ## Calibration screen (Fine-tune timing)
 

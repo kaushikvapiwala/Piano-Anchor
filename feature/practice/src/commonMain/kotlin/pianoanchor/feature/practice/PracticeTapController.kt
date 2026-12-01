@@ -20,6 +20,7 @@ import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.NoteOff
 import pianoanchor.core.model.NoteOn
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.StorageUnavailableException
@@ -52,6 +53,7 @@ internal class PracticeTapController(
     private val pieceId: String,
     private val spot: BarRange?,
     private val plain: Boolean,
+    private val rhythmPrep: RhythmPrep,
     private val input: MidiInputPort,
     private val player: PassagePlayer?,
     private val attempts: AttemptRepositoryPort,
@@ -75,23 +77,34 @@ internal class PracticeTapController(
         val onDropped: () -> Unit,
     )
 
+    /** Whether this screen uses the tap-and-hold variant. */
+    val hold: Boolean get() = rhythmPrep == RhythmPrep.HOLD
+
     /** True once the initial Tap cue has been offered or explicitly bypassed on this screen. */
     var offered: Boolean = false
 
     suspend fun shouldOffer(mode: RunMode): Boolean {
         val ineligible = offered || spot != null || plain || mode != RunMode.PRACTICE
-        val cleanTempos =
-            if (ineligible) {
-                null
-            } else {
-                try {
-                    attempts.cleanTempos(pieceId)
-                } catch (_: StorageUnavailableException) {
-                    null
-                }
+        return when {
+            ineligible -> {
+                false
             }
-        return cleanTempos != null &&
-            TapOffer.wanted(passage, PassageHistory(lastPlayed = null, cleanTempos = cleanTempos))
+
+            rhythmPrep != RhythmPrep.NONE -> {
+                true
+            }
+
+            else -> {
+                val cleanTempos =
+                    try {
+                        attempts.cleanTempos(pieceId)
+                    } catch (_: StorageUnavailableException) {
+                        null
+                    }
+                cleanTempos != null &&
+                    TapOffer.wanted(passage, PassageHistory(lastPlayed = null, cleanTempos = cleanTempos))
+            }
+        }
     }
 
     suspend fun playTap(
@@ -170,7 +183,7 @@ internal class PracticeTapController(
             latencyOffsetNanos = offsetNanos,
             hintLevel = hints.level,
             hintShown = false,
-            mode = RunMode.TAP,
+            mode = if (hold) RunMode.TAP_HOLD else RunMode.TAP,
             spot = spot,
         )
     }
@@ -191,6 +204,15 @@ internal class PracticeTapController(
             }
         val missed = result.marks.count { it is TapMark.Missed }
         val extrasInRest = result.extras.count { it.inRest }
+        val firstReleaseOff =
+            if (hold) {
+                result.marks
+                    .filterIsInstance<TapMark.Release>()
+                    .firstOrNull { !it.ok }
+                    ?.let { TapReleaseOff(it.step, short = it.deviationMs < 0) }
+            } else {
+                null
+            }
         state.update {
             it.copy(
                 phase = RunPhase.FINISHED,
@@ -201,6 +223,8 @@ internal class PracticeTapController(
                         firstTimingOff = firstOff,
                         missed = missed,
                         extrasInRest = extrasInRest,
+                        firstReleaseOff = firstReleaseOff,
+                        hold = hold,
                     ),
             )
         }
@@ -253,14 +277,14 @@ internal class PracticeTapController(
                     time.nowNanos() + Tunables.TEMPO_COUNT_IN_LEAD_MS.milliseconds.inWholeNanoseconds,
                 )
             timebase = base
-            val tapJudge = TapJudge(passage, base, hold = false, latencyOffsetNanos, strictness)
+            val tapJudge = TapJudge(passage, base, hold = hold, latencyOffsetNanos, strictness)
             judge = tapJudge
             val timing = TempoJudge(passage, base, latencyOffsetNanos, strictness)
             endNanos = timing.endNanos + latencyOffsetNanos.coerceAtLeast(0)
             val click = base.click()
             callbacks.onPatternChange(click)
             if (state.value.clickOn) metronome.start(click.firstBeatNanos, click.intervalNanos, click.clicksPerBar)
-            state.update { it.copy(tap = TapPhase.Tapping()) }
+            state.update { it.copy(tap = TapPhase.Tapping(hold = hold)) }
             scope.launch {
                 runClock(base, timing)
                 if (!finished) {
@@ -293,9 +317,31 @@ internal class PracticeTapController(
 
                 else -> {
                     midi += event
-                    if (event is NoteOn) onNoteOn(event, tapJudge, base)
+                    when (event) {
+                        is NoteOn -> onNoteOn(event, tapJudge, base)
+                        is NoteOff -> onNoteOff(event, tapJudge)
+                        else -> Unit
+                    }
                 }
             }
+        }
+
+        private fun onNoteOff(
+            event: NoteOff,
+            tapJudge: TapJudge,
+        ) {
+            val release = tapJudge.onNoteOff(event.timestampNanos) ?: return
+            val kind =
+                when {
+                    release.ok -> ReleaseKind.HELD
+                    release.deviationMs < 0 -> ReleaseKind.SHORT
+                    else -> ReleaseKind.LONG
+                }
+            val onsetOff =
+                passage.steps[release.step].pitches.any { pitch ->
+                    state.value.liveMarks[ScoreNoteRef(release.step, pitch)] is LiveMark.TimingOff
+                }
+            markStep(release.step, LiveMark.Release(kind, onsetOff = onsetOff))
         }
 
         private fun isBeforeFirstBeatWindow(

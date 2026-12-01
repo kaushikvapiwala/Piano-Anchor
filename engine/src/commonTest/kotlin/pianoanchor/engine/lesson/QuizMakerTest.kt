@@ -1,6 +1,7 @@
 package pianoanchor.engine.lesson
 
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -82,7 +83,8 @@ class QuizMakerTest {
         ).forEach { (id, lengths) ->
             assertEquals(QuizPrompt.TapRhythm(60, lengths), make(id).prompt, id)
             assertEquals(TryCheck.Rhythm(60, lengths, 60), make(id).check, id)
-            assertEquals(Curriculum.tryCheck(id), make(id).check, id)
+            val lessonCheck = Curriculum.tryCheck(id) as TryCheck.Rhythm
+            assertEquals(lessonCheck.copy(rhythmPrep = RhythmPrep.NONE), make(id).check, id)
         }
         assertNull(QuizMaker.make(Skills.RHYTHM_SONG.id, emptySet(), Random(1)))
     }

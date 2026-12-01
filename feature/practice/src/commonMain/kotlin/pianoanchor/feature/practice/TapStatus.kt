@@ -30,6 +30,9 @@ import pianoanchor.feature.practice.resources.practice_tap_button
 import pianoanchor.feature.practice.resources.practice_tap_cue
 import pianoanchor.feature.practice.resources.practice_tap_early
 import pianoanchor.feature.practice.resources.practice_tap_extra_in_rest
+import pianoanchor.feature.practice.resources.practice_tap_held_long
+import pianoanchor.feature.practice.resources.practice_tap_held_short
+import pianoanchor.feature.practice.resources.practice_tap_hold_cue
 import pianoanchor.feature.practice.resources.practice_tap_late
 import pianoanchor.feature.practice.resources.practice_tap_listening
 import pianoanchor.feature.practice.resources.practice_tap_missed
@@ -114,8 +117,8 @@ internal fun TapStatus(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when (tap) {
-            TapPhase.Cue -> {
-                TapCueContent(onStartTap, onSkipTap)
+            is TapPhase.Cue -> {
+                TapCueContent(tap.hold, onStartTap, onSkipTap)
             }
 
             TapPhase.Listening -> {
@@ -128,7 +131,7 @@ internal fun TapStatus(
             }
 
             is TapPhase.Tapping -> {
-                TapRunningText(tap.extraInRest, Modifier.weight(1f))
+                TapRunningText(tap.hold, tap.extraInRest, Modifier.weight(1f))
             }
 
             is TapPhase.Slips -> {
@@ -152,11 +155,12 @@ internal fun TapStatus(
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.TapCueContent(
+    hold: Boolean,
     onStartTap: () -> Unit,
     onSkipTap: (() -> Unit)?,
 ) {
     Text(
-        stringResource(Res.string.practice_tap_cue),
+        stringResource(if (hold) Res.string.practice_tap_hold_cue else Res.string.practice_tap_cue),
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
     )
@@ -166,14 +170,15 @@ private fun androidx.compose.foundation.layout.RowScope.TapCueContent(
 
 @Composable
 private fun TapRunningText(
+    hold: Boolean,
     extraInRest: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val text =
-        if (extraInRest) {
-            stringResource(Res.string.practice_tap_extra_in_rest)
-        } else {
-            stringResource(Res.string.practice_tap_cue)
+        when {
+            extraInRest -> stringResource(Res.string.practice_tap_extra_in_rest)
+            hold -> stringResource(Res.string.practice_tap_hold_cue)
+            else -> stringResource(Res.string.practice_tap_cue)
         }
     val color =
         if (extraInRest) {
@@ -202,6 +207,13 @@ private fun tapSlipsText(slips: TapPhase.Slips): String {
                     ms,
                 )
             },
+            slips.firstReleaseOff?.let { rel ->
+                val noteNumber = (rel.step + 1).toString()
+                stringResource(
+                    if (rel.short) Res.string.practice_tap_held_short else Res.string.practice_tap_held_long,
+                    noteNumber,
+                )
+            },
             if (slips.missed > 0) {
                 pluralStringResource(Res.plurals.practice_tap_missed, slips.missed, slips.missed)
             } else {
@@ -214,7 +226,7 @@ private fun tapSlipsText(slips: TapPhase.Slips): String {
             },
         )
     return if (parts.isEmpty()) {
-        stringResource(Res.string.practice_tap_cue)
+        stringResource(if (slips.hold) Res.string.practice_tap_hold_cue else Res.string.practice_tap_cue)
     } else {
         parts.joinToString(stringResource(Res.string.practice_list_join))
     }

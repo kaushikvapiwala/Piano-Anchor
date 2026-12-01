@@ -21,9 +21,12 @@ import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.NoteText
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.guidance.wrongKeyHint
@@ -34,6 +37,7 @@ import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.testing.TEST_RIGHTS
 import pianoanchor.ui.shell.PianoAnchorTheme
 
 /**
@@ -230,7 +234,64 @@ class PracticeScreenScreenshotTest {
         capture("guided_repair_stuck", timed.copy(stuck = StuckCard(TempoRung.P60, "attempt-3", Band.GOOD)))
 
     @Test
-    fun tapCueBeforeFirstTimedTake() = capture("tap_cue", timed.copy(tap = TapPhase.Cue))
+    fun tapCueBeforeFirstTimedTake() = capture("tap_cue", timed.copy(tap = TapPhase.Cue()))
+
+    @Test
+    fun tapHoldCueBeforeFirstTimedTake() = capture("tap_hold_cue", timed.copy(tap = TapPhase.Cue(hold = true)))
+
+    @Test
+    fun syllableRowInFourFour() {
+        val anchor = 4_000_000_000L
+        val fourFour =
+            Passage(
+                id = "test:tap-4-4",
+                title = "Tap 4/4",
+                steps = NoteText.parse("C4q D4q E4e F4e G4q | C4w", TimeSignature(4, 4)),
+                timeSignature = TimeSignature(4, 4),
+                tempoBpm = 80,
+                rights = TEST_RIGHTS,
+            )
+        capture(
+            "tap_syllables_4_4",
+            PracticeState.start(fourFour).copy(
+                rung = TempoRung.P100,
+                phase = RunPhase.PLAYING,
+                beat = 1,
+                anchorNanos = anchor,
+                quarterBpm = 80,
+                positionTicks = 0.0,
+                tap = TapPhase.Tapping(),
+            ),
+            nowNanos = { anchor },
+        )
+    }
+
+    @Test
+    fun syllableRowInSixEight() {
+        val anchor = 4_000_000_000L
+        val sixEight =
+            Passage(
+                id = "test:tap-6-8",
+                title = "Tap 6/8",
+                steps = NoteText.parse("C4e D4e E4e G4e F4e E4e | C4q. D4q.", TimeSignature(6, 8)),
+                timeSignature = TimeSignature(6, 8),
+                tempoBpm = 80,
+                rights = TEST_RIGHTS,
+            )
+        capture(
+            "tap_syllables_6_8",
+            PracticeState.start(sixEight).copy(
+                rung = TempoRung.P100,
+                phase = RunPhase.PLAYING,
+                beat = 1,
+                anchorNanos = anchor,
+                quarterBpm = 80,
+                positionTicks = 0.0,
+                tap = TapPhase.Tapping(),
+            ),
+            nowNanos = { anchor },
+        )
+    }
 
     @Test
     fun tapSlipsAfterUntidyTapRun() =
