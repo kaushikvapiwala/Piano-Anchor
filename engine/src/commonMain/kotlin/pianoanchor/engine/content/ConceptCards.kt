@@ -364,5 +364,33 @@ internal object ConceptCards {
                 how = "Start with the thumb on C; stretch finger 5 to A, then settle back into C position on F.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.INVERSIONS.id,
+                what = "The same three notes stacked three ways: C E G, E G C and G C E are all the C chord.",
+                why = "Choosing the stack that is closest lets the hand change chords without jumping.",
+                how = "Keep the shape of three keys apart; move the bottom note to the top to get the next stack.",
+                whenMet = "Now, whenever chords change under a tune.",
+            ),
+            ConceptCard(
+                Skills.BROKEN_CHORDS.id,
+                what = "A chord played one note at a time: low, high, middle, high.",
+                why = "A broken chord keeps the sound moving where a held chord would stand still.",
+                how = "Keep the hand over the whole chord and let each finger drop in turn, evenly on the click.",
+                whenMet = "Now, under slow tunes and in accompaniments.",
+            ),
+            ConceptCard(
+                Skills.WALTZ_BASS.id,
+                what = "In 3/4, the root alone on beat 1, then the rest of the chord on beats 2 and 3.",
+                why = "It gives three-beat music its swing: a deep ONE and two light answers.",
+                how = "Play the root a little louder with finger 5, then the two upper notes lightly together twice.",
+                whenMet = "Now, in waltzes and other music in 3/4.",
+            ),
+            ConceptCard(
+                Skills.WALTZ_SONG.id,
+                what = "Daisy Bell in 3/4, with a waltz bass on G, C and D7.",
+                why = "It puts the waltz bass under a tune you may know.",
+                how = "Let the melody's long notes ring over the left hand's root and two light chords in each bar.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }
