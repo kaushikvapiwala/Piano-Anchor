@@ -127,6 +127,23 @@ class LessonViewModelTest {
     }
 
     @Test
+    fun restLessonHasItsOwnTapFirstTryAndUsePassage() =
+        runTest(dispatcher) {
+            val vm = viewModel(Skills.GRAND_STAFF_TURNS_RESTS, LessonStep.TRY)
+            try {
+                val state = vm.state.value
+                assertEquals(LessonStep.TRY, state.step)
+                assertEquals("builtin:rest-steps", state.guidedTry?.passageId)
+                assertEquals(true, state.guidedTry?.tapFirst)
+                assertEquals("builtin:quiet-turns", state.usePassage?.id)
+                vm.tryIt()
+                assertEquals(LessonExit.TRY_IT, vm.exits.first())
+            } finally {
+                vm.close()
+            }
+        }
+
+    @Test
     fun theStripLettersEveryWhiteKeyForANewLearner() =
         runTest(dispatcher) {
             val vm = viewModel()

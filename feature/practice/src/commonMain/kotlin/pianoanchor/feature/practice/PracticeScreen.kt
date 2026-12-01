@@ -251,7 +251,7 @@ private fun TopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        TempoControls(state, onSelectRung, onSelectMode)
+        if (!state.lessonTry) TempoControls(state, onSelectRung, onSelectMode)
         if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(

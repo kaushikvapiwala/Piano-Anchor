@@ -140,9 +140,11 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.GRAND_STAFF_TURNS_RESTS.id,
-                what = "The grand staff joins two staves, and a rest is silence that you still count.",
-                why = "Real piano music is written on both staves together, and silence is part of the rhythm.",
-                how = "Play when your hand has notes, wait and count when it has a rest, then take your turn.",
+                what = "A rest is a beat of silence that you still count: the beat goes on while your hands wait.",
+                why =
+                    "Music breathes in its rests, and the next note only lands right " +
+                        "if you kept counting through them.",
+                how = "Lift your hand on the rest, keep counting, and come in exactly on the next beat.",
                 whenMet = "Now, with both clefs known; hands take turns before they play together.",
             ),
             ConceptCard(
