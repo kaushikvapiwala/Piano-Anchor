@@ -41,6 +41,33 @@ class EngravingTest {
     private fun accidentals(engraved: Engraved) = engraved.chords.map { it.notes.single().accidental }
 
     @Test
+    fun thePickupBarIsShortAndFullBarNumbersStartAtOne() {
+        val parsed = NoteText.parseWithPickup("G4q | C5w", FOUR_FOUR)
+        val engraved = Engraving.engrave(passage(parsed.steps).copy(pickupTicks = parsed.pickupTicks))
+
+        assertEquals(listOf(EngravedBar(0, 3 * Q, Q), EngravedBar(1, 4 * Q, 4 * Q)), engraved.bars)
+        assertTrue(engraved.rests.isEmpty())
+        assertEquals(listOf(EngravedBar(1, 0, 4 * Q)), engrave("C4w").bars)
+    }
+
+    @Test
+    fun aWrittenRestAndPedalKeepTheirPositionInThePickup() {
+        val parsed = NoteText.parseWithPickup("re G4e | C5w", FOUR_FOUR)
+        val piece =
+            passage(parsed.steps).copy(
+                pickupTicks = parsed.pickupTicks,
+                pedal = listOf(PedalSpan(3 * Q, 4 * Q), PedalSpan(4 * Q, 8 * Q)),
+            )
+
+        val engraved = Engraving.engrave(piece)
+
+        assertEquals(3 * Q, engraved.rests.single().onsetTicks)
+        assertEquals(NoteValue.EIGHTH, engraved.rests.single().value)
+        assertEquals(listOf(EngravedPedalLine(3 * Q, 8 * Q, listOf(4 * Q))), engraved.pedal)
+        assertTrue(engraved.pedalEachBar)
+    }
+
+    @Test
     fun quartersHaveUpStemsAndNoFlagsOrRests() {
         val engraved = engrave("C4q D4q E4q F4q")
 

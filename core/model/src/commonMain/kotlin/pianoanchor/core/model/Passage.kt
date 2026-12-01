@@ -133,10 +133,20 @@ public data class Passage(
     val keySignature: KeySignature = KeySignature.C,
     val chords: List<ChordMark> = emptyList(),
     val pedal: List<PedalSpan> = emptyList(),
+    /**
+     * Length of the short first bar in ticks, or zero. Pickup notes retain their beats at the end of bar 0.
+     * With a pickup, bar 1 starts at [TimeSignature.barTicks].
+     */
+    val pickupTicks: Int = 0,
 ) {
     init {
         require(id.isNotBlank()) { "passage id must not be blank" }
         require(steps.isNotEmpty()) { "passage \"$id\" must have at least one step" }
+        val barTicks = timeSignature.barTicks
+        require(pickupTicks in 0 until barTicks) { "passage \"$id\": pickup must be shorter than one bar" }
+        require(pickupTicks == 0 || steps.first().onsetTicks >= barTicks - pickupTicks) {
+            "passage \"$id\": the first step starts before the pickup"
+        }
         steps.zipWithNext().forEach { (a, b) ->
             require(b.onsetTicks > a.onsetTicks) {
                 "passage \"$id\": step onsets must strictly increase, got ${a.onsetTicks} then ${b.onsetTicks}"

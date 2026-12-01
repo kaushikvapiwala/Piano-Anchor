@@ -80,6 +80,21 @@ class PassageTest {
     }
 
     @Test
+    fun aPickupMustBeShorterThanTheBar() {
+        for (ticks in listOf(-1, fourFour.barTicks)) {
+            assertFailsWith<IllegalArgumentException> { passage().copy(pickupTicks = ticks) }
+        }
+    }
+
+    @Test
+    fun everyNoteStartsAtOrAfterThePickup() {
+        val pickup = TICKS_PER_QUARTER
+        assertFailsWith<IllegalArgumentException> { passage().copy(pickupTicks = pickup) }
+        val first = step(fourFour.barTicks - pickup, g4)
+        assertEquals(pickup, passage(listOf(first)).copy(pickupTicks = pickup).pickupTicks)
+    }
+
+    @Test
     fun acceptsIncreasingOnsets() {
         val steps = listOf(step(0, c4), step(TICKS_PER_QUARTER, e4), step(3 * TICKS_PER_QUARTER, g4))
         assertEquals(steps, passage(steps).steps)

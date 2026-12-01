@@ -59,20 +59,24 @@ internal fun builtinPassage(
     keySignature: KeySignature = KeySignature.C,
     chords: String = "",
     pedal: List<PedalSpan> = emptyList(),
-): Passage =
-    Passage(
+): Passage {
+    val parsed = NoteText.parseWithPickup(notes, timeSignature)
+    val chordStart = if (parsed.pickupTicks == 0) 0 else timeSignature.barTicks
+    return Passage(
         id = "builtin:$id",
         title = title,
-        steps = NoteText.parse(notes, timeSignature),
+        steps = parsed.steps,
         timeSignature = timeSignature,
         tempoBpm = tempoBpm,
         rights = rights,
         skills = skills,
         piece = piece,
         keySignature = keySignature,
-        chords = chordLine(chords, timeSignature),
+        chords = chordLine(chords, timeSignature, chordStart),
         pedal = pedal,
+        pickupTicks = parsed.pickupTicks,
     )
+}
 
 /** Pitch classes of the chord letters a chord line may use. */
 private val CHORD_ROOTS = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)
@@ -86,6 +90,7 @@ private val CHORD_ROOTS = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7
 internal fun chordLine(
     text: String,
     timeSignature: TimeSignature,
+    startTicks: Int = 0,
 ): List<ChordMark> =
     if (text.isBlank()) {
         emptyList()
@@ -96,7 +101,7 @@ internal fun chordLine(
             require(share * names.size == timeSignature.barTicks && share % TICKS_PER_QUARTER == 0) {
                 "bar ${bar + 1} cannot give ${names.size} chords a whole number of beats each"
             }
-            names.mapIndexed { i, name -> chordMark(bar * timeSignature.barTicks + i * share, name) }
+            names.mapIndexed { i, name -> chordMark(startTicks + bar * timeSignature.barTicks + i * share, name) }
         }
     }
 

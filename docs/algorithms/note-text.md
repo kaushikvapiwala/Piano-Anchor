@@ -28,9 +28,11 @@ onsets: it produces no step, and the staff draws it as a rest (`docs/algorithms/
 
 ## Checks
 
-- The parser is given the passage's time signature. Every bar line must close a bar that fills it exactly, and after
-  the last bar line comes exactly one more bar or nothing. Without bar lines, the whole text must still be a whole
-  number of bars. Pickup bars (anacrusis) are not supported yet.
+- The parser is given the passage's time signature. A nonempty short bar before the first bar line is a pickup. All
+  other bar lines must close a full bar. After the last bar line comes exactly one more full bar or nothing. Without
+  bar lines, the whole text must still be a whole number of bars. The parser returns the pickup's length and
+  pads its timing positions to the end of bar 0, so `G4q | C5w` in 4/4 places G on beat 4 and C on beat 1 of the
+  first full bar. Both hands must write the same pickup length. A hand can write a rest in the pickup.
 - Errors throw `IllegalArgumentException` and name the token by its 1-based position (bar lines and chords count as
   one token each) and its text, e.g. `token 7 'H4q': unknown note name`.
 - Empty text, and text with only rests, is an error.

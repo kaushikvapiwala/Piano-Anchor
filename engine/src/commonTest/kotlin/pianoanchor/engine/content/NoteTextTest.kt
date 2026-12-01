@@ -63,11 +63,69 @@ class NoteTextTest {
         assertEquals(3, NoteText.parse("C4h D4h | E4w", FOUR_FOUR).size)
         assertEquals(6, NoteText.parse("C4q D4q E4q | F4q G4q A4q |", TimeSignature(3, 4)).size)
         assertEquals(
-            "token 3 '|': bar has 2880 ticks, expected 3840 for TimeSignature(beats=4, beatUnit=4)",
-            message("C4h D4q |"),
+            "token 5 '|': bar has 2880 ticks, expected 3840 for TimeSignature(beats=4, beatUnit=4)",
+            message("C4w | C4h D4q |"),
         )
         assertTrue(message("C4w | | C4w").startsWith("token 3 '|': bar has 0 ticks"))
         assertTrue(message("C4h D4h E4q").startsWith("the last bar has 960 ticks"))
+    }
+
+    @Test
+    fun `a short first bar is a pickup whose onsets keep their written beats`() {
+        val pickup = NoteText.parseWithPickup("G4q | C5w", FOUR_FOUR)
+
+        assertEquals(Q, pickup.pickupTicks)
+        assertEquals(listOf(3 * Q, 4 * Q), pickup.steps.map { it.onsetTicks })
+    }
+
+    @Test
+    fun `a full first bar is not a pickup`() {
+        val parsed = NoteText.parseWithPickup("G4w | C5w", FOUR_FOUR)
+
+        assertEquals(0, parsed.pickupTicks)
+        assertEquals(listOf(0, 4 * Q), parsed.steps.map { it.onsetTicks })
+    }
+
+    @Test
+    fun `an empty first bar cannot be a pickup`() {
+        assertTrue(message("| C4w").startsWith("token 1 '|': bar has 0 ticks"))
+    }
+
+    @Test
+    fun `two hands must write the same pickup length`() {
+        val error =
+            assertFailsWith<IllegalArgumentException> {
+                chordPassage(
+                    "pickup",
+                    "Pickup",
+                    "rh | C3w",
+                    80,
+                    emptySet(),
+                    exerciseRights("test"),
+                    right = "G4q | C5w",
+                )
+            }
+        assertTrue("1920" in error.message.orEmpty())
+        assertTrue("960" in error.message.orEmpty())
+    }
+
+    @Test
+    fun `a hand may rest through the pickup and chords begin at the first full bar`() {
+        val piece =
+            chordPassage(
+                "pickup",
+                "Pickup",
+                "rq | C3w",
+                80,
+                emptySet(),
+                exerciseRights("test"),
+                right = "G4q | C5w",
+                chords = "C",
+            )
+
+        assertEquals(Q, piece.pickupTicks)
+        assertEquals(listOf(3 * Q, 4 * Q), piece.steps.map { it.onsetTicks })
+        assertEquals(4 * Q, piece.chords.single().onsetTicks)
     }
 
     @Test

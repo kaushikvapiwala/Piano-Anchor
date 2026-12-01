@@ -23,6 +23,7 @@ public fun Passage.slice(range: BarRange): Passage {
         steps =
             inside.map { it.copy(onsetTicks = it.onsetTicks - offset) },
         chords = emptyList(),
+        pickupTicks = if (offset == 0) pickupTicks else 0,
     )
 }
 

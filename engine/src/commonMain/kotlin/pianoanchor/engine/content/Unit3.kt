@@ -158,9 +158,15 @@ internal fun chordPassage(
             chords = chords,
             pedal = pedal,
         )
-    val melody = right?.let { NoteText.parse(it, timeSignature) }.orEmpty()
+    val melody = right?.let { NoteText.parseWithPickup(it, timeSignature) }
+    if (melody != null) {
+        require(melody.pickupTicks == handChords.pickupTicks) {
+            "passage $id has different pickup lengths: " +
+                "left ${handChords.pickupTicks}, right ${melody.pickupTicks} ticks"
+        }
+    }
     val steps =
-        (handChords.steps + melody)
+        (handChords.steps + melody?.steps.orEmpty())
             .groupBy { it.onsetTicks }
             .entries
             .sortedBy { it.key }
