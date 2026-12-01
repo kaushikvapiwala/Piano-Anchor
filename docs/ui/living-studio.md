@@ -609,6 +609,13 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
 - **Play along**: a song with a chord line has a step after Practise, "Play along: <title>", at the song's current timed
   rung (the slowest timed rung before any clean timed run) with the chord chip on. Its minutes come out of the song's
   share, so the hero's total is unchanged. Choose steps switches Practise and Play along of one song together.
+- **Rest check**: when the later-day check is due, Today's first step is the warm-up "New music: keep the beat through
+  a rest" (1 minute, skippable). Its practice screen shows a still score (`StaffView`, nothing scrolls), no key band or
+  note letters, no tempo chips or mode switch, and the click only in the lead-in (even with the click off); the Hint button stays and makes the
+  take aided. Results add one line: "You came in early|late after the rest in bar N." or "You missed the note after
+  the rest in bar N." with **Practise the rest** (the lesson at Try), then **Try again** while takes remain or
+  "Tomorrow, a new phrase."; a clean take says "Shown in new music. Kept the beat through the rest."; a hinted take
+  adds "With a hint this time, so it doesn't count yet."
 - **Recap** after the last step: three columns, "Time played" (minutes), "Steps done" and "What you learned" (skills
   that became learned during the run, at most three), then a tip naming the passage and bars of the weakest spot of
   the run's practice, or "No weak spot stood out", and **Done** (back to Today).

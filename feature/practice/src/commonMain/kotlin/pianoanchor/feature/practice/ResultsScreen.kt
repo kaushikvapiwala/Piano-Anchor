@@ -75,6 +75,7 @@ import pianoanchor.feature.practice.resources.results_obs_started_early
 import pianoanchor.feature.practice.resources.results_obs_started_late
 import pianoanchor.feature.practice.resources.results_obs_wrong_notes
 import pianoanchor.feature.practice.resources.results_pedal_missed
+import pianoanchor.feature.practice.resources.results_practise_rest
 import pianoanchor.feature.practice.resources.results_sight_caption
 import pianoanchor.feature.practice.resources.results_sight_down
 import pianoanchor.feature.practice.resources.results_sight_replay
@@ -104,6 +105,8 @@ import pianoanchor.ui.shell.pianoAnchorColors
  * outlined button shown only when its rung is set.
  * [detailsOpen] shows Details open at first (the goldens use it; a person taps the toggle).
  * With [pedalHint], a small line by the primary button says a pedal tap does the same.
+ * After a later-day rest check ([ResultsState.Ready.check]) "Try again" shows only while takes are left and the take
+ * did not count (else a line says "Tomorrow, a new phrase."), and after a slip [onPractiseRest] opens the lesson.
  */
 @Composable
 public fun ResultsScreen(
@@ -119,6 +122,7 @@ public fun ResultsScreen(
     onContinue: (() -> Unit)? = null,
     pedalHint: Boolean = false,
     detailsOpen: Boolean = false,
+    onPractiseRest: () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.pianoAnchorColors.page) {
         Column(
@@ -158,7 +162,7 @@ public fun ResultsScreen(
                 is ResultsState.Ready -> {
                     Ready(
                         state,
-                        ResultsActions(onTryAgain, onLoopBars, onNext, onSlower),
+                        ResultsActions(onTryAgain, onLoopBars, onNext, onSlower, onPractiseRest),
                         onContinue ?: onFinishLesson,
                         onContinue != null,
                         pedalHint,
@@ -265,6 +269,7 @@ private class ResultsActions(
     val onLoopBars: (BarRange) -> Unit,
     val onNext: (TempoRung) -> Unit,
     val onSlower: (TempoRung) -> Unit,
+    val onPractiseRest: () -> Unit,
 )
 
 @Composable
@@ -301,10 +306,15 @@ private fun ColumnScope.Ready(
                 val label = if (inSession) Res.string.results_continue else Res.string.results_finish_lesson
                 PrimaryResultButton(stringResource(label), onPrimary, pedalHint)
             }
-            if (onPrimary == null) {
-                PrimaryResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain, pedalHint)
-            } else {
-                OutlinedResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain)
+            if (state.offersTryAgain) {
+                if (onPrimary == null) {
+                    PrimaryResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain, pedalHint)
+                } else {
+                    OutlinedResultButton(stringResource(Res.string.results_try_again), actions.onTryAgain)
+                }
+            }
+            if (state.check?.slip != null) {
+                OutlinedResultButton(stringResource(Res.string.results_practise_rest), actions.onPractiseRest)
             }
             state.slowerRung?.let { rung ->
                 OutlinedResultButton(slowerLabel(rung)) { actions.onSlower(rung) }
@@ -326,6 +336,7 @@ private fun Words(state: ResultsState.Ready) {
         for (observation in state.words.observations) {
             Text(observationText(observation, state), style = MaterialTheme.typography.bodyMedium)
         }
+        state.check?.let { check -> CheckWords(check) }
         state.words.tip?.let { tip ->
             Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(

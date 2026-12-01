@@ -19,10 +19,13 @@ import org.robolectric.annotation.Config
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.grading.Tip
+import pianoanchor.engine.lesson.EntrySlip
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
@@ -62,6 +65,85 @@ class ResultsScreenTest {
             onNodeWithContentDescription("Back").performClick()
 
             assertEquals(listOf("try again", "back"), calls)
+        }
+
+    private val rest = Skills.GRAND_STAFF_TURNS_RESTS.id
+
+    private fun checked(
+        slip: RestEntry? = null,
+        counted: Boolean = false,
+        aided: Boolean = false,
+        takesLeft: Boolean = true,
+    ) = ready.copy(check = CheckOutcome(rest, slip, aided, counted, takesLeft))
+
+    @Test
+    fun afterASlipTheCheckNamesItAndOffersTheRestLesson() =
+        runComposeUiTest {
+            val calls = mutableListOf<String>()
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(
+                        checked(RestEntry(2, EntrySlip.EARLY)),
+                        onBack = {},
+                        onTryAgain = { calls += "try again" },
+                        onRetry = {},
+                        onContinue = { calls += "continue" },
+                        onPractiseRest = { calls += "rest" },
+                    )
+                }
+            }
+
+            onNodeWithText("You came in early after the rest in bar 2.").assertIsDisplayed()
+            onNodeWithText("Practise the rest").performClick()
+            onNodeWithText("Try again").performClick()
+
+            assertEquals(listOf("rest", "try again"), calls)
+        }
+
+    @Test
+    fun theOtherSlipsHaveTheirOwnWords() =
+        runComposeUiTest {
+            var slip by mutableStateOf(RestEntry(3, EntrySlip.LATE))
+            setContent {
+                PianoAnchorTheme { ResultsScreen(checked(slip), onBack = {}, onTryAgain = {}, onRetry = {}) }
+            }
+
+            onNodeWithText("You came in late after the rest in bar 3.").assertIsDisplayed()
+            slip = RestEntry(1, EntrySlip.MISSED)
+            onNodeWithText("You missed the note after the rest in bar 1.").assertIsDisplayed()
+        }
+
+    @Test
+    fun withNoTakesLeftTheCheckSaysTomorrowAndHidesTryAgain() =
+        runComposeUiTest {
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(
+                        checked(RestEntry(2, EntrySlip.LATE), takesLeft = false),
+                        onBack = {},
+                        onTryAgain = {},
+                        onRetry = {},
+                    )
+                }
+            }
+
+            onNodeWithText("Tomorrow, a new phrase.").assertIsDisplayed()
+            onNodeWithText("Try again").assertDoesNotExist()
+        }
+
+    @Test
+    fun aCleanCheckSaysShownInNewMusicAndAHintSaysItDoesNotCount() =
+        runComposeUiTest {
+            var state by mutableStateOf(checked(counted = true))
+            setContent {
+                PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) }
+            }
+
+            onNodeWithText("Shown in new music. Kept the beat through the rest.").assertIsDisplayed()
+            onNodeWithText("Try again").assertDoesNotExist()
+            state = checked(aided = true)
+            onNodeWithText("With a hint this time, so it doesn't count yet.").assertIsDisplayed()
+            onNodeWithText("Try again").assertIsDisplayed()
         }
 
     @Test

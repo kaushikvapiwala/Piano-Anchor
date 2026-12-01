@@ -62,6 +62,7 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.matcher.ClickSchedule
 import pianoanchor.engine.matcher.ClimbStep
@@ -188,6 +189,7 @@ public class PracticeViewModel(
     initialBacking: Boolean = false,
     private val climbs: Boolean = true,
     private val guidedStep: Boolean = false,
+    private val check: Boolean = false,
     private val autoConnect: PianoAutoConnect? = null,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val newId: () -> String,
@@ -211,7 +213,7 @@ public class PracticeViewModel(
      * Whether no hint shows in the run now: a plain run, or the whole-passage wait-mode run of a lesson's Use step
      * ([unaided]; a timed rung or a spot loop opened from it keeps its hints).
      */
-    private val noHints: Boolean get() = plain || mutableState.value.unaided || mutableState.value.memory
+    private val noHints: Boolean get() = plain || check || mutableState.value.unaided || mutableState.value.memory
 
     /** Whether this is the play-along step: the passage has chords to play and a speaker to play them on. */
     private val playsAlong = initialBacking && passage.chords.isNotEmpty() && backingTone != null
@@ -226,6 +228,8 @@ public class PracticeViewModel(
                     sightReading = plain,
                     unaided = unaided && spot == null && initialRung == TempoRung.WAIT,
                     backingOn = playsAlong,
+                    check = check,
+                    noteLabels = NoteLabels().takeIf { check },
                 ),
         )
     public val state: StateFlow<PracticeState> = mutableState.asStateFlow()
@@ -259,7 +263,8 @@ public class PracticeViewModel(
     private var flashTimer: Job? = null
 
     /** The passage playing for the learner, if any. */
-    private val demo = PracticeDemo(viewModelScope, mutableState, player, attempts, pieceId, spot == null && !plain)
+    private val demo =
+        PracticeDemo(viewModelScope, mutableState, player, attempts, pieceId, spot == null && !plain && !check)
 
     /** The graded attempt whose save failed, until it is saved or discarded; null while a retry runs. */
     private var unsaved: Attempt? = null
@@ -330,8 +335,11 @@ public class PracticeViewModel(
         // First, so the letters are usually read before the first content frame.
         // Letters the keys as the learner's setting and progress say; the strip shows none until this has read them.
         viewModelScope.launch {
-            noteLabels.load().let { labels ->
-                mutableState.update { it.copy(noteLabels = labels) }
+            // A check shows no letters (`NoteNameRule` names none), whatever the learner's setting.
+            if (!check) {
+                noteLabels.load().let { labels ->
+                    mutableState.update { it.copy(noteLabels = labels) }
+                }
             }
         }
         viewModelScope.launch { refreshDoneRungs() }
@@ -394,7 +402,7 @@ public class PracticeViewModel(
                 passage,
                 rung,
                 mode,
-                player != null && !plain,
+                player != null && !plain && !check,
                 unaided && spot == null && rung == TempoRung.WAIT,
                 banner,
             )
@@ -449,7 +457,7 @@ public class PracticeViewModel(
                     passage,
                     current.rung,
                     RunMode.PRACTICE,
-                    player != null && !plain,
+                    player != null && !plain && !check,
                     false,
                 ).copy(tap = TapPhase.Listening)
         }
@@ -505,7 +513,7 @@ public class PracticeViewModel(
                 // Not surfaced here: the choice stays in force for this session.
             }
         }
-        val running = pattern ?: return
+        val running = pattern?.takeUnless { check } ?: return
         viewModelScope.launch {
             if (on) running.start(metronome) else metronome.stop()
             // The run ended (and stopped the click) while this start ran: don't leave it clicking.
@@ -540,7 +548,7 @@ public class PracticeViewModel(
         if (clickToggled) return
         mutableState.update { it.copy(clickOn = stored.clickOn) }
         // A timed run that started before the read returned began clicking on the default: silence it.
-        if (!stored.clickOn && pattern != null) metronome.stop()
+        if (!stored.clickOn && pattern != null && !check) metronome.stop()
     }
 
     /**
@@ -701,7 +709,7 @@ public class PracticeViewModel(
             tapDropped = false
             mutableState.update {
                 it
-                    .resetForRun(passage, rung, RunMode.PRACTICE, player != null && !plain, false)
+                    .resetForRun(passage, rung, RunMode.PRACTICE, player != null && !plain && !check, false)
                     .copy(tap = TapPhase.Cue)
             }
             return
@@ -794,7 +802,7 @@ public class PracticeViewModel(
 
     private fun isGuidedPractice(): Boolean {
         val current = mutableState.value
-        return guidedStep && current.mode == RunMode.PRACTICE && !plain && !current.unaided && !playsAlong
+        return guidedStep && current.mode == RunMode.PRACTICE && !plain && !check && !current.unaided && !playsAlong
     }
 
     private fun isGuidedWaitEligible() = isGuidedPractice() && mutableState.value.rung == TempoRung.WAIT && spot == null
@@ -914,7 +922,7 @@ public class PracticeViewModel(
     /** Whether this saved run was a full practice or perform run that climbs: [climbAfter] has then carried on. */
     private suspend fun climbsFrom(attempt: Attempt): Boolean {
         val current = mutableState.value
-        val climbing = spot == null && !plain && !current.unaided && !playsAlong
+        val climbing = spot == null && !plain && !check && !current.unaided && !playsAlong
         return climbing && climbAfter(attempt, current.rung, current.mode)
     }
 
@@ -1469,7 +1477,16 @@ public class PracticeViewModel(
             val click = base.click()
             pattern = click
             startBacking(scope, base)
-            if (mutableState.value.clickOn) click.start(metronome)
+            // A check clicks in its lead-in whatever the click setting says, then plays on in silence.
+            if (check || mutableState.value.clickOn) click.start(metronome)
+            if (check) {
+                // The click sounds in the lead-in only: the music is played from the staff alone.
+                scope.launch {
+                    delay((base.startNanos - time.nowNanos()).nanoseconds)
+                    pattern = null
+                    metronome.stop()
+                }
+            }
             scope.launch {
                 runClock(timing)
                 if (!finished) {
@@ -1557,7 +1574,8 @@ public class PracticeViewModel(
                 hints.startStep(answered = cursor in answered)
             }
             mutableState.update {
-                val marked = it.showsVerdicts
+                // A check marks the waiting note only while the Hint button's band shows.
+                val marked = it.showsVerdicts || (it.check && it.hintVisible)
                 it.copy(
                     phase = if (playing) RunPhase.PLAYING else RunPhase.COUNT_IN,
                     beat = base.pulseInBar(now),

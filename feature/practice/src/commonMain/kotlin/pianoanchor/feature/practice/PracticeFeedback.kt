@@ -97,6 +97,16 @@ internal fun StaffArea(
                     },
                 )
                 state.leadInDots?.let { LeadInDots(state.countInPulses, it) }
+            } else if (state.check) {
+                // The check's score stands still: nothing scrolls, so nothing moves toward the notes.
+                StaffView(
+                    passage = state.passage,
+                    steps = state.shownSteps,
+                    liveMarks = state.liveMarks,
+                    timed = state.rung != TempoRung.WAIT,
+                    legend = state.showsVerdicts,
+                    modifier = Modifier.fillMaxWidth().height(staffHeight),
+                )
             } else {
                 val timed = state.rung != TempoRung.WAIT
                 ScrollingStaff(

@@ -17,6 +17,7 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.lesson.CourseMarks
 import pianoanchor.engine.lesson.CoursePath
 import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.session.Card
@@ -164,6 +165,35 @@ class TodayScreenScreenshotTest {
 
     @Test
     fun sessionHero() = capture("session_hero", state(threeSteps))
+
+    @Test
+    fun restCheckCard() =
+        capture(
+            "rest_check",
+            state(
+                Session(
+                    cards =
+                        listOf(
+                            Card.SkillCheck(
+                                Skills.GRAND_STAFF_TURNS_RESTS.id,
+                                checkNotNull(
+                                    SkillCheckGenerator.passage(
+                                        Skills.GRAND_STAFF_TURNS_RESTS.id,
+                                        LocalDate(2026, 11, 18),
+                                    ),
+                                ),
+                                1,
+                            ),
+                            Card.Song(passage("hot-cross-buns"), TempoRung.P70, 19),
+                        ),
+                    reviewMinutes = 1,
+                    lessonMinutes = 0,
+                    songMinutes = 19,
+                    earMinutes = 0,
+                    moreDue = emptyList(),
+                ),
+            ),
+        )
 
     @Test
     fun heroWithThePedalHint() = capture("pedal_hint", state(threeSteps, pedalControl = true))
