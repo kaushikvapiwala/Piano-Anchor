@@ -83,7 +83,7 @@ class CardScenesTest {
 
     @Test
     fun `every Unit 6 skill has a scene with a description and a caption`() =
-        listOf("legato-touch", "sustain-pedal", "pedal-changes", "pedal-song").forEach { id ->
+        listOf("legato-touch", "sustain-pedal", "pedal-changes", "pedal-song", "legato-song").forEach { id ->
             val scene = checkNotNull(Curriculum.scene(id), { id })
             assertTrue(scene.description.isNotBlank(), id)
             assertTrue(scene.cues.any { it.action is SceneAction.Caption }, id)
@@ -103,6 +103,8 @@ class CardScenesTest {
         assertEquals(listOf("C", "Change after the chord"), captions("pedal-changes"))
         assertEquals(listOf(55, 60, 64, 60, 64, 62), lights("pedal-song").map { it.note })
         assertEquals(listOf("Amazing Grace"), captions("pedal-song"))
+        assertEquals(listOf(64, 65, 67, 65, 64), lights("legato-song").map { it.note })
+        assertEquals(listOf("Evening song"), captions("legato-song"))
     }
 
     @Test

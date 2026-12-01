@@ -202,30 +202,35 @@ melody and the left-hand chords are our own arrangement). The sight-reading stai
 | 34 | The sustain pedal | It keeps the sound ringing after the hands lift and joins what the hands cannot reach. | Pedal down, the C chord, lift the hand, let it ring. |
 | 35 | Changing the pedal | Held through a chord change the old chord blurs, so the pedal changes after each chord. | C, F, G, C chords, the pedal changing after each. |
 | 36 | A song with pedal | Puts legato, the pedal and pedal changes together in a slow song. | Amazing Grace in 3/4, played in Use (no separate Try). |
+| 37 | A legato song | Joins a song with the fingers alone, the way into Unit 7 on a piano without a pedal. | Evening song in 3/4, played in Use (no separate Try). |
 
 Prerequisites: legato needs the right-hand C position and the song of Unit 5; the pedal needs legato and the C chord;
-pedal changes need the pedal and the G and F chords; the song needs pedal changes and 3/4 time. Pedal marks show as a
+pedal changes need the pedal and the G and F chords; the song needs pedal changes and 3/4 time; the legato song needs legato, the G and F chords and 3/4 time. Pedal marks show as a
 line under the staff with a notch at each change; they are drawn, never judged in Practice or Results. A concept that
 uses the pedal as music (the pedal, pedal changes, the song) turns off the pedal tap's "continue" in its lesson.
 
 Passages: Joined steps (4/4), Ringing chords (the pedal rings through the rest bars), Pedal changes (one pedal span per
-bar) and Amazing Grace (3/4, 72 BPM, public domain: the hymn tune "New Britain", printed 1829, words by John Newton,
+bar), Evening song (3/4, 66 BPM, an original piece: a slow legato melody over held C, F and G chords, no pedal marks) and Amazing Grace (3/4, 72 BPM, public domain: the hymn tune "New Britain", printed 1829, words by John Newton,
 1779; this simplified melody and the left-hand chords are our own arrangement). Amazing Grace starts with a pickup quarter.
 The left hand and pedal enter at the first full bar, and the pedal changes once in each of the 14 full bars. Where the right hand's G3 would repeat the C chord's G, the chord is
 played in second inversion (G2 C3 E3). The sight-reading staircase gains level 13 (`docs/algorithms/sight-reading.md`)
 and the placement test a seventh piece, Amazing Grace (`docs/algorithms/learner-model.md`). Scales and thumb-under are
 Unit 7.
 
+No pedal: on a piano set to No pedal, concepts 34-36 are skipped (they stay unpassed, and a pedal-free take never
+passes them) and 37 opens Unit 7. Amazing Grace passes 37 too, so a learner with a pedal never sees it as a separate
+lesson. When the piano has a pedal again, 34-36 come back as the next lessons in course order; all other progress is kept.
+
 ### Unit 7: Scales with thumb-under (the thumb passes under the hand; closes course 2)
 | # | Concept | Why here | Try |
 |---|---|---|---|
-| 37 | Thumb under | Five fingers reach more than five keys, so tunes can climb past the hand position. | C D E F G A G F E D C evenly on the click: C D E, thumb under to F, up to A and back. |
-| 38 | The C major scale | Most music is built from scales, so playing them smoothly makes tunes easy. | C4 to C5 and back, 15 notes evenly at 60 BPM. |
-| 39 | The G major scale | The same steps as C starting on G, which is why the key of G needs F♯. | G4 to G5 and back, evenly at 60 BPM. |
-| 40 | Left-hand C scale | Both hands need to run along the keys; the left hand crosses the other way. | C3 to C4 and back, evenly at 60 BPM. |
-| 41 | A song with a scale | Puts the scale and the finger crossing into music the learner knows. | Joy to the World, played in Use (no separate Try). |
+| 38 | Thumb under | Five fingers reach more than five keys, so tunes can climb past the hand position. | C D E F G A G F E D C evenly on the click: C D E, thumb under to F, up to A and back. |
+| 39 | The C major scale | Most music is built from scales, so playing them smoothly makes tunes easy. | C4 to C5 and back, 15 notes evenly at 60 BPM. |
+| 40 | The G major scale | The same steps as C starting on G, which is why the key of G needs F♯. | G4 to G5 and back, evenly at 60 BPM. |
+| 41 | Left-hand C scale | Both hands need to run along the keys; the left hand crosses the other way. | C3 to C4 and back, evenly at 60 BPM. |
+| 42 | A song with a scale | Puts the scale and the finger crossing into music the learner knows. | Joy to the World, played in Use (no separate Try). |
 
-Prerequisites: thumb-under needs the right-hand C position and the pedal song; the C scale needs thumb-under; the G
+Prerequisites: thumb-under needs the right-hand C position and the legato song; the C scale needs thumb-under; the G
 scale needs the C scale and the key of G; the left-hand scale needs the C scale and the left-hand C position; the song
 needs the C scale and the dotted quarter. Every scale Try is one octave up and down at 60 BPM in quarters; a wrong key
 keeps the count but a timing slip restarts the scale (`EvenSequence`, `docs/algorithms/try-checks.md`). Evenness stands

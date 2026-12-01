@@ -57,6 +57,7 @@ and tempo) is original to Piano Anchor; the status says where the music comes fr
 | `builtin:joined-steps` | Joined steps | ORIGINAL | Piano Anchor, 2026 | An exercise on joining each note to the next, with no gap between them, written for Piano Anchor. | 2026-11-15 |
 | `builtin:ringing-chords` | Ringing chords | ORIGINAL | Piano Anchor, 2026 | An exercise on the sustain pedal, which keeps the sound ringing through the rest bars, written for Piano Anchor. | 2026-11-15 |
 | `builtin:pedal-changes` | Pedal changes | ORIGINAL | Piano Anchor, 2026 | An exercise on changing the pedal once in each bar, with the chord, written for Piano Anchor. | 2026-11-15 |
+| `builtin:evening-song` | Evening song | ORIGINAL | Piano Anchor, 2026 | A slow legato song in 3/4 over held C, F and G chords, an original piece written for Piano Anchor. | 2026-11-15 |
 | `builtin:amazing-grace` | Amazing Grace | PUBLIC_DOMAIN | Amazing Grace, the hymn tune "New Britain", printed in 1829; the words are by John Newton, 1779 | A hymn tune printed in 1829 with words from 1779, so it is in the public domain. This simplified melody and the left-hand chords are our own arrangement. | 2026-11-15 |
 | `builtin:thumb-under-walk` | Thumb under walk | ORIGINAL | Piano Anchor, 2026 | An exercise on passing the thumb under the hand on the way up the keys, written for Piano Anchor. | 2026-11-15 |
 | `builtin:c-scale` | C major scale | ORIGINAL | Piano Anchor, 2026 | An exercise on the C major scale, one octave up and down, written for Piano Anchor. | 2026-11-15 |
