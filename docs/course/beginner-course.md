@@ -151,7 +151,7 @@ words Learned, Practised, In progress, Next or Not started, and "Review due" bes
 | # | Concept | Why here | Try |
 |---|---|---|---|
 | 20 | C chord, fingers 1-3-5 | A chord is notes played together; it backs a tune. | All three notes land together. |
-| 21 | G and F chords, chord symbols | Fewest finger moves between chords. | Change chord on beat 1. |
+| 21 | G and F chords, chord symbols | Move to the next chord on the beat. | Practise the transition, play Change and Sing, then check a new progression. |
 | 22 | Melody plus chords | The goal. | Ode to Joy with chords. |
 | 23 | Sharps and flats | The black keys' second job, closing the loop from step 3. | Play C♯. |
 
@@ -425,7 +425,7 @@ and notes are unchanged; only the skills they list changed. Pieces stay pieces.
 | Grand staff, hands taking turns, rests | Rest steps, Quiet turns, Turn-taking, Echo |
 | 3/4 time, dotted half note | Waltz in C, Three-beat steps |
 | Hands together, left hand holding | Steady left, Steady Left, Hold and play, Ode to Joy with a held bass |
-| G and F chords, chord symbols | Three chords, Change on the beat |
+| G and F chords, chord symbols | Three chords, Change on the beat, Change and Sing |
 | Melody plus chords | Hold and sing, Lightly Row with chords, Ode to Joy with chords |
 
 Every piece of Unit 1 and of the "More songs" unit has a chord line for the play-along backing

@@ -279,6 +279,7 @@ public class LessonViewModel(
                 countIn = null,
                 seeHand = null,
                 seeElapsedMs = 0,
+                seePreviewKeys = emptySet(),
                 pedalCue = null,
             )
         }
@@ -389,6 +390,9 @@ public class LessonViewModel(
                 demo.clickBpm?.let { bpm ->
                     val beat = beatNanos(bpm)
                     metronome.start(time.nowNanos() + demo.leadMs * NANOS_PER_MILLI, beat, BEATS_PER_BAR)
+                    if (skillId == Skills.G_AND_F_CHORDS.id) {
+                        launch { previewChordChanges(demo.tones, beat / NANOS_PER_MILLI) }
+                    }
                 }
                 if (mutableState.value.guidedTry != null) {
                     tone.play(demo.tones)
@@ -404,6 +408,7 @@ public class LessonViewModel(
                         playing = false,
                         litKeys = emptySet(),
                         seeElapsedMs = 0,
+                        seePreviewKeys = emptySet(),
                         pedalCue = null,
                     )
                 }
@@ -441,6 +446,20 @@ public class LessonViewModel(
     }
 
     /** Lights each key on the strip while its tone sounds. */
+    private suspend fun previewChordChanges(
+        tones: List<Tone>,
+        beatMs: Long,
+    ) {
+        var elapsed = 0L
+        for ((change, chord) in tones.groupBy(Tone::startMs).entries.drop(1)) {
+            delay((change - beatMs - elapsed).coerceAtLeast(0))
+            mutableState.update { it.copy(seePreviewKeys = chord.mapTo(mutableSetOf()) { tone -> tone.note.number }) }
+            delay(beatMs)
+            mutableState.update { it.copy(seePreviewKeys = emptySet()) }
+            elapsed = change
+        }
+    }
+
     private suspend fun lightKeys(tones: List<Tone>) {
         val changes =
             tones

@@ -11,6 +11,7 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.guidance.WrongKeyHint
+import pianoanchor.engine.lesson.ChordChangeSlip
 import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.RestEntry
@@ -364,6 +365,7 @@ public sealed interface RepairBanner {
         override val percent: Int,
         val rest: RestEntry? = null,
         val left: LeftHandSlip? = null,
+        val chord: ChordChangeSlip? = null,
     ) : RepairBanner
 
     /** The left-hand loop is clean. Rejoin both hands on the same bars. */

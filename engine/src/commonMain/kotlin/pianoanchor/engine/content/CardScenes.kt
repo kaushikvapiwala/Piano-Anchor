@@ -72,7 +72,6 @@ private const val ACCIDENTAL_MS = 1200
 private const val FLAT_AT_MS = 2800
 private const val D_ABOVE_MIDDLE_C = 62
 private const val F_ABOVE_MIDDLE_C = 65
-private const val A_ABOVE_MIDDLE_C = 69
 private const val B_BELOW_MIDDLE_C = 59
 private const val C_SHARP = 61
 private val ODE_NOTES = listOf(E_ABOVE_MIDDLE_C, E_ABOVE_MIDDLE_C, F_ABOVE_MIDDLE_C, G_ABOVE_MIDDLE_C)
@@ -506,11 +505,21 @@ internal object CardScenes {
             listOf(
                 chord(SYMBOL_AT_MS, "C", C_CHORD_NOTES - G_ABOVE_MIDDLE_C),
                 chord(SYMBOL_AT_MS + SYMBOL_MS, "G", listOf(B_BELOW_MIDDLE_C, D_ABOVE_MIDDLE_C)),
-                chord(SYMBOL_AT_MS + 2 * SYMBOL_MS, "F", listOf(MIDDLE_C, F_ABOVE_MIDDLE_C, A_ABOVE_MIDDLE_C)),
+                chord(SYMBOL_AT_MS + 2 * SYMBOL_MS, "C", C_CHORD_NOTES - G_ABOVE_MIDDLE_C),
+                listOf(
+                    cue(SYMBOL_AT_MS + SYMBOL_MS / 2, SYMBOL_MS / 2, LightKey(B_BELOW_MIDDLE_C, strong = false)),
+                    cue(SYMBOL_AT_MS + SYMBOL_MS / 2, SYMBOL_MS / 2, LightKey(D_ABOVE_MIDDLE_C, strong = false)),
+                    cue(SYMBOL_AT_MS + SYMBOL_MS + SYMBOL_MS / 2, SYMBOL_MS / 2, LightKey(MIDDLE_C, strong = false)),
+                    cue(
+                        SYMBOL_AT_MS + SYMBOL_MS + SYMBOL_MS / 2,
+                        SYMBOL_MS / 2,
+                        LightKey(E_ABOVE_MIDDLE_C, strong = false),
+                    ),
+                ),
                 // The G both the C and the G chord share stays lit across the change.
-                listOf(cue(SYMBOL_AT_MS, 2 * SYMBOL_MS, LightKey(G_ABOVE_MIDDLE_C))),
+                listOf(cue(SYMBOL_AT_MS, 3 * SYMBOL_MS, LightKey(G_ABOVE_MIDDLE_C))),
             ).flatten(),
-            "The C chord lights, then the G chord with its top G still lit, then the F chord.",
+            "C changes to G and back on the beat. The next keys glow before each change.",
         )
 
     private val melodyAndChords =

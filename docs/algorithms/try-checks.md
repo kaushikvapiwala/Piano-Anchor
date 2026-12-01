@@ -200,3 +200,9 @@ Results do the same for a passage with pedal marks. Marks are drawn on the staff
 The guided Steady left Try identifies notes below middle C as the left hand. A left-hand timing or missed-note slip
 prepares the affected bar with only its left-hand notes at the slower rung. A clean loop rejoins both hands on that bar
 before returning to the whole phrase. Other slips use guided repair with both hands.
+
+## Chord changes
+
+Change on the beat starts at Wait and then prepares a timed take at 70%. A late, early, incomplete or paused chord
+change loops the beat before the change and its arrival beat at the next slower rung. Two clean loops return to
+the full phrase. A later-day check selects a seeded level 8 phrase with a chord change on a downbeat.

@@ -7,6 +7,7 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.SessionStep
 import pianoanchor.feature.today.resources.Res
+import pianoanchor.feature.today.resources.session_step_chord_change_check
 import pianoanchor.feature.today.resources.session_step_ear
 import pianoanchor.feature.today.resources.session_step_learn
 import pianoanchor.feature.today.resources.session_step_memory
@@ -24,10 +25,10 @@ internal fun stepTitle(step: SessionStep): String =
     when (val card = step.card) {
         is Card.SkillCheck -> {
             val label =
-                if (card.skillId == Skills.HANDS_TOGETHER_HELD.id) {
-                    Res.string.session_step_steady_left_check
-                } else {
-                    Res.string.session_step_skill_check
+                when (card.skillId) {
+                    Skills.HANDS_TOGETHER_HELD.id -> Res.string.session_step_steady_left_check
+                    Skills.G_AND_F_CHORDS.id -> Res.string.session_step_chord_change_check
+                    else -> Res.string.session_step_skill_check
                 }
             stringResource(label)
         }

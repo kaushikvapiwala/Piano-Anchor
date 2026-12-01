@@ -106,7 +106,8 @@ public object Grader {
      * [Attempt.durationNanos] is when the last key came up (0 if before tick 0). [latencyOffsetNanos] (null means none,
      * as for attempts stored before the link delay was measured) is subtracted from the notes' times before they are
      * analysed; the attempt stores it and the notes as played. [strictness] sets the early/late tolerance and the
-     * bands. [pedalPresses] is the run's sustain-pedal press count, stored as given.
+     * bands. [pedalPresses] is the run's sustain-pedal press count, stored as given. A chord-change timing exercise
+     * can set [gradeLength] to false to ignore release length.
      */
     public fun timedAttempt(
         id: String,
@@ -118,6 +119,7 @@ public object Grader {
         latencyOffsetNanos: Long? = null,
         strictness: StrictnessProfile = Strictness.STANDARD.profile(),
         pedalPresses: Int = 0,
+        gradeLength: Boolean = true,
     ): Attempt {
         val corrected = LatencyCalibration.corrected(notes, latencyOffsetNanos)
         val findings =
@@ -128,6 +130,7 @@ public object Grader {
                     TempoReference.Target(bpm, startNanos = 0),
                     strictness,
                 ).findings
+                .filter { gradeLength || it.kind !in RELEASE_KINDS }
         // A left-hand chord misfit (a wrong note off the score) is stray too: it doesn't spoil a melody note.
         val stray = findings.filter { it.kind in STRAY_KINDS || it.isOffScore(passage) }
         val spoiled = (findings - stray.toSet()).mapTo(HashSet()) { it.at }
@@ -166,3 +169,5 @@ public object Grader {
 /** Whether this wrong-note finding names a key the score has no note for: a left-hand chord misfit of a lead sheet. */
 internal fun Finding.isOffScore(passage: Passage): Boolean =
     kind == ErrorKind.WRONG_NOTE && at.pitch !in passage.steps[at.stepIndex].pitches
+
+private val RELEASE_KINDS = setOf(ErrorKind.TOO_SHORT, ErrorKind.TOO_LONG)

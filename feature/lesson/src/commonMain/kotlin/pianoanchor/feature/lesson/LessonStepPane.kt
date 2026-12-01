@@ -43,15 +43,18 @@ import pianoanchor.feature.lesson.resources.lesson_next_lesson
 import pianoanchor.feature.lesson.resources.lesson_no_pedal
 import pianoanchor.feature.lesson.resources.lesson_play_again
 import pianoanchor.feature.lesson.resources.lesson_recap
+import pianoanchor.feature.lesson.resources.lesson_recap_chord_change
 import pianoanchor.feature.lesson.resources.lesson_recap_done
 import pianoanchor.feature.lesson.resources.lesson_recap_not_passed
 import pianoanchor.feature.lesson.resources.lesson_recap_rests
 import pianoanchor.feature.lesson.resources.lesson_recap_steady_left
+import pianoanchor.feature.lesson.resources.lesson_see_chord_change
 import pianoanchor.feature.lesson.resources.lesson_see_count
 import pianoanchor.feature.lesson.resources.lesson_see_listen
 import pianoanchor.feature.lesson.resources.lesson_see_steady_left
 import pianoanchor.feature.lesson.resources.lesson_see_watch_hand
 import pianoanchor.feature.lesson.resources.lesson_skip
+import pianoanchor.feature.lesson.resources.lesson_try_chord_change
 import pianoanchor.feature.lesson.resources.lesson_try_clean
 import pianoanchor.feature.lesson.resources.lesson_try_done
 import pianoanchor.feature.lesson.resources.lesson_try_early
@@ -164,6 +167,7 @@ private fun SeePane(
         Buttons { PrimaryButton(stringResource(Res.string.lesson_next), actions.onNext, state.pedalHint) }
     } else {
         Body(stringResource(Res.string.lesson_see_listen))
+        if (state.seePreviewKeys.isNotEmpty()) Body(stringResource(Res.string.lesson_see_chord_change))
         if (state.skill.id == Skills.HANDS_TOGETHER_HELD.id) {
             Body(stringResource(Res.string.lesson_see_steady_left))
         }
@@ -184,7 +188,13 @@ private fun GuidedTryPane(
     state: LessonState,
     actions: LessonActions,
 ) {
-    Body(stringResource(Res.string.lesson_try_passage))
+    val instruction =
+        if (state.skill.id == Skills.G_AND_F_CHORDS.id) {
+            Res.string.lesson_try_chord_change
+        } else {
+            Res.string.lesson_try_passage
+        }
+    Body(stringResource(instruction))
     Buttons {
         SecondaryButton(
             stringResource(Res.string.lesson_try_it),
@@ -337,6 +347,9 @@ private fun RecapPane(
     }
     if (recap?.notPassed == false && state.skill.id == Skills.HANDS_TOGETHER_HELD.id) {
         Body(stringResource(Res.string.lesson_recap_steady_left))
+    }
+    if (recap?.notPassed == false && state.skill.id == Skills.G_AND_F_CHORDS.id) {
+        Body(stringResource(Res.string.lesson_recap_chord_change))
     }
     CardField(Res.string.lesson_card_why, state.card.why)
     CardField(Res.string.lesson_card_how, state.card.how)

@@ -84,7 +84,8 @@ internal object TryChecks {
             Skills.HANDS_TOGETHER_HELD.id to
                 TryCheck.Passage("builtin:steady-left", usePassageId = "builtin:steady-left-song"),
             Skills.C_CHORD.id to TryCheck.Chord(setOf(60, 64, 67)),
-            Skills.G_AND_F_CHORDS.id to passage(Skills.G_AND_F_CHORDS),
+            Skills.G_AND_F_CHORDS.id to
+                TryCheck.Passage("builtin:change-on-the-beat", usePassageId = "builtin:change-and-sing"),
             Skills.MELODY_AND_CHORDS.id to passage(Skills.MELODY_AND_CHORDS),
             Skills.SHARPS_AND_FLATS.id to TryCheck.PlayKey(C_SHARP_ABOVE_MIDDLE_C, lit = false),
             Skills.EIGHTH_NOTES.id to TryCheck.Rhythm(MIDDLE_C, List(EIGHTH_NOTES_TAPS) { EIGHTH }, BEATS_PER_MINUTE),
