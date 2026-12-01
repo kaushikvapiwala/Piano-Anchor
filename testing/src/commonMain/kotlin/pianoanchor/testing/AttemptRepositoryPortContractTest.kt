@@ -30,6 +30,7 @@ import kotlin.time.Instant
 private const val LATENCY_OFFSET = 38_000_000L
 
 /** Behaviour every [AttemptRepositoryPort] adapter must satisfy. Subclass it once per adapter. */
+@Suppress("LargeClass") // Port contract test suite: one test per query/invariant of AttemptRepositoryPort.
 abstract class AttemptRepositoryPortContractTest {
     protected abstract fun createSubject(): AttemptRepositoryPort
 
@@ -256,10 +257,78 @@ abstract class AttemptRepositoryPortContractTest {
             val repository = createSubject()
             val perform = attempt("a-1", startedAtSeconds = 1_000, mode = RunMode.PERFORM, hintShown = false)
             val practice = attempt("a-2", startedAtSeconds = 2_000)
-            repository.save(perform)
-            repository.save(practice)
+            val tap = attempt("a-3", startedAtSeconds = 3_000, tempoBpm = 72, mode = RunMode.TAP)
+            val tapHold = attempt("a-4", startedAtSeconds = 4_000, tempoBpm = 72, mode = RunMode.TAP_HOLD)
+            listOf(perform, practice, tap, tapHold).forEach { repository.save(it) }
             assertEquals(perform, repository.get("a-1"))
             assertEquals(practice, repository.get("a-2"))
+            assertEquals(tap, repository.get("a-3"))
+            assertEquals(tapHold, repository.get("a-4"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds and tempo of the scenario.
+    @Test
+    fun aCleanTapRunGivesNoCleanTempo() =
+        runTest {
+            val repository = createSubject()
+            repository.save(
+                attempt("tap", startedAtSeconds = 1_000, tempoBpm = TEMPO_A, band = Band.CLEAN, mode = RunMode.TAP),
+            )
+            repository.save(
+                attempt(
+                    "tap-hold",
+                    startedAtSeconds = 2_000,
+                    tempoBpm = TEMPO_B,
+                    band = Band.CLEAN,
+                    mode = RunMode.TAP_HOLD,
+                ),
+            )
+            assertEquals(emptySet(), repository.cleanTempos("c-d-e"))
+            assertNull(repository.firstCleanRun("c-d-e"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds of the scenario.
+    @Test
+    fun aCleanTapHoldWaitRunIsNotACleanUnaidedWait() =
+        runTest {
+            val repository = createSubject()
+            repository.save(
+                attempt(
+                    "tap-hold-wait",
+                    startedAtSeconds = 1_000,
+                    tempoBpm = null,
+                    band = Band.CLEAN,
+                    hintShown = false,
+                    mode = RunMode.TAP_HOLD,
+                ),
+            )
+            repository.save(
+                attempt(
+                    "tap-wait",
+                    startedAtSeconds = 2_000,
+                    tempoBpm = null,
+                    band = Band.CLEAN,
+                    hintShown = false,
+                    mode = RunMode.TAP,
+                ),
+            )
+            assertEquals(false, repository.hasCleanWaitRun("c-d-e"))
+            assertNull(repository.firstCleanUnaidedWaitRun("c-d-e"))
+            assertNull(repository.firstCleanRun("c-d-e"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds and dates of the scenario.
+    @Test
+    fun tapRunsCountForLastPlayed() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-1", startedAtSeconds = 1_000, tempoBpm = TEMPO_A, mode = RunMode.TAP))
+            repository.save(attempt("a-2", startedAtSeconds = 2_000, tempoBpm = TEMPO_A, mode = RunMode.TAP_HOLD))
+            assertEquals(Instant.fromEpochSeconds(2_000), repository.lastPlayed("c-d-e"))
+            assertEquals(
+                setOf(LocalDate(1970, 1, 1)),
+                repository.practiceDays(LocalDate(1970, 1, 1), TimeZone.UTC),
+            )
         }
 
     @Suppress("MagicNumber") // Epoch seconds of the attempts.

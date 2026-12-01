@@ -134,6 +134,7 @@ public data class PracticeState(
             RunMode.PRACTICE -> true
             RunMode.PERFORM -> rung.canPerform
             RunMode.MEMORY -> memoryOpen && !unaided && !staffHidden && !sightReading
+            RunMode.TAP, RunMode.TAP_HOLD -> false
         }
 
     /** The keys of the waiting step, empty when no step waits. */

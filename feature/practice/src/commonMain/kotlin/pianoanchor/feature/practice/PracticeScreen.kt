@@ -326,7 +326,7 @@ private fun ModeSegment(
         when (mode) {
             RunMode.PRACTICE -> RoundedCornerShape(topStart = 15.dp, bottomStart = 15.dp)
             RunMode.PERFORM -> RoundedCornerShape(0.dp)
-            RunMode.MEMORY -> RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
+            RunMode.MEMORY, RunMode.TAP, RunMode.TAP_HOLD -> RoundedCornerShape(topEnd = 15.dp, bottomEnd = 15.dp)
         }
     val textColor =
         when {

@@ -94,6 +94,17 @@ class LearnerModelTest {
         }
 
     @Test
+    fun `a tap run records no review`() =
+        runTest {
+            val tap = attempt(Band.CLEAN).copy(mode = RunMode.TAP)
+            val tapHold = attempt(Band.CLEAN).copy(mode = RunMode.TAP_HOLD)
+            assertEquals(emptyList(), model.record(passage("a"), tap, day(0)))
+            assertEquals(emptyList(), model.record(passage("a"), tapHold, day(0)))
+            assertTrue(repository.states().isEmpty())
+            assertEquals(1, check("a", 0).size)
+        }
+
+    @Test
     fun `first run of the day records one review per passage skill`() =
         runTest {
             val reviews = model.record(passage("a", "d"), attempt(Band.CLEAN), day(0))

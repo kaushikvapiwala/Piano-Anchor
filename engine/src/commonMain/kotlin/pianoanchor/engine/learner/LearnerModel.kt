@@ -35,6 +35,9 @@ internal const val QUIZ_ATTEMPT_ID_PREFIX: String = "quiz:"
 /** The attempt-id prefixes of reviews that make a learner day a practice day ([LearnerModel.reviewDays]). */
 private val REVIEW_DAY_PREFIXES: List<String> = listOf(EAR_ATTEMPT_ID_PREFIX, QUIZ_ATTEMPT_ID_PREFIX)
 
+/** Run modes that never record a cold-check skill review. */
+private val NON_REVIEW_MODES: Set<RunMode> = setOf(RunMode.MEMORY, RunMode.TAP, RunMode.TAP_HOLD)
+
 /** The rating of a cold check from the band of the run: never EASY (`docs/algorithms/learner-model.md`). */
 public fun Band.toRating(): Rating =
     when (this) {
@@ -75,7 +78,7 @@ public class LearnerModel(
         attempt: Attempt,
         day: LocalDate,
     ): List<Review> {
-        if (attempt.spot != null || attempt.mode == RunMode.MEMORY) return emptyList()
+        if (attempt.spot != null || attempt.mode in NON_REVIEW_MODES) return emptyList()
         val states = repository.states()
         val rating = attempt.rating()
         val recorded = ArrayList<Review>()

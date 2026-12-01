@@ -75,6 +75,7 @@ SELECT * FROM attempt_note WHERE attempt_id = ? ORDER BY seq;
 
 selectCleanTempos:
 SELECT DISTINCT tempo_bpm FROM attempt WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NOT NULL AND spot_first_bar IS NULL
+  AND mode NOT IN ('TAP', 'TAP_HOLD')
   AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 insertEvent:
@@ -96,7 +97,7 @@ SELECT COUNT(*) FROM attempt WHERE passage_id = ? AND spot_first_bar IS NULL AND
 -- Timed takes are saved only after the clock ends and carry no match events. A Wait take ends with PassageComplete.
 selectFirstCleanStart:
 SELECT MIN(started_at_ms) FROM attempt
-WHERE passage_id = ? AND band = 'CLEAN' AND mode != 'MEMORY' AND spot_first_bar IS NULL
+WHERE passage_id = ? AND band = 'CLEAN' AND mode NOT IN ('MEMORY', 'TAP', 'TAP_HOLD') AND spot_first_bar IS NULL
   AND profile_id = (SELECT id FROM profile WHERE active = 1)
   AND (tempo_bpm IS NOT NULL OR EXISTS (SELECT 1 FROM attempt_event e WHERE e.attempt_id = attempt.id AND e.kind = 'passage_complete'));
 
@@ -119,12 +120,13 @@ SELECT started_at_ms FROM attempt WHERE started_at_ms >= ? AND profile_id = (SEL
 
 countCleanWaitRuns:
 SELECT COUNT(*) FROM attempt WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL
+  AND mode NOT IN ('TAP', 'TAP_HOLD')
   AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 -- The earliest start of a CLEAN wait-mode run that showed no hint (the run that passes a lesson's concept).
 selectFirstCleanUnaidedWaitStart:
 SELECT MIN(started_at_ms) FROM attempt
-WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND mode != 'MEMORY' AND profile_id = (SELECT id FROM profile WHERE active = 1);
+WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND mode NOT IN ('MEMORY', 'TAP', 'TAP_HOLD') AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 -- Summaries of the attempts whose passage id starts with :prefix, as a range (:prefix <= id < :upper, :upper being the
 -- prefix with its last character incremented) that the attempt_passage_started index serves. No LIKE: % and _ stay literal.

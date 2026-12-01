@@ -19,6 +19,7 @@ import kotlin.time.Instant
 
 private const val NANOS_PER_MINUTE = 60_000_000_000L
 private const val NANOS_PER_HALF_MINUTE = NANOS_PER_MINUTE / 2
+private val TAP_MODES: Set<RunMode> = setOf(RunMode.TAP, RunMode.TAP_HOLD)
 
 /** In-memory [AttemptRepositoryPort]: safe to call from any thread, forgets everything when the process ends. */
 class FakeAttemptRepository : AttemptRepositoryPort {
@@ -65,7 +66,7 @@ class FakeAttemptRepository : AttemptRepositoryPort {
     override suspend fun cleanTempos(passageId: String): Set<Int> {
         failIfFailing("cleanTempos")
         return attempts.value.values
-            .filter { it.passageId == passageId && it.band == Band.CLEAN && it.spot == null }
+            .filter { it.passageId == passageId && it.band == Band.CLEAN && it.spot == null && it.mode !in TAP_MODES }
             .mapNotNullTo(LinkedHashSet()) { it.tempoBpm }
     }
 
@@ -73,7 +74,7 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         failIfFailing("hasCleanWaitRun")
         return attempts.value.values.any {
             it.passageId == passageId && it.band == Band.CLEAN && it.tempoBpm == null &&
-                it.spot == null
+                it.spot == null && it.mode !in TAP_MODES
         }
     }
 
@@ -82,14 +83,14 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         return attempts.value.values
             .filter {
                 it.passageId == passageId && it.band == Band.CLEAN && it.tempoBpm == null && it.spot == null &&
-                    !it.hintShown && it.mode != RunMode.MEMORY
+                    !it.hintShown && it.mode != RunMode.MEMORY && it.mode !in TAP_MODES
             }.minOfOrNull { it.startedAt }
     }
 
     override suspend fun firstCleanRun(passageId: String): Instant? {
         failIfFailing("firstCleanRun")
         return completedTakes(passageId)
-            .filter { it.band == Band.CLEAN && it.mode != RunMode.MEMORY }
+            .filter { it.band == Band.CLEAN && it.mode != RunMode.MEMORY && it.mode !in TAP_MODES }
             .minOfOrNull { it.startedAt }
     }
 
