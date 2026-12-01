@@ -94,10 +94,18 @@ public data class EngravedBar(
     val lengthTicks: Int,
 )
 
+/** A chord symbol such as "Am", written above the treble staff at [onsetTicks], in the bar numbered [bar]. */
+public data class EngravedChordSymbol(
+    val onsetTicks: Int,
+    val bar: Int,
+    val text: String,
+)
+
 /**
  * A passage as symbols: [chords] by step then staff, [rests] by onset then staff, and the [key]. [pedal] are the
  * pedal lines, drawn under [pedalStaff]; [pedalEachBar] is true when every bar starts a pedal span. [bars] contains
- * the drawn interval of each bar in order.
+ * the drawn interval of each bar in order. [chordSymbols] are the chord symbols of a lead sheet (a passage with a free
+ * left hand), at each chord mark.
  */
 public data class Engraved(
     val chords: List<EngravedChord>,
@@ -107,6 +115,7 @@ public data class Engraved(
     val pedal: List<EngravedPedalLine> = emptyList(),
     val pedalStaff: Staff = Staff.BASS,
     val pedalEachBar: Boolean = false,
+    val chordSymbols: List<EngravedChordSymbol> = emptyList(),
 )
 
 /** Turns a passage's steps into the symbols a staff draws. Pure music-theory rules; no drawing. */
@@ -152,23 +161,9 @@ public object Engraving {
             pedalStaff = if (chords.any { it.staff == Staff.BASS }) Staff.BASS else Staff.TREBLE,
             pedalEachBar = passage.pedal.isNotEmpty() && bars.all { it.startTicks in starts },
             bars = bars,
+            chordSymbols = if (passage.freeLeftHand) chordSymbols(passage, bars) else emptyList(),
         )
     }
-}
-
-/** The pedal spans as lines: spans that meet join into one line with a notch at the joint. */
-private fun pedalLines(spans: List<PedalSpan>): List<EngravedPedalLine> {
-    val lines = ArrayList<EngravedPedalLine>()
-    spans.forEach { span ->
-        val last = lines.lastOrNull()
-        if (last != null && last.toTicks == span.startTicks) {
-            lines[lines.lastIndex] =
-                last.copy(toTicks = span.endTicks, changeTicks = last.changeTicks + span.startTicks)
-        } else {
-            lines += EngravedPedalLine(span.startTicks, span.endTicks, emptyList())
-        }
-    }
-    return lines
 }
 
 /** A chord before its stem, beam and accidentals are known: [lengthTicks] is the longest note's real length. */
@@ -398,6 +393,21 @@ private fun raisedDegree(
     val (_, letter) = degrees.firstOrNull { it.first == pitchClass } ?: return null
     val offset = (pitchClass - NATURAL_PITCH_CLASS_OF_LETTER[letter] + SEMITONES / 2).mod(SEMITONES) - SEMITONES / 2
     return if (offset > 1) null else Spelled(letter, offset)
+}
+
+/** The pedal spans as lines: spans that meet join into one line with a notch at the joint. */
+private fun pedalLines(spans: List<PedalSpan>): List<EngravedPedalLine> {
+    val lines = ArrayList<EngravedPedalLine>()
+    spans.forEach { span ->
+        val last = lines.lastOrNull()
+        if (last != null && last.toTicks == span.startTicks) {
+            lines[lines.lastIndex] =
+                last.copy(toTicks = span.endTicks, changeTicks = last.changeTicks + span.startTicks)
+        } else {
+            lines += EngravedPedalLine(span.startTicks, span.endTicks, emptyList())
+        }
+    }
+    return lines
 }
 
 /** Diatonic slot of a note: octave x 7 + letter, so neighbours on the staff differ by one; see [spell]. */

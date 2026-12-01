@@ -15,6 +15,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import pianoanchor.core.model.ChordMark
+import pianoanchor.core.model.ChordQuality
+import pianoanchor.core.model.KeyMode
 import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PedalSpan
@@ -119,6 +122,26 @@ class StaffNotationScreenshotTest {
             pedal = (0 until 4).map { PedalSpan(it * BAR_TICKS, (it + 1) * BAR_TICKS) },
         )
 
+    /** A four-bar lead sheet in A minor: a melody over the chord symbols Am, F, G and E. */
+    private val leadSheet =
+        Passage(
+            id = "test:lead-sheet",
+            title = "Lead sheet",
+            steps = NoteText.parse("A4q C5q E5q C5q | A4h C5h | B4q D5q G5q D5q | E5w", TimeSignature(4, 4)),
+            timeSignature = TimeSignature(4, 4),
+            tempoBpm = 80,
+            rights = TEST_RIGHTS,
+            keySignature = KeySignature(0, KeyMode.MINOR),
+            chords =
+                listOf(
+                    ChordMark(0, 9, ChordQuality.MINOR),
+                    ChordMark(BAR_TICKS, 5, ChordQuality.MAJOR),
+                    ChordMark(2 * BAR_TICKS, 7, ChordQuality.MAJOR),
+                    ChordMark(3 * BAR_TICKS, 4, ChordQuality.MAJOR),
+                ),
+            freeLeftHand = true,
+        )
+
     private fun capture(
         name: String,
         passage: Passage,
@@ -210,4 +233,7 @@ class StaffNotationScreenshotTest {
 
     @Test
     fun pedalChangesAtFontScale2() = capture("pedal_changes_font2", pedalChanges, FONT_SCALE_LARGE)
+
+    @Test
+    fun aLeadSheetDrawsChordSymbolsAboveTheStaff() = capture("lead_sheet", leadSheet)
 }

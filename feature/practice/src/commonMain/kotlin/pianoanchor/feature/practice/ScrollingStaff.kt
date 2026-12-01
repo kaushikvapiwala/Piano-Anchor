@@ -367,6 +367,8 @@ private fun DrawScope.drawScrolled(
     translate(left = -scrollDp.dp.toPx()) {
         barLines(painter.layout, painter.spanY, colors.staffLine)
         drawPedalMarks(painter.layout, colors.staffLine, painter.y(scene.engraved.pedalBase) + PEDAL_BELOW.toPx())
+        val symbolRange = if (scene.memory) visible.start..minOf(visible.endInclusive, playLineDp) else visible
+        painter.drawChordSymbols(chordSymbolStyle(colors), symbolRange)
         painter.drawRests(if (scene.memory) visible.start..minOf(visible.endInclusive, playLineDp) else visible)
         scene.steps.forEachIndexed { i, step ->
             if (layout.noteX[i] !in visible) return@forEachIndexed
