@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ContentTest {
     @Test
     fun builtInGraphIsValid() {
-        assertEquals(52, Curriculum.graph.skills.size)
+        assertEquals(53, Curriculum.graph.skills.size)
         assertEquals(setOf("finger-number-tunes"), Curriculum.graph.byId("bars-and-counting")!!.prerequisites)
     }
 

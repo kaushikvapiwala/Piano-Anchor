@@ -4,6 +4,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.Review
+import pianoanchor.core.model.RightsStatus
+import pianoanchor.core.model.Skill
 import pianoanchor.core.model.Track
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
@@ -23,9 +25,9 @@ class CourseProgressTest {
     private val firstPassage = Curriculum.passages.first { Skills.MIDDLE_C.id in it.skills }
 
     @Test
-    fun theCourseIsTheFortyOneCoreSkillsInMapOrder() {
+    fun theCourseIsTheFortyTwoCoreSkillsInMapOrder() {
         val course = CourseProgress.skills(Curriculum)
-        assertEquals(41, course.size)
+        assertEquals(42, course.size)
         assertTrue(course.all { it.track == Track.CORE })
         assertEquals(Skills.HAND_SHAPE, course.first())
         assertEquals(Skills.SCALE_SONG, course.last())
@@ -87,7 +89,7 @@ class CourseProgressTest {
     fun everyPassageCleanGivesNull() {
         val all = Curriculum.passages.associate { waitClean(it.id) }
         val passed = CourseProgress.passed(Curriculum, all)
-        assertEquals(41, passed.size)
+        assertEquals(42, passed.size)
         assertNull(CourseProgress.next(Curriculum, passed))
     }
 
@@ -175,4 +177,72 @@ class CourseProgressTest {
         val all = Curriculum.passages.associate { waitClean(it.id) }
         assertTrue(CourseProgress.passed(Curriculum, all).none { it.startsWith("more-") })
     }
+
+    private fun passedUpTo(skill: Skill): Map<String, PassageHistory> =
+        CourseProgress
+            .skills(Curriculum)
+            .takeWhile { it != skill }
+            .associate { done -> waitClean(Curriculum.passages.first { done.id in it.skills }.id) }
+
+    private fun nextAfter(
+        history: Map<String, PassageHistory>,
+        pedal: Boolean,
+    ) = CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, history), pedal)?.id
+
+    @Test
+    fun withoutAPedalThePedalConceptsAreSkippedForTheLegatoSong() {
+        val legatoTaught = passedUpTo(Skills.SUSTAIN_PEDAL)
+        assertEquals(Skills.SUSTAIN_PEDAL.id, nextAfter(legatoTaught, pedal = true))
+        assertEquals(Skills.LEGATO_SONG.id, nextAfter(legatoTaught, pedal = false))
+    }
+
+    @Test
+    fun theLegatoSongOpensUnit7WithoutAPedal() {
+        val history = passedUpTo(Skills.SUSTAIN_PEDAL) + waitClean("builtin:evening-song")
+        assertEquals(Skills.THUMB_UNDER.id, nextAfter(history, pedal = false))
+        val passed = CourseProgress.passed(Curriculum, history)
+        assertTrue(Skills.LEGATO_SONG.id in passed)
+        assertTrue(listOf(Skills.SUSTAIN_PEDAL, Skills.PEDAL_CHANGES, Skills.PEDAL_SONG).none { it.id in passed })
+    }
+
+    @Test
+    fun aPedalLearnerPassesTheLegatoSongWithAmazingGrace() {
+        val history = passedUpTo(Skills.PEDAL_SONG) + waitClean("builtin:amazing-grace")
+        assertTrue(Skills.LEGATO_SONG.id in CourseProgress.passed(Curriculum, history))
+        assertEquals(Skills.THUMB_UNDER.id, nextAfter(history, pedal = true))
+    }
+
+    @Test
+    fun thePedalConceptsComeBackFirstOnAPianoWithAPedal() {
+        val history =
+            passedUpTo(Skills.SUSTAIN_PEDAL) + waitClean("builtin:evening-song") + waitClean("builtin:thumb-under-walk")
+        assertEquals(Skills.C_MAJOR_SCALE.id, nextAfter(history, pedal = false))
+        assertEquals(Skills.SUSTAIN_PEDAL.id, nextAfter(history, pedal = true))
+    }
+
+    @Test
+    fun theLegatoSongNeedsLegatoChordsAndThreeFourAndOpensThumbUnder() {
+        assertEquals(
+            setOf(Skills.LEGATO_TOUCH.id, Skills.G_AND_F_CHORDS.id, Skills.THREE_FOUR_TIME.id),
+            Skills.LEGATO_SONG.prerequisites,
+        )
+        assertEquals(setOf(Skills.RH_C_POSITION.id, Skills.LEGATO_SONG.id), Skills.THUMB_UNDER.prerequisites)
+    }
+
+    @Test
+    fun theLegatoSongsUsePassageIsEveningSongWithNoPedalMarks() {
+        val use = Curriculum.passages.first { Skills.LEGATO_SONG.id in it.skills }
+        assertEquals("builtin:evening-song", use.id)
+        assertTrue(use.pedal.isEmpty())
+        assertEquals(setOf(Skills.LEGATO_SONG.id), use.skills)
+        assertEquals(RightsStatus.ORIGINAL, use.rights.status)
+        assertTrue(!Curriculum.pedalIsMusic(Skills.LEGATO_SONG.id))
+    }
+
+    @Test
+    fun pedalDefaultsToTrue() =
+        assertEquals(
+            Skills.SUSTAIN_PEDAL.id,
+            CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, passedUpTo(Skills.SUSTAIN_PEDAL)))?.id,
+        )
 }

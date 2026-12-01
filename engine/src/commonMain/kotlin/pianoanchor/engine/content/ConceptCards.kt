@@ -283,6 +283,13 @@ internal object ConceptCards {
                 whenMet = "Now, to finish the unit.",
             ),
             ConceptCard(
+                Skills.LEGATO_SONG.id,
+                what = "Evening song in 3/4: a slow legato melody over held chords.",
+                why = "It joins the notes with the fingers alone, so a song sings without the pedal.",
+                how = "Hold each left-hand chord for the whole bar; join every right-hand note to the next.",
+                whenMet = "Now, to finish the unit on a piano without a sustain pedal.",
+            ),
+            ConceptCard(
                 Skills.THUMB_UNDER.id,
                 what = "After finger 3 plays, the thumb passes under the hand to the next key.",
                 why = "Five fingers reach more than five keys, so tunes can climb past the hand position.",

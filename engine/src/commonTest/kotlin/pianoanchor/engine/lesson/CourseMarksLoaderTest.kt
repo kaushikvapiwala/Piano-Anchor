@@ -86,6 +86,29 @@ class CourseMarksLoaderTest {
         }
 
     @Test
+    fun withoutAPedalTheNextConceptSkipsThePedalOnes() =
+        runTest {
+            CourseProgress
+                .skills(Curriculum)
+                .takeWhile { it != Skills.SUSTAIN_PEDAL }
+                .forEach {
+                    attempts.save(
+                        attempt(Curriculum.passages.first { p -> it.id in p.skills }.id).copy(hintShown = false),
+                    )
+                }
+            val histories = attempts.passageHistories(Curriculum.passages)
+            val placed = learner.placedSkills()
+            assertEquals(
+                Skills.SUSTAIN_PEDAL,
+                CourseMarksLoader.load(histories, placed, learner, TimeZone.UTC).next,
+            )
+            assertEquals(
+                Skills.LEGATO_SONG,
+                CourseMarksLoader.load(histories, placed, learner, TimeZone.UTC, pedal = false).next,
+            )
+        }
+
+    @Test
     fun aQualifyingCheckAddsOnlyTheTransferredMark() =
         runTest {
             val skill = Skills.MIDDLE_C.id

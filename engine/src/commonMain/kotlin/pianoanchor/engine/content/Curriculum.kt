@@ -63,6 +63,7 @@ public object Curriculum {
                 Skills.SUSTAIN_PEDAL,
                 Skills.PEDAL_CHANGES,
                 Skills.PEDAL_SONG,
+                Skills.LEGATO_SONG,
                 Skills.THUMB_UNDER,
                 Skills.C_MAJOR_SCALE,
                 Skills.G_MAJOR_SCALE,
