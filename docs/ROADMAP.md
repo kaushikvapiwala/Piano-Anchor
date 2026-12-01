@@ -41,39 +41,26 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 1. **Tap and hold, count syllables** (spec #442) [#347, #441]: a note-length task and 1 & 2 & under the staff during tap runs.
-2. **Pianos Forget and Try as piano** (spec #390) [#360, #389, #386]: wire Forget, Connect and Try as piano on Pianos.
-3. **Start key setting** (spec #364) [#359]: assign an optional piano key that can start a prepared run.
-4. **Start key on ready screens** (spec #396) [#364, #356]: accept a fresh tap of the Start key where it can't collide with the music.
-5. **Rest check on Today** (spec #400) [#366, #357]: offer the check in the warm-up and run it unaided.
-6. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
-7. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
-8. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
-9. **Today's song applies a taught skill** (spec #351): offer only a piece whose skills are all taught, newest concept first, and name it.
-10. **Pedal-free legato song** (spec #406): a new *Evening song* concept opens Unit 7 on a piano without a pedal.
-11. **Per-piano pedal setting** (spec #407): store and sync whether each piano has a sustain pedal.
-12. **Today and Songs follow the pedal setting** (spec #408) [#406, #407, #385]: skip the pedal lessons on a piano set to No pedal.
-13. **Set the pedal on Pianos and in a lesson** (spec #409) [#408]: a Pianos switch, "No pedal on this piano", and a pedal press turns it back on.
-14. **Record pedal presses** (spec #412): every attempt saves how many times the sustain pedal went down.
-15. **Pedal concepts need the pedal** (spec #413) [#412, #406]: a pedal concept passes only with a press at each pedal mark.
-16. **Results asks for the pedal** (spec #414) [#413]: one line when a clean run missed the pedal marks.
-17. **Second song between steps** (spec #415) [#351]: offer an equally good unplayed piece as "Or play".
-18. **Week recap follows the pedal setting** (spec #416) [#406, #408]: the week's Next skips pedal concepts without a pedal.
-19. **Course 3 map** (spec #417): record course 3's units, concepts and candidate songs.
-20. **Unit 8, moving the hand** (spec #418) [#406]: middle C position, hand shifts, ledger notes and Twinkle, Twinkle.
-21. **Unit 9, broken chords and inversions** (spec #421) [#418]: inversions, broken chords, waltz bass and Daisy Bell.
-22. **Sight level 15 and Twinkle in placement** (spec #422) [#418]: a hand shift in sight-reading; the placement test's ninth piece.
-23. **Unit 10, pickups and 6/8** (spec #425) [#424, #421]: the pickup, 6/8's two beats, its long-short lilt and Silent Night.
-24. **Chord fit** (spec #426): judge a free left hand against chord symbols.
-25. **Chord symbols on lead sheets** (spec #427) [#426]: draw the symbols above the staff.
-26. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
-27. **Sight level 16 and Daisy Bell in placement** (spec #430) [#421, #422]: a 3/4 tune in G over a waltz bass.
-28. **Sight level 17 and Silent Night in placement** (spec #431) [#425, #430]: a C-position tune in 6/8.
-29. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
-30. **Ledger-notes check** (spec #433) [#418, #357, #366]: a later-day check on a new high walk.
-31. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
-32. **Card scenes, Units 8 and 9** (spec #435) [#418, #421]: looping animations for concepts 43-51.
-33. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
-34. **Course 4 map** (spec #437): record course 4's units, concepts and candidate pieces.
+2. **Pulse-through-a-rest lesson** (spec #368) [#347, #363, #387, #400]: pilot the complete lesson and later-day transfer.
+3. **Independent-hands lesson** (spec #365) [#368, #366]: teach steady left-hand pulse under a changing right-hand rhythm.
+4. **Chord-change lesson** (spec #367) [#365, #366]: teach landing the change on the beat and check it in new music.
+5. **Today's song applies a taught skill** (spec #351): offer only a piece whose skills are all taught, newest concept first, and name it.
+6. **Second song between steps** (spec #415) [#351]: offer an equally good unplayed piece as "Or play".
+7. **Unit 8, moving the hand** (spec #418) [#406]: middle C position, hand shifts, ledger notes and Twinkle, Twinkle.
+8. **Unit 9, broken chords and inversions** (spec #421) [#418]: inversions, broken chords, waltz bass and Daisy Bell.
+9. **Sight level 15 and Twinkle in placement** (spec #422) [#418]: a hand shift in sight-reading; the placement test's ninth piece.
+10. **Unit 10, pickups and 6/8** (spec #425) [#424, #421]: the pickup, 6/8's two beats, its long-short lilt and Silent Night.
+11. **Chord fit** (spec #426): judge a free left hand against chord symbols.
+12. **Chord symbols on lead sheets** (spec #427) [#426]: draw the symbols above the staff.
+13. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
+14. **Sight level 16 and Daisy Bell in placement** (spec #430) [#421, #422]: a 3/4 tune in G over a waltz bass.
+15. **Sight level 17 and Silent Night in placement** (spec #431) [#425, #430]: a C-position tune in 6/8.
+16. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
+17. **Ledger-notes check** (spec #433) [#418, #357, #366]: a later-day check on a new high walk.
+18. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
+19. **Card scenes, Units 8 and 9** (spec #435) [#418, #421]: looping animations for concepts 43-51.
+20. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
+21. **Course 4 map** (spec #437): record course 4's units, concepts and candidate pieces.
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
