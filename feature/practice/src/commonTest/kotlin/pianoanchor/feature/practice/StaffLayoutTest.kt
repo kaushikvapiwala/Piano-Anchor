@@ -49,6 +49,18 @@ class StaffLayoutTest {
     private fun StaffLayout.gaps() = noteX.zipWithNext { a, b -> b - a }
 
     @Test
+    fun `the pickup bar is narrower than a full bar`() {
+        val piece = passage(step(3 * Q), step(4 * Q, 4 * Q), step(8 * Q, 4 * Q)).copy(pickupTicks = Q)
+        val layout = staffLayout(piece, WIDE)
+        val full = staffLayout(passage(step(0, 4 * Q), step(4 * Q, 4 * Q), step(8 * Q, 4 * Q)), WIDE)
+        val pickupWidth = layout.barLineX.first() - layout.noteX.first()
+
+        assertNear(full.noteX.first(), layout.noteX.first())
+        assertTrue(pickupWidth > 0f)
+        assertTrue(pickupWidth < layout.barLineX[1] - layout.barLineX[0])
+    }
+
+    @Test
     fun `x is proportional to onset ticks`() {
         val layout = staffLayout(passage(step(0), step(Q), step(3 * Q)), WIDE)
 

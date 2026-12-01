@@ -1,8 +1,14 @@
 package pianoanchor.feature.practice
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +23,7 @@ import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.NoteText
+import pianoanchor.engine.notation.Engraving
 import pianoanchor.testing.TEST_RIGHTS
 import pianoanchor.ui.shell.PianoAnchorTheme
 
@@ -35,6 +42,16 @@ class StaffNotationScreenshotTest {
     private val odeWithChords = Curriculum.passage("builtin:ode-to-joy-held-bass")!!
     private val auntRhody = Curriculum.passage("builtin:go-tell-aunt-rhody")!!
     private val amazingGrace = Curriculum.passage("builtin:amazing-grace")!!
+    private val pickup =
+        Passage(
+            id = "test:pickup",
+            title = "Quarter-note pickup",
+            steps = NoteText.parseWithPickup("G4q | C5h E5h | C5w", TimeSignature(4, 4)).steps,
+            timeSignature = TimeSignature(4, 4),
+            tempoBpm = 80,
+            rights = TEST_RIGHTS,
+            pickupTicks = TICKS_PER_QUARTER,
+        )
     private val joyToTheWorld = Curriculum.passage("builtin:joy-to-the-world")!!
     private val turnTaking = Curriculum.passages.first { it.title == "Turn-taking" }
     private val gMajor =
@@ -121,6 +138,27 @@ class StaffNotationScreenshotTest {
         }
     }
 
+    private fun captureScore(
+        name: String,
+        passage: Passage,
+    ) {
+        val steps = passage.steps.map { StepView(it.pitches, StepStatus.UPCOMING) }
+        val height = staffHeightDp(Engraving.engrave(passage)).dp
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureRoboImage("screenshots/StaffNotation_${name}_$theme.png") {
+                PianoAnchorTheme(darkTheme = dark) {
+                    StaffView(
+                        passage,
+                        steps,
+                        Modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.background),
+                        legend = false,
+                    )
+                }
+            }
+        }
+    }
+
     @Test
     fun dottedQuartersEighthsAndBeamsOverAHeldBass() = capture("ode_with_chords", odeWithChords)
 
@@ -141,6 +179,19 @@ class StaffNotationScreenshotTest {
 
     @Test
     fun amazingGraceShowsThreeFourWithAPedalLineAndNotches() = capture("amazing_grace", amazingGrace)
+
+    @Test
+    fun aQuarterNotePickupIsShorterThanTheFullBars() = captureScore("pickup", pickup)
+
+    @Test
+    fun amazingGraceStartsWithAPickupAndThenThePedal() =
+        captureScore(
+            "amazing_grace_first_line",
+            amazingGrace.copy(
+                steps = amazingGrace.steps.takeWhile { it.onsetTicks < 4 * amazingGrace.timeSignature.barTicks },
+                pedal = amazingGrace.pedal.take(3),
+            ),
+        )
 
     @Test
     fun joyToTheWorldShowsTheScaleRunningDownOverChords() = capture("joy_to_the_world", joyToTheWorld)

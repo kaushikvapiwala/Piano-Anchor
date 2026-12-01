@@ -210,9 +210,8 @@ uses the pedal as music (the pedal, pedal changes, the song) turns off the pedal
 
 Passages: Joined steps (4/4), Ringing chords (the pedal rings through the rest bars), Pedal changes (one pedal span per
 bar) and Amazing Grace (3/4, 72 BPM, public domain: the hymn tune "New Britain", printed 1829, words by John Newton,
-1779; this simplified melody and the left-hand chords are our own arrangement). Amazing Grace starts with a bar of a
-half rest and the pickup quarter (pickup bars are not supported), so that bar has no left hand and no pedal; the pedal
-changes once in each of the 14 bars after it. Where the right hand's G3 would repeat the C chord's G, the chord is
+1779; this simplified melody and the left-hand chords are our own arrangement). Amazing Grace starts with a pickup quarter.
+The left hand and pedal enter at the first full bar, and the pedal changes once in each of the 14 full bars. Where the right hand's G3 would repeat the C chord's G, the chord is
 played in second inversion (G2 C3 E3). The sight-reading staircase gains level 13 (`docs/algorithms/sight-reading.md`)
 and the placement test a seventh piece, Amazing Grace (`docs/algorithms/learner-model.md`). Scales and thumb-under are
 Unit 7.

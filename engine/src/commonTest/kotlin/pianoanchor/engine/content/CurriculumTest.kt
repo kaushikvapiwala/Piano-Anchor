@@ -423,7 +423,7 @@ class CurriculumTest {
     }
 
     @Test
-    fun `Amazing Grace is a public domain piece of 15 bars in 3 4 with a pedal change each bar from bar 2`() {
+    fun `Amazing Grace has a one-beat pickup and 14 full bars with pedal`() {
         val grace = unit6.passages.last()
         assertEquals(RightsStatus.PUBLIC_DOMAIN, grace.rights.status)
         assertTrue(grace.rights.origin.contains("New Britain"))
@@ -434,7 +434,8 @@ class CurriculumTest {
         assertEquals(15 * bar, end)
         assertEquals(14, grace.pedal.size)
         assertEquals((1..14).map { PedalSpan(it * bar, (it + 1) * bar) }, grace.pedal)
-        assertTrue(grace.steps.none { it.onsetTicks == 0 && it.notes.size > 1 })
+        assertEquals(960, grace.pickupTicks)
+        assertEquals(listOf(1920, 2880, 4800), grace.steps.take(3).map { it.onsetTicks })
     }
 
     @Test
