@@ -46,7 +46,7 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
             repository.update { it.copy(dailyBudget = DailyBudget.MIN_15) }
 
             assertEquals(Settings(DailyBudget.MIN_15, updateCheckOn = false), repository.settings.first())
-            assertEquals(19, driver.count("setting"))
+            assertEquals(20, driver.count("setting"))
         }
 
     @Test
@@ -83,6 +83,18 @@ class SqlSettingsRepositoryAdapterTest : SettingsRepositoryPortContractTest() {
             val settings = SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first()
 
             assertEquals(emptySet(), settings.forgottenPianos)
+            assertEquals(null, settings.startKey)
+        }
+
+    @Test
+    fun anOutOfRangeStoredStartKeyReadsAsOff() =
+        runTest {
+            val driver = drivers.open()
+            for (unreadable in listOf("128", "-1", "note")) {
+                driver.exec("DELETE FROM setting WHERE key = 'start_key'")
+                driver.exec("INSERT INTO setting(profile_id, key, text_value) VALUES ('', 'start_key', '$unreadable')")
+                assertNull(SqlSettingsRepositoryAdapter(driver, Dispatchers.Unconfined).settings.first().startKey)
+            }
         }
 
     @Test

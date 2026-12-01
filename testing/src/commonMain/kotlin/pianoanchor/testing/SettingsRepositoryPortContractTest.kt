@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.DailyBudget
+import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Release
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.Strictness
@@ -26,6 +27,18 @@ private const val TWO_INCREMENTS_FROM_ONE = 3
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class SettingsRepositoryPortContractTest {
     protected abstract fun createSubject(): SettingsRepositoryPort
+
+    @Test
+    fun startKeyRoundTrips() =
+        runTest {
+            val repository = createSubject()
+            assertEquals(null, repository.settings.first().startKey)
+            val key = MidiNote.MIDDLE_C.number
+            repository.update { it.copy(startKey = key) }
+            assertEquals(key, repository.settings.first().startKey)
+            repository.update { it.copy(startKey = null) }
+            assertEquals(null, repository.settings.first().startKey)
+        }
 
     @Test
     fun forgottenPianosRoundTrip() =

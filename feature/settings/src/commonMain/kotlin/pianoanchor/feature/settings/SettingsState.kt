@@ -19,7 +19,12 @@ public data class SettingsState(
     val confirmingDelete: Boolean = false,
     val learnerDeleted: Boolean = false,
     val sync: SyncState = SyncState(),
+    val capturingStartKey: Boolean = false,
+    val startKeyNeedsPiano: Boolean = false,
 ) {
+    /** The saved shortcut, or null when it is off. */
+    val startKey: Int? get() = settings.startKey
+
     /** The last learner can't be deleted. */
     val canDeleteLearner: Boolean get() = learner != null && learners > 1
 }

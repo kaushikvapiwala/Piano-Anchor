@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteNames
 import pianoanchor.core.model.Release
 import pianoanchor.core.model.Settings
@@ -34,6 +35,7 @@ private const val LAST_UPDATE_CHECK = "last_update_check"
 private const val LATEST_RELEASE = "latest_release"
 private const val DISMISSED_UPDATE = "dismissed_update"
 private const val STRICTNESS = "strictness"
+private const val START_KEY = "start_key"
 private const val LAST_PIANO = "last_piano"
 private const val FORGOTTEN_PIANOS = "forgotten_pianos"
 private const val FORGOTTEN_PIANOS_SEPARATOR = "|"
@@ -108,6 +110,7 @@ public class SqlSettingsRepositoryAdapter(
                         queries.putDevice(LATEST_RELEASE, updated.latestRelease.stored())
                         queries.putDevice(DISMISSED_UPDATE, updated.dismissedUpdate ?: UNSET)
                         queries.putDevice(LAST_PIANO, updated.lastPiano.stored())
+                        queries.putDevice(START_KEY, updated.startKey.stored())
                         queries.putDevice(
                             FORGOTTEN_PIANOS,
                             updated.forgottenPianos.sorted().joinToString(FORGOTTEN_PIANOS_SEPARATOR),
@@ -166,6 +169,7 @@ private fun Map<String, String>.toSettings(): Settings {
                 defaults.strictness,
             ) { name -> Strictness.entries.firstOrNull { it.name == name } },
         lastPiano = this[LAST_PIANO]?.toPianoOrNull(),
+        startKey = this[START_KEY]?.toStartKeyOrNull(),
         forgottenPianos =
             this[FORGOTTEN_PIANOS].orEmpty().split(FORGOTTEN_PIANOS_SEPARATOR).filterTo(HashSet()) {
                 it.isNotBlank()
@@ -189,6 +193,13 @@ private fun Map<String, String>.toSettings(): Settings {
         sessionCompleted = read(SESSION_COMPLETED, defaults.sessionCompleted, String::toBooleanStrictOrNull),
         firstSyncDone = read(FIRST_SYNC_DONE, defaults.firstSyncDone, String::toBooleanStrictOrNull),
     )
+}
+
+private fun Int?.stored(): String = if (this == null) UNSET else toString()
+
+private fun String.toStartKeyOrNull(): Int? {
+    val note = toIntOrNull() ?: return null
+    return note.takeIf { it in MidiNote.RANGE }
 }
 
 private fun LocalDate?.stored(): String = if (this == null) UNSET else toString()
