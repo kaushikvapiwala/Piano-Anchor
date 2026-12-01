@@ -559,7 +559,7 @@ class CurriculumTest {
                 "grand-staff-turns-rests" to listOf("turn-taking", "echo", "rest-steps", "quiet-turns"),
                 "three-four-time" to listOf("waltz-in-c", "three-beat-steps"),
                 "hands-together-held" to listOf("steady-left", "steady-left-song", "held-bass", "ode-to-joy-held-bass"),
-                "g-and-f-chords" to listOf("three-chords", "change-on-the-beat"),
+                "g-and-f-chords" to listOf("three-chords", "change-on-the-beat", "change-and-sing"),
                 "melody-and-chords" to listOf("hold-and-sing", "lightly-row-with-chords", "ode-to-joy-with-chords"),
             )
         concepts.forEach { (skill, ids) ->

@@ -64,6 +64,8 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.ChordChange
+import pianoanchor.engine.lesson.ChordChangeSlip
 import pianoanchor.engine.lesson.LeftHandPulse
 import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.NoteLabels
@@ -207,6 +209,7 @@ public class PracticeViewModel(
     private var passage: Passage = passage
     private var needsTap = tapFirst
     private var leftHandLoop = false
+    private val chordPilot = lessonTry && Skills.G_AND_F_CHORDS.id in passage.skills
     private val handsPilot = lessonTry && Skills.HANDS_TOGETHER_HELD.id in passage.skills
     private val restPilot = lessonTry && Skills.GRAND_STAFF_TURNS_RESTS.id in passage.skills
 
@@ -656,6 +659,7 @@ public class PracticeViewModel(
                 latencyOffsetNanos = offsetNanos,
                 strictness = strictness,
                 pedalPresses = timed.pedalCount(),
+                gradeLength = !chordPilot,
             ),
         )
     }
@@ -881,9 +885,10 @@ public class PracticeViewModel(
         val cleanLoop = spot != null && attempt.band == Band.CLEAN
         val rest = restSlip(attempt)
         val left = leftHandSlip(attempt)
+        val chord = chordSlip(attempt)
         val next =
             if (spot == null) {
-                guidedWholeNext(attempt, rung, rest?.bar, left)
+                guidedWholeNext(attempt, rung, rest?.bar, left, chord)
             } else {
                 failedLoops = if (attempt.band == Band.CLEAN) 0 else failedLoops + 1
                 mutableState.update { it.withLoopCounted(attempt, offerFull = false) }
@@ -900,7 +905,7 @@ public class PracticeViewModel(
             }
 
             is GuidedNext.Loop -> {
-                armLoop(next.bars, next.loopRung, slipped = !cleanLoop, rest = rest, left = left)
+                armLoop(next.bars, next.loopRung, slipped = !cleanLoop, rest = rest, left = left, chord = chord)
             }
 
             is GuidedNext.Whole -> {
@@ -918,9 +923,10 @@ public class PracticeViewModel(
         rung: TempoRung,
         restBar: Int?,
         left: LeftHandSlip?,
+        chord: ChordChangeSlip?,
     ): GuidedNext {
-        val band = if (left != null) maxOf(attempt.band, Band.GOOD) else attempt.band
-        val slipBar = left?.bar ?: restBar
+        val band = if (left != null || chord != null) maxOf(attempt.band, Band.GOOD) else attempt.band
+        val slipBar = chord?.bar ?: left?.bar ?: restBar
         val bars =
             when {
                 band == Band.CLEAN -> null
@@ -928,7 +934,11 @@ public class PracticeViewModel(
                 else -> weakBars(attempt)
             }
         return GuidedRepair.afterTake(rung, band, bars).also {
-            if (it is GuidedNext.Loop) setGuidedLoop(it.bars, rung, left)
+            if (it is GuidedNext.Loop) {
+                val whole = passage
+                setGuidedLoop(it.bars, rung, left)
+                if (chord != null) passage = ChordChange.transition(whole, chord.onsetTicks)
+            }
         }
     }
 
@@ -970,6 +980,13 @@ public class PracticeViewModel(
         }
     }
 
+    private suspend fun chordSlip(attempt: Attempt): ChordChangeSlip? {
+        if (!chordPilot || spot != null) return null
+        return withContext(analysisDispatcher) {
+            WeakSpot.analyse(passage, attempt, strictness)?.let { ChordChange.firstSlip(passage, it) }
+        }
+    }
+
     private suspend fun weakBars(attempt: Attempt) =
         withContext(analysisDispatcher) { WeakSpot.of(passage, attempt, strictness) }
 
@@ -983,6 +1000,7 @@ public class PracticeViewModel(
         slipped: Boolean = true,
         rest: RestEntry? = null,
         left: LeftHandSlip? = null,
+        chord: ChordChangeSlip? = null,
     ) {
         val percent =
             rung.percent
@@ -991,7 +1009,10 @@ public class PracticeViewModel(
                     RunMode.PRACTICE,
                     ClimbBanner(ClimbStep.FixSpot(bars, rung), null).takeIf { slipped },
                 )
-        prepareRun(rung, if (slipped) RepairBanner.Slips(bars, percent, rest, left) else RepairBanner.OneMore(percent))
+        prepareRun(
+            rung,
+            if (slipped) RepairBanner.Slips(bars, percent, rest, left, chord) else RepairBanner.OneMore(percent),
+        )
     }
 
     /** The stuck card's "Slower": the loop one rung down, with the tries starting over. */

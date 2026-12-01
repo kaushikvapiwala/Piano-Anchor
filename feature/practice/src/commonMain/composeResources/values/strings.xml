@@ -282,4 +282,8 @@
     <string name="practice_repair_left_missed">Your left hand missed a beat in bar %1$s. Loop the left hand at %2$s %%.</string>
     <string name="practice_repair_both_hands">Play the same bar with both hands at %1$s %%.</string>
     <string name="results_obs_short_bass">Hold the low %1$s for its whole beat.</string>
+    <string name="practice_repair_chord_early">The %1$s chord came in early in bar %2$s.</string>
+    <string name="practice_repair_chord_late">The %1$s chord came in late in bar %2$s.</string>
+    <string name="practice_repair_chord_incomplete">The %1$s chord in bar %2$s was missing a note.</string>
+    <string name="practice_repair_chord_hesitation">You stopped before the change in bar %1$s. Keep the beat going.</string>
 </resources>

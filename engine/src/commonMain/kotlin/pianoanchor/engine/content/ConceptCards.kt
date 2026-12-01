@@ -172,11 +172,13 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.G_AND_F_CHORDS.id,
-                what =
-                    "G and F chords sit near C, and chord symbols are the letters " +
-                        "above a tune that name which one to play.",
-                why = "Those chords need the fewest finger moves between them, so you can change smoothly.",
-                how = "Read the letter above the music, play that chord and change on beat 1 of the bar.",
+                what = "A chord change moves your hand from one chord shape to the next, landing exactly on the beat.",
+                why =
+                    "Songs change chords on the beat; a late change makes the whole band, " +
+                        "or the whole song, stumble.",
+                how =
+                    "Look at the next chord before the change, move on the last beat, " +
+                        "and land all three notes together.",
                 whenMet = "Now, with the C chord known; most simple songs need only these three.",
             ),
             ConceptCard(

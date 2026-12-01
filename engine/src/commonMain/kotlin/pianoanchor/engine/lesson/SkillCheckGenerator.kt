@@ -14,7 +14,8 @@ import pianoanchor.engine.sight.pulseCheck
 /** Unfamiliar phrases and eligibility for later-day course checks. */
 public object SkillCheckGenerator {
     /** The skills that have a later-day check. */
-    public val checkable: List<String> = listOf(Skills.GRAND_STAFF_TURNS_RESTS.id, Skills.HANDS_TOGETHER_HELD.id)
+    public val checkable: List<String> =
+        listOf(Skills.GRAND_STAFF_TURNS_RESTS.id, Skills.HANDS_TOGETHER_HELD.id, Skills.G_AND_F_CHORDS.id)
 
     /** The stable check for [skillId] and [day], when a suitable phrase is available. */
     public fun passage(
@@ -24,19 +25,33 @@ public object SkillCheckGenerator {
         if (skillId !in checkable) return null
         val id = SkillChecks.idOf(skillId, day.toString())
         val seed = SessionComposer.seed(day, skillId)
-        return if (skillId == Skills.HANDS_TOGETHER_HELD.id) {
-            pulseCheck(seed).copy(
-                id = id,
-                title = "Keep a steady left hand",
-                skills = setOf(skillId),
-            )
-        } else {
-            firstRestPhrase(seed) { variant ->
-                SightReadingGenerator.restCheck(variant).copy(
+        return when (skillId) {
+            Skills.G_AND_F_CHORDS.id -> {
+                firstChordPhrase(seed) { variant ->
+                    SightReadingGenerator.passage(CHORD_SIGHT_LEVEL, variant).copy(
+                        id = id,
+                        title = "Change chords on the beat",
+                        skills = setOf(skillId),
+                    )
+                }
+            }
+
+            Skills.HANDS_TOGETHER_HELD.id -> {
+                pulseCheck(seed).copy(
                     id = id,
-                    title = "Keep the beat through a rest",
+                    title = "Keep a steady left hand",
                     skills = setOf(skillId),
                 )
+            }
+
+            else -> {
+                firstRestPhrase(seed) { variant ->
+                    SightReadingGenerator.restCheck(variant).copy(
+                        id = id,
+                        title = "Keep the beat through a rest",
+                        skills = setOf(skillId),
+                    )
+                }
             }
         }
     }
@@ -84,3 +99,13 @@ internal fun firstRestPhrase(
     }
     return null
 }
+
+private const val CHORD_SIGHT_LEVEL = 8
+
+internal fun firstChordPhrase(
+    seed: Long,
+    generate: (Long) -> Passage,
+): Passage? =
+    (0 until Tunables.SKILL_CHECK_SEED_TRIES).firstNotNullOfOrNull { offset ->
+        generate(seed + offset).takeIf(ChordChange::hasDownbeatChange)
+    }
