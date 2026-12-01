@@ -60,7 +60,7 @@ class WeekHighlightsTest {
         val stored = settings.settings.first()
         val lastDay = minOf(today, weekStart.plus(6, DateTimeUnit.DAY))
         val status = WeekStatusUseCase(attempts, learner, zone).load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks)
-        return if (pedal) of(weekStart, today, status.status) else of(weekStart, today, status.status, pedal = false)
+        return of(weekStart, today, status.status, pedal)
     }
 
     private var count = 0

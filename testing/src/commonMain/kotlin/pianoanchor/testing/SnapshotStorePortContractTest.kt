@@ -218,6 +218,7 @@ private val completeRun =
         hintLevel = HintLevel.DELAYED,
         hintShown = false,
         mode = RunMode.PERFORM,
+        pedalPresses = 2,
     )
 
 private val spotLoop =

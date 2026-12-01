@@ -24,7 +24,16 @@ class FakeInstrumentRepository : InstrumentRepositoryPort {
                     instrument
                 } else {
                     instrument.copy(
-                        sustainPedal = stored.sustainPedal,
+                        // A reused unstable id is a new piano: it takes the given setting.
+                        sustainPedal =
+                            if (isStableDeviceId(
+                                    instrument.deviceId,
+                                )
+                            ) {
+                                stored.sustainPedal
+                            } else {
+                                instrument.sustainPedal
+                            },
                         identity =
                             instrument.identity ?: stored.identity.takeIf { isStableDeviceId(instrument.deviceId) },
                         firstSeen = minOf(stored.firstSeen, instrument.firstSeen),
@@ -47,7 +56,7 @@ class FakeInstrumentRepository : InstrumentRepositoryPort {
         failIfFailing("setSustainPedal")
         instruments.update { all ->
             val stored = all[deviceId] ?: return@update all
-            all + (deviceId to stored.copy(sustainPedal = sustainPedal, updatedAt = at))
+            all + (deviceId to stored.copy(sustainPedal = sustainPedal, updatedAt = maxOf(stored.updatedAt, at)))
         }
     }
 

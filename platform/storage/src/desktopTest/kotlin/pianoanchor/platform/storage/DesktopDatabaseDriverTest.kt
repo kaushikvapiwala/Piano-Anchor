@@ -411,6 +411,26 @@ class DesktopDatabaseDriverTest {
                 assertEquals(true, piano?.sustainPedal)
             }
         }
+
+    @Test
+    fun migration16To17ReadsOldAttemptsWithNoPedalPresses() =
+        runTest {
+            file.parentFile.mkdirs()
+            File("src/commonMain/sqldelight/databases/16.db").copyTo(file)
+            JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+                old.exec("INSERT INTO profile(id, name, created_at_ms, active) VALUES ('me', 'Me', 0, 1)")
+                old.exec(
+                    "INSERT INTO attempt(id, passage_id, device_id, started_at_ms, duration_nanos, step_count, " +
+                        "wrong_notes, incomplete_chords, accuracy, band, profile_id) " +
+                        "VALUES ('a-1', 'c-d-e', 'usb-1', 1000, 1, 1, 0, 0, 1.0, 'CLEAN', 'me')",
+                )
+                old.exec("PRAGMA user_version = 16")
+            }
+            createPianoAnchorDatabaseDriver(file).use { driver ->
+                val attempt = SqlAttemptRepositoryAdapter(driver, Dispatchers.Unconfined).get("a-1")
+                assertEquals(0, attempt?.pedalPresses)
+            }
+        }
 }
 
 // EXPLAIN QUERY PLAN rows are (id, parent, notused, detail).

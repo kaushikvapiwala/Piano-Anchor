@@ -61,7 +61,7 @@ public object Grader {
      * Builds the [Attempt] of a completed run of [passage]. [events] must end with [PassageComplete] (else
      * [IllegalArgumentException]); their timestamps are rebased so [startedAtNanos], the first NoteOn's onset, becomes
      * 0, and so are those of [playedNotes] (stored with the attempt). [startedAt] is the wall clock at that note.
-     * The band is graded under [strictness].
+     * The band is graded under [strictness]. [pedalPresses] is the run's sustain-pedal press count, stored as given.
      */
     public fun attempt(
         id: String,
@@ -72,6 +72,7 @@ public object Grader {
         events: List<MatchEvent>,
         playedNotes: List<PlayedNote> = emptyList(),
         strictness: StrictnessProfile = Strictness.STANDARD.profile(),
+        pedalPresses: Int = 0,
     ): Attempt {
         val complete = events.lastOrNull()
         require(complete is PassageComplete) { "a graded run must end with PassageComplete, got $complete" }
@@ -92,6 +93,7 @@ public object Grader {
             events = events.map { it.shiftedBy(-startedAtNanos) },
             tempoBpm = null,
             playedNotes = playedNotes.map { it.shiftedBy(-startedAtNanos) },
+            pedalPresses = pedalPresses,
         )
     }
 
@@ -103,7 +105,7 @@ public object Grader {
      * [Attempt.durationNanos] is when the last key came up (0 if before tick 0). [latencyOffsetNanos] (null means none,
      * as for attempts stored before the link delay was measured) is subtracted from the notes' times before they are
      * analysed; the attempt stores it and the notes as played. [strictness] sets the early/late tolerance and the
-     * bands.
+     * bands. [pedalPresses] is the run's sustain-pedal press count, stored as given.
      */
     public fun timedAttempt(
         id: String,
@@ -114,6 +116,7 @@ public object Grader {
         notes: List<PlayedNote>,
         latencyOffsetNanos: Long? = null,
         strictness: StrictnessProfile = Strictness.STANDARD.profile(),
+        pedalPresses: Int = 0,
     ): Attempt {
         val corrected = LatencyCalibration.corrected(notes, latencyOffsetNanos)
         val findings =
@@ -143,6 +146,7 @@ public object Grader {
             tempoBpm = bpm,
             playedNotes = notes,
             latencyOffsetNanos = latencyOffsetNanos,
+            pedalPresses = pedalPresses,
         )
     }
 

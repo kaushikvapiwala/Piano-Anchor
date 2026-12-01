@@ -51,7 +51,7 @@ public class SongsViewModel(
     private val zone: TimeZone,
     private val instruments: InstrumentRepositoryPort,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SongsState())
+    private val mutableState = MutableStateFlow(SongsState(piano = autoConnect.state.value.ready))
     private val player = TakePlayer(tone, viewModelScope)
     public val state: StateFlow<SongsState> = mutableState.asStateFlow()
 

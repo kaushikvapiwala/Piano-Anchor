@@ -73,7 +73,7 @@ public class WeekHighlights(
         weekStart: LocalDate,
         today: LocalDate,
         week: WeekStatus,
-        pedal: Boolean = true,
+        pedal: Boolean,
     ): WeekHighlightsView {
         val history = attempts.passageHistories(Curriculum.passages)
         val placed = learner.placedSkills()

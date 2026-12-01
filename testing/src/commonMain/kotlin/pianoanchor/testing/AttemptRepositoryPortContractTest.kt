@@ -57,6 +57,7 @@ abstract class AttemptRepositoryPortContractTest {
         spot: BarRange? = null,
         durationNanos: Long = 3_000,
         events: List<MatchEvent> = this.events,
+        pedalPresses: Int = 0,
     ) = Attempt(
         id = id,
         passageId = passageId,
@@ -76,6 +77,7 @@ abstract class AttemptRepositoryPortContractTest {
         hintShown = hintShown,
         mode = mode,
         spot = spot,
+        pedalPresses = pedalPresses,
     )
 
     private suspend fun AttemptRepositoryPort.countBefore(
@@ -96,6 +98,15 @@ abstract class AttemptRepositoryPortContractTest {
             val attempt = attempt("a-1", startedAtSeconds = 1_000)
             repository.save(attempt)
             assertEquals(attempt, repository.get("a-1"))
+        }
+
+    @Test
+    fun pedalPressesRoundTrip() =
+        runTest {
+            val repository = createSubject()
+            val pressed = attempt("a-1", startedAtSeconds = 1_000, pedalPresses = PRESSES)
+            repository.save(pressed)
+            assertEquals(pressed, repository.get("a-1"))
         }
 
     @Test
@@ -723,3 +734,5 @@ private const val TEMPO_C = 68
 private const val TEMPO_D = 80
 private const val TEMPO_E = 64
 private const val SECONDS_APART = 1_000L
+
+private const val PRESSES = 3

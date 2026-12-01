@@ -78,6 +78,8 @@ internal class AttemptDto(
     val hintShown: Boolean,
     val mode: String,
     val spot: BarRangeDto?,
+    // The snapshot format is unchanged: the app has not launched, so no snapshot without this field exists.
+    val pedalPresses: Int,
 )
 
 @Serializable
@@ -244,6 +246,7 @@ internal fun Attempt.toDto() =
         hintShown,
         mode.name,
         spot?.let { BarRangeDto(it.first, it.last) },
+        pedalPresses,
     )
 
 private fun AttemptDto.toModel() =
@@ -267,6 +270,7 @@ private fun AttemptDto.toModel() =
         hintShown = hintShown,
         mode = RunMode.valueOf(mode),
         spot = spot?.let { BarRange(it.first, it.last) },
+        pedalPresses = pedalPresses,
     )
 
 private fun MatchEvent.toDto(): EventDto =
