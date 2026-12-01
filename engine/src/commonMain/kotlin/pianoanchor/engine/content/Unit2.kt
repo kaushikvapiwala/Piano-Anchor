@@ -71,6 +71,23 @@ internal val UNIT_2: CurriculumUnit =
                     rights = exerciseRights("the left hand answering the right, an octave lower"),
                 ),
                 builtinPassage(
+                    id = "rest-steps",
+                    title = "Rest steps",
+                    notes = "C4q E4q rq G4q | E4q rq C4h",
+                    tempoBpm = 66,
+                    skills = setOf(Skills.GRAND_STAFF_TURNS_RESTS.id),
+                    rights = exerciseRights("counting the beat through a rest"),
+                ),
+                chordPassage(
+                    id = "quiet-turns",
+                    title = "Quiet turns",
+                    right = "C4q D4q E4q rq | rw | E4q rq G4q rq | rw",
+                    left = "rw | G3q rq E3q rq | rw | C3q D3q C3h",
+                    tempoBpm = 72,
+                    skills = setOf(Skills.GRAND_STAFF_TURNS_RESTS.id),
+                    rights = exerciseRights("taking turns between the two hands with rests"),
+                ),
+                builtinPassage(
                     id = "waltz-in-c",
                     title = "Waltz in C",
                     notes =

@@ -68,7 +68,12 @@ internal object TryChecks {
             Skills.SOFT_AND_LOUD.id to TryCheck.SoftThenLoud(MIDDLE_C),
             Skills.LH_C_POSITION.id to TryCheck.PlayKey(C_BELOW_MIDDLE_C, lit = true),
             Skills.BASS_CLEF_WHOLE_NOTE.id to TryCheck.Hold(C_BELOW_MIDDLE_C, clicks = 4, bpm = BEATS_PER_MINUTE),
-            Skills.GRAND_STAFF_TURNS_RESTS.id to passage(Skills.GRAND_STAFF_TURNS_RESTS),
+            Skills.GRAND_STAFF_TURNS_RESTS.id to
+                TryCheck.Passage(
+                    "builtin:rest-steps",
+                    usePassageId = "builtin:quiet-turns",
+                    tapFirst = true,
+                ),
             Skills.THREE_FOUR_TIME.id to passage(Skills.THREE_FOUR_TIME),
             Skills.HANDS_TOGETHER_HELD.id to passage(Skills.HANDS_TOGETHER_HELD),
             Skills.C_CHORD.id to TryCheck.Chord(setOf(60, 64, 67)),

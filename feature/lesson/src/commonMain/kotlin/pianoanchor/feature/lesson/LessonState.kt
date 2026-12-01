@@ -73,11 +73,14 @@ public data class LessonState(
     /** The concept card's looping animation, or null while its unit has none. */
     val scene: CardScene? get() = Curriculum.scene(skill.id)
 
-    /** The concept's first passage, played in the Use step. */
+    /** The concept's passage for Use. */
     val usePassage: Passage? get() = usePassageOf(skill.id)
 
     /** True when the Try is the Use step's passage: there is no separate Try step. */
-    val tryMergedIntoUse: Boolean get() = check is TryCheck.Passage
+    val tryMergedIntoUse: Boolean get() = check is TryCheck.Passage && guidedTry == null
+
+    /** The passage for a separate guided Try step. */
+    val guidedTry: TryCheck.Passage? get() = (check as? TryCheck.Passage)?.takeIf { it.usePassageId != null }
 
     /**
      * The keys that glow in the accent: the expected key of a Try that lights it (a lit key or a sequence), and of
@@ -94,11 +97,17 @@ public data class LessonState(
         }
 }
 
-/** The first passage of the course concept [skillId], played in its Use step; null when it has none. */
-internal fun usePassageOf(skillId: String): Passage? = Curriculum.passages.firstOrNull { skillId in it.skills }
+/** The Use passage for [skillId], falling back to the first tagged passage. */
+internal fun usePassageOf(skillId: String): Passage? {
+    val useId = (Curriculum.tryCheck(skillId) as? TryCheck.Passage)?.usePassageId
+    return useId?.let(Curriculum::passage) ?: Curriculum.passages.firstOrNull { skillId in it.skills }
+}
 
 /** Where a [LessonViewModel] asks the host to go: the Use step's Practice, the next lesson, or back to Today. */
 public enum class LessonExit {
+    /** Open Practice for a separate guided Try step. */
+    TRY_IT,
+
     /** Open Practice on the concept's passage (the Use step). */
     PLAY_IT,
 
