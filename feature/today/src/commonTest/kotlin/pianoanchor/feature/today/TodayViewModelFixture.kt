@@ -125,4 +125,10 @@ abstract class TodayViewModelFixture {
             pedalPresses = pedalPresses,
         ),
     )
+
+    /** A clean unaided wait-mode run of every passage: every course concept is passed and no Lesson card is offered. */
+    protected suspend fun passTheWholeCourse(date: String = "2026-11-10") =
+        Curriculum.passages.forEachIndexed { i, passage ->
+            playedOn(date, "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
+        }
 }

@@ -41,7 +41,13 @@ class SongsScreenScreenshotTest {
     ): Pair<String, PassageHistory> {
         val passage = checkNotNull(Curriculum.passage("builtin:$id"))
         val tempos = rungs.mapNotNull { it.bpm(passage) }.toSet()
-        return passage.id to PassageHistory(Instant.fromEpochSeconds(1), tempos, cleanWait = true)
+        return passage.id to
+            PassageHistory(
+                Instant.fromEpochSeconds(1),
+                tempos,
+                cleanWait = true,
+                firstCleanRun = Instant.fromEpochSeconds(1),
+            )
     }
 
     private val history =

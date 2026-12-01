@@ -51,6 +51,24 @@ class SessionFlowScreenTest {
         }
 
     @Test
+    fun theBetweenCardNamesTheSongsReason() =
+        runComposeUiTest {
+            val song = SessionStep.Practise(Card.Song(passage, TempoRung.P70, 6, reason = Skills.MELODY_AND_CHORDS), 6)
+            val state = SessionFlowState(listOf(steps[0], song), 0, Between(song, 7, false), pedalHint = true)
+            setContent { PianoAnchorTheme { SessionFlowScreen(state, SessionFlowActions(), reduceMotion = true) } }
+
+            onNodeWithText("Puts your lesson into music: Melody plus chords.").assertIsDisplayed()
+        }
+
+    @Test
+    fun noReasonNoLine() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { SessionFlowScreen(between(), SessionFlowActions(), reduceMotion = true) } }
+
+            onNodeWithText("Puts your lesson into music", substring = true).assertDoesNotExist()
+        }
+
+    @Test
     fun theBetweenCardNamesTheNextStepAndPausesAndResumes() =
         runComposeUiTest {
             var state by mutableStateOf(between())

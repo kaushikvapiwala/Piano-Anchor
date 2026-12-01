@@ -38,7 +38,7 @@ class SessionComposerMemoryTest {
 
     private fun song(
         lastPlayed: Instant,
-        firstClean: Instant? = null,
+        firstClean: Instant? = Instant.fromEpochSeconds(1),
         cleanMemory: List<Instant> = emptyList(),
         lastMemory: Instant? = null,
     ): Card.Song =
@@ -52,6 +52,8 @@ class SessionComposerMemoryTest {
                         PassageHistory(
                             lastPlayed,
                             top,
+                            cleanWait = true,
+                            firstCleanUnaidedWait = Instant.fromEpochSeconds(1),
                             firstCleanRun = firstClean,
                             cleanMemoryRuns = cleanMemory,
                             lastMemoryRun = lastMemory,

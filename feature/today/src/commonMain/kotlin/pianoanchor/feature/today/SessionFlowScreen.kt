@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.BarRange
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.session.Card
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.leave_keep
 import pianoanchor.feature.today.resources.leave_leave
@@ -65,6 +66,7 @@ import pianoanchor.feature.today.resources.session_pause
 import pianoanchor.feature.today.resources.session_resume
 import pianoanchor.feature.today.resources.session_seconds_description
 import pianoanchor.feature.today.resources.session_skip_step
+import pianoanchor.feature.today.resources.session_song_reason
 import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.rememberReduceMotion
 
@@ -136,6 +138,13 @@ private fun BetweenCard(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                // Not in the live region: the title already announces the step.
+                (between.next.card as? Card.Song)?.reason?.let { reason ->
+                    Text(
+                        stringResource(Res.string.session_song_reason, reason.title),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val pauseLabel =
                         stringResource(if (between.paused) Res.string.session_resume else Res.string.session_pause)
