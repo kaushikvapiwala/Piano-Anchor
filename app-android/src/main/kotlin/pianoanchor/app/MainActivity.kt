@@ -395,6 +395,8 @@ private fun Navigation(
         is Destination.Monitor -> {
             MonitorRoute(
                 check = current.check,
+                // Consumed once: coming back from Practice or Calibrate must not run the check again.
+                onCheckStarted = { go(Destination.Monitor(from = current.from)) },
                 onBack = { go(current.from) },
                 onPractice = { go(Destination.Practice(it, from = current)) },
                 onCalibrate = { go(Destination.Calibrate(it, returnTo = current)) },
@@ -539,6 +541,7 @@ private fun OnboardingNavigation(
     } else {
         MonitorRoute(
             check = null,
+            onCheckStarted = {},
             onBack = { go((current as Destination.OnboardingPianos).onboarding) },
             // No way out of the onboarding but back: it must be finished first.
             onPractice = null,
@@ -1167,6 +1170,7 @@ private class RouteViewModelStoreOwner : ViewModelStoreOwner {
 @Composable
 private fun MonitorRoute(
     check: MidiDevice?,
+    onCheckStarted: () -> Unit,
     onBack: () -> Unit,
     onPractice: ((MidiDevice) -> Unit)?,
     onCalibrate: ((MidiDevice) -> Unit)?,
@@ -1174,9 +1178,15 @@ private fun MonitorRoute(
 ) {
     val state by viewModel.state.collectAsState()
     // Coming back from practice: reopen the piano the monitor closed for it.
-    LaunchedEffect(viewModel) { viewModel.setDeviceOpen(true) }
+    // With a piano to check, the check opens it itself: reopening the old one first would be a second reader.
+    LaunchedEffect(viewModel) { if (check == null) viewModel.setDeviceOpen(true) }
     // Today's "Use <piano>" chip opens Pianos with the piano to check; leaving ends the check.
-    LaunchedEffect(viewModel, check) { check?.let(viewModel::checkPiano) }
+    LaunchedEffect(viewModel, check) {
+        check?.let {
+            viewModel.checkPiano(it)
+            onCheckStarted()
+        }
+    }
     DisposableEffect(viewModel) { onDispose { viewModel.cancelCheck() } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

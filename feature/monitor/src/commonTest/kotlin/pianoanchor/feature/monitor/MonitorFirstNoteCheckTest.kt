@@ -2,8 +2,10 @@ package pianoanchor.feature.monitor
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,6 +19,7 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.MidiTransport
+import pianoanchor.core.model.NoteOn
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.midi.AutoConnectState
@@ -255,5 +258,74 @@ class MonitorFirstNoteCheckTest {
 
             assertNull(vm.state.value.check)
             assertEquals(wired, vm.state.value.selected)
+        }
+
+    @Test
+    fun `leaving right after the note still remembers the piano`() =
+        runTest(dispatcher) {
+            listBoth()
+            val vm = monitor()
+            vm.checkPiano(wired)
+            runCurrent()
+            piano.press(MidiNote(60))
+            runCurrent()
+
+            vm.setDeviceOpen(false)
+            runCurrent()
+
+            assertEquals(wired, settings.settings.first().lastPiano)
+        }
+
+    @Test
+    fun `choosing another piano right after the note still remembers the first`() =
+        runTest(dispatcher) {
+            listBoth()
+            val vm = monitor()
+            vm.checkPiano(wired)
+            runCurrent()
+            piano.press(MidiNote(60))
+            runCurrent()
+            vm.select(ble)
+            runCurrent()
+
+            assertEquals(wired, settings.settings.first().lastPiano)
+        }
+
+    @Test
+    fun `checking the piano that is already open keeps one reader`() =
+        runTest(dispatcher) {
+            listBoth()
+            val counting = CountingInput(piano)
+            val vm = monitor(counting)
+            vm.select(wired)
+            runCurrent()
+            vm.checkPiano(wired)
+            runCurrent()
+            vm.checkPiano(ble)
+            runCurrent()
+            vm.checkPiano(wired)
+            runCurrent()
+
+            assertEquals(1, counting.mostOpen)
+            vm.cancelCheck()
+        }
+
+    @Test
+    fun `a note that arrives with the session opening confirms`() =
+        runTest(dispatcher) {
+            listBoth()
+            val eager =
+                object : MidiInputPort by piano {
+                    override fun events(device: MidiDevice): Flow<MidiEvent> =
+                        flow {
+                            emit(NoteOn(clock.nowNanos(), 0, MidiNote(60), 90))
+                            awaitCancellation() // a flow that ended would count as a drop and reopen at once
+                        }
+                }
+            val vm = monitor(eager)
+            vm.checkPiano(wired)
+            runCurrent()
+
+            assertEquals(PianoCheck.Confirmed(wired), vm.state.value.check)
         }
 }

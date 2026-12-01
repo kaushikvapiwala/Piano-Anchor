@@ -107,9 +107,19 @@ public class MonitorViewModel(
     }
 
     /** Shows [device]'s messages from now on, with a fresh log; stops (but keeps) a running recording. */
-    public fun select(device: MidiDevice) {
+    public fun select(device: MidiDevice): Unit = open(device, check = false)
+
+    /**
+     * Opens [device]'s session. The previous session is closed before the new one opens (an input has one reader).
+     * With [check], the first-note check is armed before the session starts, so no first note can be missed.
+     */
+    private fun open(
+        device: MidiDevice,
+        check: Boolean,
+    ) {
         cancelCheck()
-        session?.cancel()
+        val previous = session
+        previous?.cancel()
         released = null
         selectedAtNanos = clock.nowNanos()
         mutableState.update {
@@ -122,7 +132,19 @@ public class MonitorViewModel(
                 instrument = null,
             )
         }
-        session = viewModelScope.launch { monitor(device) }
+        if (check) {
+            mutableState.update { it.copy(check = PianoCheck.Waiting(device)) }
+            checkTimer =
+                viewModelScope.launch {
+                    delay(Tunables.FIRST_NOTE_CHECK_MS)
+                    mutableState.update { it.copy(check = PianoCheck.NoNotes(device)) }
+                }
+        }
+        session =
+            viewModelScope.launch {
+                previous?.join()
+                monitor(device)
+            }
     }
 
     /**
@@ -148,16 +170,7 @@ public class MonitorViewModel(
      * remembers it with `autoConnect.use` on its first Note On, or ends as [PianoCheck.NoNotes] after
      * `Tunables.FIRST_NOTE_CHECK_MS`. A remembered piano is only selected, never re-checked.
      */
-    public fun checkPiano(device: MidiDevice) {
-        select(device)
-        if (device.id == state.value.lastPiano?.id) return
-        mutableState.update { it.copy(check = PianoCheck.Waiting(device)) }
-        checkTimer =
-            viewModelScope.launch {
-                delay(Tunables.FIRST_NOTE_CHECK_MS)
-                mutableState.update { it.copy(check = PianoCheck.NoNotes(device)) }
-            }
-    }
+    public fun checkPiano(device: MidiDevice): Unit = open(device, check = device.id != state.value.lastPiano?.id)
 
     /** Ends the first-note check without remembering anything. */
     public fun cancelCheck() {
@@ -169,9 +182,10 @@ public class MonitorViewModel(
     private fun confirm(device: MidiDevice) {
         checkTimer?.cancel()
         mutableState.update { it.copy(check = PianoCheck.Confirmed(device)) }
+        // Not tied to the check: leaving Pianos right after the note must not cancel the save.
+        viewModelScope.launch { autoConnect.use(device) }
         checkTimer =
             viewModelScope.launch {
-                autoConnect.use(device)
                 delay(CONFIRMED_SHOWN_MS)
                 mutableState.update { it.copy(check = null) }
             }
