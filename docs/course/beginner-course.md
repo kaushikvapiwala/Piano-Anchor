@@ -223,7 +223,8 @@ Unit 7.
 
 No pedal: on a piano set to No pedal, concepts 34-36 are skipped (they stay unpassed, and a pedal-free take never
 passes them) and 37 opens Unit 7. Amazing Grace passes 37 too, so a learner with a pedal never sees it as a separate
-lesson. When the piano has a pedal again, 34-36 come back as the next lessons in course order; all other progress is kept.
+lesson. When the piano has a pedal again, 34-36 come back as the next lessons in course order; all other progress is kept. The setting of the piano in use decides (the Ready piano); with none Ready it is the piano
+seen last, and with none stored the pedal is assumed.
 
 ### Unit 7: Scales with thumb-under (the thumb passes under the hand; closes course 2)
 | # | Concept | Why here | Try |

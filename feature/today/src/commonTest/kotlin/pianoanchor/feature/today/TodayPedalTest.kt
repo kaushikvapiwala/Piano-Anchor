@@ -13,6 +13,7 @@ import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.session.Card
+import pianoanchor.testing.FakeInstrumentRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -155,6 +156,7 @@ class TodayPedalTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 )
             runCurrent()
             assertEquals(0, open)

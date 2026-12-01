@@ -15,6 +15,7 @@ import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.UpdateCheckPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +59,7 @@ class TodayUpdateCheckTest : TodayViewModelFixture() {
                 updateCheck,
                 INSTALLED,
                 SessionProgress(settings),
+                FakeInstrumentRepository(),
             )
             runCurrent()
             assertEquals(0, updateCheck.calls)
@@ -84,6 +86,7 @@ class TodayUpdateCheckTest : TodayViewModelFixture() {
                 leaving,
                 INSTALLED,
                 SessionProgress(settings),
+                FakeInstrumentRepository(),
             )
             runCurrent()
             assertEquals(yesterday, settings.settings.first().lastUpdateCheck)
@@ -114,6 +117,7 @@ class TodayUpdateCheckTest : TodayViewModelFixture() {
                 updateCheck,
                 INSTALLED,
                 SessionProgress(settings),
+                FakeInstrumentRepository(),
             )
             runCurrent()
             assertEquals(0, updateCheck.calls)
