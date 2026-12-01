@@ -14,7 +14,7 @@ private const val G_WALTZ = "G2q [B2 D3]q [B2 D3]q"
 private const val C_WALTZ = "C3q [E3 G3]q [E3 G3]q"
 
 /** One 3/4 bar of waltz bass on D7 (D, then F sharp and C). */
-private const val D7_WALTZ = "D3q [F#3 C4]q [F#3 C4]q"
+private const val D7_WALTZ = "D3q [C3 F#3]q [C3 F#3]q"
 
 /** One 3/4 bar of waltz bass on F (F, then A and C). */
 private const val F_WALTZ = "F2q [A2 C3]q [A2 C3]q"

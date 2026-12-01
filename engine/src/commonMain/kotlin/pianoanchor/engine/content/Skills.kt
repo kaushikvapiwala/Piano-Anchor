@@ -195,6 +195,20 @@ public object Skills {
     public val WALTZ_SONG: Skill =
         Skill("waltz-song", "A song with a waltz bass", setOf(WALTZ_BASS.id, G_AND_D7_CHORDS.id))
 
+    /** A tune that starts before beat 1: the short bar at the start is the pickup. */
+    public val PICKUP: Skill =
+        Skill("pickup", "The pickup", setOf(BARS_AND_COUNTING.id, EIGHTH_NOTES.id, WALTZ_SONG.id))
+
+    /** 6/8 has six eighths a bar, felt as two big beats of three. */
+    public val SIX_EIGHT: Skill = Skill("six-eight", "6/8: two big beats", setOf(DOTTED_QUARTER.id, PICKUP.id))
+
+    /** In 6/8, a quarter then an eighth fills one big beat: long, short. */
+    public val SIX_EIGHT_SWING: Skill = Skill("six-eight-swing", "Long-short in 6/8", setOf(SIX_EIGHT.id))
+
+    /** Playing Silent Night in 6/8 over held chords. */
+    public val SIX_EIGHT_SONG: Skill =
+        Skill("six-eight-song", "A song in 6/8", setOf(SIX_EIGHT_SWING.id, HAND_SHIFT.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

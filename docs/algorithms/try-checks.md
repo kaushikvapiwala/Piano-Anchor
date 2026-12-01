@@ -1,6 +1,6 @@
 # Try checks
 
-Each of the 51 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
+Each of the 55 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
 every C, hold a note for two clicks. `TryRun` in the engine's lesson package turns live note events into progress for
 the lesson screen and, later, review quizzes. It is pure and immutable: every event returns the next run. The check
 data (`TryCheck`) is in `core/model`; the table of checks is `TryChecks.kt` in the engine's content package, read
@@ -134,7 +134,9 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | low-ledger-notes | play C2, not lit |
 | inversions | the C chord in first inversion, E3 G3 C4 together (`Chord`) |
 | broken-chords | C3 G3 E3 G3 evenly at 60 BPM (`EvenSequence`) |
-| the fourteen piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell) |
+| six-eight | C4 on four dotted quarters (`Rhythm`, 90 quarter-note BPM, a dotted-quarter pulse of 60) |
+| six-eight-swing | C4 in quarter, eighth, quarter, eighth, then a dotted quarter (`Rhythm`, 90 quarter-note BPM) |
+| the sixteen passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 

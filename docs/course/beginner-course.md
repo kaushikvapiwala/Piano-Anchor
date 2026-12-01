@@ -300,21 +300,25 @@ bass needs broken chords and 3/4; the song needs the waltz bass and the G and D7
 Passages: Three ways to stack C, Broken C, F and G (4/4, 60 BPM) and Waltz in the bass (3/4, 72 BPM), all original
 exercises, and Daisy Bell (3/4, 88 BPM, key of G, public domain: words and music by Harry Dacre, published 1892, and
 Dacre died in 1922; the first two phrases plus a closing phrase of our own, and the waltz bass on G, C and D7, are our
-own arrangement). Out of scope here: a sight-reading level and a placement piece for Unit 9.
+own arrangement). Sight-reading level 16 and Daisy Bell as the placement test's tenth piece are done.
 
-### Unit 10: Pickups and 6/8 (reading; draft until its grill, issue 425)
-| # | Concept | What it is |
-|---|---|---|
-| 52 | The pickup | A tune that starts before beat 1. |
-| 53 | 6/8 | Two big beats of three eighths each. |
-| 54 | Quarter-eighth in 6/8 | The long-short swing. |
-| 55 | A song in 6/8 | Silent Night (Gruber, 1818). |
+### Unit 10: Pickups and 6/8 (reading)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 52 | The pickup | Many songs begin on an upbeat, like a breath before the first strong word. | Up-beat start, played in Use (no separate Try). |
+| 53 | 6/8: two big beats | Music in 6/8 rocks or rolls in twos instead of marching in fours. | C4 on four dotted quarters. |
+| 54 | Long-short in 6/8 | This lilt is the sound of most 6/8 tunes. | C4 as quarter, eighth, quarter, eighth, then a dotted quarter. |
+| 55 | A song in 6/8 | It puts 6/8's long-short lilt into a slow song. | Silent Night, played in Use (no separate Try). |
 
-The pickup is practised in its own exercise and in Amazing Grace. Prerequisites: the pickup needs bars and counting and
-eighth notes; 6/8 needs eighth notes and the dotted quarter; quarter-eighth needs 6/8; the song needs the pickup and
-quarter-eighth. Engine note: pickup bars are not supported today (see Amazing Grace), so this unit's spec includes that
-work (issues 423 and 424). The engine also needs 6/8 beat handling, which issue 344 already defines as two
-dotted-quarter pulses.
+Prerequisites: the pickup needs bars and counting, eighth notes and the song with a waltz bass; 6/8 needs the dotted
+quarter and the pickup; long-short needs 6/8; the song needs long-short and the shifting skill.
+
+Passages: Up-beat start (4/4 with a one-beat pickup, 72 BPM), Two big beats and Long, short in six (6/8, 72 BPM), all
+original exercises, and Silent Night (6/8, 72 BPM, public domain: music by Franz Xaver Gruber, 1818, words by Joseph
+Mohr, 1816; Gruber died in 1863; the simplified melody and the held left-hand chords on C, F and G are our own
+arrangement). The 6/8 Try checks use 90 quarter-note BPM, a dotted-quarter pulse of 60. Practice's count-in already
+counts in the pulses of the metre (two in 6/8, issue 344). Sight-reading level 17 and Silent Night as the placement
+test's eleventh piece are done. Out of scope here: card scenes.
 
 ### Unit 11: Lead sheets (harmony; closes course 3; draft until its grill, issue 428)
 | # | Concept | What it is |
@@ -330,7 +334,7 @@ position; the key of F needs sharps and flats and the key of G; A minor needs th
 needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
 chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
 
-Follow-ups: sight-reading levels 16 to 18 and a placement piece for units 9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
+Follow-ups: sight-reading level 18 and a placement piece for unit 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
 ## Course 4
 

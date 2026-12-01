@@ -9,6 +9,7 @@ import pianoanchor.core.model.Step
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.FOUR_FOUR
+import pianoanchor.engine.content.SIX_EIGHT
 import pianoanchor.engine.content.THREE_FOUR
 import pianoanchor.engine.content.exerciseRights
 import kotlin.math.abs
@@ -42,6 +43,8 @@ private const val D7_BAR = 2
 private const val PEDAL_LEVEL = 13
 private const val SCALE_LEVEL = 14
 private const val SHIFT_LEVEL = 15
+private const val WALTZ_LEVEL = 16
+private const val SIX_EIGHT_LEVEL = 17
 
 /** The eight white keys C4 to C5 that level 14 walks along, and the first index above G4 (the A). */
 private val C_SCALE_KEYS = listOf(60, 62, 64, 65, 67, 69, 71, 72)
@@ -134,6 +137,29 @@ private val D7_SHORTCUT = listOf(42, 48, 50)
 private val G_CHORD_TONES = setOf(7, 11, 2)
 private val D7_TONES = setOf(9, 0, 2)
 
+/**
+ * Level 16's waltz bass chords: the root on beat 1, then the upper notes twice (G2 B2 D3; D3 C3 F#3 for D7), all
+ * below middle C so the engraving keeps them on the bass staff.
+ */
+private const val G_WALTZ_ROOT = 43
+private val G_WALTZ_UPPER = listOf(47, 50)
+private const val D7_WALTZ_ROOT = 50
+private val D7_WALTZ_UPPER = listOf(48, 54)
+
+/** Level 16's rhythm cells: level 6's 3/4 cells without the rest. */
+private val CELLS_WALTZ = CELLS_THREE_FOUR.filter { cell -> cell.none { it < 0 } }
+
+/** Level 17's cells in 6/8 (a quarter is 960 ticks, a bar 2880). Only the two long ones may close the phrase. */
+private val CELLS_SIX_EIGHT =
+    listOf(
+        listOf(DOTTED_QUARTER, DOTTED_QUARTER),
+        listOf(QUARTER, EIGHTH, DOTTED_QUARTER),
+        listOf(DOTTED_QUARTER, QUARTER, EIGHTH),
+        listOf(QUARTER, EIGHTH, QUARTER, EIGHTH),
+        listOf(DOTTED_HALF),
+    )
+private val SIX_EIGHT_CLOSERS = listOf(CELLS_SIX_EIGHT[0], CELLS_SIX_EIGHT[4])
+
 /** The held left-hand notes of level 7. */
 private val HELD_NOTES = listOf(48, 55)
 
@@ -154,16 +180,20 @@ private fun cells(level: Int) =
         else -> CELLS_LEVEL_3
     }
 
-/** Fills each bar from a rhythm cell; the last bar takes one with no rest whose last note is its longest. */
+/**
+ * Fills each bar from a rhythm cell; the last bar takes one of [closers] (by default the cells with no rest whose last
+ * note is their longest).
+ */
 private fun slots(
     barTicks: Int,
     random: Random,
     rhythmCells: List<List<Int>>,
+    closers: List<List<Int>> = rhythmCells.filter { cell -> cell.none { it < 0 } && cell.last() == cell.max() },
 ): List<Slot> =
     (0 until Tunables.SIGHT_BARS).flatMap { bar ->
         val pool =
             if (bar == Tunables.SIGHT_BARS - 1) {
-                rhythmCells.filter { cell -> cell.none { it < 0 } && cell.last() == cell.max() }
+                closers
             } else {
                 rhythmCells
             }
@@ -284,6 +314,35 @@ private fun shiftWalk(
     return extend(emptyList())
 }
 
+/** The first and last bar are on the tonic. */
+private fun isEdge(bar: Int) = bar == FIRST_CHORD_BAR || bar == Tunables.SIGHT_BARS - 1
+
+/** The six left-hand notes of one waltz bar starting at [start]: the root, then the upper notes on beats 2 and 3. */
+private fun waltzBar(
+    start: Int,
+    d7: Boolean,
+): List<Pair<Int, ScoreNote>> {
+    val root = if (d7) D7_WALTZ_ROOT else G_WALTZ_ROOT
+    val upper = if (d7) D7_WALTZ_UPPER else G_WALTZ_UPPER
+    val chord = listOf(0 to listOf(root), 1 to upper, 2 to upper)
+    return chord.flatMap { (beat, keys) -> keys.map { start + beat * QUARTER to ScoreNote(MidiNote(it), QUARTER) } }
+}
+
+/**
+ * The first key of the position that plays the tune in [bar], which is also the note the walk starts and ends on:
+ * level 4 is left (C3); 5 and 6 alternate, starting right (C4); 11, 12 and 16 are right hand in G position (G4);
+ * the rest right (C4).
+ */
+private fun tonic(
+    level: Int,
+    bar: Int,
+) = when {
+    level == LEFT_HAND_LEVEL -> C3_TONIC
+    level == TURNS_LEVEL || level == THREE_FOUR_LEVEL -> if (bar % 2 == 0) C4_TONIC else C3_TONIC
+    level >= G_POSITION_LEVEL -> G4_TONIC
+    else -> C4_TONIC
+}
+
 private const val ID_NAME = "sight"
 
 /** Draws sight-reading exercises (`docs/algorithms/sight-reading.md`). Pure over a seeded [Random]. */
@@ -292,11 +351,12 @@ public object SightReadingGenerator {
     public const val ID_PREFIX: String = "$ID_NAME:"
 
     /**
-     * The exercise for [level] (1..15) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
+     * The exercise for [level] (1..17) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
      * skills empty, piece false. Level 13 is, per seed, level 8's or level 12's exercise with one pedal span per bar;
      * level 14 is right hand only over the whole octave C4 to C5 in C; level 15 shifts from C position to G position;
-     * every other level has no pedal marks. Same inputs give an equal [Passage].
-     * Throws [IllegalArgumentException] for a level outside 1..15.
+     * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; every other
+     * level has no pedal marks. Same inputs give an equal [Passage].
+     * Throws [IllegalArgumentException] for a level outside 1..17.
      */
     public fun passage(
         level: Int,
@@ -307,6 +367,8 @@ public object SightReadingGenerator {
             PEDAL_LEVEL -> pedalled(seed)
             SCALE_LEVEL -> scaleRun(seed)
             SHIFT_LEVEL -> shifted(seed)
+            WALTZ_LEVEL -> waltzed(seed)
+            SIX_EIGHT_LEVEL -> sixEight(seed)
             else -> drawn(level, seed)
         }
     }
@@ -350,6 +412,60 @@ public object SightReadingGenerator {
         )
     }
 
+    /**
+     * Level 16: a G position tune (G4 to D5) in 3/4 with level 12's walk rules (beat 1 of each bar a tone of that
+     * bar's chord, G then G or D7, D7, G), over a waltz bass: the root on beat 1, the upper chord notes on beats 2 and
+     * 3. Uses its own [Random], so no other level moves.
+     */
+    private fun waltzed(seed: Long): Passage {
+        val random = Random(seed)
+        val bar = THREE_FOUR.barTicks
+        val chords = heldNotes(G_CHORDS_LEVEL, random).map { it == D7_SHORTCUT }
+        val slots = slots(bar, random, CELLS_WALTZ)
+        val chordClasses = chords.map { if (it) D7_TONES else G_CHORD_TONES }
+        val indices = walk(WALTZ_LEVEL, slots, chordClasses, MAX_SKIP, random)
+        val right =
+            slots.zip(indices).map { (slot, index) ->
+                slot.onset to ScoreNote(MidiNote(position(G4_TONIC)[index]), slot.length)
+            }
+        val left = chords.withIndex().flatMap { (barIndex, d7) -> waltzBar(barIndex * bar, d7) }
+        val steps =
+            (right + left)
+                .groupBy({ it.first }, { it.second })
+                .toSortedMap()
+                .map { (onset, notes) -> Step(onset, notes.toSet()) }
+        return Passage(
+            id = idOf(WALTZ_LEVEL, seed),
+            title = "Sight-reading level $WALTZ_LEVEL",
+            steps = steps,
+            timeSignature = THREE_FOUR,
+            tempoBpm = Tunables.SIGHT_TEMPO_BPM,
+            rights = exerciseRights("sight-reading"),
+            keySignature = KeySignature.G,
+        )
+    }
+
+    /**
+     * Level 17: a right-hand tune in 6/8 over C4 to G4 (level 2's walk: steps and skips of a third, from C4 to C4),
+     * in the cells of [CELLS_SIX_EIGHT]; the last bar is a long one. Uses its own [Random], so no other level moves.
+     */
+    private fun sixEight(seed: Long): Passage {
+        val random = Random(seed)
+        val slots = slots(SIX_EIGHT.barTicks, random, CELLS_SIX_EIGHT, SIX_EIGHT_CLOSERS)
+        val indices = walk(SIX_EIGHT_LEVEL, slots, emptyList(), MAX_SKIP, random)
+        return Passage(
+            id = idOf(SIX_EIGHT_LEVEL, seed),
+            title = "Sight-reading level $SIX_EIGHT_LEVEL",
+            steps =
+                slots.zip(indices).map { (slot, index) ->
+                    Step(slot.onset, setOf(ScoreNote(MidiNote(position(C4_TONIC)[index]), slot.length)))
+                },
+            timeSignature = SIX_EIGHT,
+            tempoBpm = Tunables.SIGHT_TEMPO_BPM,
+            rights = exerciseRights("sight-reading"),
+        )
+    }
+
     /** Level 13: the level 8 or 12 exercise of [seed] (a salted coin flip picks) with a pedal span per bar. */
     private fun pedalled(seed: Long): Passage {
         val base = passage(if (Random(seed xor PEDAL_PICK_SALT).nextBoolean()) CHORD_LEVEL else G_CHORDS_LEVEL, seed)
@@ -376,21 +492,6 @@ public object SightReadingGenerator {
         val seed = parts.getOrNull(2)?.toLongOrNull()
         val sight = parts.size == ID_PARTS && parts[0] == ID_NAME
         return if (sight && level != null && seed != null) level to seed else null
-    }
-
-    /**
-     * The first key of the position that plays the tune in [bar], which is also the note the walk starts and ends on:
-     * level 4 is left (C3); 5 and 6 alternate, starting right (C4); 11 and 12 are right hand in G position (G4);
-     * the rest right (C4).
-     */
-    private fun tonic(
-        level: Int,
-        bar: Int,
-    ) = when {
-        level == LEFT_HAND_LEVEL -> C3_TONIC
-        level == TURNS_LEVEL || level == THREE_FOUR_LEVEL -> if (bar % 2 == 0) C4_TONIC else C3_TONIC
-        level >= G_POSITION_LEVEL -> G4_TONIC
-        else -> C4_TONIC
     }
 
     /** The left-hand notes held through each bar at levels 7 (one note), 8 and 12 (a chord); empty otherwise. */
@@ -425,9 +526,6 @@ public object SightReadingGenerator {
                 emptyList()
             }
         }
-
-    /** The first and last bar are on the tonic. */
-    private fun isEdge(bar: Int) = bar == FIRST_CHORD_BAR || bar == Tunables.SIGHT_BARS - 1
 
     /**
      * The key index (0..4) of every slot: a random walk from the tonic by the allowed jumps (it may stay put) that

@@ -7,7 +7,7 @@ exercises are generated from a seed and never repeat by design. The seed is stor
 
 ## Levels
 
-Fifteen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
+Seventeen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
 material, and levels open in order: if level 3 is closed, level 4 stays closed even if bass clef is learned.
 
 | Level | Opens with | Material |
@@ -27,6 +27,8 @@ material, and levels open in order: if level 3 is closed, level 4 stays closed e
 | 13 | pedal changes | per seed, level 8's exercise (C, F and G chords, key of C) or level 12's (G and D7, key of G), with one pedal span per bar drawn on the staff |
 | 14 | the C major scale | right hand moving by step (and skips of a third) across the whole octave C4 to C5, quarters and halves, key of C, first and last note C4 or C5 |
 | 15 | shifting the hand | right hand only, key of C, 4/4: two bars in C position (C4 to G4), then two in G position (G4 to D5) |
+| 16 | waltz bass | a right-hand tune in G (G4 to D5) in 3/4 over a left-hand waltz bass on G and D7 |
+| 17 | 6/8 | a right-hand tune over C4 to G4 in 6/8: dotted quarters and quarter-eighth cells, key of C |
 
 Level 13 draws no new notes: its seed's first coin flip picks level 8 or level 12 and the exercise is that level's for the
 same seed, so the pedal line is the only new thing to read. The spans fill each bar and touch, so the pedal changes at
@@ -43,6 +45,22 @@ on C4; bars 3 and 4 walk G4 A4 B4 C5 D5 the same way, starting and ending on G4.
 and halves, no rests). Bar 2's last note is a half note or longer, so the shift happens on a long note, and bar 4's last
 note is its longest, as in the other levels. The exercise is in the key of C with no skills, has no ledger notes (those
 stay in lessons) and uses its own seeded random, so levels 1 to 14 give the same exercise for a seed as before.
+
+Level 16 recasts level 12 into 3/4. The right hand uses the cells dotted half, half then quarter, quarter then half and
+three quarters (level 6's cells without the rest), and walks G4 A4 B4 C5 D5 by steps and skips of a third, starting and
+ending on G4, with the last bar closing on its longest note. Beat 1 of each bar is a tone of that bar's chord (G: G B D;
+D7: A C D). The chords run G, then G or D7, then D7, then G. The left hand plays a waltz bass in every bar: the root on
+beat 1 (G2 for G, D3 for D7), then the upper chord notes on beats 2 and 3 (B2 D3 for G; C3 F#3 for D7, kept below middle C so the bass stays on its staff), all quarters.
+The exercise is in the key of G, has no skills and uses its own seeded random, so levels 1 to 15 give the same exercise
+for a seed as before.
+
+Level 17 reads 6/8. It is right hand only, four bars, key of C, over C4 to G4, and each bar is one of five cells (ticks;
+a quarter is 960 and a 6/8 bar is 2880): `1440 1440` (two dotted quarters), `960 480 1440`, `1440 960 480`,
+`960 480 960 480` (long-short twice) and `2880` (a dotted half). Only `1440 1440` and `2880` may close the phrase, so it
+ends on a long note. The pitches follow level 2's walk (steps and skips of a third, the same key may repeat), starting
+and ending on C4. The metre is 6/8, so beaming and rests come from the compound-metre engraving
+(`docs/algorithms/engraving.md`). It uses its own seeded random, so levels 1 to 16 give the same exercise for a seed as
+before.
 
 Levels 9 and 10 stay in the right hand, C4 to G4, 4/4, with no left hand. Level 9 needs melody and chords as well as
 eighth notes, because the levels open in order. Their new rhythm cells (ticks; a quarter is 960):

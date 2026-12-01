@@ -90,6 +90,7 @@ class PiecesTest {
                 "Scales with thumb-under",
                 "Moving the hand",
                 "Broken chords and inversions",
+                "Pickups and 6/8",
                 "More songs",
             ),
             units,

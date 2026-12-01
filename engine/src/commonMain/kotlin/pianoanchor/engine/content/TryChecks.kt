@@ -46,8 +46,11 @@ private const val EIGHTH = QUARTER / 2
 private const val DOTTED_QUARTER = QUARTER + EIGHTH
 private const val HALF = 2 * QUARTER
 
+/** Quarter-note BPM of the 6/8 checks: 90 quarters a minute is a dotted-quarter pulse of 60. */
+private const val SIX_EIGHT_BPM = 90
+
 /**
- * The Try check of each of the 51 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 55 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -120,6 +123,11 @@ internal object TryChecks {
             Skills.BROKEN_CHORDS.id to TryCheck.EvenSequence(BROKEN_C, BEATS_PER_MINUTE),
             Skills.WALTZ_BASS.id to passage(Skills.WALTZ_BASS),
             Skills.WALTZ_SONG.id to passage(Skills.WALTZ_SONG),
+            Skills.PICKUP.id to passage(Skills.PICKUP),
+            Skills.SIX_EIGHT.id to TryCheck.Rhythm(MIDDLE_C, List(4) { DOTTED_QUARTER }, SIX_EIGHT_BPM),
+            Skills.SIX_EIGHT_SWING.id to
+                TryCheck.Rhythm(MIDDLE_C, listOf(QUARTER, EIGHTH, QUARTER, EIGHTH, DOTTED_QUARTER), SIX_EIGHT_BPM),
+            Skills.SIX_EIGHT_SONG.id to passage(Skills.SIX_EIGHT_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =
