@@ -110,7 +110,14 @@ their first interval and confirm themselves there. A placed state (learned, no r
 review; Today passes them to `CourseProgress.passed`, which counts every course skill in the set as passed, so a placed learner's
 Lesson card starts at the first concept of the start unit rather than at Unit 0.
 
-### The placement test
+#### Later-day skill checks
+
+A check passage uses the id `check:<skillId>:<variant>` and carries its one target skill, so its attempt is an ordinary
+cold check of that skill. The course derives **Transferred** when a learner plays a timed full check cleanly without
+hints, on a learner day after the skill's first passed day. Only the first learner day for a variant can supply
+evidence. A second take on that day can earn the mark, and the mark survives later slips.
+
+## The placement test
 The onboarding's "Test me" replaces a self-chosen start point with a short played test (`PlacementTest`, pure). One
 existing passage per unit is played in order, in wait mode, at first sight: Unit 0 `all-the-cs`, Unit 1
 `mary-had-a-little-lamb`, Unit 2 `held-bass`, Unit 3 `ode-to-joy-with-chords`, Unit 4 `jingle-bells`, Unit 5 `go-tell-aunt-rhody`, Unit 6 `amazing-grace`, Unit 7 `joy-to-the-world`; the test covers Units 0 to 7. A piece passes with band GOOD or CLEAN. The test

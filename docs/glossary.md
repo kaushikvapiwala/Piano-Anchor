@@ -133,6 +133,8 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Written tempo | The tempo a passage states, in quarter notes per minute (`Passage.tempoBpm`, 20–300); tempo rungs are percentages of it. |
 | Wrong note | `WrongNote`: a key pressed that isn't in the current step; progress is unchanged. |
 | Session | Today's plan as cards plus a bar of Review, Lesson and Song minutes, composed by `SessionComposer` from the daily plan and the daily budget. |
+| Skill check | A saved take of a new phrase whose id names one target skill and a variant. |
+| Transferred (course concept) | A course mark earned by a clean, timed full skill check without hints on a later learner day, on the first day the learner plays the variant. |
 | Spot loop | A run of the 2 worst bars of a passage (`Attempt.spot`, `SpotFinder`), one tempo rung below the run it came from, repeated until two clean loops in a row. Saved under the piece's id with `spot` set; counts as playing the piece (last-played date) but never a run number, cold check, hint-fading input or clean-run record. |
 | Guided repair | What a Today guided Practise step does after a timed take with slips (`GuidedRepair`): loop the weak bars one rung slower, then the whole phrase again at the original rung, each take started by the pedal or Start. After three loop takes in a row without a clean one the learner may go slower or finish for now. |
 | Cold open | The first card of a session: the most overdue due skill's passage, played with no hints as a review. |

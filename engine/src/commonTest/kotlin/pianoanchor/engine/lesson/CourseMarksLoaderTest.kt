@@ -6,6 +6,7 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.StorageUnavailableException
+import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
@@ -22,40 +23,48 @@ class CourseMarksLoaderTest {
     private val repository = FakeLearnerRepository()
     private val learner = LearnerModel(Curriculum.graph, repository)
 
-    private suspend fun load() =
+    private suspend fun load(checks: List<Attempt> = emptyList()) =
         CourseMarksLoader.load(
             attempts.passageHistories(Curriculum.passages),
             learner.placedSkills(),
             learner,
             TimeZone.UTC,
+            checks,
         )
 
-    private suspend fun playCleanWait(passageId: String) =
-        attempts.save(
-            Attempt(
-                id = "a-$passageId",
-                passageId = passageId,
-                deviceId = "usb-1",
-                startedAt = Instant.parse("2026-11-15T09:00:00Z"),
-                durationNanos = 1,
-                stepCount = 1,
-                wrongNotes = 0,
-                incompleteChords = 0,
-                accuracy = 1.0,
-                band = Band.CLEAN,
-                events = emptyList(),
-                tempoBpm = null,
-                playedNotes = emptyList(),
-            ),
+    private suspend fun playCleanWait(passageId: String) = attempts.save(attempt(passageId))
+
+    private fun attempt(passageId: String) =
+        Attempt(
+            id = "a-$passageId",
+            passageId = passageId,
+            deviceId = "usb-1",
+            startedAt = Instant.parse("2026-11-15T09:00:00Z"),
+            durationNanos = 1,
+            stepCount = 1,
+            wrongNotes = 0,
+            incompleteChords = 0,
+            accuracy = 1.0,
+            band = Band.CLEAN,
+            events = emptyList(),
+            tempoBpm = null,
+            playedNotes = emptyList(),
         )
 
     @Test
     fun aNewLearnerHasNothingPassedAndTheFirstConceptNext() =
         runTest {
-            val marks = load()
+            val marks =
+                CourseMarksLoader.load(
+                    attempts.passageHistories(Curriculum.passages),
+                    emptySet(),
+                    learner,
+                    TimeZone.UTC,
+                )
 
             assertEquals(emptySet(), marks.passed)
             assertEquals(emptySet(), marks.learned)
+            assertEquals(emptySet(), marks.transferred)
             assertEquals(Skills.HAND_SHAPE, marks.next)
         }
 
@@ -74,6 +83,41 @@ class CourseMarksLoaderTest {
             assertEquals(passed, marks.passed)
             assertEquals(CourseProgress.next(Curriculum, passed), marks.next)
             assertEquals(setOf(Skills.HAND_SHAPE.id), marks.learned)
+        }
+
+    @Test
+    fun aQualifyingCheckAddsOnlyTheTransferredMark() =
+        runTest {
+            val skill = Skills.MIDDLE_C.id
+            attempts.save(attempt(Curriculum.passages.first { skill in it.skills }.id).copy(hintShown = false))
+            val before = load()
+            val check =
+                attempt(SkillChecks.idOf(skill, "new-phrase")).copy(
+                    startedAt = Instant.parse("2026-11-16T09:00:00Z"),
+                    tempoBpm = 60,
+                    hintShown = false,
+                )
+
+            assertEquals(before.copy(transferred = setOf(skill)), load(listOf(check)))
+        }
+
+    @Test
+    fun checkAttemptsAreReadOldestFirstAndSkipAnAttemptThatDisappears() =
+        runTest {
+            val skill = Skills.MIDDLE_C.id
+            val first = attempt(SkillChecks.idOf(skill, "first"))
+            val later =
+                attempt(
+                    SkillChecks.idOf(skill, "later"),
+                ).copy(startedAt = Instant.parse("2026-11-16T09:00:00Z"))
+            val missing = attempt(SkillChecks.idOf(skill, "missing"))
+            listOf(later, missing, attempt("sight:3:42"), first).forEach { attempts.save(it) }
+            val changingStore =
+                object : AttemptRepositoryPort by attempts {
+                    override suspend fun get(id: String): Attempt? = if (id == missing.id) null else attempts.get(id)
+                }
+
+            assertEquals(listOf(first, later), changingStore.skillCheckAttempts())
         }
 
     @Test
