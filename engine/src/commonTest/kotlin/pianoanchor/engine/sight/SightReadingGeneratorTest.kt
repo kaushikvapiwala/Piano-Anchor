@@ -5,6 +5,7 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PedalSpan
 import pianoanchor.core.model.RightsStatus
 import pianoanchor.core.model.TICKS_PER_QUARTER
+import pianoanchor.engine.Tunables
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -509,7 +510,7 @@ class SightReadingGeneratorTest {
 
     @Test
     fun parseRejectsOtherIds() {
-        listOf("ode-to-joy", "sight:x:1", "sight:15:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
+        listOf("ode-to-joy", "sight:x:1", "sight:16:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
             .forEach { assertNull(SightReadingGenerator.parse(it), it) }
     }
 
@@ -522,6 +523,133 @@ class SightReadingGeneratorTest {
     @Test
     fun levelOutsideRangeThrows() {
         assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(0, 1) }
-        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(15, 1) }
+        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(16, 1) }
+    }
+
+    private fun levelFifteenBars(seed: Long) = bars(SightReadingGenerator.passage(15, seed))
+
+    private fun pitches(
+        passage: Passage,
+        bar: Int,
+    ) = passage.steps
+        .filter { it.onsetTicks / passage.timeSignature.barTicks == bar }
+        .map {
+            it.notes
+                .single()
+                .pitch.number
+        }
+
+    @Test
+    fun `level 15 starts on C4 and stays in C position for two bars`() {
+        for (seed in 0L until SEEDS) {
+            val passage = SightReadingGenerator.passage(15, seed)
+            assertEquals("sight:15:$seed", passage.id)
+            assertEquals(KeySignature.C, passage.keySignature)
+            assertEquals(4, passage.timeSignature.beats)
+            assertTrue(passage.skills.isEmpty())
+            assertEquals(
+                60,
+                passage.steps
+                    .first()
+                    .notes
+                    .single()
+                    .pitch.number,
+            )
+            assertTrue((pitches(passage, 0) + pitches(passage, 1)).all { it in RIGHT_HAND }, "seed $seed")
+            assertEquals(Tunables.SIGHT_BARS, levelFifteenBars(seed).size)
+        }
+    }
+
+    @Test
+    fun `level 15 bar 2 ends on a half or whole note`() {
+        for (seed in 0L until SEEDS) {
+            val passage = SightReadingGenerator.passage(15, seed)
+            val last = passage.steps.last { it.onsetTicks / passage.timeSignature.barTicks == 1 }
+            assertTrue(last.notes.single().lengthTicks >= 2 * TICKS_PER_QUARTER, "seed $seed")
+        }
+    }
+
+    @Test
+    fun `level 15 bars 3 and 4 stay in G position from G4 to G4`() {
+        for (seed in 0L until SEEDS) {
+            val passage = SightReadingGenerator.passage(15, seed)
+            val second = pitches(passage, 2) + pitches(passage, 3)
+            assertTrue(second.all { it in RIGHT_HAND_IN_G }, "seed $seed")
+            assertEquals(67, second.first())
+            assertEquals(67, second.last())
+            val closing = passage.steps.filter { it.onsetTicks / passage.timeSignature.barTicks == 3 }
+            assertEquals(
+                closing.maxOf { it.notes.single().lengthTicks },
+                closing
+                    .last()
+                    .notes
+                    .single()
+                    .lengthTicks,
+            )
+        }
+    }
+
+    @Test
+    fun `level 15 is stable per seed`() {
+        assertEquals(SightReadingGenerator.passage(15, 5), SightReadingGenerator.passage(15, 5))
+        assertEquals(
+            SightReadingGenerator.passage(15, 5),
+            SightReadingGenerator.fromId(SightReadingGenerator.idOf(15, 5)),
+        )
+        assertTrue((0L until DISTINCT_SEEDS).map { SightReadingGenerator.passage(15, it).steps }.toSet().size > 1)
+    }
+
+    @Test
+    fun `levels 1 to 14 are unchanged for a seed`() {
+        val golden =
+            mapOf(
+                7L to
+                    listOf(
+                        -1534046474,
+                        1514319972,
+                        1128587755,
+                        -1553198440,
+                        -715284265,
+                        -2113299345,
+                        1065938168,
+                        346822162,
+                        -753464577,
+                        841197426,
+                        -695792026,
+                        -1912152160,
+                        -1912152160,
+                        -1860395416,
+                    ),
+                99L to
+                    listOf(
+                        -1065309856,
+                        -1602450795,
+                        -1186172546,
+                        283607104,
+                        807739988,
+                        1417474602,
+                        -1993214285,
+                        -132679356,
+                        -1827685132,
+                        -2066263256,
+                        -526209754,
+                        -2146549036,
+                        -2146549036,
+                        1680474331,
+                    ),
+            )
+        golden.forEach { (seed, hashes) ->
+            hashes.forEachIndexed { index, hash ->
+                val text =
+                    SightReadingGenerator.passage(index + 1, seed).steps.joinToString(",") { step ->
+                        "${step.onsetTicks}:" +
+                            step.notes
+                                .map { "${it.pitch.number}/${it.lengthTicks}" }
+                                .sorted()
+                                .joinToString("+")
+                    }
+                assertEquals(hash, text.hashCode(), "level ${index + 1}, seed $seed changed")
+            }
+        }
     }
 }

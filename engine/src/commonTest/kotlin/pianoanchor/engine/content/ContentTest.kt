@@ -21,7 +21,7 @@ class ContentTest {
 
     @Test
     fun placementPassagesExistAndAreInTheirUnits() {
-        assertEquals(8, PlacementTest.passageIds.size)
+        assertEquals(9, PlacementTest.passageIds.size)
         PlacementTest.passageIds.forEachIndexed { unit, id ->
             assertTrue(Curriculum.units[unit].passages.any { it.id == id }, "$id is not in unit $unit")
         }

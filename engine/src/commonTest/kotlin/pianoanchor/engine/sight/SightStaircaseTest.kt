@@ -97,4 +97,10 @@ class SightStaircaseTest {
 
     @Test
     fun zeroWhenClosed() = assertEquals(0, run(Band.CLEAN, Band.CLEAN, open = 0))
+
+    @Test
+    fun level15OpensAfterLevel14() {
+        assertEquals(14, run(*Array(40) { Band.CLEAN }, open = 14))
+        assertEquals(15, run(*Array(40) { Band.CLEAN }, open = 15))
+    }
 }

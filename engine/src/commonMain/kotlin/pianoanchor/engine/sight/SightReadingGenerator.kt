@@ -41,6 +41,7 @@ private const val G_CHORDS_LEVEL = 12
 private const val D7_BAR = 2
 private const val PEDAL_LEVEL = 13
 private const val SCALE_LEVEL = 14
+private const val SHIFT_LEVEL = 15
 
 /** The eight white keys C4 to C5 that level 14 walks along, and the first index above G4 (the A). */
 private val C_SCALE_KEYS = listOf(60, 62, 64, 65, 67, 69, 71, 72)
@@ -220,6 +221,69 @@ private fun scaleWalk(
     return extend(emptyList())
 }
 
+/**
+ * Level 15: the right hand walks C4 D4 E4 F4 G4 for two bars (from C4, bar 2 closing on a half note or longer, so the
+ * hand shifts on a long note), then G4 A4 B4 C5 D5 for two (from G4 to G4, bar 4 closing on its longest note), by steps
+ * and skips of a third, in level 1's quarters and halves with no rests. Uses its own [Random], so no other level moves.
+ */
+private fun shifted(seed: Long): Passage {
+    val random = Random(seed)
+    val halfBars = Tunables.SIGHT_BARS / 2
+    val lengths =
+        (0 until Tunables.SIGHT_BARS).map { bar ->
+            val closing = bar == halfBars - 1 || bar == Tunables.SIGHT_BARS - 1
+            // bar 2 must end on a half note or longer, bar 4 on its longest note
+            val pool =
+                when {
+                    bar == halfBars - 1 -> CELLS_LEVEL_1.filter { it.last() >= HALF }
+                    closing -> CELLS_LEVEL_1.filter { it.last() == it.max() }
+                    else -> CELLS_LEVEL_1
+                }
+            pool.random(random)
+        }
+    val firstHalf = lengths.take(halfBars).flatten()
+    val secondHalf = lengths.drop(halfBars).flatten()
+    val keys =
+        shiftWalk(firstHalf.size, endsOnTonic = false, random).map { position(C4_TONIC)[it] } +
+            shiftWalk(secondHalf.size, endsOnTonic = true, random).map { position(G4_TONIC)[it] }
+    var onset = 0
+    val steps =
+        (firstHalf + secondHalf).zip(keys).map { (length, key) ->
+            Step(onset, setOf(ScoreNote(MidiNote(key), length))).also { onset += length }
+        }
+    return Passage(
+        id = SightReadingGenerator.idOf(SHIFT_LEVEL, seed),
+        title = "Sight-reading level $SHIFT_LEVEL",
+        steps = steps,
+        timeSignature = FOUR_FOUR,
+        tempoBpm = Tunables.SIGHT_TEMPO_BPM,
+        rights = exerciseRights("sight-reading"),
+    )
+}
+
+/**
+ * Key indices (0..4) for [count] notes of one hand position: the first on the tonic, each next within a skip of a third
+ * of the one before (it may stay put), and the last on the tonic when [endsOnTonic]. Backtracks out of dead ends.
+ */
+private fun shiftWalk(
+    count: Int,
+    endsOnTonic: Boolean,
+    random: Random,
+): List<Int> {
+    fun extend(path: List<Int>): List<Int> =
+        if (path.size == count) {
+            path.takeIf { !endsOnTonic || it.last() == 0 }.orEmpty()
+        } else {
+            NOTE_INDICES
+                .filter { if (path.isEmpty()) it == 0 else abs(it - path.last()) <= MAX_SKIP }
+                .shuffled(random)
+                .asSequence()
+                .map { extend(path + it) }
+                .firstOrNull { it.isNotEmpty() } ?: emptyList()
+        }
+    return extend(emptyList())
+}
+
 private const val ID_NAME = "sight"
 
 /** Draws sight-reading exercises (`docs/algorithms/sight-reading.md`). Pure over a seeded [Random]. */
@@ -228,10 +292,11 @@ public object SightReadingGenerator {
     public const val ID_PREFIX: String = "$ID_NAME:"
 
     /**
-     * The exercise for [level] (1..14) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
+     * The exercise for [level] (1..15) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
      * skills empty, piece false. Level 13 is, per seed, level 8's or level 12's exercise with one pedal span per bar;
-     * level 14 is right hand only over the whole octave C4 to C5 in C; every other level has no pedal marks. Same
-     * inputs give an equal [Passage]. Throws [IllegalArgumentException] for a level outside 1..14.
+     * level 14 is right hand only over the whole octave C4 to C5 in C; level 15 shifts from C position to G position;
+     * every other level has no pedal marks. Same inputs give an equal [Passage].
+     * Throws [IllegalArgumentException] for a level outside 1..15.
      */
     public fun passage(
         level: Int,
@@ -241,6 +306,7 @@ public object SightReadingGenerator {
         return when (level) {
             PEDAL_LEVEL -> pedalled(seed)
             SCALE_LEVEL -> scaleRun(seed)
+            SHIFT_LEVEL -> shifted(seed)
             else -> drawn(level, seed)
         }
     }

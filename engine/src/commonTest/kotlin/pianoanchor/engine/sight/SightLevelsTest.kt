@@ -23,11 +23,11 @@ class SightLevelsTest {
     }
 
     @Test
-    fun everySkillOpensAll14() {
-        assertEquals(14, SightLevels.all.size)
-        assertEquals((1..14).toList(), SightLevels.all.map { it.number })
-        assertEquals(14, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
-        assertEquals(Skills.C_MAJOR_SCALE.id, SightLevels.all.last().skill)
+    fun everySkillOpensAll15() {
+        assertEquals(15, SightLevels.all.size)
+        assertEquals((1..15).toList(), SightLevels.all.map { it.number })
+        assertEquals(15, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
+        assertEquals(Skills.HAND_SHIFT.id, SightLevels.all.last().skill)
     }
 
     @Test
@@ -83,5 +83,9 @@ class SightLevelsTest {
                 .toSet()
         assertEquals(12, SightLevels.open(upTo12 + Skills.C_MAJOR_SCALE.id))
         assertEquals(14, SightLevels.open(upTo12 + Skills.C_MAJOR_SCALE.id + Skills.PEDAL_CHANGES.id))
+        assertEquals(
+            15,
+            SightLevels.open(upTo12 + Skills.C_MAJOR_SCALE.id + Skills.PEDAL_CHANGES.id + Skills.HAND_SHIFT.id),
+        )
     }
 }

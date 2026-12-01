@@ -1,9 +1,11 @@
 package pianoanchor.engine.onboarding
 
 import pianoanchor.core.model.Band
+import pianoanchor.engine.content.Curriculum
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -34,12 +36,21 @@ class PlacementTestTest {
     }
 
     @Test
-    fun allEightPassedStartsAt8() {
-        val bands = List(8) { Band.GOOD }
+    fun allNinePassedStartsAt9() {
+        val bands = List(9) { Band.GOOD }
+        assertNull(PlacementTest.next(bands))
+        assertEquals(9, PlacementTest.startUnit(bands))
+        assertEquals(9, PlacementTest.passageIds.size)
+        assertEquals("builtin:twinkle-twinkle", PlacementTest.passageIds.last())
+        PlacementTest.passageIds.forEach { assertNotNull(Curriculum.passage(it), it) }
+    }
+
+    @Test
+    fun failingTheUnit8PieceStartsAt8() {
+        val bands = List(8) { Band.GOOD } + Band.KEEP_PRACTISING
         assertNull(PlacementTest.next(bands))
         assertEquals(8, PlacementTest.startUnit(bands))
-        assertEquals(8, PlacementTest.passageIds.size)
-        assertEquals("builtin:joy-to-the-world", PlacementTest.passageIds.last())
+        assertEquals(8, PlacementTest.next(List(8) { Band.GOOD }))
     }
 
     @Test
