@@ -66,6 +66,7 @@ import pianoanchor.feature.today.resources.session_pause
 import pianoanchor.feature.today.resources.session_resume
 import pianoanchor.feature.today.resources.session_seconds_description
 import pianoanchor.feature.today.resources.session_skip_step
+import pianoanchor.feature.today.resources.session_song_alternative
 import pianoanchor.feature.today.resources.session_song_reason
 import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.rememberReduceMotion
@@ -80,6 +81,7 @@ public data class SessionFlowActions(
     val onResume: () -> Unit = {},
     val onSkip: () -> Unit = {},
     val onGoNow: () -> Unit = {},
+    val onPlayAlternative: () -> Unit = {},
     val onDone: () -> Unit = {},
 )
 
@@ -154,6 +156,12 @@ private fun BetweenCard(
                     ) { Text(pauseLabel) }
                     OutlinedButton(onClick = actions.onSkip, modifier = Modifier.heightIn(min = TouchTarget)) {
                         Text(stringResource(Res.string.session_skip_step))
+                    }
+                    (between.next.card as? Card.Song)?.alternative?.let { alternative ->
+                        OutlinedButton(
+                            onClick = actions.onPlayAlternative,
+                            modifier = Modifier.heightIn(min = TouchTarget),
+                        ) { Text(stringResource(Res.string.session_song_alternative, alternative.passage.title)) }
                     }
                 }
                 PedalHintLine(state.pedalHint)

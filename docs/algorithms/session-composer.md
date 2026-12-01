@@ -38,6 +38,11 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
   4. The rung is the first above the passage's highest CLEAN rung, where a clean wait-mode run counts as a clean
      WAIT. With no eligible piece, or no learned skill at all (`LearnerModel.learnedSkills`), there is no song card
      and its minutes go to the other cards.
+  5. **Alternative.** When the top two eligible pieces tie on the newest concept and neither has been played, the
+     second rides along as `Card.Song.alternative` (its own next rung, the song's minutes). A piece in progress is
+     never displaced. The between-steps card offers it as "Or play: <title>"; the countdown, go now and a pedal tap
+     keep the default, and "Or play" swaps the song step and its play-along. Once played, it is in progress, so the
+     ranking keeps it first until it is finished.
 
 - **Ear.** The due ear skills in plan order, then the new ear skills, at most
   `max(1, earMinutes / EAR_MINUTES_PER_SKILL)` of them. It carries the skills (the ear screen opens them); it has no

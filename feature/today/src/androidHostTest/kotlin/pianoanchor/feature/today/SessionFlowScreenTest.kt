@@ -61,6 +61,33 @@ class SessionFlowScreenTest {
         }
 
     @Test
+    fun theAlternativeButtonShowsItsTitleAndPlaysIt() =
+        runComposeUiTest {
+            val mary = checkNotNull(Curriculum.passage("builtin:mary-had-a-little-lamb"))
+            val card = Card.Song(passage, TempoRung.P70, 6, alternative = Card.Song(mary, TempoRung.P70, 6))
+            val song = SessionStep.Practise(card, 6)
+            val state = SessionFlowState(listOf(steps[0], song), 0, Between(song, 7, false), pedalHint = true)
+            var played = 0
+            setContent {
+                PianoAnchorTheme {
+                    SessionFlowScreen(state, SessionFlowActions(onPlayAlternative = { played++ }), reduceMotion = true)
+                }
+            }
+
+            onNodeWithText("Or play: ${mary.title}").performClick()
+
+            assertEquals(1, played)
+        }
+
+    @Test
+    fun noAlternativeNoButton() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { SessionFlowScreen(between(), SessionFlowActions(), reduceMotion = true) } }
+
+            onNodeWithText("Or play", substring = true).assertDoesNotExist()
+        }
+
+    @Test
     fun noReasonNoLine() =
         runComposeUiTest {
             setContent { PianoAnchorTheme { SessionFlowScreen(between(), SessionFlowActions(), reduceMotion = true) } }

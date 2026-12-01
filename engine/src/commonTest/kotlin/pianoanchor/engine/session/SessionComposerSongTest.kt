@@ -144,4 +144,46 @@ class SessionComposerSongTest : SessionComposerFixture() {
         val song = songOf(compose(nothingPlanned, coursePassedBefore(Skills.LEGATO_SONG), learned = oneLearnedSkill))
         assertEquals("builtin:amazing-grace", song?.passage?.id)
     }
+
+    @Test
+    fun twoUnplayedPiecesOnTheNewestConceptOfferAnAlternative() {
+        val song = songOf(compose(nothingPlanned, unit3Taught, learned = oneLearnedSkill))
+        assertEquals("builtin:lightly-row-with-chords", song?.passage?.id)
+        val alternative = song?.alternative
+        assertEquals("builtin:ode-to-joy-with-chords", alternative?.passage?.id)
+        assertEquals(song?.minutes, alternative?.minutes)
+        assertEquals(song?.reason, alternative?.reason)
+        assertNull(alternative?.alternative)
+    }
+
+    @Test
+    fun aPieceInProgressGetsNoAlternative() {
+        val history = unit3Taught + (passage("ode-to-joy-with-chords").id to played(1))
+        val song = songOf(compose(nothingPlanned, history, learned = oneLearnedSkill))
+        assertEquals("builtin:ode-to-joy-with-chords", song?.passage?.id)
+        assertNull(song?.alternative)
+    }
+
+    @Test
+    fun aSinglePieceOnTheNewestConceptGetsNoAlternative() {
+        val song = songOf(compose(nothingPlanned, coursePassedBefore(Skills.SUSTAIN_PEDAL), learned = oneLearnedSkill))
+        assertEquals("builtin:go-tell-aunt-rhody", song?.passage?.id)
+        assertNull(song?.alternative)
+    }
+
+    @Test
+    fun anUnplayedPieceOnAnOlderConceptIsNoAlternative() {
+        val history = unit3Taught + cleanAtFullTempo("lightly-row-with-chords")
+        val song = songOf(compose(nothingPlanned, history, learned = oneLearnedSkill))
+        assertEquals("builtin:ode-to-joy-with-chords", song?.passage?.id)
+        assertNull(song?.alternative)
+    }
+
+    @Test
+    fun theLastPieceLeftGetsNoAlternative() {
+        val history = songTaught + cleanAtFullTempo("hot-cross-buns", "mary-had-a-little-lamb")
+        val song = songOf(compose(nothingPlanned, history, learned = oneLearnedSkill))
+        assertEquals("builtin:au-clair-de-la-lune", song?.passage?.id)
+        assertNull(song?.alternative)
+    }
 }

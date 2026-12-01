@@ -175,6 +175,39 @@ public class SessionFlowViewModel(
         }
     }
 
+    /**
+     * Swaps the announced song step (and its play-along) to the card's alternative and starts it now. Does nothing
+     * unless the card between steps announces a song that has an alternative. An alternative with no chord line leaves
+     * no play-along.
+     */
+    public fun playAlternative() {
+        val flow = mutableState.value
+        val between = flow.between
+        val song = between?.next?.card as? Card.Song
+        val alternative = song?.alternative
+        if (between == null || song == null || alternative == null) return
+        val steps =
+            flow.steps.mapIndexedNotNull { index, step ->
+                when {
+                    index <= flow.current || step.card != song -> {
+                        step
+                    }
+
+                    step is SessionStep.PlayAlong -> {
+                        SessionStep.PlayAlong(alternative, step.minutes).takeIf {
+                            alternative.passage.chords.isNotEmpty()
+                        }
+                    }
+
+                    else -> {
+                        SessionStep.Practise(alternative, step.minutes)
+                    }
+                }
+            }
+        mutableState.value = flow.copy(steps = steps, between = between.copy(next = steps[flow.current + 1]))
+        goNow()
+    }
+
     /** Opens the next step now, without waiting for the countdown. */
     public fun goNow() {
         val flow = mutableState.value

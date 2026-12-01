@@ -114,6 +114,8 @@ public sealed interface Card {
         override val minutes: Int,
         override val mode: RunMode = RunMode.PRACTICE,
         val reason: Skill? = null,
+        /** An equally good unplayed piece offered instead (own next rung, same minutes); null when none. */
+        val alternative: Song? = null,
     ) : PassageCard
 }
 
@@ -218,7 +220,7 @@ public object SessionComposer {
                 Card.Quizzes(quizzes, quizMinutes).takeIf { quizzes.isNotEmpty() },
                 cold?.copy(minutes = coldMinutes),
                 lesson?.copy(minutes = lessonMinutes),
-                song?.copy(minutes = songMinutes),
+                song?.copy(minutes = songMinutes, alternative = song.alternative?.copy(minutes = songMinutes)),
                 sight?.copy(minutes = sightMinutes),
                 ear,
             )
@@ -332,8 +334,19 @@ public object SessionComposer {
                     { history[it.passage.id]?.lastPlayed == null },
                     { it.passage.rights.status != RightsStatus.PUBLIC_DOMAIN },
                 ),
-            ).firstOrNull()
-            ?.let { card -> card.copy(reason = course[newest(card.passage)].takeIf { it.id !in basics(curriculum) }) }
+            ).let { ranked ->
+                fun reasonOf(card: Card.Song) = course[newest(card.passage)].takeIf { it.id !in basics(curriculum) }
+
+                val second = ranked.getOrNull(1)
+                ranked.firstOrNull()?.let { first ->
+                    // Two unplayed pieces tied on the newest concept: the second is offered between the steps.
+                    val tied =
+                        second != null && newest(second.passage) == newest(first.passage) &&
+                            listOf(first, second).all { history[it.passage.id]?.lastPlayed == null }
+                    val alternative = second?.takeIf { tied }?.let { it.copy(reason = reasonOf(it)) }
+                    first.copy(reason = reasonOf(first), alternative = alternative)
+                }
+            }
     }
 
     /** The skills of the first [BASIC_UNITS] units, which every early piece uses. */
