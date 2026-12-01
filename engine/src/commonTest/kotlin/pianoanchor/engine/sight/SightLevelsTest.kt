@@ -23,11 +23,12 @@ class SightLevelsTest {
     }
 
     @Test
-    fun everySkillOpensAll16() {
-        assertEquals(16, SightLevels.all.size)
-        assertEquals((1..16).toList(), SightLevels.all.map { it.number })
-        assertEquals(16, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
-        assertEquals(Skills.WALTZ_BASS.id, SightLevels.all.last().skill)
+    fun everySkillOpensAll17() {
+        assertEquals(17, SightLevels.all.size)
+        assertEquals((1..17).toList(), SightLevels.all.map { it.number })
+        assertEquals(17, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
+        assertEquals(Skills.SIX_EIGHT.id, SightLevels.all.last().skill)
+        assertEquals(Skills.WALTZ_BASS.id, SightLevels.all[15].skill)
     }
 
     @Test

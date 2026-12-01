@@ -317,8 +317,8 @@ Passages: Up-beat start (4/4 with a one-beat pickup, 72 BPM), Two big beats and 
 original exercises, and Silent Night (6/8, 72 BPM, public domain: music by Franz Xaver Gruber, 1818, words by Joseph
 Mohr, 1816; Gruber died in 1863; the simplified melody and the held left-hand chords on C, F and G are our own
 arrangement). The 6/8 Try checks use 90 quarter-note BPM, a dotted-quarter pulse of 60. Practice's count-in already
-counts in the pulses of the metre (two in 6/8, issue 344). Out of scope here: a sight-reading level and a placement
-piece for Unit 10, and card scenes.
+counts in the pulses of the metre (two in 6/8, issue 344). Sight-reading level 17 and Silent Night as the placement
+test's eleventh piece are done. Out of scope here: card scenes.
 
 ### Unit 11: Lead sheets (harmony; closes course 3; draft until its grill, issue 428)
 | # | Concept | What it is |
@@ -334,7 +334,7 @@ position; the key of F needs sharps and flats and the key of G; A minor needs th
 needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
 chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
 
-Follow-ups: sight-reading levels 17 and 18 and a placement piece for units 10 and 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
+Follow-ups: sight-reading level 18 and a placement piece for unit 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
 ## Course 4
 

@@ -118,7 +118,7 @@ class OnboardingViewModelPlacementTest {
             runCurrent()
 
             val piece = assertNotNull(vm.state.value.piece)
-            assertEquals(PlacementPiece(1, 10, "builtin:all-the-cs", "All the Cs"), piece)
+            assertEquals(PlacementPiece(1, 11, "builtin:all-the-cs", "All the Cs"), piece)
             assertNull(vm.state.value.verdict)
             assertFalse(vm.state.value.finished)
             assertTrue(learnerRepository.states().isEmpty())
@@ -196,6 +196,7 @@ class OnboardingViewModelPlacementTest {
                 Band.GOOD,
                 Band.GOOD,
                 Band.GOOD,
+                Band.GOOD,
             )
 
             vm.placementRunFinished(Band.CLEAN)
@@ -203,7 +204,7 @@ class OnboardingViewModelPlacementTest {
             vm.continueTest()
             runCurrent()
 
-            assertEquals(placedSkills(10), learnerRepository.states().keys)
+            assertEquals(placedSkills(11), learnerRepository.states().keys)
             assertTrue(vm.state.value.finished)
         }
 
