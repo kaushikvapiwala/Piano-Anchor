@@ -14,6 +14,7 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.HintLevel
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.Settings
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
@@ -61,9 +62,9 @@ class PracticeViewModelCheckTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.practice(): PracticeViewModel {
+    private fun TestScope.practice(clickOn: Boolean = true): PracticeViewModel {
         val learner = LearnerModel(Curriculum.graph, FakeLearnerRepository())
-        val settings = FakeSettingsRepository()
+        val settings = FakeSettingsRepository(Settings(clickOn = clickOn))
         return PracticeViewModel(
             piano.device,
             passage,
@@ -199,5 +200,35 @@ class PracticeViewModelCheckTest {
 
             val saved = assertNotNull(attempts.get(assertNotNull(vm.state.value.finishedAttemptId)))
             assertTrue(saved.hintShown)
+        }
+
+    @Test
+    fun `a hint in the count-in is ignored and the take stays unaided`() =
+        check {
+            val vm = practice()
+            repeat(COUNT_IN_POLL_LIMIT) {
+                if (vm.state.value.phase != RunPhase.COUNT_IN) advanceTo(clock.nowNanos() + COUNT_IN_POLL_MS * ms)
+            }
+            assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
+            vm.showHint()
+            val start = countIn(vm)
+            playTake(vm, start)
+
+            val saved = assertNotNull(attempts.get(assertNotNull(vm.state.value.finishedAttemptId)))
+            assertFalse(saved.hintShown)
+            assertEquals(Band.CLEAN, saved.band)
+        }
+
+    @Test
+    fun `the lead-in clicks even with the click setting off, then stops`() =
+        check {
+            val vm = practice(clickOn = false)
+            val start = countIn(vm)
+
+            assertNull(metronome.running.value)
+            assertTrue(metronome.clicksUntil(start + 100_000 * ms).any { it.nanos < start })
+            vm.toggleClick()
+            runCurrent()
+            assertNull(metronome.running.value)
         }
 }

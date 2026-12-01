@@ -10,10 +10,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
+import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.engine.analysis.PerformanceAnalyser
 import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.content.Curriculum
@@ -80,6 +84,7 @@ class ResultsViewModelCheckTest {
         band: Band = Band.CLEAN,
         hintShown: Boolean = false,
         startedAt: String = "2026-12-02T09:00:00Z",
+        spot: BarRange? = null,
     ) = Attempt(
         id = id,
         passageId = passage.id,
@@ -96,6 +101,7 @@ class ResultsViewModelCheckTest {
         playedNotes = played,
         mode = RunMode.PERFORM,
         hintShown = hintShown,
+        spot = spot,
     )
 
     private suspend fun TestScope.results(vararg saved: Attempt): ResultsViewModel {
@@ -200,6 +206,76 @@ class ResultsViewModelCheckTest {
             val vm = results(attempt("plain").copy(passageId = "builtin:middle-c-march"))
 
             assertNull(vm.ready().check)
+        }
+
+    @Test
+    fun `a check offers no next tempo, slower take or loop`() =
+        runTest(dispatcher) {
+            val step = slipStep(EntrySlip.EARLY, -EARLY_NANOS)
+            val slipped = results(attempt("slip", notes(step, -EARLY_NANOS), Band.KEEP_PRACTISING)).ready()
+            assertNull(slipped.slowerRung)
+            assertNull(slipped.spot)
+            assertNull(slipped.nextRung)
+            val clean = results(attempt("clean", startedAt = "2026-12-02T10:00:00Z")).ready()
+            assertNull(clean.nextRung)
+        }
+
+    @Test
+    fun `only the first learner day of a phrase can count`() =
+        runTest(dispatcher) {
+            attempts.save(attempt("day-one", band = Band.KEEP_PRACTISING, startedAt = "2026-12-01T09:00:00Z"))
+
+            val check = assertNotNull(results(attempt("day-two", startedAt = "2026-12-02T09:00:00Z")).ready().check)
+
+            assertFalse(check.counted)
+        }
+
+    @Test
+    fun `a spot loop take does not count`() =
+        runTest(dispatcher) {
+            val check = assertNotNull(results(attempt("loop", spot = BarRange(1, 2))).ready().check)
+
+            assertFalse(check.counted)
+        }
+
+    @Test
+    fun `a clean band with a named slip does not count`() =
+        runTest(dispatcher) {
+            val step = slipStep(EntrySlip.EARLY, -EARLY_NANOS)
+            val check =
+                assertNotNull(results(attempt("slip", notes(step, -EARLY_NANOS), Band.CLEAN)).ready().check)
+
+            assertNotNull(check.slip)
+            assertFalse(check.counted)
+        }
+
+    @Test
+    fun `an unreadable check store gives no outcome so Try again stays`() =
+        runTest(dispatcher) {
+            val saved = attempt("a-1")
+            attempts.save(saved)
+            val broken =
+                object : AttemptRepositoryPort by attempts {
+                    override suspend fun summariesWithPassagePrefix(prefix: String): List<AttemptSummary> =
+                        throw StorageUnavailableException("down")
+                }
+            val vm =
+                ResultsViewModel(
+                    "a-1",
+                    TempoRung.P70,
+                    broken,
+                    FakeSettingsRepository(),
+                    LearnerModel(Curriculum.graph, FakeLearnerRepository()),
+                    FakeInstrumentRepository(),
+                    piano.device,
+                    piano,
+                    dispatcher,
+                )
+            runCurrent()
+
+            val ready = vm.ready()
+            assertNull(ready.check)
+            assertTrue(ready.offersTryAgain)
         }
 }
 

@@ -611,7 +611,7 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
   share, so the hero's total is unchanged. Choose steps switches Practise and Play along of one song together.
 - **Rest check**: when the later-day check is due, Today's first step is the warm-up "New music: keep the beat through
   a rest" (1 minute, skippable). Its practice screen shows a still score (`StaffView`, nothing scrolls), no key band or
-  note letters, no tempo chips or mode switch, and the click only in the lead-in; the Hint button stays and makes the
+  note letters, no tempo chips or mode switch, and the click only in the lead-in (even with the click off); the Hint button stays and makes the
   take aided. Results add one line: "You came in early|late after the rest in bar N." or "You missed the note after
   the rest in bar N." with **Practise the rest** (the lesson at Try), then **Try again** while takes remain or
   "Tomorrow, a new phrase."; a clean take says "Shown in new music. Kept the beat through the rest."; a hinted take

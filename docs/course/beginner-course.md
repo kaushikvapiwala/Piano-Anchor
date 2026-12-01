@@ -81,7 +81,7 @@ Rules:
   and the bar where it happened.
   Today offers the check as an optional first warm-up card, "New music: keep the beat through a rest" (about a
   minute); skipping it changes nothing. The run is unaided: a still score, no key band or note letters, and the click
-  sounds in the one-bar lead-in only. The Hint button stays, but a take with a hint is aided and counts for nothing.
+  sounds in the lead-in only (one bar, two at slow tempos) whatever the click setting says. The Hint button stays, but a take with a hint is aided and counts for nothing.
   After a slip Results name the bar and offer "Practise the rest" (the lesson at Try) and "Try again" while takes
   remain, else "Tomorrow, a new phrase."; a clean take says "Shown in new music."
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than

@@ -76,6 +76,7 @@ import pianoanchor.feature.practice.PracticeViewModel
 import pianoanchor.feature.practice.ResultsScreen
 import pianoanchor.feature.practice.ResultsState
 import pianoanchor.feature.practice.ResultsViewModel
+import pianoanchor.feature.practice.offersTryAgain
 import pianoanchor.feature.progress.ProgressActions
 import pianoanchor.feature.progress.ProgressScreen
 import pianoanchor.feature.progress.ProgressViewModel
@@ -911,7 +912,14 @@ private fun ResultsRoute(
     val onContinue = if (inSession) ({ leave(home()) }) else null
     BackHandler(onBack = onBack)
     // A tap of the sustain pedal does what the primary button does.
-    LaunchedEffect(viewModel) { viewModel.pedalContinues.collect { (onContinue ?: onFinishLesson ?: onTryAgain)() } }
+    // After a rest check that counted or has no takes left, "Try again" is not offered, so the pedal doesn't play it.
+    val offersTryAgain = (state as? ResultsState.Ready)?.offersTryAgain != false
+    LaunchedEffect(viewModel, offersTryAgain) {
+        viewModel.pedalContinues.collect {
+            (onContinue ?: onFinishLesson ?: onTryAgain.takeIf { offersTryAgain })
+                ?.invoke()
+        }
+    }
     ResultsScreen(
         state,
         onBack = onBack,
@@ -924,12 +932,14 @@ private fun ResultsRoute(
         pedalHint = pedalHint,
         onPractiseRest = {
             (state as? ResultsState.Ready)?.check?.let { check ->
-                leave(Destination.Lesson(results.practice.device, check.skillId, LessonStep.TRY))
+                // Leaving the session for the lesson asks first, like back does.
+                val toLesson = { leave(Destination.Lesson(results.practice.device, check.skillId, LessonStep.TRY)) }
+                if (inSession) askLeave(toLesson) else toLesson()
             }
         },
         onLoopBars = { spot ->
             (state as? ResultsState.Ready)?.let {
-                leave(results.practice.copy(rung = it.rung, mode = RunMode.PRACTICE, spot = spot))
+                leave(results.practice.copy(rung = it.rung, mode = RunMode.PRACTICE, spot = spot, check = false))
             }
         },
     )

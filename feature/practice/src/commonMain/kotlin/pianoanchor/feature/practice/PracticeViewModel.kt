@@ -513,7 +513,7 @@ public class PracticeViewModel(
                 // Not surfaced here: the choice stays in force for this session.
             }
         }
-        val running = pattern ?: return
+        val running = pattern?.takeUnless { check } ?: return
         viewModelScope.launch {
             if (on) running.start(metronome) else metronome.stop()
             // The run ended (and stopped the click) while this start ran: don't leave it clicking.
@@ -548,7 +548,7 @@ public class PracticeViewModel(
         if (clickToggled) return
         mutableState.update { it.copy(clickOn = stored.clickOn) }
         // A timed run that started before the read returned began clicking on the default: silence it.
-        if (!stored.clickOn && pattern != null) metronome.stop()
+        if (!stored.clickOn && pattern != null && !check) metronome.stop()
     }
 
     /**
@@ -1477,7 +1477,8 @@ public class PracticeViewModel(
             val click = base.click()
             pattern = click
             startBacking(scope, base)
-            if (mutableState.value.clickOn) click.start(metronome)
+            // A check clicks in its lead-in whatever the click setting says, then plays on in silence.
+            if (check || mutableState.value.clickOn) click.start(metronome)
             if (check) {
                 // The click sounds in the lead-in only: the music is played from the staff alone.
                 scope.launch {

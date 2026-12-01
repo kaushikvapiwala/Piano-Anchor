@@ -6,6 +6,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.summary
 import pianoanchor.engine.content.Skills
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -160,4 +161,23 @@ class SkillChecksTest {
             emptySet(),
             transferred(check(passageId = "sight:3:42"), check(id = "a-2", passageId = "check:bad")),
         )
+
+    private fun summaries(vararg checks: Attempt) = checks.map { it.summary }
+
+    @Test
+    fun `a take counts only on the first learner day of its variant`() {
+        val first = check(id = "a-1", at = "2026-11-03T12:00:00Z", band = Band.KEEP_PRACTISING)
+        val later = check(id = "a-2", at = "2026-11-04T12:00:00Z")
+        assertEquals(false, SkillChecks.counts(later, summaries(first, later), zone))
+        assertEquals(true, SkillChecks.counts(later, summaries(later), zone))
+    }
+
+    @Test
+    fun `a take that does not qualify does not count`() {
+        val aided = check(hintShown = true)
+        val loop = check(spot = BarRange(1, 2))
+        assertEquals(false, SkillChecks.counts(aided, summaries(aided), zone))
+        assertEquals(false, SkillChecks.counts(loop, summaries(loop), zone))
+        assertEquals(true, SkillChecks.counts(check(), summaries(check()), zone))
+    }
 }

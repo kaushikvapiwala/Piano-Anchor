@@ -90,7 +90,7 @@ public data class CheckOutcome(
 )
 
 /** Whether "Try again" shows: always, except after a rest check that counted or has no takes left today. */
-internal val ResultsState.Ready.offersTryAgain: Boolean
+public val ResultsState.Ready.offersTryAgain: Boolean
     get() = check == null || (check.takesLeft && !check.counted)
 
 /** The bar [heat] of [passage] over its recent runs, drawn on the passage's staff. */

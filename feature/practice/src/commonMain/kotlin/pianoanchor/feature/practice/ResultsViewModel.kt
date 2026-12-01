@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ErrorKind
@@ -44,6 +45,7 @@ import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.calibration.LatencyCalibration
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Memorised
+import pianoanchor.engine.content.PassageLookup
 import pianoanchor.engine.grading.HesitationSummary
 import pianoanchor.engine.grading.LengthSummary
 import pianoanchor.engine.grading.ResultsSummary
@@ -61,6 +63,7 @@ import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.lesson.RestEntries
 import pianoanchor.engine.lesson.SKILL_CHECK_ID_PREFIX
 import pianoanchor.engine.lesson.SkillCheckGenerator
+import pianoanchor.engine.lesson.SkillCheckId
 import pianoanchor.engine.lesson.SkillChecks
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
@@ -104,10 +107,7 @@ public class ResultsViewModel(
     private val device: MidiDevice,
     private val input: MidiInputPort,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val passageOf: (String) -> Passage? = {
-        Curriculum.passage(it) ?: SightReadingGenerator.fromId(it)
-            ?: SkillCheckGenerator.passageOf(it)
-    },
+    private val passageOf: (String) -> Passage? = PassageLookup::byId,
     private val ladderDone: Boolean = false,
     private val zone: TimeZone = TimeZone.UTC,
 ) : ViewModel() {
@@ -187,6 +187,7 @@ public class ResultsViewModel(
         val attempt = attempts.get(attemptId) ?: return ResultsState.NotFound
         val passage = passageOf(attempt.passageId)
         val sight = sightOutcome(attempt)
+        val isCheck = SkillChecks.parse(attempt.passageId) != null
         val strictness = storedStrictness()
         val analysed = analyse(passage, attempt, strictness)
         val summary = analysed?.first
@@ -208,7 +209,8 @@ public class ResultsViewModel(
             length = tiles.length,
             hesitation = tiles.hesitation,
             mode = attempt.mode,
-            spot = analysed?.second,
+            // A check is a one-off take: no loop, climb or slower take that would pass the day's limit.
+            spot = analysed?.second.takeUnless { isCheck },
             rung = rung,
             words = words,
             shiftBeats = shiftBeats(summary?.timing, attempt.tempoBpm),
@@ -216,8 +218,8 @@ public class ResultsViewModel(
             lesson = lesson,
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
             heat = passage?.let { barHeat(it, attempt, strictness) },
-            nextRung = nextRungOf(attempt.band, sight),
-            slowerRung = slowerRungOf(attempt.band, sight),
+            nextRung = nextRungOf(attempt.band, sight).takeUnless { isCheck },
+            slowerRung = slowerRungOf(attempt.band, sight).takeUnless { isCheck },
             ladderDone = ladderDone,
             memoryReady = memoryReady(passage, attempt.mode),
             pedalMissed = pedalMissed(attempt, lesson),
@@ -234,22 +236,40 @@ public class ResultsViewModel(
         passage: Passage?,
         strictness: StrictnessProfile,
     ): CheckOutcome? {
-        val check = SkillChecks.parse(attempt.passageId) ?: return null
+        val check = SkillChecks.parse(attempt.passageId)
+        val checks =
+            try {
+                attempts.summariesWithPassagePrefix(SKILL_CHECK_ID_PREFIX)
+            } catch (_: StorageUnavailableException) {
+                null
+            }
+        return if (check == null || checks == null) null else outcomeOf(check, checks, attempt, passage, strictness)
+    }
+
+    private suspend fun outcomeOf(
+        check: SkillCheckId,
+        checks: List<AttemptSummary>,
+        attempt: Attempt,
+        passage: Passage?,
+        strictness: StrictnessProfile,
+    ): CheckOutcome {
         val slip =
             passage?.let { music ->
                 withContext(analysisDispatcher) {
                     WeakSpot.analyse(music, attempt, strictness)?.let { RestEntries.firstSlip(music, it) }
                 }
             }
-        val takesLeft =
-            try {
-                val checks = attempts.summariesWithPassagePrefix(SKILL_CHECK_ID_PREFIX)
-                SkillCheckGenerator.takesLeft(checks, check.skillId, learnerDay(attempt.startedAt, zone), zone)
-            } catch (_: StorageUnavailableException) {
-                false
-            }
-        val counted = attempt.band == Band.CLEAN && !attempt.hintShown && attempt.tempoBpm != null
-        return CheckOutcome(check.skillId, slip, attempt.hintShown, counted, takesLeft)
+        val day = learnerDay(attempt.startedAt, zone)
+        val sameVariant = checks.filter { it.passageId == attempt.passageId }
+        // A take that names a slip never counts, whatever its band says.
+        val counted = slip == null && SkillChecks.counts(attempt, sameVariant, zone)
+        return CheckOutcome(
+            check.skillId,
+            slip,
+            attempt.hintShown,
+            counted,
+            SkillCheckGenerator.takesLeft(checks, check.skillId, day, zone),
+        )
     }
 
     /**
