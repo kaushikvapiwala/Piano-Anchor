@@ -3,6 +3,7 @@ package pianoanchor.engine.lesson
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.engine.learner.learnerDay
@@ -52,6 +53,22 @@ public object SkillChecks {
             if (passed != null && qualifiesAfter(takes, passed, zone)) qualifying += check.skillId
         }
         return passedOn.keys.intersect(qualifying)
+    }
+
+    /**
+     * Whether [attempt] counts as the evidence of its variant: clean, timed, unaided, a whole take, and on the first
+     * learner day any of [takesOfVariant] (the stored takes of the same phrase, [attempt] included) was played.
+     */
+    public fun counts(
+        attempt: Attempt,
+        takesOfVariant: List<AttemptSummary>,
+        zone: TimeZone,
+    ): Boolean {
+        val firstDay =
+            takesOfVariant.fold(learnerDay(attempt.startedAt, zone)) { earliest, take ->
+                minOf(earliest, learnerDay(take.startedAt, zone))
+            }
+        return learnerDay(attempt.startedAt, zone) == firstDay && attempt.qualifies()
     }
 
     private fun qualifiesAfter(

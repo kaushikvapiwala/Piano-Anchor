@@ -79,6 +79,11 @@ Rules:
   The rest check becomes due the day after the concept passes. It offers up to two takes of a fresh phrase per
   learner day until the skill is transferred. Feedback names the first early, late, or missed entry after a rest
   and the bar where it happened.
+  Today offers the check as an optional first warm-up card, "New music: keep the beat through a rest" (about a
+  minute); skipping it changes nothing. The run is unaided: a still score, no key band or note letters, and the click
+  sounds in the lead-in only (one bar, two at slow tempos) whatever the click setting says. The Hint button stays, but a take with a hint is aided and counts for nothing.
+  After a slip Results name the bar and offer "Practise the rest" (the lesson at Try) and "Try again" while takes
+  remain, else "Tomorrow, a new phrase."; a clean take says "Shown in new music."
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
   the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from
@@ -250,6 +255,66 @@ by Isaac Watts, 1719; the first two lines only, and this simplified melody and t
 arrangement). The sight-reading staircase gains level 14 (`docs/algorithms/sight-reading.md`) and the placement test an
 eighth piece, Joy to the World (`docs/algorithms/learner-model.md`). Out of scope: scales hands together, two-octave
 scales, minor scales and scales in other keys.
+
+## Course 3
+
+The goal after about three months is a mix of reading and harmony: the learner reads beyond the fixed C and G homes
+(shifts, ledger lines, pickups, 6/8) and plays a melody from a lead sheet with a left-hand pattern of their own. The
+units alternate reading and harmony: 8 reading, 9 harmony, 10 reading, 11 harmony, which closes course 3. The
+repertoire is as in courses 1 and 2: public-domain tunes in our own simplified arrangements, each with a rights record,
+plus original exercises, and one familiar piece per unit, played in Use. The numbering continues after concept 42.
+Unit 8 is specified in full in issue 418; units 9 to 11 are drafts until their own grill.
+
+### Unit 8: Moving the hand (reading; specified in issue 418)
+| # | Concept | Candidate |
+|---|---|---|
+| 43 | Middle C position | |
+| 44 | Shifting the hand | |
+| 45 | Notes above the treble staff | |
+| 46 | Notes below the bass staff | |
+| 47 | A song with a shift | Twinkle, Twinkle, Little Star (1761 French tune) |
+
+### Unit 9: Broken chords and inversions (harmony; draft until its grill, issue 421)
+| # | Concept | What it is |
+|---|---|---|
+| 48 | Inversions | The C chord in root, first and second inversion; why the hand stays close. |
+| 49 | Broken chords | A chord played one note at a time, low-high-middle-high. |
+| 50 | Waltz bass | A root on beat 1 and the chord on 2 and 3, in 3/4. |
+| 51 | A song with a waltz bass | Daisy Bell (Harry Dacre, 1892) in G. |
+
+Prerequisites: inversions need the C, G and F chords and middle C position; broken chords need inversions; waltz bass
+needs broken chords and 3/4; the song needs waltz bass.
+
+### Unit 10: Pickups and 6/8 (reading; draft until its grill, issue 425)
+| # | Concept | What it is |
+|---|---|---|
+| 52 | The pickup | A tune that starts before beat 1. |
+| 53 | 6/8 | Two big beats of three eighths each. |
+| 54 | Quarter-eighth in 6/8 | The long-short swing. |
+| 55 | A song in 6/8 | Silent Night (Gruber, 1818). |
+
+The pickup is practised in its own exercise and in Amazing Grace. Prerequisites: the pickup needs bars and counting and
+eighth notes; 6/8 needs eighth notes and the dotted quarter; quarter-eighth needs 6/8; the song needs the pickup and
+quarter-eighth. Engine note: pickup bars are not supported today (see Amazing Grace), so this unit's spec includes that
+work (issues 423 and 424). The engine also needs 6/8 beat handling, which issue 344 already defines as two
+dotted-quarter pulses.
+
+### Unit 11: Lead sheets (harmony; closes course 3; draft until its grill, issue 428)
+| # | Concept | What it is |
+|---|---|---|
+| 56 | Chord symbols | Letters above the staff name the left-hand chord. |
+| 57 | Alternating bass | Root, then fifth, under a melody. |
+| 58 | The key of F | One flat, B♭. |
+| 59 | A minor | The A minor chord and a minor key's colour. |
+| 60 | A lead-sheet song | Greensleeves (English, 16th century): melody plus chord symbols, in A minor, with the learner's own left-hand pattern. |
+
+Prerequisites: chord symbols need the G and F chords and inversions; alternating bass needs chord symbols and middle C
+position; the key of F needs sharps and flats and the key of G; A minor needs the key of F and chord symbols; the song
+needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
+chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
+
+Follow-ups: level 15 and Twinkle in placement (issue 422); sight-reading levels 16 to 18 and a placement piece for units
+9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
 ## Existing content
 The new map came first, then each existing passage was kept under the concept it exercises. Done in issue 181. Ids
