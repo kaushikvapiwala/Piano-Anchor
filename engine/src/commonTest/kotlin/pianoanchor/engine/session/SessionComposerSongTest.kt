@@ -186,4 +186,36 @@ class SessionComposerSongTest : SessionComposerFixture() {
         assertEquals("builtin:au-clair-de-la-lune", song?.passage?.id)
         assertNull(song?.alternative)
     }
+
+    @Test
+    fun aCleanP70MakesP85TheNextRung() {
+        val hot = passage("hot-cross-buns")
+        val history = songTaught + (hot.id to unaidedClean.copy(cleanTempos = setOf(TempoRung.P70.bpm(hot)!!)))
+        val song = songOf(compose(nothingPlanned, history, learned = oneLearnedSkill))
+        assertEquals(hot.id, song?.passage?.id)
+        assertEquals(TempoRung.P85, song?.rung)
+    }
+}
+
+class MemoryReadyTest {
+    private val hot =
+        checkNotNull(
+            pianoanchor.engine.content.Curriculum
+                .passage("builtin:hot-cross-buns"),
+        )
+    private val top =
+        setOf(
+            pianoanchor.engine.matcher.TempoRung.P100
+                .bpm(hot)!!,
+        )
+    private val zone = kotlinx.datetime.TimeZone.UTC
+
+    @Test
+    fun `no history or no clean run with the notes is not memory ready`() {
+        assertEquals(false, memoryReady(hot, null, zone))
+        assertEquals(false, memoryReady(hot, PassageHistory(null, top), zone))
+        val first = Instant.fromEpochSeconds(1)
+        assertEquals(false, memoryReady(hot, PassageHistory(first, emptySet(), firstCleanRun = first), zone))
+        assertEquals(true, memoryReady(hot, PassageHistory(first, top, firstCleanRun = first), zone))
+    }
 }

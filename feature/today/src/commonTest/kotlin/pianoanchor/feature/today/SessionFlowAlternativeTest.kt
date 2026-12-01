@@ -75,6 +75,54 @@ class SessionFlowAlternativeTest : SessionFlowFixture() {
         }
 
     @Test
+    fun `an alternative with chords adds the play-along the song did not have`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            val song = Card.Song(passage, TempoRung.WAIT, 8, alternative = Card.Song(mary, TempoRung.P60, 8))
+            betweenLessonAnd(vm, song)
+
+            vm.playAlternative()
+            runCurrent()
+
+            assertEquals(
+                listOf("song:${mary.id}", "along:${mary.id}"),
+                vm.state.value.steps
+                    .drop(1)
+                    .map { it.key() },
+            )
+            assertEquals(
+                8,
+                vm.state.value.steps
+                    .drop(1)
+                    .sumOf { it.minutes },
+            )
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `Or play is ignored before the play-along step`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            val targets = opened(vm)
+            betweenLessonAnd(vm, songWithAlternative())
+            vm.goNow()
+            runCurrent()
+            vm.stepFinished()
+            runCurrent()
+            val before = vm.state.value
+
+            assertIs<SessionStep.PlayAlong>(assertNotNull(before.between).next)
+            vm.playAlternative()
+            runCurrent()
+
+            assertEquals(before, vm.state.value)
+            assertEquals(hot.id, assertIs<TodayTarget.Practice>(targets.last()).passageId)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
     fun `Or play does nothing without an alternative or a between card`() =
         runTest(dispatcher) {
             val vm = flow()
