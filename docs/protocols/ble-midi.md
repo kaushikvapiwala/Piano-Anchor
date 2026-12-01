@@ -85,6 +85,9 @@ stopped by `onStop`, through one helper that Today, Pianos and the lifecycle hoo
   another input is listed; if nothing is remembered and nothing is listed, rounds try `known()`. A connect that
   finishes after the selection changed never sets `Ready` or overwrites `lastPiano`. Calling `use(device)` remembers a
   listed input as `lastPiano` without connecting anything.
+- **Every screen reads the selected piano.** Today, the session, Songs and the screens they open (Practice, Lesson,
+  Quiz, Ear, Calibration) practise on the `Ready` device; with none `Ready`, a start goes to Pianos. Pianos keeps its
+  own selected device, the one being inspected.
 - **Rounds.** Before connecting, the helper probes `scan()`, which fails at once when Bluetooth can't be used without
   starting a radio scan: a missing permission ends in `NeedsPermission` (the chip reads "Allow Bluetooth"; granting the
   permission calls `start` again), `BLUETOOTH_OFF` enters `BluetoothOff` and waits without counting an attempt, and a

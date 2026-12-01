@@ -15,6 +15,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.Rating
@@ -26,9 +27,11 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
+import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -48,6 +51,8 @@ class SongsViewModelTest {
     private val learnerRepository = FakeLearnerRepository()
     private val piano = FakePiano(device = MidiDevice("usb:Roland/FP-30X", "FP-30X"))
     private val tone = FakeTone()
+    private val settings = FakeSettingsRepository()
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -55,9 +60,42 @@ class SongsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel() =
-        SongsViewModel(attempts, LearnerModel(Curriculum.graph, learnerRepository), piano, tone, TimeZone.UTC).also {
-            runCurrent()
+    private fun TestScope.viewModel(): SongsViewModel {
+        autoConnect.start(backgroundScope)
+        return SongsViewModel(
+            attempts,
+            LearnerModel(Curriculum.graph, learnerRepository),
+            autoConnect,
+            tone,
+            TimeZone.UTC,
+        ).also { runCurrent() }
+    }
+
+    @Test
+    fun `piano is the Ready piano, not the first listed`() =
+        runTest(dispatcher) {
+            val bonded = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
+            piano.bonded = listOf(bonded)
+            piano.connect(bonded)
+            settings.update { it.copy(lastPiano = bonded) }
+
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            assertEquals(bonded, vm.state.value.piano)
+        }
+
+    @Test
+    fun `no Ready piano gives null`() =
+        runTest(dispatcher) {
+            val other = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
+            piano.bonded = listOf(other)
+            piano.connect(other) // two listed, none remembered: Ambiguous
+
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            assertNull(vm.state.value.piano)
         }
 
     private suspend fun playClean(
