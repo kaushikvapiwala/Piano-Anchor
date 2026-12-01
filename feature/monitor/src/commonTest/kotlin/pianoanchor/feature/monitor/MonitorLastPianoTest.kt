@@ -1,9 +1,7 @@
 package pianoanchor.feature.monitor
 
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -34,6 +32,7 @@ class MonitorLastPianoTest {
     private val clock = FakeClock(1_000_000_000)
     private val piano = FakePiano(clock)
     private val settings = FakeSettingsRepository()
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
     private val bluetoothPiano = MidiDevice(id = "ble-piano", name = "BLE Piano")
 
     @BeforeTest
@@ -47,7 +46,8 @@ class MonitorLastPianoTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, settings),
+            autoConnect,
+            { autoConnect.forget(it, backgroundScope) },
             FakeInstrumentRepository(),
             settings,
             clock,
@@ -113,7 +113,6 @@ class MonitorLastPianoTest {
             assertNull(settings.settings.first().lastPiano)
             assertNull(vm.state.value.lastPiano)
             assertEquals(listOf(piano.device), vm.state.value.devices)
-            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -135,7 +134,6 @@ class MonitorLastPianoTest {
             assertNull(vm.state.value.selected)
             assertEquals(Connection.NONE, vm.state.value.connection)
             assertNull(vm.state.value.error)
-            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -146,6 +144,5 @@ class MonitorLastPianoTest {
             runCurrent()
 
             assertEquals(listOf(piano.device), vm.state.value.devices)
-            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 }

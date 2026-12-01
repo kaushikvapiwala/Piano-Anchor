@@ -3,6 +3,7 @@ package pianoanchor.app
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.midi.PianoAutoConnect
 
 /**
@@ -24,4 +25,7 @@ class AutoConnectHost(
     fun onBackground() {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { autoConnect.stop() }
     }
+
+    /** Forgets [device] and restarts the loop in [scope], so the loop outlives the screen that asked. */
+    suspend fun forget(device: MidiDevice) = autoConnect.forget(device, scope)
 }

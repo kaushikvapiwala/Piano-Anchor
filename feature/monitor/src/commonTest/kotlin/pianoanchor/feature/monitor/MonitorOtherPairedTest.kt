@@ -17,6 +17,7 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeClock
 import pianoanchor.testing.FakeInstrumentRepository
@@ -38,6 +39,7 @@ class MonitorOtherPairedTest {
     private val clock = FakeClock(1_000_000_000)
     private val piano = FakePiano(clock)
     private val settings = FakeSettingsRepository()
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
     private val ble = MidiDevice("ble:AA:BB:CC:DD:EE:01", "FP-30X", MidiTransport.BLUETOOTH)
     private val other = MidiDevice("ble:AA:BB:CC:DD:EE:02", "Mystery", MidiTransport.BLUETOOTH)
 
@@ -52,7 +54,8 @@ class MonitorOtherPairedTest {
             piano,
             piano,
             discovery,
-            PianoAutoConnect(piano, piano, settings),
+            autoConnect,
+            { autoConnect.forget(it, backgroundScope) },
             FakeInstrumentRepository(),
             settings,
             clock,
@@ -73,7 +76,6 @@ class MonitorOtherPairedTest {
             assertNull(settings.settings.first().lastPiano)
             assertEquals(listOf(ble), vm.state.value.paired) // stays under "Paired with this phone"
             vm.cancelCheck()
-            vm.viewModelScope.cancel() // stops the loop `forget` restarts
         }
 
     @Test
@@ -187,5 +189,32 @@ class MonitorOtherPairedTest {
             runCurrent()
             advanceTimeBy(Tunables.BLE_SCAN_TIMEOUT_MS + 1)
             assertEquals(listOf(other), vm.state.value.otherPaired)
+        }
+
+    @Test
+    fun `opening the group refreshes it`() =
+        runTest(dispatcher) {
+            val vm = monitor()
+            piano.otherPaired = listOf(other)
+            vm.toggleOtherPaired()
+            runCurrent()
+            assertEquals(listOf(other), vm.state.value.otherPaired)
+        }
+
+    @Test
+    fun `the auto-connect loop outlives the ViewModel after a forget`() =
+        runTest(dispatcher) {
+            piano.unplug()
+            piano.bonded = listOf(ble)
+            settings.update { it.copy(lastPiano = ble) }
+            val vm = monitor()
+            vm.forget()
+            runCurrent()
+            vm.viewModelScope.cancel() // the screen is gone, as when the ViewModel is cleared
+
+            piano.plugIn()
+            runCurrent()
+
+            assertEquals(AutoConnectState.Ready(piano.device), autoConnect.state.value)
         }
 }

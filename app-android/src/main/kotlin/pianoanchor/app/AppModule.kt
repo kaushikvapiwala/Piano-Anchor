@@ -119,7 +119,21 @@ val appModule =
         single { SyncTriggers(get(), get()) }
         factory { LearnerModel(Curriculum.graph, get()) }
         factory { NoteLabelsUseCase(get(), get(), get(), get()) }
-        viewModel { MonitorViewModel(get(), get(), get(), get(), get(), get(), get(), get(), BuildConfig.VERSION_NAME) }
+        viewModel {
+            val host: AutoConnectHost = get()
+            MonitorViewModel(
+                get(),
+                get(),
+                get(),
+                get(),
+                host::forget,
+                get(),
+                get(),
+                get(),
+                get(),
+                BuildConfig.VERSION_NAME,
+            )
+        }
         viewModel { (device: MidiDevice, passageId: String, start: PracticeStart) ->
             val passage =
                 requireNotNull(Curriculum.passage(passageId) ?: SightReadingGenerator.fromId(passageId)) {

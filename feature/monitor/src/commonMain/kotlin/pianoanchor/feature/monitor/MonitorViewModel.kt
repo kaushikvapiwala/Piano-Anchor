@@ -51,10 +51,11 @@ private const val CONFIRMED_SHOWN_MS = 3_000L
  * JSONL fixture (`fixtures/SCHEMA.md`). On every connect it asks the piano who it is (MIDI Identity Request,
  * `docs/protocols/midi-identity.md`) and stores it in [instruments]; if storing fails it still shows the piano, with
  * [MonitorError.STORAGE], and MIDI keeps flowing. [clock] times messages; [wallClock] gives the recording start time
- * and when a piano was seen; a Bluetooth piano connected here is stored as `lastPiano` in [settings] until
- * forgotten; [appVersion] goes into the contribution kit.
- * [autoConnect] is the app's automatic connect: its state shows in [MonitorState.autoConnect] and Forget stops it, so
- * it does not take the forgotten piano again.
+ * and when a piano was seen; [appVersion] goes into the contribution kit.
+ * [autoConnect] is the app's automatic connect: its state shows in [MonitorState.autoConnect]. Connect and Try as
+ * piano connect through it (`connectChosen`) and then start the first-note check: nothing is remembered as `lastPiano`
+ * in [settings] before the first note. [forgetPiano] is Forget: it disconnects the piano and keeps it in
+ * `Settings.forgottenPianos`, and restarts the automatic connect in a scope that outlives this ViewModel.
  */
 @Suppress("TooManyFunctions") // One small function per user action, as in the other ViewModels.
 public class MonitorViewModel(
@@ -62,6 +63,7 @@ public class MonitorViewModel(
     output: MidiOutputPort,
     private val discovery: MidiDiscoveryPort,
     private val autoConnect: PianoAutoConnect,
+    private val forgetPiano: suspend (MidiDevice) -> Unit,
     instruments: InstrumentRepositoryPort,
     private val settings: SettingsRepositoryPort,
     private val clock: ClockPort,
@@ -276,8 +278,6 @@ public class MonitorViewModel(
                 }
             if (error != null) {
                 val notAPiano = tryAsPiano && error == MonitorError.DEVICE_UNAVAILABLE
-                // Lets go of a half-open device, so no reconnect keeps running for it.
-                if (notAPiano) discovery.disconnect(device)
                 mutableState.update {
                     it.copy(
                         selected = null,
@@ -287,6 +287,8 @@ public class MonitorViewModel(
                     )
                 }
                 previous?.let(::select)
+                // Lets go of a half-open device, so no reconnect keeps running for it; the state is already settled.
+                if (notAPiano) discovery.disconnect(device)
                 return@launch
             }
             mutableState.update { it.copy(scanned = it.scanned - device) }
@@ -297,7 +299,9 @@ public class MonitorViewModel(
 
     /** Opens or closes the group "Other paired Bluetooth devices" (closed at first). */
     public fun toggleOtherPaired() {
-        mutableState.update { it.copy(otherPairedOpen = !it.otherPairedOpen) }
+        val opening = !state.value.otherPairedOpen
+        mutableState.update { it.copy(otherPairedOpen = opening) }
+        if (opening) viewModelScope.launch { refreshKnown() }
     }
 
     /**
@@ -315,7 +319,7 @@ public class MonitorViewModel(
                 released = null
                 mutableState.update { it.copy(selected = null, connection = Connection.NONE, instrument = null) }
             }
-            autoConnect.forget(device, viewModelScope)
+            forgetPiano(device)
             refreshKnown()
         }
     }

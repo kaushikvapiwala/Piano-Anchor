@@ -67,7 +67,7 @@ class MonitorViewModelTest {
     private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
     private fun viewModel(input: MidiInputPort = piano) =
-        MonitorViewModel(input, piano, piano, autoConnect, instruments, settings, clock, wallClock, APP_VERSION)
+        MonitorViewModel(input, piano, piano, autoConnect, {}, instruments, settings, clock, wallClock, APP_VERSION)
 
     private fun TestScope.monitor(): MonitorViewModel = viewModel().also { runCurrent() }
 

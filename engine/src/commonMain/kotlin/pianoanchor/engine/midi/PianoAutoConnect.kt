@@ -111,10 +111,13 @@ public class PianoAutoConnect(
     private var loop: Job? = null
     private val tried = mutableSetOf<MidiDevice>() // Bluetooth pianos a connect was started for; touched by the loop
 
-    /** Starts (or keeps) watching and trying; returns at once. Idempotent while a loop is running. */
+    /**
+     * Starts (or keeps) watching and trying; returns at once. Idempotent while a loop is running: a loop whose scope
+     * was cancelled does not count, so the next foreground or permission grant restarts it.
+     */
     public fun start(scope: CoroutineScope) {
         val running = loop
-        if (running != null && mutableState.value != AutoConnectState.NeedsPermission) return
+        if (running?.isActive == true && mutableState.value != AutoConnectState.NeedsPermission) return
         running?.cancel()
         loop =
             scope.launch {
