@@ -289,6 +289,15 @@ public object Tunables {
     public const val STRICT_BAND_GOOD_MIN_ACCURACY: Double = 0.90
 
     /**
+     * Semitones between the lowest melody note of a lead sheet and the hand split: notes below the split are left hand.
+     *
+     * Why: one semitone under the melody keeps a left hand that stays close under the tune from being read as melody.
+     *
+     * Source: owner decision, grill 2026-11-30 (chord fit).
+     */
+    public const val HAND_SPLIT_MARGIN_SEMITONES: Int = 1
+
+    /**
      * A step whose gap from the previous step is at least this many times the expected gap (and at least
      * [HESITATION_MIN_MS]) is a `HESITATION`, not a late note.
      *

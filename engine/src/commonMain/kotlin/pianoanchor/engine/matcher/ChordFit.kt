@@ -3,6 +3,7 @@ package pianoanchor.engine.matcher
 import pianoanchor.core.model.ChordMark
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.tones
+import pianoanchor.engine.Tunables
 
 private const val SEMITONES = 12
 
@@ -32,7 +33,26 @@ public object ChordFit {
         passage: Passage,
         pitch: Int,
         tick: Int,
-    ): Int? = spanAt(passage, tick)?.takeIf { pitch.mod(SEMITONES) in passage.chords[it].tones() }
+    ): Int? = spanAt(passage, tick)?.takeIf { fitsSpan(passage, pitch, it) }
+
+    /** The spans sounding from [fromTick] to [untilTick] (null: the end): the one at [fromTick], then marks inside. */
+    public fun spansIn(
+        passage: Passage,
+        fromTick: Int,
+        untilTick: Int?,
+    ): List<Int> =
+        listOfNotNull(spanAt(passage, fromTick)) +
+            passage.chords.indices.filter {
+                passage.chords[it].onsetTicks > fromTick &&
+                    (untilTick == null || passage.chords[it].onsetTicks < untilTick)
+            }
+
+    /** Whether left-hand [pitch] is in the chord of [span] (a chord mark index). */
+    public fun fitsSpan(
+        passage: Passage,
+        pitch: Int,
+        span: Int,
+    ): Boolean = pitch.mod(SEMITONES) in passage.chords[span].tones()
 
     /** Whether left-hand [pitch] fits the chord at [tick]: true for a pitch class of that chord. */
     public fun fits(

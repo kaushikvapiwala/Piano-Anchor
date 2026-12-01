@@ -43,7 +43,7 @@ public object WaitModeMatcher {
             next = next.copy(pressed = emptySet(), windowStartNanos = null)
         }
         val note = event.note
-        val leftHand = next.passage.freeLeftHand && note.number < ChordFit.split(next.passage)
+        val leftHand = next.passage.freeLeftHand && note.number < next.split
         // A note of the step that is already pressed is a re-strike inside the window: ignored.
         when {
             leftHand -> next = leftHandNote(next, event, events)
@@ -54,18 +54,34 @@ public object WaitModeMatcher {
     }
 
     /**
-     * A left-hand note of a free-left-hand passage: checked against the chord at the current melody step's onset. A
-     * fit is remembered for its span and says nothing; a misfit is a [WrongNote] with no progress change.
+     * A left-hand note of a free-left-hand passage. It may fit any chord sounding from the current melody step's onset
+     * up to the next step's onset (a whole-note melody can sit over two chords), or, just after the last melody note
+     * ([CHORD_WINDOW_NANOS]), the step that closed. Fitting spans are remembered and say nothing; a note fitting none
+     * is a [WrongNote] with no progress change; with no chord sounding at all (before the first mark) it is neutral.
      */
     private fun leftHandNote(
         state: MatchState,
         event: NoteOn,
         events: MutableList<MatchEvent>,
     ): MatchState {
-        val tick = state.passage.steps[state.stepIndex].onsetTicks
-        val span = ChordFit.fittingSpan(state.passage, event.note.number, tick)
-        if (span == null) events += WrongNote(event.timestampNanos, state.stepIndex, event.note)
-        return if (span == null) state else state.copy(fitSpans = state.fitSpans + span)
+        val passage = state.passage
+        val justClosed = state.advancedAtNanos?.let { event.timestampNanos - it <= CHORD_WINDOW_NANOS } == true
+        val steps = listOfNotNull(state.stepIndex, (state.stepIndex - 1).takeIf { justClosed })
+        val sounding =
+            steps.flatMap {
+                ChordFit.spansIn(
+                    passage,
+                    passage.steps[it].onsetTicks,
+                    passage.steps.getOrNull(it + 1)?.onsetTicks,
+                )
+            }
+        val fitting = sounding.filter { ChordFit.fitsSpan(passage, event.note.number, it) }
+        if (sounding.isNotEmpty() &&
+            fitting.isEmpty()
+        ) {
+            events += WrongNote(event.timestampNanos, state.stepIndex, event.note)
+        }
+        return state.copy(fitSpans = state.fitSpans + fitting)
     }
 
     /**
@@ -107,6 +123,7 @@ public object WaitModeMatcher {
             pressed = emptySet(),
             windowStartNanos = null,
             complete = last,
+            advancedAtNanos = t,
         )
     }
 }

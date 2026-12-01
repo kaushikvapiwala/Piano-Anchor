@@ -10,7 +10,8 @@ internal fun Passage.barCount(): Int = barOf(steps.lastIndex)
 
 /**
  * The steps of this passage inside [range], rebased so the first bar starts at tick 0. The slice keeps the time
- * signature, tempo, rights, title and skills, but not the chord line (the backing plays with whole passages only);
+ * signature, tempo, rights, title and skills, and the chord line only when the passage is a lead sheet (rebased;
+ * with none left it stops being one);
  * its id gets a `#bars<first>-<last>` suffix to tell it apart in memory
  * (attempts are saved under the piece's id). Throws [IllegalArgumentException] when no step is in [range].
  */
@@ -18,11 +19,31 @@ public fun Passage.slice(range: BarRange): Passage {
     val inside = steps.filterIndexed { i, _ -> barOf(i) in range.first..range.last }
     require(inside.isNotEmpty()) { "passage \"$id\" has no step in bars ${range.first}-${range.last}" }
     val offset = (range.first - 1) * timeSignature.barTicks
+    val end = range.last * timeSignature.barTicks
+    // Only a lead sheet keeps its chord line (the left hand is judged by it): the chord sounding at the start, then the
+    // marks inside, rebased. Other slices have none (the backing plays with whole passages only).
+    val chords =
+        if (freeLeftHand) {
+            this.chords
+                .filter { it.onsetTicks in (offset + 1) until end }
+                .map {
+                    it.copy(
+                        onsetTicks =
+                            it.onsetTicks - offset,
+                    )
+                }.let { inside ->
+                    listOfNotNull(this.chords.lastOrNull { it.onsetTicks <= offset }?.copy(onsetTicks = 0)) +
+                        inside
+                }
+        } else {
+            emptyList()
+        }
     return copy(
         id = "$id$BARS_MARKER${range.first}-${range.last}",
         steps =
             inside.map { it.copy(onsetTicks = it.onsetTicks - offset) },
-        chords = emptyList(),
+        chords = chords,
+        freeLeftHand = freeLeftHand && chords.isNotEmpty(),
         pickupTicks = if (offset == 0) pickupTicks else 0,
     )
 }

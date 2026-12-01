@@ -101,7 +101,8 @@ public object PerformanceAnalyser {
     ): PerformanceAnalysis {
         if (!passage.freeLeftHand) return analyseWritten(passage, notes, tempo, strictness)
         // A free left hand is judged by chord fit, not as extra notes against the melody.
-        val (left, melody) = notes.partition { it.pitch.number < ChordFit.split(passage) }
+        val split = ChordFit.split(passage)
+        val (left, melody) = notes.partition { it.pitch.number < split }
         return withChordFit(passage, analyseWritten(passage, melody, tempo, strictness), left, tempo)
     }
 

@@ -88,7 +88,9 @@ public data class ResultsSummary(
                 )
             }
             val scoreNotes = passage.steps.sumOf { it.notes.size }
-            val spoiled = refs(analysis, PITCH_KINDS)
+            // Left-hand chord misfits name keys the score has no note for: wrong notes, never spoiled ones.
+            val offScore = analysis.findings.filter { it.isOffScore(passage) }
+            val spoiled = refs(analysis, PITCH_KINDS) - offScore.mapTo(HashSet()) { it.at }
             val exact = exactMatches(analysis)
             return ResultsSummary(
                 correctPitches = scoreNotes - spoiled.size,
@@ -96,7 +98,14 @@ public data class ResultsSummary(
                 timing = if (exact.isEmpty()) null else timing(analysis, exact),
                 length = if (exact.isEmpty()) null else length(passage, tempoBpm, analysis, exact),
                 hesitation = hesitation,
-                wrongNotes = refs(analysis, setOf(ErrorKind.WRONG_NOTE, ErrorKind.OCTAVE)).size,
+                wrongNotes =
+                    (
+                        refs(
+                            analysis,
+                            setOf(ErrorKind.WRONG_NOTE, ErrorKind.OCTAVE),
+                        ) - offScore.mapTo(HashSet()) { it.at }
+                    ).size +
+                        offScore.size,
                 missedNotes = refs(analysis, setOf(ErrorKind.MISSED_NOTE)).size,
                 incompleteChords =
                     refs(

@@ -96,4 +96,67 @@ class WaitModeMatcherChordFitTest {
         state = step.state
         assertTrue(step.events.single() is WrongNote)
     }
+
+    @Test
+    fun `a left-hand note just after the last melody note of a span is judged against that span`() {
+        // G4 closes the first span; C3 right after it still belongs to C, not to F, which now sounds.
+        var state = WaitModeMatcher.start(lead)
+        val events = ArrayList<MatchEvent>()
+        listOf(0L to 64, 1_000L to 67, 1_050L to 52).forEach { (ms, note) ->
+            val step = WaitModeMatcher.reduce(state, NoteOn(ms * 1_000_000L, 0, MidiNote(note), 80))
+            state = step.state
+            events += step.events
+        }
+
+        assertTrue(events.none { it is WrongNote })
+        assertTrue(0 in state.fitSpans)
+    }
+
+    @Test
+    fun `a left-hand note long after the span closed is judged against the new chord`() {
+        var state = WaitModeMatcher.start(lead)
+        val notes = listOf(64L to 64, 67L to 67)
+        notes.forEach { (second, note) ->
+            state = WaitModeMatcher.reduce(state, NoteOn(second * 1_000_000_000L, 0, MidiNote(note), 80)).state
+        }
+        val late = WaitModeMatcher.reduce(state, NoteOn(100 * 1_000_000_000L, 0, MidiNote(52), 80))
+
+        assertTrue(late.events.single() is WrongNote)
+    }
+
+    @Test
+    fun `a left-hand note fitting any chord under one melody step is accepted`() {
+        val whole =
+            lead.copy(
+                steps =
+                    pianoanchor.engine.content.NoteText
+                        .parse("E4w", pianoanchor.core.model.TimeSignature(4, 4)),
+                chords = listOf(ChordMark(0, 0, ChordQuality.MAJOR), ChordMark(1920, 5, ChordQuality.MAJOR)),
+            )
+        val (state, events) = run(48, 53, music = whole)
+
+        assertTrue(events.isEmpty())
+        assertEquals(setOf(0, 1), state.fitSpans)
+    }
+
+    @Test
+    fun `a left-hand note before the first chord mark is neutral`() {
+        val late = lead.copy(chords = listOf(ChordMark(TIME_BAR, 0, ChordQuality.MAJOR)))
+        val (state, events) = run(49, music = late)
+
+        assertTrue(events.isEmpty())
+        assertTrue(state.fitSpans.isEmpty())
+    }
+
+    @Test
+    fun `a chord change inside a melody step is also accepted`() {
+        val inside =
+            lead.copy(
+                chords = listOf(ChordMark(0, 0, ChordQuality.MAJOR), ChordMark(960, 5, ChordQuality.MAJOR)),
+            )
+        val (state, events) = run(57, music = inside)
+
+        assertTrue(events.isEmpty())
+        assertEquals(setOf(1), state.fitSpans)
+    }
 }
