@@ -13,6 +13,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.MidiTransport
@@ -29,6 +30,7 @@ import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -51,6 +53,7 @@ class SongsViewModelTest {
     private val learnerRepository = FakeLearnerRepository()
     private val piano = FakePiano(device = MidiDevice("usb:Roland/FP-30X", "FP-30X"))
     private val tone = FakeTone()
+    private val instruments = FakeInstrumentRepository()
     private val settings = FakeSettingsRepository()
     private val autoConnect = PianoAutoConnect(piano, piano, settings)
 
@@ -68,6 +71,7 @@ class SongsViewModelTest {
             autoConnect,
             tone,
             TimeZone.UTC,
+            instruments,
         ).also { runCurrent() }
     }
 
@@ -83,6 +87,22 @@ class SongsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(bonded, vm.state.value.piano)
+        }
+
+    @Test
+    fun `next follows the Ready piano's pedal`() =
+        runTest(dispatcher) {
+            CourseProgress
+                .skills(Curriculum)
+                .takeWhile { it != Skills.SUSTAIN_PEDAL }
+                .forEach { playClean("a-${it.id}", Curriculum.passages.first { p -> it.id in p.skills }.id, null) }
+            val seen = Instant.parse("2026-11-15T09:00:00Z")
+            instruments.upsert(Instrument(piano.device.id, "FP-30X", null, seen, seen))
+
+            assertEquals(Skills.SUSTAIN_PEDAL.id, viewModel().state.value.next)
+
+            instruments.setSustainPedal(piano.device.id, false, seen)
+            assertEquals(Skills.LEGATO_SONG.id, viewModel().state.value.next)
         }
 
     @Test
