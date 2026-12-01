@@ -162,6 +162,26 @@ public object Skills {
     public val SCALE_SONG: Skill =
         Skill("scale-song", "A song with a scale", setOf(C_MAJOR_SCALE.id, DOTTED_QUARTER.id))
 
+    /** Both thumbs on middle C: the left hand covers F3 to C4, the right hand C4 to G4. Opens course 3. */
+    public val MIDDLE_C_POSITION: Skill =
+        Skill("middle-c-position", "Middle C position", setOf(LH_C_POSITION.id, SCALE_SONG.id))
+
+    /** Moving the hand to a new five-finger position on a rest or a long note. */
+    public val HAND_SHIFT: Skill =
+        Skill("hand-shift", "Shifting the hand", setOf(RH_G_POSITION.id, MIDDLE_C_POSITION.id))
+
+    /** Reading A5, B5 and C6 on ledger lines above the treble staff. */
+    public val HIGH_LEDGER_NOTES: Skill =
+        Skill("high-ledger-notes", "Notes above the treble staff", setOf(TREBLE_CLEF.id, HAND_SHIFT.id))
+
+    /** Reading E2, D2 and C2 on ledger lines below the bass staff. */
+    public val LOW_LEDGER_NOTES: Skill =
+        Skill("low-ledger-notes", "Notes below the bass staff", setOf(BASS_CLEF_WHOLE_NOTE.id, HIGH_LEDGER_NOTES.id))
+
+    /** Playing Twinkle, Twinkle, whose tune stretches past the C position, over left-hand chords. */
+    public val SHIFT_SONG: Skill =
+        Skill("shift-song", "A song with a shift", setOf(HAND_SHIFT.id, MELODY_AND_CHORDS.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(
