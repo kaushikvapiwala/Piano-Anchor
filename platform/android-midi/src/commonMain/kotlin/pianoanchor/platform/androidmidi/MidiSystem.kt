@@ -50,6 +50,13 @@ internal interface MidiSystem {
      * the bond. Empty without the connect permission or with the adapter off. Never throws.
      */
     fun bondedBluetooth(): List<BluetoothAdvertisement>
+
+    /**
+     * Bluetooth LE or dual-mode devices bonded to the phone whose cached service list is null or empty (Android never
+     * learned their services), with the name from the bond. Classic-only devices (Bluetooth Audio) and devices that
+     * [bondedBluetooth] lists are left out. Empty without the connect permission or with the adapter off. Never throws.
+     */
+    fun otherBondedBluetooth(): List<BluetoothAdvertisement>
 }
 
 /** One advertisement of a BLE MIDI device: its Bluetooth [address] and the [name] it advertises, if any. */

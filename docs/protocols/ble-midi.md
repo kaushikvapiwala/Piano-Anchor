@@ -73,6 +73,18 @@ of type LE or dual whose cached service list contains the BLE MIDI service (name
 that only lists the service UUID in its scan response, never shows up in a scan; this is how it is found. It needs
 `BLUETOOTH_CONNECT`; without it, or with Bluetooth off, the list is empty. It never throws.
 
+## Other paired devices
+Some phones bond a BLE piano without caching its MIDI service, so `known()` never lists it. `otherPaired()` offers
+those bonded devices for an explicit "Try as piano": type LE or dual-mode, and the cached service list is null or
+empty. Devices with the BLE MIDI service are `known()` instead. Classic-only peers (headphones, speakers and other
+Bluetooth Audio) are never offered, since they cannot be pianos. Listed devices, `known()` devices and
+`Settings.lastPiano` are left out; a forgotten piano stays in, because the learner may try it again. It needs
+`BLUETOOTH_CONNECT`; without it, or with Bluetooth off, the list is empty. It never throws.
+
+Nothing here is auto-connected. `connect` takes the normal open path, which is the validation: a device that opens
+and is listed with MIDI ports works; one that does not open, or exposes no MIDI ports, throws
+`MidiDeviceUnavailableException` within `BLE_OPEN_TIMEOUT_MS`.
+
 ## Auto-connect and the background
 `PianoAutoConnect` (engine) is started by `MainActivity.onStart` and
 stopped by `onStop`, through one helper that Today, the session, Songs, Pianos and the lifecycle hook share.

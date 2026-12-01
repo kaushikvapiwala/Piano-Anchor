@@ -27,6 +27,10 @@ class FakePianoDiscoveryContractTest : MidiDiscoveryPortContractTest() {
                 piano.bonded += device
             }
 
+            override suspend fun makeOtherPaired(device: MidiDevice) {
+                piano.otherPaired += device
+            }
+
             override fun bluetoothOff() {
                 piano.bluetoothProblem = Reason.BLUETOOTH_OFF
             }

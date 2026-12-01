@@ -67,6 +67,7 @@ public fun AndroidMidiAdapter(
  * MIDI feature it lists nothing. Logs device changes, opens and Bluetooth LE activity under [TAG].
  */
 @ExcludeFromCoverage(GLUE)
+@Suppress("TooManyFunctions") // One method per MidiSystem member.
 internal class MidiManagerSystem(
     context: Context,
 ) : MidiSystem {
@@ -259,6 +260,26 @@ internal class MidiManagerSystem(
         }
     }
 
+    // Bonded LE or dual devices with no cached services: the BLE MIDI service may just never have been recorded.
+    @SuppressLint("MissingPermission")
+    override fun otherBondedBluetooth(): List<BluetoothAdvertisement> {
+        val adapter = bluetooth
+        if (adapter == null || context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return emptyList()
+        }
+        return try {
+            adapter.bondedDevices
+                .orEmpty()
+                .filter(::isBondedUnknownServicesDevice)
+                .map { BluetoothAdvertisement(it.address, it.name) }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "listing bonded devices refused", e)
+            emptyList()
+        }
+    }
+
     // Called only when bluetoothProblem() is null (permissions granted).
     @SuppressLint("MissingPermission")
     override suspend fun openBluetooth(address: String): AutoCloseable? {
@@ -357,6 +378,15 @@ internal class MidiManagerSystem(
 private fun isBondedMidiDevice(device: BluetoothDevice): Boolean =
     (device.type == BluetoothDevice.DEVICE_TYPE_LE || device.type == BluetoothDevice.DEVICE_TYPE_DUAL) &&
         device.uuids.orEmpty().any { it.uuid.toString().equals(BLE_MIDI_SERVICE_UUID, ignoreCase = true) }
+
+/** A bonded Bluetooth LE (or dual-mode) device whose cached service list is null or empty; never classic-only. */
+@SuppressLint("MissingPermission")
+@ExcludeFromCoverage(GLUE)
+private fun isBondedUnknownServicesDevice(device: BluetoothDevice): Boolean =
+    mayBeUnrecordedMidi(
+        leOrDual = device.type == BluetoothDevice.DEVICE_TYPE_LE || device.type == BluetoothDevice.DEVICE_TYPE_DUAL,
+        serviceUuids = device.uuids?.map { it.uuid.toString() },
+    )
 
 @ExcludeFromCoverage(GLUE)
 private fun toSystemDevice(info: MidiDeviceInfo): SystemDevice {

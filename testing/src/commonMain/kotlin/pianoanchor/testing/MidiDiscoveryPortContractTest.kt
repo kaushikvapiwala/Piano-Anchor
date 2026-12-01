@@ -15,6 +15,7 @@ import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.BluetoothUnavailableException.Reason
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.MidiOutputPort
@@ -52,6 +53,9 @@ abstract class MidiDiscoveryPortContractTest {
 
         /** The platform knows [device] (bonded to the phone): `known()` lists it, though it does not advertise. */
         suspend fun makeKnown(device: MidiDevice)
+
+        /** The platform has [device] bonded with unknown services; it won't open as MIDI unless it is [advertise]d. */
+        suspend fun makeOtherPaired(device: MidiDevice)
 
         /** Bluetooth is switched off from now on. */
         fun bluetoothOff()
@@ -264,6 +268,42 @@ abstract class MidiDiscoveryPortContractTest {
             h.makeKnown(h.device)
             h.denyPermission()
             assertEquals(emptyList(), h.discovery.known())
+        }
+
+    @Test
+    fun otherPairedExcludesListedAndKnownDevices() =
+        runTest {
+            val h = harness()
+            val third = MidiDevice(id = "ble:AA:BB:CC:DD:EE:03", name = "Third", transport = MidiTransport.BLUETOOTH)
+            h.makeOtherPaired(h.device)
+            h.makeOtherPaired(h.other)
+            h.makeOtherPaired(third)
+            assertEquals(listOf(h.device, h.other, third), h.discovery.otherPaired())
+            h.makeKnown(h.other)
+            assertEquals(listOf(h.device, third), h.discovery.otherPaired())
+            h.advertise(h.device)
+            h.discovery.connect(h.device)
+            assertEquals(listOf(third), h.discovery.otherPaired())
+        }
+
+    @Test
+    fun otherPairedIsEmptyWithoutBluetooth() =
+        runTest {
+            val h = harness()
+            h.makeOtherPaired(h.device)
+            h.denyPermission()
+            assertEquals(emptyList(), h.discovery.otherPaired())
+            h.bluetoothOff()
+            assertEquals(emptyList(), h.discovery.otherPaired())
+        }
+
+    @Test
+    fun connectOfANonMidiOtherPairedDeviceThrowsMidiDeviceUnavailableException() =
+        runTest {
+            val h = harness()
+            h.makeOtherPaired(h.device)
+            assertFailsWith<MidiDeviceUnavailableException> { h.discovery.connect(h.discovery.otherPaired().single()) }
+            assertFalse(h.device in h.input.inputDevices.first())
         }
 
     /** A harness whose [DiscoveryHarness.device] has been found by a scan and connected. */
