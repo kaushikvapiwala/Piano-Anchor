@@ -253,7 +253,18 @@ class CurriculumTest {
     @Test
     fun `unit 4 comes after unit 3 and before More songs with four core skills`() {
         assertEquals(
-            listOf("unit-0", "unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "unit-6", "unit-7", "unit-more-songs"),
+            listOf(
+                "unit-0",
+                "unit-1",
+                "unit-2",
+                "unit-3",
+                "unit-4",
+                "unit-5",
+                "unit-6",
+                "unit-7",
+                "unit-8",
+                "unit-more-songs",
+            ),
             Curriculum.units.map { it.id },
         )
         assertEquals("Eighth notes and the dotted quarter", unit4.title)
@@ -466,7 +477,7 @@ class CurriculumTest {
     @Test
     fun `More songs is the last unit and teaches the songs track`() {
         val more = Curriculum.units.last()
-        assertEquals(9, Curriculum.units.size)
+        assertEquals(10, Curriculum.units.size)
         assertEquals("unit-more-songs", more.id)
         assertEquals("More songs", more.title)
         assertEquals(listOf("more-inversions", "more-a-minor", "more-four-chords"), more.skills)
