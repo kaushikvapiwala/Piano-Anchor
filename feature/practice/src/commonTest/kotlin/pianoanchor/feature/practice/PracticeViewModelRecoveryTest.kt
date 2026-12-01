@@ -2,6 +2,8 @@ package pianoanchor.feature.practice
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -12,9 +14,12 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiDeviceUnavailableException
+import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
@@ -71,18 +76,27 @@ class PracticeViewModelRecoveryTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    /** The piano, but its readers can be made to fail to open while it stays listed (a Ready that is stale). */
+    private var failOpens = false
+    private val input =
+        object : MidiInputPort by piano {
+            override fun events(device: MidiDevice): Flow<MidiEvent> =
+                if (failOpens) flow { throw MidiDeviceUnavailableException(device.id) } else piano.events(device)
+        }
+
     private fun TestScope.practice(
         rung: TempoRung = TempoRung.P85,
         mode: RunMode = RunMode.PRACTICE,
         spot: BarRange? = null,
         guidedStep: Boolean = false,
+        recovers: Boolean = true,
     ): PracticeViewModel {
         autoConnect.start(backgroundScope)
         runCurrent()
         return PracticeViewModel(
             piano.device,
             spot?.let { Passages.CDE.slice(it) } ?: Passages.CDE,
-            piano,
+            input,
             piano,
             attempts,
             FakeCalibrationRepository(),
@@ -99,7 +113,7 @@ class PracticeViewModelRecoveryTest {
             pieceId = Passages.CDE.id,
             climbs = !guidedStep,
             guidedStep = guidedStep,
-            autoConnect = autoConnect,
+            autoConnect = autoConnect.takeIf { recovers },
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -143,11 +157,15 @@ class PracticeViewModelRecoveryTest {
         runCurrent()
     }
 
-    /** [relist], then the short wait the screen makes before it reopens the piano. */
+    /** The short wait the screen makes before it reopens the piano, and the probe that the piano opens. */
+    private fun TestScope.settle() {
+        advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
+        runCurrent()
+    }
+
     private fun TestScope.comeBack() {
         relist()
-        advanceTimeBy(Tunables.RESUME_RETRY_MS)
-        runCurrent()
+        settle()
     }
 
     private fun TestScope.pedalTap() {
@@ -419,8 +437,7 @@ class PracticeViewModelRecoveryTest {
 
             vm.pianosClosed()
             vm.pianosClosed() // already waiting again: no second wait
-            advanceTimeBy(Tunables.RESUME_RETRY_MS)
-            runCurrent()
+            settle()
             assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
             assertEquals(RunPhase.PREPARED, vm.state.value.phase)
             assertEquals(1, piano.openReaders)
@@ -440,8 +457,7 @@ class PracticeViewModelRecoveryTest {
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
             assertEquals(0, piano.openReaders)
 
-            advanceTimeBy(Tunables.RESUME_RETRY_MS)
-            runCurrent()
+            settle()
             assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
             assertEquals(1, piano.openReaders)
         }
@@ -509,24 +525,120 @@ class PracticeViewModelRecoveryTest {
             assertEquals(false, vm.state.value.paused)
         }
 
+    private fun TestScope.pedal(value: Int) {
+        piano.play(byteArrayOf(0xB0.toByte(), 64, value.toByte()))
+        runCurrent()
+    }
+
     @Test
-    fun `a pedal held when the link dropped does not block the first tap after resume`() =
+    fun `a pedal held when the link dropped needs a release before the first tap starts`() =
         runRecovery {
             settings.update { it.copy(pedalControlOn = true) }
             val vm = practice()
-            piano.play(byteArrayOf(0xB0.toByte(), 64, 127)) // pedal down; its release is lost with the link
-            runCurrent()
+            pedal(127) // down; its release may be lost with the link
             drop()
             comeBack()
             assertEquals(RunPhase.PREPARED, vm.state.value.phase)
 
-            pedalTap()
+            pedal(90) // a wobble, not a release
+            pedal(0) // the release itself
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+
+            pedalTap() // the first genuine tap after a full release
             awaitCountIn(vm)
+        }
+
+    @Test
+    fun `a failing reopen keeps one help deadline and the Reconnecting banner`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            failOpens = true
+            piano.unplug()
+            piano.plugIn() // listed again at once: Ready never changes, but nothing opens
+            runCurrent()
+
+            repeat(Tunables.RESUME_HELP_AFTER_MS.toInt() / 1_000 - 1) {
+                advanceTimeBy(1_000)
+                runCurrent()
+                assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+                assertEquals(
+                    false,
+                    vm.state.value.recovery
+                        ?.offerPianos,
+                )
+                assertNull(vm.state.value.repair)
+            }
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(
+                true,
+                vm.state.value.recovery
+                    ?.offerPianos,
+            )
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+
+            failOpens = false
+            settle()
+            settle()
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+            assertEquals(1, piano.openReaders)
+        }
+
+    @Test
+    fun `the Tap cue waits for the piano to open and keeps the key letters`() =
+        runRecovery {
+            val vm = practice()
+            val labels = vm.state.value.noteLabels
+            assertNotNull(labels)
+            vm.startTap()
+            advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + 100)
+            failOpens = true
+            drop()
+            relist()
+            advanceTimeBy(3 * Tunables.RESUME_RETRY_MS)
+            runCurrent()
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+            assertNull(vm.state.value.tap)
+
+            failOpens = false
+            settle()
+            settle()
+            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(labels, vm.state.value.noteLabels)
+        }
+
+    @Test
+    fun `a tap run that drops on a screen that cannot recover keeps the loop streak`() =
+        runRecovery {
+            val vm = practice(guidedStep = true, recovers = false)
+            timedTake(vm, P85_BEAT_MS, listOf(c4, f4, e4))
+            timedTake(vm, P70_BEAT_MS) // a clean loop take: one in the streak
+            assertEquals(
+                1,
+                vm.state.value.spotLoop
+                    ?.cleanLoops,
+            )
+
+            vm.startTap()
+            advance(Tunables.TEMPO_COUNT_IN_LEAD_MS + 100)
+            piano.unplug()
+            runCurrent()
+
+            assertEquals(PracticeConnection.DISCONNECTED, vm.state.value.connection)
+            assertEquals(
+                1,
+                vm.state.value.spotLoop
+                    ?.cleanLoops,
+            )
         }
 
     private companion object {
         val OTHER = MidiDevice("ble:AA:BB:CC:DD:EE:09", "Other Piano", MidiTransport.BLUETOOTH)
         const val PAUSE_POLL_LIMIT = 40
+        const val PROBE_MS = 200L
         const val P85_BEAT_MS = 882L
         const val P70_BEAT_MS = 1_071L
     }

@@ -307,5 +307,6 @@ class PracticeViewModelKeepGoingTest {
             runCurrent()
 
             assertEquals(PracticeConnection.DISCONNECTED, vm.state.value.connection)
+            assertFalse(vm.state.value.paused)
         }
 }

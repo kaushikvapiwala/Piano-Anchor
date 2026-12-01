@@ -312,6 +312,7 @@ internal fun PracticeState.resetForRun(
         // Hidden until loadHints reads the previous takes, so a slow store can't flash the band.
         hintVisible = false,
         climb = climb,
+        noteLabels = noteLabels,
     )
 
 /** Where a timed run is. Wait mode stays [READY]. */

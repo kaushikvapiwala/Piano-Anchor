@@ -63,13 +63,6 @@ internal class GuidedRunStart(
         }
     }
 
-    /** The link dropped: a pedal release sent meanwhile is lost, so no pedal counts as held until it is seen again. */
-    fun linkLost() {
-        sustainHeld = false
-        mustRelease = false
-        detector.reset()
-    }
-
     fun linkResumed() {
         mustRelease = mustRelease || sustainHeld
         detector.reset()

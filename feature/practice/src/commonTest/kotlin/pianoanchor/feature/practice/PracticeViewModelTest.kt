@@ -144,6 +144,7 @@ class PracticeViewModelTest {
         runCurrent()
     }
 
+    private val letters = NoteLabels(NoteNameStage.ALL_WHITE, sharpsPassed = false, hints = true)
     private val pedalDown = byteArrayOf(0xB0.toByte(), 64, 127)
     private val pedalUp = byteArrayOf(0xB0.toByte(), 64, 0)
 
@@ -617,7 +618,8 @@ class PracticeViewModelTest {
 
             vm.restart()
             runCurrent()
-            assertEquals(PracticeState.start(Passages.CDE), vm.state.value) // a Unit 1 passage keeps its staff
+            // A Unit 1 passage keeps its staff; the key letters survive the restart.
+            assertEquals(PracticeState.start(Passages.CDE).copy(noteLabels = letters), vm.state.value)
 
             wallClock.advance(5.seconds)
             tap(c4)
@@ -765,7 +767,8 @@ class PracticeViewModelTest {
 
             vm.discardRun()
             runCurrent()
-            assertEquals(PracticeState.start(Passages.CDE), vm.state.value) // a Unit 1 passage keeps its staff
+            // A Unit 1 passage keeps its staff; the key letters survive the restart.
+            assertEquals(PracticeState.start(Passages.CDE).copy(noteLabels = letters), vm.state.value)
             vm.retrySave() // the discarded attempt is gone
             runCurrent()
             assertFalse(vm.state.value.saveFailed)

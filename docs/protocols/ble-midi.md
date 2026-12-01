@@ -143,14 +143,15 @@ in memory (passage, mode, rung, spot loop, guided-repair counters; no new storag
 - It discards the partial take (nothing saved, no learner record, no Results) and shows "Reconnecting to <name>…".
   No reader is open while it waits.
 - It waits for `PianoAutoConnect.state` to show the same piano (by id) Ready. That Ready may be stale (the drop is not
-  on the list yet) or the first reopen may fail, so it waits `RESUME_RETRY_MS` (1 s) with the Ready still holding before
-  it reopens; a failed reopen is a new drop and waits again. A different piano becoming Ready does not resume the
-  screen. Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) the
-  banner also offers "Open Pianos", which sits on top of the screen so back returns to the same checkpoint.
-- It then opens one new reader (the old one is closed first) and prepares the same rung: a timed rung waits for the
-  pedal or Start and then counts in afresh, a Wait rung waits for its first note, a dropped listen-and-tap take returns
-  to the Tap cue. The foreground return after the
-  background release comes back the same way.
+  on the list yet) or the reopen may fail, so it waits `RESUME_RETRY_MS` (1 s) with the Ready still holding and then
+  checks that a reader really opens (a probe reader, closed again at once). Until then the banner stays "Reconnecting…",
+  and a failing reopen just waits and tries again. A different piano becoming Ready does not resume the screen.
+  Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) from the drop the banner also offers "Open Pianos", which
+  sits on top of the screen so back returns to the same checkpoint.
+- Once the piano opens it prepares the same rung: a timed rung opens one new reader and waits for the pedal or Start
+  and then counts in afresh, a Wait rung waits for its first note, a dropped listen-and-tap take returns to the Tap cue
+  (no reader until the learner taps). A pedal that was held when the link dropped needs a release first. The foreground
+  return after the background release comes back the same way.
 - A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 
 ## Still unverified (owner test T8 on the real piano)

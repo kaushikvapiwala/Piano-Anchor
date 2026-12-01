@@ -623,28 +623,30 @@ public class PracticeViewModel(
     internal fun dropped(tap: Boolean = false) {
         if (mutableState.value.connection == PracticeConnection.RECOVERING) return
         guidedRunStart.cancel()
-        guidedRunStart.linkLost()
         preparedTake = null
-        if (!recoverable) {
-            failedLoops = 0
-            return mutableState.update { it.disconnected().let { s -> s.copy(spotLoop = s.spotLoop?.restarted()) } }
-        }
         idleTakes = 0
+        if (!recoverable) {
+            // A tap run never counted towards the loop streak: its drop leaves the streak alone.
+            if (!tap) failedLoops = 0
+            return mutableState.update {
+                it.disconnected().let { s -> if (tap) s else s.copy(spotLoop = s.spotLoop?.restarted()) }
+            }
+        }
         tapDropped = tap
         mutableState.update {
             it.disconnected().copy(
                 connection = PracticeConnection.RECOVERING,
                 recovery = Recovery(device, offerPianos = false),
-                paused = false,
             )
         }
         recovery = viewModelScope.launch { awaitPiano() }
     }
 
     /**
-     * Waits until [autoConnect] has the same piano Ready, then [resume]s. The Ready may be stale (the drop is not on
-     * the list yet, or the reopen failed), so each Ready waits `Tunables.RESUME_RETRY_MS` and must still hold; a reopen
-     * that fails drops again and waits again. After `Tunables.RESUME_HELP_AFTER_MS` the banner offers Pianos.
+     * Waits until [autoConnect] has the same piano Ready and it [opens], then [resume]s. The Ready may be stale (the
+     * drop is not on the list yet, or the reopen fails), so each Ready waits `Tunables.RESUME_RETRY_MS`, must still
+     * hold and must open; otherwise the wait goes on, under the one help deadline of the episode: after
+     * `Tunables.RESUME_HELP_AFTER_MS` from the drop the banner offers Pianos.
      */
     private suspend fun awaitPiano() {
         val back =
@@ -659,7 +661,7 @@ public class PracticeViewModel(
                 do {
                     ready.map { it.ready }.first { it?.id == device.id }
                     delay(Tunables.RESUME_RETRY_MS)
-                    found = ready.value.ready?.takeIf { it.id == device.id }
+                    found = ready.value.ready?.takeIf { it.id == device.id && opens() }
                 } while (found == null)
                 help.cancel()
                 found
@@ -667,10 +669,18 @@ public class PracticeViewModel(
         resume(back)
     }
 
+    /** Whether the piano opens now: a probe reader that stays open for a moment, closed before the real one opens. */
+    private suspend fun opens(): Boolean =
+        try {
+            withTimeoutOrNull(OPEN_PROBE_MS) { input.events(device).collect { } } == null
+        } catch (_: MidiDeviceUnavailableException) {
+            false
+        }
+
     /**
-     * The same piano is Ready again: a timed rung is prepared behind the pedal or Start, a Wait rung is ready for its
-     * first note, a dropped tap run goes back to the Tap cue; the old reader (if any) closes before the new one opens,
-     * and a fresh count-in follows.
+     * The same piano is Ready again and opens: a timed rung is prepared behind the pedal or Start, a Wait rung is
+     * ready for its first note, a dropped tap run goes back to the Tap cue; the old reader (if any) closes before the
+     * new one opens, and a fresh count-in follows.
      */
     private fun resume(back: MidiDevice) {
         recovery = null
@@ -1513,6 +1523,9 @@ public class PracticeViewModel(
     }
 }
 
+/** How long, in milliseconds, a probe reader must stay open to show that the piano opens. */
+private const val OPEN_PROBE_MS = 100L
+
 /** The rung's tempo as the learner sees it (pulses a minute in the passage's meter); null for wait mode. */
 private fun TempoRung.shownBpm(passage: Passage): Int? = bpm(passage)?.let { pulseBpm(passage.timeSignature, it) }
 
@@ -1619,4 +1632,5 @@ private fun PracticeState.disconnected() =
         positionTicks = null,
         liveMarks = emptyMap(),
         tap = null,
+        paused = false,
     )

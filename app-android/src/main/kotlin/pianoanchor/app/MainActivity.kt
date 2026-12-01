@@ -595,8 +595,19 @@ private fun PracticeRoute(
     val state by viewModel.state.collectAsState()
     val preparedPedalHint by viewModel.canStartPreparedRunWithPedal.collectAsState()
     val scope = rememberCoroutineScope()
-    // Leave only once the run has closed the piano, so the monitor can reopen it (one reader per input).
-    val leave = { then: () -> Unit -> scope.launch { viewModel.close() }.invokeOnCompletion { then() } }
+    // "Open Pianos" from the reconnecting banner opens the pianos on top of this route, so back returns to this
+    // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
+    var pianosOpen by remember { mutableStateOf(false) }
+    val monitor: MonitorViewModel? = if (canOpenPianos) koinViewModel() else null
+    // Leave only once the run has closed the piano, so the monitor can reopen it (one reader per input); the pianos
+    // on top, if up, close theirs first.
+    val leave = { then: () -> Unit ->
+        scope
+            .launch {
+                viewModel.close()
+                if (pianosOpen) monitor?.setDeviceOpen(false)
+            }.invokeOnCompletion { then() }
+    }
     val askLeave = LocalLeaveGuard.current
     BackHandler { askLeave { leave(onBack) } }
     // The onboarding's "Stop here": leave like back does, closing the piano first.
@@ -609,14 +620,35 @@ private fun PracticeRoute(
             leave { onFinished(id, rung, band, ladderDone) }
         }
     }
-    // "Open Pianos" from the reconnecting banner opens the pianos on top of this route, so back returns to this
-    // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
-    var pianosOpen by remember { mutableStateOf(false) }
+    PracticeOrPianos(
+        viewModel,
+        state,
+        preparedPedalHint,
+        pianosOpen,
+        setPianosOpen = { pianosOpen = it },
+        onBack = { askLeave { leave(onBack) } },
+        onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+        canOpenPianos = canOpenPianos,
+    )
+}
+
+/** The practice screen, or the pianos on top of it while [pianosOpen] (the ViewModel opens no reader meanwhile). */
+@Composable
+private fun PracticeOrPianos(
+    viewModel: PracticeViewModel,
+    state: PracticeState,
+    preparedPedalHint: Boolean,
+    pianosOpen: Boolean,
+    setPianosOpen: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onPlayWhole: () -> Unit,
+    canOpenPianos: Boolean,
+) {
     Box {
         if (pianosOpen) {
             PianosOnTop(
                 onBack = {
-                    pianosOpen = false
+                    setPianosOpen(false)
                     viewModel.pianosClosed()
                 },
             )
@@ -626,13 +658,13 @@ private fun PracticeRoute(
                 viewModel,
                 state,
                 preparedPedalHint,
-                onBack = { askLeave { leave(onBack) } },
-                onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+                onBack = onBack,
+                onPlayWhole = onPlayWhole,
                 // Only the top-level screen has Pianos to open (not the onboarding's placement test, whose Stop here
                 // would leave the overlay unclosed); the ViewModel says no when the piano is back already.
                 onOpenPianos =
                     if (canOpenPianos) {
-                        { if (viewModel.openPianos()) pianosOpen = true }
+                        { if (viewModel.openPianos()) setPianosOpen(true) }
                     } else {
                         null
                     },
