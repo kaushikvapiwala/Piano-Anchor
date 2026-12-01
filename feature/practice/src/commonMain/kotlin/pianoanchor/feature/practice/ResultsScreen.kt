@@ -74,6 +74,7 @@ import pianoanchor.feature.practice.resources.results_obs_paused_unknown
 import pianoanchor.feature.practice.resources.results_obs_started_early
 import pianoanchor.feature.practice.resources.results_obs_started_late
 import pianoanchor.feature.practice.resources.results_obs_wrong_notes
+import pianoanchor.feature.practice.resources.results_pedal_missed
 import pianoanchor.feature.practice.resources.results_sight_caption
 import pianoanchor.feature.practice.resources.results_sight_down
 import pianoanchor.feature.practice.resources.results_sight_replay
@@ -185,6 +186,12 @@ private fun Header(state: ResultsState.Ready) {
             fontSize = 22.sp,
             modifier = Modifier.semantics { heading() },
         )
+        if (state.pedalMissed) {
+            Text(
+                stringResource(Res.string.results_pedal_missed),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         state.sight?.let {
             Text(
                 sightLine(it),

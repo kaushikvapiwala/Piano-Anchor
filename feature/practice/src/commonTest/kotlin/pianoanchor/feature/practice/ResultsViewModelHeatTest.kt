@@ -24,6 +24,7 @@ import pianoanchor.engine.guidance.HeatLevel
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -59,6 +60,7 @@ private class RecordingAttempts(
 class ResultsViewModelHeatTest {
     private val dispatcher = StandardTestDispatcher()
     private val piano = FakePiano()
+    private val instruments = FakeInstrumentRepository()
     private val store = FakeAttemptRepository()
     private val attempts = RecordingAttempts(store)
     private val learner = LearnerModel(Curriculum.graph, FakeLearnerRepository())
@@ -115,6 +117,7 @@ class ResultsViewModelHeatTest {
             attempts,
             FakeSettingsRepository(),
             learner,
+            instruments,
             piano.device,
             piano,
             dispatcher,

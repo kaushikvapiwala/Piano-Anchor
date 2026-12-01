@@ -15,6 +15,7 @@ import pianoanchor.engine.content.Passages
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -31,6 +32,7 @@ import kotlin.time.Instant
 class ResultsViewModelRungTest {
     private val dispatcher = StandardTestDispatcher()
     private val piano = FakePiano()
+    private val instruments = FakeInstrumentRepository()
     private val attempts = FakeAttemptRepository()
     private var saved = 0
 
@@ -71,6 +73,7 @@ class ResultsViewModelRungTest {
                 attempts,
                 FakeSettingsRepository(),
                 LearnerModel(Curriculum.graph, FakeLearnerRepository()),
+                instruments,
                 piano.device,
                 piano,
                 dispatcher,

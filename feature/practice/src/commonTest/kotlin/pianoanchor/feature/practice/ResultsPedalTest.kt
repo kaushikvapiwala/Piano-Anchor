@@ -11,13 +11,17 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PedalSpan
+import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -34,6 +38,7 @@ import kotlin.time.Instant
 class ResultsPedalTest {
     private val dispatcher = StandardTestDispatcher()
     private val piano = FakePiano()
+    private val instruments = FakeInstrumentRepository()
     private val attempts = FakeAttemptRepository()
     private val settings = FakeSettingsRepository()
     private val learner = LearnerModel(Curriculum.graph, FakeLearnerRepository())
@@ -73,6 +78,7 @@ class ResultsPedalTest {
             attempts,
             settings,
             learner,
+            instruments,
             piano.device,
             piano,
             dispatcher,
@@ -92,6 +98,108 @@ class ResultsPedalTest {
         runCurrent()
         return taps
     }
+
+    private val grace = checkNotNull(Curriculum.passage("builtin:ringing-chords"))
+    private val amazingGrace = checkNotNull(Curriculum.passage("builtin:amazing-grace"))
+
+    private fun pedalRun(
+        presses: Int,
+        passageId: String = grace.id,
+        tempoBpm: Int? = null,
+        hintShown: Boolean = false,
+        band: Band = Band.CLEAN,
+        mode: RunMode = RunMode.PRACTICE,
+    ) = attempt("a-1").copy(
+        mode = mode,
+        passageId = passageId,
+        pedalPresses = presses,
+        tempoBpm = tempoBpm,
+        hintShown = hintShown,
+        band = band,
+    )
+
+    private suspend fun TestScope.pedalMissed(
+        run: Attempt,
+        vararg earlier: Attempt,
+    ): Boolean {
+        val vm = results("a-1", *earlier, run)
+        val state = vm.state.value as ResultsState.Ready
+        vm.releasePiano()
+        return state.pedalMissed
+    }
+
+    @Test
+    fun aCleanWaitRunOfAPedalConceptWithNoPressesShowsThePedalLine() =
+        runTest(dispatcher) { assertTrue(pedalMissed(pedalRun(presses = 0))) }
+
+    @Test
+    fun enoughPressesShowNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = grace.pedal.size))) }
+
+    @Test
+    fun aPassageWithoutMarksShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, passageId = Passages.CDE.id))) }
+
+    @Test
+    fun aTimedRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, tempoBpm = TIMED_BPM))) }
+
+    @Test
+    fun aHintedRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, hintShown = true))) }
+
+    @Test
+    fun aRunThatIsNotCleanShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, band = Band.GOOD))) }
+
+    @Test
+    fun aSpotLoopShowsNoPedalLine() =
+        runTest(dispatcher) {
+            assertFalse(pedalMissed(pedalRun(presses = 0).copy(spot = BarRange(1, 2))))
+        }
+
+    @Test
+    fun aMemoryRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, mode = RunMode.MEMORY))) }
+
+    @Test
+    fun aTapRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, mode = RunMode.TAP))) }
+
+    @Test
+    fun aTapHoldRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, mode = RunMode.TAP_HOLD))) }
+
+    @Test
+    fun aSightReadingExerciseShowsNoPedalLine() =
+        runTest(dispatcher) {
+            assertFalse(pedalMissed(pedalRun(presses = 0, passageId = "sight:13:1")))
+        }
+
+    @Test
+    fun aPianoSetToNoPedalShowsNoPedalLine() =
+        runTest(dispatcher) {
+            val seen = Instant.fromEpochSeconds(1)
+            instruments.upsert(Instrument(piano.device.id, "Piano", null, seen, seen))
+            instruments.setSustainPedal(piano.device.id, false, seen)
+
+            assertFalse(pedalMissed(pedalRun(presses = 0)))
+        }
+
+    @Test
+    fun aConceptAlreadyPassedShowsNoPedalLine() =
+        runTest(dispatcher) {
+            val passed = pedalRun(presses = grace.pedal.size).copy(id = "a-0", startedAt = Instant.fromEpochSeconds(50))
+
+            assertFalse(pedalMissed(pedalRun(presses = 0), passed))
+        }
+
+    @Test
+    fun aRunThatSaysLessonPassedNeverAlsoAsksForThePedal() =
+        runTest(dispatcher) {
+            // Amazing Grace without the pedal passes the legato song, so Results say so and leave the pedal line out.
+            assertFalse(pedalMissed(pedalRun(presses = 0, passageId = amazingGrace.id)))
+        }
 
     @Test
     fun aPedalTapOnTheResultsAsksToContinueOnce() =
@@ -196,3 +304,5 @@ class ResultsPedalTest {
             vm.releasePiano()
         }
 }
+
+private const val TIMED_BPM = 72

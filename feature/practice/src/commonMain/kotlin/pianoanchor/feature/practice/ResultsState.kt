@@ -40,6 +40,8 @@ public sealed interface ResultsState {
      * climb"). Both stay null for a sight-reading exercise, which has no tempo rungs. [ladderDone] is true when
      * the practice
      * screen ended the ladder (the top rung clean enough times in a row): the headline says "Ladder done".
+     * [pedalMissed] is true for a clean, hint-free Wait run of a passage with pedal marks that pressed the pedal fewer
+     * times than there are marks: it won't pass the pedal concept, and a line under the headline says so.
      */
     public data class Ready(
         val passageTitle: String,
@@ -67,6 +69,7 @@ public sealed interface ResultsState {
         val slowerRung: TempoRung? = null,
         val ladderDone: Boolean = false,
         val memoryReady: Boolean = false,
+        val pedalMissed: Boolean = false,
     ) : ResultsState
 }
 

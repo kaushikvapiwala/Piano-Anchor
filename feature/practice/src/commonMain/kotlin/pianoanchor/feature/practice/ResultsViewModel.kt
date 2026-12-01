@@ -34,6 +34,7 @@ import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.StrictnessProfile
 import pianoanchor.core.model.summary
 import pianoanchor.core.ports.AttemptRepositoryPort
+import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
@@ -55,6 +56,7 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.PedalGate
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
@@ -90,6 +92,7 @@ public class ResultsViewModel(
     private val attempts: AttemptRepositoryPort,
     private val settings: SettingsRepositoryPort,
     private val learner: LearnerModel,
+    private val instruments: InstrumentRepositoryPort,
     private val device: MidiDevice,
     private val input: MidiInputPort,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -177,6 +180,7 @@ public class ResultsViewModel(
         val analysed = analyse(passage, attempt, strictness)
         val summary = analysed?.first
         val tiles = tilesOf(passage, summary, attempt)
+        val lesson = lessonResult(attempt)
         val words = ResultsWordsRule.of(summary ?: waitSummary(attempt), attempt.tempoBpm, attempt.band)
         return ResultsState.Ready(
             passageTitle = passage?.title ?: attempt.passageId,
@@ -198,15 +202,56 @@ public class ResultsViewModel(
             words = words,
             shiftBeats = shiftBeats(summary?.timing, attempt.tempoBpm),
             sight = sight,
-            lesson = lessonResult(attempt),
+            lesson = lesson,
             pedalMarks = passage?.pedal?.isNotEmpty() == true,
             heat = passage?.let { barHeat(it, attempt, strictness) },
             nextRung = nextRungOf(attempt.band, sight),
             slowerRung = slowerRungOf(attempt.band, sight),
             ladderDone = ladderDone,
             memoryReady = memoryReady(passage, attempt.mode),
+            pedalMissed = pedalMissed(attempt, lesson),
         )
     }
+
+    /**
+     * True when [attempt] is a clean, hint-free Wait run of a course passage with pedal marks that pressed the pedal
+     * fewer times than a pedal concept of it needs (`PedalGate`), and that concept is not passed yet, on a piano that
+     * has a pedal. Never alongside "Lesson passed" ([lesson]), and null-safe: a store that can't be read says nothing.
+     */
+    private suspend fun pedalMissed(
+        attempt: Attempt,
+        lesson: LessonResult?,
+    ): Boolean {
+        val passage = Curriculum.passage(attempt.passageId)
+        return passage != null && passage.pedal.isNotEmpty() && lesson != LessonResult.PASSED &&
+            attempt.isCleanUnaidedWait() && missesPedalConcept(attempt, passage)
+    }
+
+    private fun Attempt.isCleanUnaidedWait() =
+        mode !in setOf(RunMode.MEMORY, RunMode.TAP, RunMode.TAP_HOLD) && band == Band.CLEAN && tempoBpm == null &&
+            !hintShown && spot == null
+
+    private suspend fun missesPedalConcept(
+        attempt: Attempt,
+        passage: Passage,
+    ): Boolean =
+        try {
+            val placed = learner.placedSkills()
+            val missed =
+                courseConceptsOf(attempt).filter { it.id !in placed }.any { concept ->
+                    val needed = PedalGate.minPresses(Curriculum, passage, concept.id)
+                    needed > 0 && attempt.pedalPresses < needed && !passed(concept.id)
+                }
+            missed && PianoPedal.has(instruments, device.id)
+        } catch (_: StorageUnavailableException) {
+            false
+        }
+
+    /** Whether some passage of [conceptId] has a clean unaided wait-mode run that counts for it (`PedalGate`). */
+    private suspend fun passed(conceptId: String): Boolean =
+        Curriculum.passages.filter { conceptId in it.skills }.any {
+            attempts.firstCleanUnaidedWaitRun(it.id, PedalGate.minPresses(Curriculum, it, conceptId)) != null
+        }
 
     private suspend fun memoryReady(
         passage: Passage?,

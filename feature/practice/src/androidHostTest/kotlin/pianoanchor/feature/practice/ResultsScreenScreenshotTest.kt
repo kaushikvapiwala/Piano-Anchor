@@ -143,6 +143,9 @@ class ResultsScreenScreenshotTest {
     fun withThePedalHint() = capture("pedal_hint", clean, pedalHint = true)
 
     @Test
+    fun pedalMissed() = capture("pedal_missed", clean.copy(pedalMissed = true))
+
+    @Test
     fun oneWrongNote() = capture("good", clean.copy(band = Band.GOOD, wrongNotes = 1, words = wrongNotes))
 
     @Test

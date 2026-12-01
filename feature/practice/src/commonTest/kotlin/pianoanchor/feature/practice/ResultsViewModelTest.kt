@@ -39,6 +39,7 @@ import pianoanchor.engine.grading.Tip
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -77,6 +78,7 @@ private class HeldDispatcher : CoroutineDispatcher() {
 class ResultsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val piano = FakePiano()
+    private val instruments = FakeInstrumentRepository()
     private val attempts = FakeAttemptRepository()
     private val settings = FakeSettingsRepository()
     private val learnerRepository = FakeLearnerRepository()
@@ -135,6 +137,7 @@ class ResultsViewModelTest {
             attempts,
             settings,
             learner,
+            instruments,
             piano.device,
             piano,
             dispatcher,
@@ -509,6 +512,7 @@ class ResultsViewModelTest {
                     countOnly,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -548,6 +552,7 @@ class ResultsViewModelTest {
                     slow,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -572,6 +577,7 @@ class ResultsViewModelTest {
                     attempts,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -599,6 +605,7 @@ class ResultsViewModelTest {
                     countFails,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -619,6 +626,7 @@ class ResultsViewModelTest {
                     attempts,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -650,6 +658,7 @@ class ResultsViewModelTest {
                     firstHangs,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     dispatcher,
@@ -677,6 +686,7 @@ class ResultsViewModelTest {
                     attempts,
                     FakeSettingsRepository(),
                     learner,
+                    instruments,
                     piano.device,
                     piano,
                     analysis,
