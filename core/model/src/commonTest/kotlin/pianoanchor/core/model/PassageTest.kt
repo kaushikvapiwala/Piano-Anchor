@@ -210,8 +210,8 @@ class PassageTest {
     }
 
     @Test
-    fun aFreeLeftHandNeedsAChordLine() {
-        assertFailsWith<IllegalArgumentException> { passage().copy(freeLeftHand = true) }
+    fun aFreeLeftHandMayHaveNoChordLineOnALoop() {
+        assertTrue(passage().copy(freeLeftHand = true).freeLeftHand)
         val chords = listOf(ChordMark(0, 0, ChordQuality.MAJOR))
         assertTrue(passage().copy(freeLeftHand = true, chords = chords).freeLeftHand)
     }

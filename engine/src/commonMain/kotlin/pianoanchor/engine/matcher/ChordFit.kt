@@ -42,17 +42,14 @@ public object ChordFit {
         untilTick: Int?,
     ): List<Int> =
         listOfNotNull(spanAt(passage, fromTick)) +
-            passage.chords.indices.filter {
-                passage.chords[it].onsetTicks > fromTick &&
-                    (untilTick == null || passage.chords[it].onsetTicks < untilTick)
-            }
+            passage.chords.indices.filter { passage.chords[it].onsetTicks.isAfterBefore(fromTick, untilTick) }
 
     /** Whether left-hand [pitch] is in the chord of [span] (a chord mark index). */
     public fun fitsSpan(
         passage: Passage,
         pitch: Int,
         span: Int,
-    ): Boolean = pitch.mod(SEMITONES) in passage.chords[span].tones()
+    ): Boolean = passage.chords[span].tones().contains(pitch % SEMITONES)
 
     /** Whether left-hand [pitch] fits the chord at [tick]: true for a pitch class of that chord. */
     public fun fits(
@@ -70,3 +67,9 @@ public object ChordFit {
             onsets.none { (pitch, tick) -> fittingSpan(passage, pitch, tick) == span }
         }
 }
+
+/** Whether this tick is after [from] and before [until] (null: no end). */
+private fun Int.isAfterBefore(
+    from: Int,
+    until: Int?,
+): Boolean = this > from && this < (until ?: Int.MAX_VALUE)

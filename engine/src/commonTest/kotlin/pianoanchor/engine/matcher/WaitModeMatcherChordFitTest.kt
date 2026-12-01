@@ -50,12 +50,18 @@ class WaitModeMatcherChordFitTest {
 
     @Test
     fun `a span passed with no left hand gives one ChordIncomplete`() {
-        val (_, events) = run(64, 67)
+        // The check waits out the grace window: it is sent at the next note after it, before that note's own step.
+        val (state, events) = run(64, 67, 69)
 
         val incomplete = events.filterIsInstance<ChordIncomplete>().single()
         assertEquals(setOf(MidiNote(48), MidiNote(52), MidiNote(55)), incomplete.missing)
         assertEquals(1, incomplete.stepIndex)
-        assertEquals(listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class), events.map { it::class })
+        assertEquals(
+            listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
+            events.map { it::class },
+        )
+        assertEquals(null, state.pendingSpan)
+        assertTrue(run(64, 67).second.none { it is ChordIncomplete })
     }
 
     @Test
@@ -110,6 +116,9 @@ class WaitModeMatcherChordFitTest {
 
         assertTrue(events.none { it is WrongNote })
         assertTrue(0 in state.fitSpans)
+        // The on-time chord gets no incomplete even when the melody goes on.
+        val after = WaitModeMatcher.reduce(state, NoteOn(2_000L * 1_000_000L, 0, MidiNote(69), 80))
+        assertTrue(after.events.none { it is ChordIncomplete })
     }
 
     @Test
@@ -121,7 +130,7 @@ class WaitModeMatcherChordFitTest {
         }
         val late = WaitModeMatcher.reduce(state, NoteOn(100 * 1_000_000_000L, 0, MidiNote(52), 80))
 
-        assertTrue(late.events.single() is WrongNote)
+        assertTrue(late.events.any { it is WrongNote })
     }
 
     @Test
@@ -158,5 +167,30 @@ class WaitModeMatcherChordFitTest {
 
         assertTrue(events.isEmpty())
         assertEquals(setOf(1), state.fitSpans)
+    }
+
+    @Test
+    fun `a loop with no chord line makes left-hand notes neutral`() {
+        val loop = lead.copy(chords = emptyList())
+        val (state, events) = run(49, 64, 67, music = loop)
+
+        assertTrue(events.none { it is WrongNote || it is ChordIncomplete })
+        assertTrue(state.fitSpans.isEmpty())
+    }
+
+    @Test
+    fun `a melody note inside the grace window sends the held incomplete chord first`() {
+        var state = WaitModeMatcher.start(lead)
+        val events = ArrayList<MatchEvent>()
+        listOf(0L to 64, 1_000L to 67, 1_010L to 69).forEach { (ms, note) ->
+            val step = WaitModeMatcher.reduce(state, NoteOn(ms * 1_000_000L, 0, MidiNote(note), 80))
+            state = step.state
+            events += step.events
+        }
+
+        assertEquals(
+            listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
+            events.map { it::class },
+        )
     }
 }

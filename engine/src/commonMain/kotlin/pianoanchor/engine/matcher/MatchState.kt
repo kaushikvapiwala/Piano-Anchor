@@ -11,7 +11,8 @@ import pianoanchor.core.model.Passage
  * opened at [windowStartNanos] (null when nothing is pressed). [startedAtNanos] is the first NoteOn of the attempt
  * (null before it); [complete] is true once the last step was played. [fitSpans] are the chord spans (by chord mark
  * index) of a free-left-hand passage that have had a left-hand note fitting their chord; [advancedAtNanos] is when the
- * last melody step was played and [split] the passage's hand split (computed once).
+ * last melody step was played, [split] the passage's hand split (computed once) and [pendingSpan] a closed chord span
+ * with no left-hand note yet, whose [ChordIncomplete] waits out the grace window for a late bass note.
  */
 public data class MatchState(
     val passage: Passage,
@@ -23,10 +24,18 @@ public data class MatchState(
     val fitSpans: Set<Int> = emptySet(),
     val advancedAtNanos: Long? = null,
     val split: Int = ChordFit.split(passage),
+    val pendingSpan: PendingSpan? = null,
 )
 
 /** One [WaitModeMatcher.reduce] result: the next [state] and the [events] the input caused, in order. */
 public data class MatchStep(
     val state: MatchState,
     val events: List<MatchEvent>,
+)
+
+/** A chord span closed at [atNanos] (after melody step [stepIndex]) that no left-hand note has fitted yet. */
+public data class PendingSpan(
+    val span: Int,
+    val stepIndex: Int,
+    val atNanos: Long,
 )

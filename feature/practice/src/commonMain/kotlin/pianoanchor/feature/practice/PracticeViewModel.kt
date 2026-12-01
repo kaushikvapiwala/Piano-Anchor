@@ -214,7 +214,7 @@ public class PracticeViewModel(
     private val noHints: Boolean get() = plain || mutableState.value.unaided || mutableState.value.memory
 
     /** Whether this is the play-along step: the passage has chords to play and a speaker to play them on. */
-    private val playsAlong = initialBacking && passage.chords.isNotEmpty() && backingTone != null
+    private val playsAlong = initialBacking && passage.chords.isNotEmpty() && spot == null && backingTone != null
 
     private val mutableState =
         MutableStateFlow(
@@ -519,7 +519,7 @@ public class PracticeViewModel(
      * chord line.
      */
     public fun toggleBacking() {
-        if (passage.chords.isEmpty()) return
+        if (!mutableState.value.hasChords) return
         val on = !mutableState.value.backingOn
         mutableState.update { it.copy(backingOn = on) }
         if (!on) backing?.cancel()
@@ -1487,7 +1487,8 @@ public class PracticeViewModel(
             scope: CoroutineScope,
             base: RunTimebase,
         ) {
-            if (mutableState.value.memory) return
+            // A loop's chords are for judging only, and a memory run shows no score to play along with.
+            if (mutableState.value.memory || mutableState.value.spotLoop != null) return
             val speaker = backingTone
             val tones = Backing.tones(passage, bpm)
             if (speaker == null || tones.isEmpty() || !mutableState.value.backingOn) return

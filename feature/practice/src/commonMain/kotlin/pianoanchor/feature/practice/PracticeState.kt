@@ -123,7 +123,7 @@ public data class PracticeState(
     }
 
     /** Whether the passage has a chord line: the screen then offers the "Chords + click" chip. */
-    val hasChords: Boolean get() = passage.chords.isNotEmpty()
+    val hasChords: Boolean get() = passage.chords.isNotEmpty() && spotLoop == null
 
     /** Whether the screen shows live verdicts (colours, timing tags, the last key's text) and the Hint button. */
     val showsVerdicts: Boolean get() = mode == RunMode.PRACTICE || mode == RunMode.TAP || mode == RunMode.TAP_HOLD

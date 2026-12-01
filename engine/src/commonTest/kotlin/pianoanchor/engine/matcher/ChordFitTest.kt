@@ -9,7 +9,6 @@ import pianoanchor.engine.content.NoteText
 import pianoanchor.testing.TEST_RIGHTS
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -76,7 +75,11 @@ class ChordFitTest {
     }
 
     @Test
-    fun `a free left hand needs a chord line`() {
-        assertFailsWith<IllegalArgumentException> { lead.copy(chords = emptyList()) }
+    fun `spansIn lists the span at the start and the marks inside the range`() {
+        val bar = TIME.barTicks
+        assertEquals(listOf(0), ChordFit.spansIn(lead, 0, bar))
+        assertEquals(listOf(0, 1), ChordFit.spansIn(lead, 0, bar + 1))
+        assertEquals(listOf(0, 1), ChordFit.spansIn(lead, 0, null))
+        assertEquals(listOf(1), ChordFit.spansIn(lead, bar, null))
     }
 }

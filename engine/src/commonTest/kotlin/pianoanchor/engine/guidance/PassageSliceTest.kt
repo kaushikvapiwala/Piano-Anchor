@@ -77,13 +77,13 @@ class PassageSliceTest {
     }
 
     @Test
-    fun `a lead sheet slice with no chord left is no longer a lead sheet`() {
+    fun `a lead sheet slice with no chord left is still a free left hand`() {
         val lead = passage.copy(freeLeftHand = true, chords = listOf(ChordMark(3 * 3840, 0, ChordQuality.MAJOR)))
 
         val slice = lead.slice(BarRange(1, 2))
 
         assertEquals(emptyList(), slice.chords)
-        assertEquals(false, slice.freeLeftHand)
+        assertEquals(true, slice.freeLeftHand)
     }
 
     @Test

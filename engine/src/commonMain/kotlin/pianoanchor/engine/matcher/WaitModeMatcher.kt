@@ -35,7 +35,19 @@ public object WaitModeMatcher {
         if (state.complete || event !is NoteOn) return MatchStep(state, emptyList())
         val t = event.timestampNanos
         val events = ArrayList<MatchEvent>()
-        var next = if (state.startedAtNanos == null) state.copy(startedAtNanos = t) else state
+        var next =
+            flushPending(
+                if (state.startedAtNanos ==
+                    null
+                ) {
+                    state.copy(startedAtNanos = t)
+                } else {
+                    state
+                },
+                t,
+                events,
+                false,
+            )
         val stepNotes = next.passage.steps[next.stepIndex].pitches
         val windowStart = next.windowStartNanos
         if (windowStart != null && t - windowStart > CHORD_WINDOW_NANOS) {
@@ -85,24 +97,44 @@ public object WaitModeMatcher {
     }
 
     /**
-     * One [ChordIncomplete] when the step just played is the last melody step of a chord span that no left-hand note
-     * fitted; its `missing` are the chord's notes in octave 3, for display.
+     * The chord span that the step just played closes, when no left-hand note fitted it: its [ChordIncomplete] is held
+     * back for the grace window (a bass note may still follow the melody), or sent at once at the end of the passage.
      */
-    private fun spanPassed(
+    private fun unfittedSpan(state: MatchState): Int? {
+        val passage = state.passage
+        val span = ChordFit.spanAt(passage, passage.steps[state.stepIndex].onsetTicks).takeIf { passage.freeLeftHand }
+        val nextSpan = passage.steps.getOrNull(state.stepIndex + 1)?.let { ChordFit.spanAt(passage, it.onsetTicks) }
+        return span?.takeIf { nextSpan != it && it !in state.fitSpans }
+    }
+
+    /**
+     * Sends the held [ChordIncomplete] if its span is still unfitted and the grace window has passed at [t] (or
+     * [force]d); `missing` are the chord's notes in octave 3, for display. Returns the state without the held span.
+     */
+    private fun flushPending(
         state: MatchState,
         t: Long,
         events: MutableList<MatchEvent>,
-    ) {
-        val passage = state.passage
-        if (!passage.freeLeftHand) return
-        val span = ChordFit.spanAt(passage, passage.steps[state.stepIndex].onsetTicks) ?: return
-        val nextSpan = passage.steps.getOrNull(state.stepIndex + 1)?.let { ChordFit.spanAt(passage, it.onsetTicks) }
-        if (nextSpan != span && span !in state.fitSpans) {
-            val chord = passage.chords[span]
-            events +=
-                ChordIncomplete(t, state.stepIndex, chord.tones().mapTo(LinkedHashSet()) { MidiNote(OCTAVE_3 + it) })
-        }
+        force: Boolean,
+    ): MatchState {
+        val pending = state.pendingSpan
+        if (pending == null || !(force || t - pending.atNanos > CHORD_WINDOW_NANOS)) return state
+        if (pending.span !in state.fitSpans) events += incomplete(state, pending.span, pending.stepIndex, t)
+        return state.copy(pendingSpan = null)
     }
+
+    private fun incomplete(
+        state: MatchState,
+        span: Int,
+        stepIndex: Int,
+        t: Long,
+    ) = ChordIncomplete(
+        t,
+        stepIndex,
+        state.passage.chords[span]
+            .tones()
+            .mapTo(LinkedHashSet()) { MidiNote(OCTAVE_3 + it) },
+    )
 
     /** Adds [event]'s note (in [stepNotes], not yet pressed) to [state]; on the step's last note, moves on. */
     private fun press(
@@ -114,11 +146,14 @@ public object WaitModeMatcher {
         val t = event.timestampNanos
         val pressed = state.pressed + event.note
         if (pressed != stepNotes) return state.copy(pressed = pressed, windowStartNanos = state.windowStartNanos ?: t)
+        val earlier = flushPending(state, t, events, true)
         events += StepCorrect(t, state.stepIndex)
-        spanPassed(state, t, events)
+        val unfitted = unfittedSpan(earlier)
         val last = state.stepIndex == state.passage.steps.lastIndex
+        if (last && unfitted != null) events += incomplete(earlier, unfitted, state.stepIndex, t)
         if (last) events += PassageComplete(t, state.stepIndex)
-        return state.copy(
+        return earlier.copy(
+            pendingSpan = unfitted?.takeUnless { last }?.let { PendingSpan(it, state.stepIndex, t) },
             stepIndex = if (last) state.stepIndex else state.stepIndex + 1,
             pressed = emptySet(),
             windowStartNanos = null,
