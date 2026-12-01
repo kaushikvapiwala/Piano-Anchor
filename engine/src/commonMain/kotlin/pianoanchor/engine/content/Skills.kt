@@ -136,9 +136,16 @@ public object Skills {
     public val PEDAL_SONG: Skill =
         Skill("pedal-song", "A song with pedal", setOf(PEDAL_CHANGES.id, THREE_FOUR_TIME.id))
 
+    /**
+     * Playing a slow 3/4 song legato over held chords, with no pedal: the pedal-free way into Unit 7. Amazing Grace
+     * carries it too, so passing the pedal song passes this.
+     */
+    public val LEGATO_SONG: Skill =
+        Skill("legato-song", "A legato song", setOf(LEGATO_TOUCH.id, G_AND_F_CHORDS.id, THREE_FOUR_TIME.id))
+
     /** Passing the thumb under the hand so a line can climb past finger 5. */
     public val THUMB_UNDER: Skill =
-        Skill("thumb-under", "Thumb under", setOf(RH_C_POSITION.id, PEDAL_SONG.id))
+        Skill("thumb-under", "Thumb under", setOf(RH_C_POSITION.id, LEGATO_SONG.id))
 
     /** Playing the C major scale, one octave up and down, with the right hand. */
     public val C_MAJOR_SCALE: Skill = Skill("c-major-scale", "The C major scale", setOf(THUMB_UNDER.id))

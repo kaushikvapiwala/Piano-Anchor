@@ -153,7 +153,8 @@ public object SessionComposer {
      * false: the exercise of that level seeded by [day]'s epoch day. The skills in [placed] (the onboarding's placement
      * test) count as taught: their concepts count as passed, so the lesson is the first concept after them.
      * A memory-ready piece last played on a learner day ([zone]) before [day] can be the Song card at WAIT. A Memory
-     * run yesterday gives another piece a turn today.
+     * run yesterday gives another piece a turn today. On a piano without a sustain pedal ([pedal] false) the lesson
+     * skips the pedal concepts (`CourseProgress.next`).
      */
     public fun compose(
         plan: DailyPlan,
@@ -169,13 +170,14 @@ public object SessionComposer {
         placed: Set<String> = emptySet(),
         zone: TimeZone = TimeZone.UTC,
         skillCheck: Passage? = null,
+        pedal: Boolean = true,
     ): Session {
         val (dueEar, dueNotEar) = plan.due.partition { graph.byId(it.skillId)?.track == Track.EAR }
         val taught = CourseProgress.passed(curriculum, history, placed)
         val quizzes = quizzes(dueNotEar, graph, taught, day, Tunables.QUIZ_MAX_PER_DAY - quizzesDone)
         val quizzed = quizzes.map { it.skillId }.toSet()
         val dueOther = dueNotEar.filter { it.skillId !in quizzed }
-        val lesson = lesson(curriculum, history, graph, placed)
+        val lesson = lesson(curriculum, history, graph, placed, pedal)
         val cold = coldOpen(dueOther, curriculum, history, learned, lesson?.let { it.passage.id })
         val earSkills = dueEar.mapNotNull { graph.byId(it.skillId) } + plan.new.filter { it.track == Track.EAR }
         val used = listOfNotNull(cold?.passage, lesson?.passage).map { it.id }
@@ -278,8 +280,10 @@ public object SessionComposer {
         history: Map<String, PassageHistory>,
         graph: SkillGraph,
         placed: Set<String>,
+        pedal: Boolean,
     ): Card.Lesson? {
-        val skill = CourseProgress.next(curriculum, CourseProgress.passed(curriculum, history, placed)) ?: return null
+        val skill =
+            CourseProgress.next(curriculum, CourseProgress.passed(curriculum, history, placed), pedal) ?: return null
         // Every course concept has a passage (checked by the content tests).
         val passage = curriculum.passages.first { skill.id in it.skills }
         return Card.Lesson(passage, TempoRung.WAIT, 0, skill, graph.skills.filter { it.id in skill.prerequisites })
