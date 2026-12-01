@@ -388,6 +388,9 @@ public data class StuckCard(
     val band: Band,
 )
 
+/** Release outcome of a tap-and-hold step. */
+public enum class ReleaseKind { HELD, SHORT, LONG }
+
 /** What the live judge made of one score note. */
 public sealed interface LiveMark {
     /** On time: drawn blue. */
@@ -397,7 +400,19 @@ public sealed interface LiveMark {
     public data class TimingOff(
         val deviationMs: Int,
     ) : LiveMark
+
+    /** Hold-run release verdict ([kind]): tagged "Held" (blue), "Short" or "Long" (orange). */
+    public data class Release(
+        val kind: ReleaseKind,
+        val onsetOff: Boolean = false,
+    ) : LiveMark
 }
+
+/** A live tag above a score notehead: [text] and whether it marks an [ok] release ("Held"). */
+internal data class LiveTag(
+    val text: String,
+    val ok: Boolean,
+)
 
 /** The link to the piano during the run. */
 public enum class PracticeConnection {
@@ -421,14 +436,16 @@ public data class Recovery(
  * Where the listen-and-tap step stands before the first timed take (`docs/algorithms/tempo-judge.md`, "Tap runs").
  */
 public sealed interface TapPhase {
-    /** Offered before the count-in starts: "Tap the rhythm on any key" with Tap and Skip. */
-    public data object Cue : TapPhase
+    /** Offered before the count-in starts: "Tap the rhythm on any key" (or "Tap and hold each note" when [hold]). */
+    public data class Cue(
+        val hold: Boolean = false,
+    ) : TapPhase
 
     /** Playing the phrase's rhythm once on a single pitch with the click before counting in. */
     public data object Listening : TapPhase
 
     /**
-     * Counting in or tapping on any key ([hold] is true for tap-and-hold in #442; [extraInRest] flags an extra tap
+     * Counting in or tapping on any key ([hold] is true for tap-and-hold; [extraInRest] flags an extra tap
      * during a rest).
      */
     public data class Tapping(
@@ -438,14 +455,14 @@ public sealed interface TapPhase {
 
     /**
      * The tap take had slips: [firstTimingOff] is the first early or late onset, [missed] the count of missed onsets,
-     * [extrasInRest] the count of extra taps during rests, [shortReleases] and [longReleases] for hold runs (#442).
+     * [extrasInRest] the count of extra taps during rests, [firstReleaseOff] the first short or long release in a
+     * [hold] run.
      */
     public data class Slips(
         val firstTimingOff: TapTimingOff? = null,
         val missed: Int = 0,
         val extrasInRest: Int = 0,
-        val shortReleases: Int = 0,
-        val longReleases: Int = 0,
+        val firstReleaseOff: TapReleaseOff? = null,
         val hold: Boolean = false,
     ) : TapPhase
 }
@@ -454,4 +471,10 @@ public sealed interface TapPhase {
 public data class TapTimingOff(
     val step: Int,
     val deviationMs: Long,
+)
+
+/** The first short or long release in a tap-and-hold run: [step] is 0-based and [short] is true when early. */
+public data class TapReleaseOff(
+    val step: Int,
+    val short: Boolean,
 )

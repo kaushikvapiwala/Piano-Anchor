@@ -493,7 +493,7 @@ class PracticeViewModelRecoveryTest {
             assertNull(attempts.get("attempt-1"))
             comeBack()
             assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
-            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
             assertEquals(TempoRung.P85, vm.state.value.rung)
             assertEquals(0, piano.openReaders)
         }
@@ -606,7 +606,7 @@ class PracticeViewModelRecoveryTest {
             failOpens = false
             settle()
             settle()
-            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
             assertEquals(labels, vm.state.value.noteLabels)
         }
 

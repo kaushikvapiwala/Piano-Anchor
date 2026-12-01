@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.notation.CountSyllables
 import pianoanchor.engine.notation.Engraving
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_climb_again
@@ -109,6 +110,10 @@ internal fun StaffArea(
                 )
             } else {
                 val timed = state.rung != TempoRung.WAIT
+                val syllables =
+                    remember(state.passage, state.tap != null) {
+                        if (state.tap != null) CountSyllables.of(state.passage) else emptyList()
+                    }
                 ScrollingStaff(
                     passage = state.passage,
                     steps = state.shownSteps,
@@ -118,6 +123,7 @@ internal fun StaffArea(
                     legend = state.showsVerdicts,
                     timed = timed,
                     memory = state.memory,
+                    syllables = syllables,
                     nowNanos = nowNanos,
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().height(staffHeight),

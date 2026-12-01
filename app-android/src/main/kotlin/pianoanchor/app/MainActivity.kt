@@ -47,6 +47,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Passages
@@ -221,6 +222,7 @@ internal sealed interface Destination {
         val backing: Boolean = false,
         val guidedStep: Boolean = false,
         val check: Boolean = false,
+        val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
     ) : Destination
 
     /**
@@ -285,6 +287,22 @@ internal fun TodayTarget.Practice.sessionDestination(): Destination.Practice =
         backing = backing,
         guidedStep = guidedStep,
         check = check,
+    )
+
+/** Opens Practice from a lesson's Use step, starting on a timed rung with tap/hold prep when [rhythmPrep] is set. */
+internal fun lessonPracticeDestination(
+    device: MidiDevice,
+    skillId: String,
+    passageId: String,
+    rhythmPrep: RhythmPrep,
+): Destination.Practice =
+    Destination.Practice(
+        device = device,
+        passageId = passageId,
+        rung = if (rhythmPrep != RhythmPrep.NONE) TempoRung.P60 else TempoRung.WAIT,
+        from = Destination.Lesson(device, skillId, LessonStep.USE),
+        fromLesson = skillId,
+        rhythmPrep = rhythmPrep,
     )
 
 @Composable
@@ -594,6 +612,7 @@ private fun PracticeRoute(
                     climbs = !practice.flowStep,
                     guidedStep = practice.guidedStep,
                     check = practice.check,
+                    rhythmPrep = practice.rhythmPrep,
                 ),
             )
         }
@@ -807,16 +826,7 @@ private fun LessonRoute(
     val playIt = {
         state.usePassage?.let { passage ->
             // Back from practice returns to this lesson's Use step; Results then offers "Finish lesson".
-            val back = Destination.Lesson(lesson.device, lesson.skillId, LessonStep.USE)
-            leave(
-                Destination.Practice(
-                    lesson.device,
-                    passage.id,
-                    TempoRung.WAIT,
-                    from = back,
-                    fromLesson = lesson.skillId,
-                ),
-            )
+            leave(lessonPracticeDestination(lesson.device, lesson.skillId, passage.id, state.rhythmPrep))
         }
     }
     val nextLesson = { state.recap?.nextSkillId?.let { leave(Destination.Lesson(lesson.device, it)) } }

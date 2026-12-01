@@ -13,13 +13,16 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNote
+import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.Step
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Passages
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.matcher.TempoRung
@@ -109,6 +112,7 @@ class PracticeViewModelTapTest {
         rung: TempoRung = TempoRung.P60,
         player: PassagePlayer? = PassagePlayer(piano.device, piano, tone),
         guidedStep: Boolean = false,
+        rhythmPrep: RhythmPrep = RhythmPrep.NONE,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
@@ -127,6 +131,7 @@ class PracticeViewModelTapTest {
             initialRung = rung,
             player = player,
             guidedStep = guidedStep,
+            rhythmPrep = rhythmPrep,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -161,7 +166,7 @@ class PracticeViewModelTapTest {
         runTap {
             val vm = practice()
 
-            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
             assertNull(metronome.running.value)
             assertEquals(RunPhase.READY, vm.state.value.phase)
         }
@@ -170,7 +175,7 @@ class PracticeViewModelTapTest {
     fun `Skip goes to the normal count-in`() =
         runTap {
             val vm = practice()
-            assertEquals(TapPhase.Cue, vm.state.value.tap)
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
 
             vm.skipTap()
             runCurrent()
@@ -273,5 +278,104 @@ class PracticeViewModelTapTest {
             assertEquals(Band.CLEAN, saved.band)
             assertEquals(emptySet(), attempts.cleanTempos(uneven.id))
             assertNull(vm.state.value.finishedAttemptId)
+        }
+
+    @Test
+    fun `holdFirst runs tap and hold and saves TAP_HOLD`() =
+        runTap {
+            // Opening at WAIT with RhythmPrep.HOLD moves to P60 and offers the hold cue even on steady pulses.
+            val vm = practice(Passages.CDE, rung = TempoRung.WAIT, rhythmPrep = RhythmPrep.HOLD)
+            assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(TapPhase.Cue(hold = true), vm.state.value.tap)
+
+            vm.startTap()
+            runCurrent()
+            var waited = 0L
+            while (vm.state.value.phase != RunPhase.PLAYING && waited < 20_000L) {
+                advance(50)
+                waited += 50
+            }
+            assertEquals(TapPhase.Tapping(hold = true), vm.state.value.tap)
+
+            // Passages.CDE is 80 BPM -> P60 is 48 BPM (1 quarter beat = 1250 ms; step 2 half = 2500 ms).
+            val beatMs = 1_250L
+            piano.press(f4)
+            runCurrent()
+            advance(beatMs)
+            piano.release(f4)
+            runCurrent()
+            assertEquals(LiveMark.Release(ReleaseKind.HELD), vm.state.value.liveMarks[ScoreNoteRef(0, c4)])
+
+            piano.press(f4)
+            runCurrent()
+            advance(beatMs)
+            piano.release(f4)
+            runCurrent()
+
+            piano.press(f4)
+            runCurrent()
+            advance(2 * beatMs)
+            piano.release(f4)
+            runCurrent()
+
+            advance(beatMs + 100)
+            val saved = assertNotNull(attempts.get("attempt-1"))
+            assertEquals(RunMode.TAP_HOLD, saved.mode)
+            assertEquals(Band.CLEAN, saved.band)
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertNull(vm.state.value.tap)
+        }
+
+    @Test
+    fun `tap and hold slips record short and long releases and LiveMarks`() =
+        runTap {
+            val vm = practice(uneven, rung = TempoRung.P60, rhythmPrep = RhythmPrep.HOLD)
+            vm.startTap()
+            runCurrent()
+            var waited = 0L
+            while (vm.state.value.phase != RunPhase.PLAYING && waited < 20_000L) {
+                advance(50)
+                waited += 50
+            }
+
+            // Step 0 (dotted quarter = 1500 ms): release after 300 ms -> SHORT.
+            piano.press(f4)
+            runCurrent()
+            advance(300)
+            piano.release(f4)
+            runCurrent()
+            assertEquals(LiveMark.Release(ReleaseKind.SHORT), vm.state.value.liveMarks[ScoreNoteRef(0, c4)])
+
+            // Step 1 at 1500 ms (eighth = 500 ms): tap late (+200 ms -> 1700 ms) and hold 900 ms (to 2600 ms -> LONG).
+            advance(1_400)
+            piano.press(f4)
+            runCurrent()
+            assertEquals(LiveMark.TimingOff(200), vm.state.value.liveMarks[ScoreNoteRef(1, d4)])
+            advance(900)
+            piano.release(f4)
+            runCurrent()
+            assertEquals(
+                LiveMark.Release(ReleaseKind.LONG, onsetOff = true),
+                vm.state.value.liveMarks[ScoreNoteRef(1, d4)],
+            )
+
+            // Let step 2 expire -> missed onset, run ends.
+            advance(3_000)
+
+            val slips = vm.state.value.tap as? TapPhase.Slips
+            assertNotNull(slips)
+            assertTrue(slips.hold)
+            assertEquals(TapReleaseOff(0, short = true), slips.firstReleaseOff)
+            assertEquals(TapTimingOff(1, 200), slips.firstTimingOff)
+            assertEquals(1, slips.missed)
+        }
+
+    @Test
+    fun `RhythmPrep TAP opens the plain tap cue even on steady pulses`() =
+        runTap {
+            val vm = practice(Passages.CDE, rung = TempoRung.WAIT, rhythmPrep = RhythmPrep.TAP)
+
+            assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(TapPhase.Cue(hold = false), vm.state.value.tap)
         }
 }

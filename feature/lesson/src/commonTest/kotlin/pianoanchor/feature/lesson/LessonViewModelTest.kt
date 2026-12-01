@@ -20,6 +20,7 @@ import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.Skill
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
@@ -707,6 +708,21 @@ class LessonViewModelTest {
             vm.next()
             runCurrent()
             assertEquals(LessonStep.SEE, vm.state.value.step)
+        }
+
+    @Test
+    fun lengthLessonsExposeHoldFirstRhythmPrepAndOthersExposeNone() =
+        runTest(dispatcher) {
+            listOf(Skills.QUARTER_AND_HALF, Skills.BASS_CLEF_WHOLE_NOTE, Skills.DOTTED_QUARTER).forEach { skill ->
+                val vm = viewModel(skill)
+                assertEquals(RhythmPrep.HOLD, vm.state.value.rhythmPrep, skill.id)
+                assertTrue(vm.state.value.holdFirst, skill.id)
+                vm.close()
+            }
+            val plain = viewModel(Skills.MIDDLE_C)
+            assertEquals(RhythmPrep.NONE, plain.state.value.rhythmPrep)
+            assertFalse(plain.state.value.holdFirst)
+            plain.close()
         }
 
     private suspend fun pass(skill: Skill) {

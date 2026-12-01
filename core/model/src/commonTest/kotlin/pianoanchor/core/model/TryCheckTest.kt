@@ -3,6 +3,8 @@ package pianoanchor.core.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TryCheckTest {
     @Test
@@ -24,6 +26,16 @@ class TryCheckTest {
         assertEquals(setOf(60, 64, 67), TryCheck.Chord(setOf(60, 64, 67)).notes)
         assertEquals("hot-cross-buns", TryCheck.Passage("hot-cross-buns").passageId)
         assertEquals("AnyKey", TryCheck.AnyKey.toString())
+    }
+
+    @Test
+    fun `rhythmPrep defaults to NONE and holdFirst is true only for HOLD`() {
+        assertEquals(RhythmPrep.NONE, TryCheck.AnyKey.rhythmPrep)
+        assertFalse(TryCheck.AnyKey.holdFirst)
+        assertFalse(TryCheck.Hold(60, 2, 60, RhythmPrep.TAP).holdFirst)
+        assertTrue(TryCheck.Hold(60, 2, 60, RhythmPrep.HOLD).holdFirst)
+        assertEquals(RhythmPrep.HOLD, TryCheck.Rhythm(60, listOf(480, 480), 60, RhythmPrep.HOLD).rhythmPrep)
+        assertEquals(RhythmPrep.TAP, TryCheck.Passage("p", RhythmPrep.TAP).rhythmPrep)
     }
 
     @Test

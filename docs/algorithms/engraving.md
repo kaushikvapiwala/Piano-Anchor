@@ -86,3 +86,13 @@ TalkBack adds "Pedal changes each bar." when every bar starts a span (`Engraved.
 When a passage has a pickup, engraving keeps the padded onsets for timing and returns bar 0 at its written start
 and length. Its shorter tick span gives the staff layout the width to draw. Engraving emits rests from the pickup's
 start through the written music. Bar 1 is the first full bar, and the chord line begins there.
+
+## Count syllables
+
+`CountSyllables.of(passage)` (`engine/src/commonMain/kotlin/pianoanchor/engine/notation/CountSyllables.kt`) returns `(tick, syllable)` pairs for every distinct note onset and written rest start in the passage, sorted by tick:
+
+- **Simple metres** (such as 4/4, 3/4, 2/4): an onset or rest start on beat *n* gets `"n"`, and one on the eighth half-beat between beats gets `"&"`.
+- **Compound metres** (`6/8`, `9/8`, `12/8`): each eighth position within the bar gets its number (`"1"`–`"6"` in `6/8`).
+- **Other subdivisions** (such as sixteenths): no syllable is emitted.
+- **Pickups:** a pickup note or rest keeps its offset inside bar 0, so a one-beat pickup in 4/4 is `"4"`.
+

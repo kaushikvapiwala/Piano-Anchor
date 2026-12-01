@@ -166,6 +166,7 @@ val appModule =
                 guidedStep = start.guidedStep,
                 check = start.check,
                 autoConnect = get(),
+                rhythmPrep = start.rhythmPrep,
             ) {
                 Uuid.random().toString()
             }

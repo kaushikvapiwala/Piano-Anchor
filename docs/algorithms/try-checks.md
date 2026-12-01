@@ -11,7 +11,10 @@ through `Curriculum.tryCheck(skillId)`.
 next: any key, chords), the `lastWrong` key for the gentle hint, `finished`, `wrongCount` and `timing` (why the last attempt reset in time: `EARLY` or `LATE` for a rhythm, an even sequence or a pedal, `GAP` or `OVERLAP` for a legato, else null, for the
 hint). Once finished, further
 events change nothing. A note-off is ignored except by a hold. Timing is not judged, except where it is the concept
-itself (hold length, the beat-1 accent, the spacing of a rhythm's taps).
+itself (hold length, the beat-1 accent, the spacing of a rhythm's taps). `TryCheck.rhythmPrep` (`RhythmPrep`: `NONE`,
+`TAP`, `HOLD`) says whether the concept's Use step opens Practice with a tap or tap-and-hold preparation step;
+`holdFirst` is true when `rhythmPrep == RhythmPrep.HOLD` (set on `quarter-and-half`, `bass-clef-whole-note`, and
+`dotted-quarter`).
 
 ## Kinds
 - **Any key:** the first press finishes; the app cannot see fingers and trusts the learner.
