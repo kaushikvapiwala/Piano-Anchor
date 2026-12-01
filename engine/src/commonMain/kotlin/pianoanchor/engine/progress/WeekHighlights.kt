@@ -64,7 +64,8 @@ public class WeekHighlights(
     /**
      * The highlights of the week starting on [weekStart] (a Monday) as of [today]; [week] is that week's status as of
      * its last day that has happened (the caller loaded it for the week screen). [WeekHighlightsView.nextConcept] is
-     * set for the current week only; null too when the course is complete.
+     * set for the current week only; null too when the course is complete. On a piano without a sustain pedal
+     * ([pedal] false) it skips the pedal concepts, as Today does (`CourseProgress.next`).
      *
      * @throws pianoanchor.core.model.StorageUnavailableException when the store can't be read.
      */
@@ -72,6 +73,7 @@ public class WeekHighlights(
         weekStart: LocalDate,
         today: LocalDate,
         week: WeekStatus,
+        pedal: Boolean = true,
     ): WeekHighlightsView {
         val history = attempts.passageHistories(Curriculum.passages)
         val placed = learner.placedSkills()
@@ -80,7 +82,7 @@ public class WeekHighlights(
                 listOfNotNull(streak(week))
         val next =
             if (weekStart == WeekPause.mondayOf(today)) {
-                CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, history, placed))
+                CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, history, placed), pedal)
             } else {
                 null
             }

@@ -14,6 +14,7 @@ import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.PlayedNote
@@ -23,8 +24,10 @@ import pianoanchor.core.model.Skill
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.progress.Highlight
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
@@ -53,6 +56,7 @@ class ProgressViewModelTest {
     private val learner = LearnerModel(Curriculum.graph, learnerRepository)
     private val settings = FakeSettingsRepository(Settings(weeklyGoalDays = 4))
     private val tone = FakeTone()
+    private val instruments = FakeInstrumentRepository()
     private val clock = FakeWallClock(now)
     private val piece = Curriculum.passages.first { it.piece }
     private val other = Curriculum.passages.first { it.piece && it.id != piece.id }
@@ -68,7 +72,7 @@ class ProgressViewModelTest {
     }
 
     private fun TestScope.viewModel(): ProgressViewModel =
-        ProgressViewModel(attempts, learner, settings, tone, clock, TimeZone.UTC, dispatcher)
+        ProgressViewModel(attempts, learner, settings, tone, clock, TimeZone.UTC, instruments, dispatcher)
             .also {
                 opened += it
                 runCurrent()
@@ -152,6 +156,22 @@ class ProgressViewModelTest {
 
             assertTrue(Highlight.NewConcept(Skills.HAND_SHAPE) in highlights.items)
             assertNotNull(highlights.nextConcept)
+        }
+
+    @Test
+    fun `a last piano without a pedal gives the legato song as next`() =
+        runTest {
+            CourseProgress
+                .skills(Curriculum)
+                .takeWhile { it != Skills.SUSTAIN_PEDAL }
+                .forEachIndexed { i, skill -> passConcept(skill, "2026-11-10T09:%02d:00Z".format(i)) }
+            val seen = Instant.parse("2026-11-12T09:00:00Z")
+            instruments.upsert(Instrument("usb-1", "Piano", null, seen, seen))
+
+            assertEquals(Skills.SUSTAIN_PEDAL, assertNotNull(viewModel().state.value.highlights).nextConcept)
+
+            instruments.setSustainPedal("usb-1", false, seen)
+            assertEquals(Skills.LEGATO_SONG, assertNotNull(viewModel().state.value.highlights).nextConcept)
         }
 
     @Test
