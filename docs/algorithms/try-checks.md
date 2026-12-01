@@ -174,11 +174,12 @@ shows "Your turn". A See step that moves on by itself and shows a hand waits for
 leaving cancels it); one without a hand moves on at once. The step then drops the hand.
 
 A Rhythm check carries a metre. In a compound metre (6/8) the click, the count-in and the See demo click run in dotted
-quarters (`tryPulseOf`: 60 BPM at quarter 90, accented every two clicks; a quarter tempo that does not divide into whole
-pulses is refused) and the shown count numbers the eighths 1-6, with "(n)" for an eighth held through. Judging still
+quarters (`tryPulseOf`: 60 BPM at quarter 90, accented every two clicks; the pulse and its tempo come from `pulseOf` and
+`pulseBpm`, as in a practice run) and the shown count numbers the eighths 1-6, with "(n)" for an eighth held through. Judging still
 uses the quarter tempo and tick lengths.
 
-A Try with a click (Repeat, Hold, StressBeatOne, Rhythm, EvenSequence) starts the metronome with a four-click count-in ("3, 2, 1") before notes
+A Try with a click (Repeat, Hold, StressBeatOne, Rhythm, EvenSequence) starts the metronome with a count-in of whole bars, at least four clicks
+(one bar in 4/4, two in 6/8 and 3/4; the last three numbered "3, 2, 1") before notes
 count. A Try passes after `tryRepsNeeded` clean checks in a row: `LESSON_TRY_REPS`, or `LESSON_TRY_REPS_LONG` when the
 check has `LESSON_TRY_LONG_NOTES` or more notes, or 1 for a check the app can't verify (`AnyKey`, `Passage`). A wrong
 key (or a hold released early) sets the count to 0 and the check goes on; a check finished with a wrong key doesn't

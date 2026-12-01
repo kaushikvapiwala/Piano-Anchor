@@ -1,12 +1,11 @@
 package pianoanchor.engine.lesson
 
-import pianoanchor.core.model.TICKS_PER_QUARTER
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
-import pianoanchor.engine.notation.beatTicks
-import pianoanchor.engine.notation.isCompound
+import pianoanchor.engine.matcher.pulseBpm
+import pianoanchor.engine.matcher.pulseOf
 
 private const val BEATS_PER_BAR = 4
-private const val EIGHTHS_PER_PULSE = 3
 
 /** A Try's click: [bpm] clicks of the pulse a minute, accented every [beatsPerBar]. */
 public data class TryPulse(
@@ -14,7 +13,7 @@ public data class TryPulse(
     val beatsPerBar: Int,
 )
 
-/** The click of [check], or null for a Try without one. Throws [IllegalArgumentException] if a pulse would drift. */
+/** The click of [check], or null for a Try without one. */
 public fun tryPulseOf(check: TryCheck): TryPulse? =
     when (check) {
         is TryCheck.Repeat -> TryPulse(check.bpm, BEATS_PER_BAR)
@@ -25,12 +24,14 @@ public fun tryPulseOf(check: TryCheck): TryPulse? =
         else -> null
     }
 
-/** The pulse of a Rhythm: a dotted quarter in compound metres, else a quarter. */
-internal fun rhythmPulse(check: TryCheck.Rhythm): TryPulse {
-    val time = check.timeSignature
-    val pulseTicks = beatTicks(time)
-    val quarterTicks = check.bpm * TICKS_PER_QUARTER
-    require(quarterTicks % pulseTicks == 0) { "the click would drift from the judging: $check" }
-    val perBar = if (isCompound(time)) time.beats / EIGHTHS_PER_PULSE else time.beats
-    return TryPulse(quarterTicks / pulseTicks, perBar)
-}
+/**
+ * The click for music in [time] at [quarterBpm]: the metre's pulse (`pulseOf`, a dotted quarter in compound metres)
+ * and its tempo (`pulseBpm`), as the practice run's count-in uses.
+ */
+internal fun pulseFor(
+    time: TimeSignature,
+    quarterBpm: Int,
+): TryPulse = TryPulse(pulseBpm(time, quarterBpm), pulseOf(time).perBar)
+
+/** The pulse of a Rhythm: its metre's pulse. */
+internal fun rhythmPulse(check: TryCheck.Rhythm): TryPulse = pulseFor(check.timeSignature, check.bpm)

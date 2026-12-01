@@ -105,6 +105,13 @@ class LessonDemoTest {
     }
 
     @Test
+    fun aSixEightPassageDemoClicksDottedQuartersTwoABar() {
+        val demo = LessonDemo.of(TryCheck.Passage("builtin:silent-night", usePassageId = "builtin:silent-night"))
+        assertEquals(48, demo.clickBpm)
+        assertEquals(2, demo.clickBeatsPerBar)
+    }
+
+    @Test
     fun theRestDemoUsesClicksAndLeavesItsWrittenRestsSilent() {
         val check = checkNotNull(Curriculum.tryCheck(Skills.GRAND_STAFF_TURNS_RESTS.id))
         val demo = LessonDemo.of(check)

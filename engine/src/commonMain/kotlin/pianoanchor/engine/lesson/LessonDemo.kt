@@ -205,10 +205,7 @@ public object LessonDemo {
             }
 
             passage.id == "builtin:change-on-the-beat" -> {
-                Demo(
-                    passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))),
-                    clickBpm = passage.tempoBpm,
-                )
+                clickedPassage(passage, passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))))
             }
 
             check.usePassageId == null -> {
@@ -216,7 +213,7 @@ public object LessonDemo {
             }
 
             else -> {
-                Demo(passageTones(passage), clickBpm = passage.tempoBpm)
+                clickedPassage(passage, passageTones(passage))
             }
         }
     }
@@ -239,4 +236,13 @@ public object LessonDemo {
             }
         }
     }
+}
+
+/** [tones] of [passage] with a click in the passage's metre (dotted quarters two a bar in 6/8). */
+private fun clickedPassage(
+    passage: Passage,
+    tones: List<Tone>,
+): Demo {
+    val pulse = pulseFor(passage.timeSignature, passage.tempoBpm)
+    return Demo(tones, clickBpm = pulse.bpm, clickBeatsPerBar = pulse.beatsPerBar)
 }
