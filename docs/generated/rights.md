@@ -38,6 +38,8 @@ and tempo) is original to Piano Anchor; the status says where the music comes fr
 | `builtin:quiet-turns` | Quiet turns | ORIGINAL | Piano Anchor, 2026 | An exercise on taking turns between the two hands with rests, written for Piano Anchor. | 2026-11-15 |
 | `builtin:waltz-in-c` | Waltz in C | ORIGINAL | Piano Anchor, 2026 | An exercise on counting three beats to the bar, written for Piano Anchor. | 2026-11-15 |
 | `builtin:three-beat-steps` | Three-beat steps | ORIGINAL | Piano Anchor, 2026 | An exercise on steps and a dotted half note in 3/4, written for Piano Anchor. | 2026-11-15 |
+| `builtin:steady-left` | Steady left | ORIGINAL | Piano Anchor, 2026 | An exercise on an even left-hand pulse under a changing right-hand rhythm, written for Piano Anchor. | 2026-11-15 |
+| `builtin:steady-left-song` | Steady Left | ORIGINAL | Piano Anchor, 2026 | An exercise on a tune over an alternating low-C and low-G pulse, written for Piano Anchor. | 2026-11-15 |
 | `builtin:held-bass` | Hold and play | ORIGINAL | Piano Anchor, 2026 | An exercise on a left-hand whole note held under a right-hand line, written for Piano Anchor. | 2026-11-15 |
 | `builtin:ode-to-joy-held-bass` | Ode to Joy with a held bass | PUBLIC_DOMAIN | Ode to Joy theme, Ludwig van Beethoven, Symphony No. 9 (1824) | Beethoven died in 1827, nearly 200 years ago, so the work is public domain. The notes are our own arrangement in right-hand C position. | 2026-11-15 |
 | `builtin:c-chord-hold` | C chord, held then on the beat | ORIGINAL | Piano Anchor, 2026 | An exercise on a left-hand C triad held for a bar, then played on each beat, written for Piano Anchor. | 2026-11-15 |

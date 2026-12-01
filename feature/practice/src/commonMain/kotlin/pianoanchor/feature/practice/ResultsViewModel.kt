@@ -58,6 +58,8 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.LeftHandPulse
+import pianoanchor.engine.lesson.NoteNameRule
 import pianoanchor.engine.lesson.PedalGate
 import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.lesson.RestEntries
@@ -517,7 +519,13 @@ public class ResultsViewModel(
         heldRightPercent = length.heldRightPercent,
         worst =
             length.worst?.let {
-                LengthWorst(it.kind == ErrorKind.TOO_LONG, noteNumber(passage, it.at), noteValue(passage, it.at))
+                val shortBass = it.at.pitch.takeIf { _ -> LeftHandPulse.isShortUseBass(passage, it) }
+                LengthWorst(
+                    it.kind == ErrorKind.TOO_LONG,
+                    noteNumber(passage, it.at),
+                    noteValue(passage, it.at),
+                    shortBass?.let { pitch -> NoteNameRule.keyNameOf(pitch.number) },
+                )
             },
     )
 

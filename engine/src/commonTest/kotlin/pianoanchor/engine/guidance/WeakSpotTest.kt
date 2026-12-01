@@ -3,11 +3,15 @@ package pianoanchor.engine.guidance
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
+import pianoanchor.core.model.ErrorKind
+import pianoanchor.core.model.Finding
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.WrongNote
+import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.profile
 import pianoanchor.testing.TEST_TEMPO_BPM
 import pianoanchor.testing.passageOf
@@ -68,6 +72,19 @@ class WeakSpotTest {
     fun `a timed run's bars come from its analysed findings`() {
         // No notes were played, so the analysis finds the missing notes.
         assertNotNull(WeakSpot.of(passage, attempt(tempo = TEST_TEMPO_BPM), strictness))
+    }
+
+    @Test
+    fun `short bass alone does not start a loop in Steady Left`() {
+        val song = checkNotNull(Curriculum.passage("builtin:steady-left-song"))
+        val bass = MidiNote(48)
+        val shortBass = Finding(ErrorKind.TOO_SHORT, ScoreNoteRef(0, bass), PlayedNote(bass, 80, 0, 5, 5))
+        val shortRight = Finding(ErrorKind.TOO_SHORT, ScoreNoteRef(0, c4), PlayedNote(c4, 80, 0, 5, 5))
+        val lateBass = shortBass.copy(kind = ErrorKind.LATE)
+        val take = attempt(tempo = song.tempoBpm, passageId = song.id)
+        assertNull(WeakSpot.find(song, take, listOf(shortBass)))
+        assertNotNull(WeakSpot.find(song, take, listOf(shortBass, shortRight)))
+        assertNotNull(WeakSpot.find(song, take, listOf(lateBass)))
     }
 
     @Test

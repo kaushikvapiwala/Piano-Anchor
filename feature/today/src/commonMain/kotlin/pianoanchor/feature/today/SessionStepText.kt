@@ -3,6 +3,7 @@ package pianoanchor.feature.today
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.RunMode
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.SessionStep
 import pianoanchor.feature.today.resources.Res
@@ -13,6 +14,7 @@ import pianoanchor.feature.today.resources.session_step_play_along
 import pianoanchor.feature.today.resources.session_step_practise
 import pianoanchor.feature.today.resources.session_step_sight
 import pianoanchor.feature.today.resources.session_step_skill_check
+import pianoanchor.feature.today.resources.session_step_steady_left_check
 import pianoanchor.feature.today.resources.session_step_warm_up_cold
 import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 
@@ -21,7 +23,13 @@ import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 internal fun stepTitle(step: SessionStep): String =
     when (val card = step.card) {
         is Card.SkillCheck -> {
-            stringResource(Res.string.session_step_skill_check)
+            val label =
+                if (card.skillId == Skills.HANDS_TOGETHER_HELD.id) {
+                    Res.string.session_step_steady_left_check
+                } else {
+                    Res.string.session_step_skill_check
+                }
+            stringResource(label)
         }
 
         is Card.ColdOpen -> {

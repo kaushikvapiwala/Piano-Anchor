@@ -18,8 +18,10 @@ import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
+import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.EntrySlip
+import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.ClimbStep
@@ -37,6 +39,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -240,6 +243,87 @@ class PracticeViewModelGuidedRepairTest {
 
             assertEquals(RepairBanner.WholePiece(bars, 70), vm.state.value.repair)
             assertEquals(rest, vm.state.value.passage)
+        }
+
+    private data class KeyEvent(
+        val at: Long,
+        val pitch: MidiNote,
+        val down: Boolean,
+    )
+
+    private fun TestScope.playHandsPhrase(
+        vm: PracticeViewModel,
+        late: MidiNote? = null,
+    ) {
+        if (vm.state.value.phase == RunPhase.PREPARED) vm.startPreparedRun()
+        runCurrent()
+        awaitCountIn(vm)
+        val state = vm.state.value
+        val anchor = assertNotNull(state.anchorNanos)
+        val beat = 60_000_000_000L / assertNotNull(state.rung.bpm(state.passage))
+        val events =
+            state.passage.steps
+                .flatMap { step ->
+                    step.notes.flatMap { note ->
+                        val shifted = step.onsetTicks == state.passage.timeSignature.barTicks && late == note.pitch
+                        val slip = if (shifted) 450 * ms else 0
+                        val down = anchor + beat * step.onsetTicks / TICKS_PER_QUARTER + slip
+                        val up = down - slip + beat * note.lengthTicks / TICKS_PER_QUARTER - 50 * ms
+                        listOf(KeyEvent(down, note.pitch, true), KeyEvent(up, note.pitch, false))
+                    }
+                }.sortedBy(KeyEvent::at)
+        for (event in events) {
+            val delay = ((event.at - clock.nowNanos() + 50 * ms - 1) / (50 * ms)).coerceAtLeast(0)
+            advance(delay * 50)
+            if (event.down) piano.press(event.pitch) else piano.release(event.pitch)
+            runCurrent()
+        }
+        repeat(maxWaitSteps) { if (vm.state.value.phase == RunPhase.PLAYING) advance(50) }
+    }
+
+    @Test
+    fun aLeftHandSlipLoopsLeftThenBothHandsThenTheWholePhrase() =
+        runClimbs {
+            val music = assertNotNull(Curriculum.passage("builtin:steady-left"))
+            val vm = practice(TempoRung.P70, music = music, pieceId = music.id, lessonTry = true)
+            val bars = BarRange(2, 2)
+
+            playHandsPhrase(vm, late = MidiNote(48))
+            assertEquals(RepairBanner.Slips(bars, 60, left = LeftHandSlip(2, EntrySlip.LATE)), vm.state.value.repair)
+            assertTrue(
+                vm.state.value.passage.steps
+                    .all { step -> step.pitches.all { it.number < 60 } },
+            )
+
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playHandsPhrase(vm) }
+            assertEquals(RepairBanner.BothHands(60), vm.state.value.repair)
+            assertTrue(
+                vm.state.value.passage.steps
+                    .any { step -> step.pitches.any { it.number >= 60 } },
+            )
+
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playHandsPhrase(vm) }
+            assertEquals(RepairBanner.WholePiece(bars, 70), vm.state.value.repair)
+            assertEquals(music, vm.state.value.passage)
+        }
+
+    @Test
+    fun aRightHandSlipLoopsBothHandsTogether() =
+        runClimbs {
+            val music = assertNotNull(Curriculum.passage("builtin:steady-left")).slice(BarRange(1, 2))
+            val vm = practice(TempoRung.P70, music = music, pieceId = music.id, lessonTry = true)
+
+            playHandsPhrase(vm, late = MidiNote(67))
+            val repair =
+                assertIs<RepairBanner.Slips>(
+                    vm.state.value.repair,
+                    "phase=${vm.state.value.phase}, band=${vm.state.value.finishedBand}",
+                )
+            assertNull(repair.left)
+            assertTrue(
+                vm.state.value.passage.steps
+                    .any { step -> step.pitches.any { it.number >= 60 } },
+            )
         }
 
     private val p85 = 882L

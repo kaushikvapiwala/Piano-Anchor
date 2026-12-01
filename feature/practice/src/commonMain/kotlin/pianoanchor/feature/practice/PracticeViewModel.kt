@@ -64,6 +64,8 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.LeftHandPulse
+import pianoanchor.engine.lesson.LeftHandSlip
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.RestEntries
@@ -204,6 +206,8 @@ public class PracticeViewModel(
     /** The passage in play: the piece, or the slice of a spot loop (which can start and end in place). */
     private var passage: Passage = passage
     private var needsTap = tapFirst
+    private var leftHandLoop = false
+    private val handsPilot = lessonTry && Skills.HANDS_TOGETHER_HELD.id in passage.skills
     private val restPilot = lessonTry && Skills.GRAND_STAFF_TURNS_RESTS.id in passage.skills
 
     /** The bars of the spot loop in play, null for a whole-passage run. */
@@ -876,17 +880,10 @@ public class PracticeViewModel(
         val rung = mutableState.value.rung
         val cleanLoop = spot != null && attempt.band == Band.CLEAN
         val rest = restSlip(attempt)
+        val left = leftHandSlip(attempt)
         val next =
             if (spot == null) {
-                val bars =
-                    rest?.let { BarRange(it.bar, it.bar) }
-                        ?: if (attempt.band == Band.CLEAN) null else weakBars(attempt)
-                GuidedRepair
-                    .afterTake(
-                        rung,
-                        attempt.band,
-                        bars,
-                    ).also { if (it is GuidedNext.Loop) setLoop(it.bars, rung) }
+                guidedWholeNext(attempt, rung, rest?.bar, left)
             } else {
                 failedLoops = if (attempt.band == Band.CLEAN) 0 else failedLoops + 1
                 mutableState.update { it.withLoopCounted(attempt, offerFull = false) }
@@ -903,13 +900,11 @@ public class PracticeViewModel(
             }
 
             is GuidedNext.Loop -> {
-                armLoop(next.bars, next.loopRung, slipped = !cleanLoop, rest = rest)
+                armLoop(next.bars, next.loopRung, slipped = !cleanLoop, rest = rest, left = left)
             }
 
             is GuidedNext.Whole -> {
-                val bars = checkNotNull(spot)
-                clearLoop()
-                prepareRun(next.rung, RepairBanner.WholePiece(bars, checkNotNull(next.rung.percent)))
+                finishGuidedLoop(next.rung, rung)
             }
 
             is GuidedNext.Stuck -> {
@@ -918,10 +913,60 @@ public class PracticeViewModel(
         }
     }
 
+    private suspend fun guidedWholeNext(
+        attempt: Attempt,
+        rung: TempoRung,
+        restBar: Int?,
+        left: LeftHandSlip?,
+    ): GuidedNext {
+        val band = if (left != null) maxOf(attempt.band, Band.GOOD) else attempt.band
+        val slipBar = left?.bar ?: restBar
+        val bars =
+            when {
+                band == Band.CLEAN -> null
+                slipBar != null -> BarRange(slipBar, slipBar)
+                else -> weakBars(attempt)
+            }
+        return GuidedRepair.afterTake(rung, band, bars).also {
+            if (it is GuidedNext.Loop) setGuidedLoop(it.bars, rung, left)
+        }
+    }
+
+    private fun setGuidedLoop(
+        bars: BarRange,
+        rung: TempoRung,
+        left: LeftHandSlip?,
+    ) {
+        setLoop(bars, rung)
+        leftHandLoop = left != null
+        if (leftHandLoop) passage = LeftHandPulse.isolate(passage)
+    }
+
+    private suspend fun finishGuidedLoop(
+        fullRung: TempoRung,
+        loopRung: TempoRung,
+    ) {
+        val bars = checkNotNull(spot)
+        if (leftHandLoop) {
+            setGuidedLoop(bars, fullRung, left = null)
+            prepareRun(loopRung, RepairBanner.BothHands(checkNotNull(loopRung.percent)))
+        } else {
+            clearLoop()
+            prepareRun(fullRung, RepairBanner.WholePiece(bars, checkNotNull(fullRung.percent)))
+        }
+    }
+
     private suspend fun restSlip(attempt: Attempt): RestEntry? {
         if (!restPilot || spot != null || attempt.band == Band.CLEAN) return null
         return withContext(analysisDispatcher) {
             WeakSpot.analyse(passage, attempt, strictness)?.let { RestEntries.firstSlip(passage, it) }
+        }
+    }
+
+    private suspend fun leftHandSlip(attempt: Attempt): LeftHandSlip? {
+        if (!handsPilot || spot != null) return null
+        return withContext(analysisDispatcher) {
+            WeakSpot.analyse(passage, attempt, strictness)?.let { LeftHandPulse.firstSlip(passage, it) }
         }
     }
 
@@ -937,6 +982,7 @@ public class PracticeViewModel(
         rung: TempoRung,
         slipped: Boolean = true,
         rest: RestEntry? = null,
+        left: LeftHandSlip? = null,
     ) {
         val percent =
             rung.percent
@@ -945,7 +991,7 @@ public class PracticeViewModel(
                     RunMode.PRACTICE,
                     ClimbBanner(ClimbStep.FixSpot(bars, rung), null).takeIf { slipped },
                 )
-        prepareRun(rung, if (slipped) RepairBanner.Slips(bars, percent, rest) else RepairBanner.OneMore(percent))
+        prepareRun(rung, if (slipped) RepairBanner.Slips(bars, percent, rest, left) else RepairBanner.OneMore(percent))
     }
 
     /** The stuck card's "Slower": the loop one rung down, with the tries starting over. */
@@ -1049,6 +1095,7 @@ public class PracticeViewModel(
         passage = checkNotNull(wholePassage)
         wholePassage = null
         spot = null
+        leftHandLoop = false
         cleanInARow = 0
         mutableState.update { it.copy(spotLoop = null) }
     }

@@ -82,3 +82,8 @@ from the staff alone: no key hints, no hear-first, no tempo rungs, no perform mo
 level ("Sight-reading · level 3") with no run number and one line on how the level moved, found by comparing the
 staircase over the attempts up to this one with the staircase over those before it; a replay of the same exercise
 says only the first play moves the level.
+
+### Steady left-hand check
+
+The daily independent-hands check draws a level 7 melody from the learner-day seed. Each held bass note becomes a
+pulse of quarter notes on the four beats of its bar. The standard level 7 sight exercise still uses held bass notes.

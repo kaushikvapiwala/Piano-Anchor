@@ -6,6 +6,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import pianoanchor.core.model.AttemptSummary
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.notation.Engraving
@@ -58,6 +59,20 @@ class SkillCheckGeneratorTest {
                 }
             assertTrue(entries.isNotEmpty(), "day +$offset")
         }
+    }
+
+    @Test
+    fun `the hands check repeats its left-hand pulse and changes the melody by day`() {
+        val hands = Skills.HANDS_TOGETHER_HELD.id
+        val passage = assertNotNull(SkillCheckGenerator.passage(hands, day))
+        val tomorrow = assertNotNull(SkillCheckGenerator.passage(hands, day.plus(1, kotlinx.datetime.DateTimeUnit.DAY)))
+        assertEquals(passage, SkillCheckGenerator.passageOf(passage.id))
+        val left = passage.steps.filter { step -> step.notes.any { it.pitch.number < 60 } }
+        assertEquals(
+            (0..<passage.steps.last().onsetTicks + TICKS_PER_QUARTER step TICKS_PER_QUARTER).toList(),
+            left.map { it.onsetTicks },
+        )
+        assertNotEquals(passage.steps, tomorrow.steps)
     }
 
     @Test

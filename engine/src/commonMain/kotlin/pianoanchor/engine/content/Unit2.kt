@@ -107,6 +107,26 @@ internal val UNIT_2: CurriculumUnit =
                     rights = exerciseRights("steps and a dotted half note in 3/4"),
                     timeSignature = THREE_FOUR,
                 ),
+                chordPassage(
+                    id = "steady-left",
+                    title = "Steady left",
+                    left = "C3q C3q C3q C3q | C3q C3q C3q C3q | G2q G2q G2q G2q | C3q C3q C3h",
+                    right = "rh E4q E4q | G4h. rq | rq D4q D4q rq | E4w",
+                    tempoBpm = 60,
+                    skills = setOf(Skills.HANDS_TOGETHER_HELD.id),
+                    rights = exerciseRights("an even left-hand pulse under a changing right-hand rhythm"),
+                ),
+                chordPassage(
+                    id = "steady-left-song",
+                    title = "Steady Left",
+                    left = ("C3q C3q C3q C3q | G2q G2q G2q G2q | ").repeat(3) + "C3q C3q C3q C3q | G2q G2q G2q G2q",
+                    right =
+                        "C4q E4q G4h | rq F4q D4h | E4h G4q E4q | D4q rq G4h | " +
+                            "E4q G4q E4h | D4h rq F4q | E4q D4q C4h | G4h D4q C4q",
+                    tempoBpm = 66,
+                    skills = setOf(Skills.HANDS_TOGETHER_HELD.id),
+                    rights = exerciseRights("a tune over an alternating low-C and low-G pulse"),
+                ),
                 heldBassPassage(
                     id = "held-bass",
                     title = "Hold and play",

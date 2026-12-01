@@ -117,10 +117,10 @@ class CurriculumTest {
         notes("unit-1").forEach { assertTrue(it.pitch.number in C4..G4, it.pitch.name) }
 
     @Test
-    fun `every unit 2 left-hand note stays within C3-G3`() {
+    fun `every unit 2 left-hand note stays within G2-G3`() {
         val leftHand = notes("unit-2").filter { it.pitch.number < C4 }
         assertTrue(leftHand.isNotEmpty())
-        leftHand.forEach { assertTrue(it.pitch.number in C3..G3, it.pitch.name) }
+        leftHand.forEach { assertTrue(it.pitch.number in 43..G3, it.pitch.name) }
     }
 
     @Test
@@ -558,7 +558,7 @@ class CurriculumTest {
                 "bass-clef-whole-note" to listOf("long-notes", "low-whole-notes"),
                 "grand-staff-turns-rests" to listOf("turn-taking", "echo", "rest-steps", "quiet-turns"),
                 "three-four-time" to listOf("waltz-in-c", "three-beat-steps"),
-                "hands-together-held" to listOf("held-bass", "ode-to-joy-held-bass"),
+                "hands-together-held" to listOf("steady-left", "steady-left-song", "held-bass", "ode-to-joy-held-bass"),
                 "g-and-f-chords" to listOf("three-chords", "change-on-the-beat"),
                 "melody-and-chords" to listOf("hold-and-sing", "lightly-row-with-chords", "ode-to-joy-with-chords"),
             )
