@@ -19,7 +19,8 @@ public enum class Band { CLEAN, GOOD, KEEP_PRACTISING }
  * started at and [hintShown] whether any hint was shown during it (see [HintLevel]); attempts stored before hints
  * faded are FULL and shown. [mode] is how the run was played (attempts stored before perform mode are PRACTICE). [spot]
  * is the bar range a spot-loop run played (of a passage sliced to it), null for a full run: a spot attempt is practice
- * only, never a cold check and never counted for hint fading or clean tempos.
+ * only, never a cold check and never counted for hint fading or clean tempos. [pedalPresses] counts the run's
+ * sustain-pedal presses (0 for attempts stored before they were counted).
  */
 public data class Attempt(
     val id: String,
@@ -41,11 +42,14 @@ public data class Attempt(
     val hintShown: Boolean = true,
     val mode: RunMode = RunMode.PRACTICE,
     val spot: BarRange? = null,
+    /** How many times the sustain pedal went down during the run (CC 64 down transitions, hysteresis); 0 with none. */
+    val pedalPresses: Int = 0,
 ) {
     init {
         require(id.isNotBlank()) { "attempt id must not be blank" }
         require(passageId.isNotBlank()) { "attempt $id: passage id must not be blank" }
         require(deviceId.isNotBlank()) { "attempt $id: device id must not be blank" }
+        require(pedalPresses >= 0) { "attempt $id: pedal presses ($pedalPresses) must not be negative" }
         require(durationNanos >= 0) { "attempt $id: duration ($durationNanos ns) must not be negative" }
         require(stepCount > 0) { "attempt $id: step count ($stepCount) must be positive" }
         require(wrongNotes >= 0) { "attempt $id: wrong notes ($wrongNotes) must not be negative" }

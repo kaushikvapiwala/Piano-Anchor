@@ -75,6 +75,7 @@ import pianoanchor.engine.matcher.TempoJudge
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.WaitModeMatcher
 import pianoanchor.engine.matcher.pulseBpm
+import pianoanchor.engine.midi.PedalPresses
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.measureLinkLatencyNanos
@@ -614,6 +615,7 @@ public class PracticeViewModel(
                 notes = timed.notes(),
                 latencyOffsetNanos = offsetNanos,
                 strictness = strictness,
+                pedalPresses = timed.pedalPresses.count,
             ),
         )
     }
@@ -1107,6 +1109,9 @@ public class PracticeViewModel(
         val midi = mutableListOf<MidiEvent>()
         var startedAt: Instant? = null
 
+        /** The sustain-pedal presses since the run opened (the tail included). */
+        val pedalPresses = PedalPresses()
+
         /** Where notes still sounding end: the cap, or the moment the tail ended otherwise. */
         private var endNanos = 0L
 
@@ -1143,6 +1148,7 @@ public class PracticeViewModel(
                     events = events,
                     playedNotes = PlayedNotes.from(midi, endNanos),
                     strictness = strictness,
+                    pedalPresses = pedalPresses.count,
                 ),
             )
         }
@@ -1161,6 +1167,9 @@ public class PracticeViewModel(
         ) {
             guidedRunStart.trackSustain(event)
             guidedRunStart.keyEvent(event)
+            if (!ended.isCompleted && event is ControlChange && event.controller == SUSTAIN_CONTROLLER) {
+                pedalPresses.onPedal(event.value)
+            }
             // Events already buffered when the tail ended are ignored.
             when {
                 ended.isCompleted -> {}
@@ -1292,6 +1301,9 @@ public class PracticeViewModel(
 
         private val midi = mutableListOf<MidiEvent>()
 
+        /** The pedal presses of the take: from the first window on, not the count-in or a tap that started it. */
+        val pedalPresses = PedalPresses()
+
         /** Whether no key was played in the take. */
         val silent: Boolean get() = midi.none { it is NoteOn }
 
@@ -1359,7 +1371,19 @@ public class PracticeViewModel(
                 else -> {
                     midi += event
                     if (event is NoteOn) onNoteOn(event, judge)
+                    countPedal(event, judge)
                 }
+            }
+        }
+
+        private fun countPedal(
+            event: MidiEvent,
+            judge: TempoJudge,
+        ) {
+            if (event is ControlChange && event.controller == SUSTAIN_CONTROLLER &&
+                !judge.beforeFirstWindow(event.timestampNanos)
+            ) {
+                pedalPresses.onPedal(event.value)
             }
         }
 

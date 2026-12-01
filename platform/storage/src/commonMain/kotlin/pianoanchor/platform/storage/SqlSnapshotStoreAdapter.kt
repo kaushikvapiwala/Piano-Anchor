@@ -200,6 +200,7 @@ private fun AttemptQueries.insertFor(
         spot_first_bar = attempt.spot?.first?.toLong(),
         spot_last_bar = attempt.spot?.last?.toLong(),
         profile_id = profileId,
+        pedal_presses = attempt.pedalPresses.toLong(),
     )
     insertChildren(attempt)
 }
