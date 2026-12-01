@@ -35,6 +35,20 @@ class SnapshotCodecTest {
     }
 
     @Test
+    fun `an attempt's pedalPresses round-trips`() {
+        val pressed = snapshot(profileData("p", attempts = listOf(attempt("a1").copy(pedalPresses = 2))))
+        val decoded = SnapshotCodec.decode(SnapshotCodec.encode(pressed))
+        assertEquals(
+            2,
+            decoded.profiles
+                .single()
+                .attempts
+                .single()
+                .pedalPresses,
+        )
+    }
+
+    @Test
     fun `equal snapshots give equal bytes whatever the order of a set`() {
         val a =
             snapshot(
