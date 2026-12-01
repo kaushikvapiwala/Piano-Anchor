@@ -1,8 +1,10 @@
 package pianoanchor.engine.midi
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -229,6 +231,22 @@ class PianoAutoConnectTest {
 
             assertEquals(2, piano.connectCalls.size)
             assertEquals(AutoConnectState.Ready(bonded), autoConnect.state.value)
+        }
+
+    @Test
+    fun `a loop whose scope was cancelled is started again`() =
+        runTest {
+            val lifetime = Job()
+            autoConnect.start(CoroutineScope(coroutineContext + lifetime))
+            runCurrent()
+            assertEquals(AutoConnectState.Ready(piano.device), autoConnect.state.value)
+            lifetime.cancel()
+            unplugged()
+
+            autoConnect.start(backgroundScope)
+            runCurrent()
+
+            assertEquals(AutoConnectState.Idle, autoConnect.state.value)
         }
 
     @Test

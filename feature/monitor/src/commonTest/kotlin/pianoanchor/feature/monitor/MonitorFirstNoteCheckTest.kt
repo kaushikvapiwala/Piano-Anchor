@@ -82,6 +82,7 @@ class MonitorFirstNoteCheckTest {
                 piano,
                 piano,
                 autoConnect,
+                {},
                 FakeInstrumentRepository(),
                 settings,
                 clock,

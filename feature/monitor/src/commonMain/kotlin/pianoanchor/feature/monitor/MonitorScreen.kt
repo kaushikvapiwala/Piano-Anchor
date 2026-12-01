@@ -158,6 +158,7 @@ private fun LazyListScope.devices(
             onForget = actions.onForget.takeIf { device.id == state.lastPiano?.id },
         )
     }
+    otherPaired(state, actions)
     val found = state.scanned.filter { scanned -> paired.none { it.id == scanned.id } }
     if (found.isNotEmpty()) item { SectionTitle(Res.string.monitor_scanned) }
     items(found, key = { "scanned-${it.id}" }) { device ->
@@ -166,6 +167,24 @@ private fun LazyListScope.devices(
             connecting = state.connection == Connection.CONNECTING && state.selected?.id == device.id,
             onConnect = { actions.onConnect(device) },
             onForget = null,
+        )
+    }
+}
+
+private fun LazyListScope.otherPaired(
+    state: MonitorState,
+    actions: MonitorActions,
+) {
+    state.notMidi?.let { device -> item { NotMidiCard(device, actions.onDismissError) } }
+    if (state.otherPaired.isNotEmpty()) item { OtherPairedHeader(state.otherPairedOpen, actions.onToggleOtherPaired) }
+    if (!state.otherPairedOpen) return
+    items(state.otherPaired, key = { "other-${it.id}" }) { device ->
+        ScannedRow(
+            device,
+            connecting = state.connection == Connection.CONNECTING && state.selected?.id == device.id,
+            onConnect = { actions.onTryAsPiano(device) },
+            onForget = null,
+            tryAsPiano = true,
         )
     }
 }

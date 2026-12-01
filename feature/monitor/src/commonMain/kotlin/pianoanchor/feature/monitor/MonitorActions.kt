@@ -12,6 +12,8 @@ public data class MonitorActions(
     val onScan: () -> Unit = {},
     val onCheckPiano: (MidiDevice) -> Unit = {},
     val onConnect: (MidiDevice) -> Unit = {},
+    val onTryAsPiano: (MidiDevice) -> Unit = {},
+    val onToggleOtherPaired: () -> Unit = {},
     val onForget: () -> Unit = {},
     val onStartRecording: () -> Unit = {},
     val onStopRecording: () -> Unit = {},

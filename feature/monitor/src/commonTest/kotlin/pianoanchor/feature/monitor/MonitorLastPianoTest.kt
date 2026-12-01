@@ -32,6 +32,7 @@ class MonitorLastPianoTest {
     private val clock = FakeClock(1_000_000_000)
     private val piano = FakePiano(clock)
     private val settings = FakeSettingsRepository()
+    private val autoConnect = PianoAutoConnect(piano, piano, settings)
     private val bluetoothPiano = MidiDevice(id = "ble-piano", name = "BLE Piano")
 
     @BeforeTest
@@ -45,7 +46,8 @@ class MonitorLastPianoTest {
             piano,
             piano,
             piano,
-            PianoAutoConnect(piano, piano, settings),
+            autoConnect,
+            { autoConnect.forget(it, backgroundScope) },
             FakeInstrumentRepository(),
             settings,
             clock,
@@ -54,7 +56,7 @@ class MonitorLastPianoTest {
         ).also { runCurrent() }
 
     @Test
-    fun aConnectedBluetoothPianoIsRememberedAndShownAsLastPiano() =
+    fun aConnectedBluetoothPianoIsRememberedOnlyAfterItsFirstNote() =
         runTest(dispatcher) {
             piano.advertised = listOf(bluetoothPiano)
             val vm = monitor()
@@ -63,8 +65,9 @@ class MonitorLastPianoTest {
             vm.connect(bluetoothPiano)
             runCurrent()
 
-            assertEquals(bluetoothPiano, settings.settings.first().lastPiano)
-            assertEquals(bluetoothPiano, vm.state.value.lastPiano)
+            assertNull(settings.settings.first().lastPiano)
+            assertEquals(PianoCheck.Waiting(bluetoothPiano), vm.state.value.check)
+            vm.cancelCheck()
         }
 
     @Test
@@ -101,6 +104,8 @@ class MonitorLastPianoTest {
             runCurrent()
             vm.connect(bluetoothPiano)
             runCurrent()
+            settings.update { it.copy(lastPiano = bluetoothPiano) } // as its first note would
+            runCurrent()
 
             vm.forget()
             runCurrent()
@@ -118,6 +123,8 @@ class MonitorLastPianoTest {
             vm.scanBluetooth()
             runCurrent()
             vm.connect(bluetoothPiano)
+            runCurrent()
+            settings.update { it.copy(lastPiano = bluetoothPiano) }
             runCurrent()
             assertEquals(bluetoothPiano, vm.state.value.selected)
 
