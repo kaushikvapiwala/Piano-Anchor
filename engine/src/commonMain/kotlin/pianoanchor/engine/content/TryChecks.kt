@@ -49,8 +49,20 @@ private const val HALF = 2 * QUARTER
 /** Quarter-note BPM of the 6/8 checks: 90 quarters a minute is a dotted-quarter pulse of 60, the click. */
 private const val SIX_EIGHT_BPM = 90
 
+/** The G chord in root position below middle C: G2 B2 D3. */
+private val G_CHORD_LOW_KEYS = setOf(43, 47, 50)
+
+/** C3 G3 C3 G3: the alternating bass on root and fifth. */
+private val ALTERNATING_C = listOf(48, 55, 48, 55)
+
+/** Pitch class of B flat (10 semitones above C). */
+private const val PITCH_CLASS_B_FLAT = 10
+
+/** The E major chord below middle C: E2 G#2 B2. */
+private val E_CHORD_KEYS = setOf(40, 44, 47)
+
 /**
- * The Try check of each of the 55 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 60 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -134,6 +146,11 @@ internal object TryChecks {
                     timeSignature = SIX_EIGHT,
                 ),
             Skills.SIX_EIGHT_SONG.id to passage(Skills.SIX_EIGHT_SONG),
+            Skills.CHORD_SYMBOLS.id to TryCheck.Chord(G_CHORD_LOW_KEYS),
+            Skills.ALTERNATING_BASS.id to TryCheck.EvenSequence(ALTERNATING_C, BEATS_PER_MINUTE),
+            Skills.KEY_OF_F.id to TryCheck.FindAll(PITCH_CLASS_B_FLAT, LOWEST_KEY..HIGHEST_KEY),
+            Skills.A_MINOR.id to TryCheck.Chord(E_CHORD_KEYS),
+            Skills.LEAD_SHEET_SONG.id to passage(Skills.LEAD_SHEET_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =

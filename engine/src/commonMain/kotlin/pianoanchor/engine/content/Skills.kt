@@ -209,6 +209,25 @@ public object Skills {
     public val SIX_EIGHT_SONG: Skill =
         Skill("six-eight-song", "A song in 6/8", setOf(SIX_EIGHT_SWING.id, HAND_SHIFT.id))
 
+    /** Reading chord symbols above a melody and playing their chords in the left hand. */
+    public val CHORD_SYMBOLS: Skill =
+        Skill("chord-symbols", "Chord symbols", setOf(G_AND_F_CHORDS.id, SIX_EIGHT_SONG.id))
+
+    /** Playing a chord's root, then its fifth, on the beat. */
+    public val ALTERNATING_BASS: Skill =
+        Skill("alternating-bass", "Alternating bass", setOf(CHORD_SYMBOLS.id, MIDDLE_C_POSITION.id))
+
+    /** Playing in the key of F, where every B is B flat. */
+    public val KEY_OF_F: Skill =
+        Skill("key-of-f", "The key of F", setOf(SHARPS_AND_FLATS.id, KEY_OF_G.id, ALTERNATING_BASS.id))
+
+    /** Playing in A minor and using the E chord's G sharp. */
+    public val A_MINOR: Skill = Skill("a-minor", "A minor", setOf(KEY_OF_F.id, CHORD_SYMBOLS.id))
+
+    /** Playing Greensleeves from a lead sheet with a free left hand. */
+    public val LEAD_SHEET_SONG: Skill =
+        Skill("lead-sheet-song", "A lead-sheet song", setOf(A_MINOR.id, ALTERNATING_BASS.id, PICKUP.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

@@ -7,7 +7,7 @@ exercises are generated from a seed and never repeat by design. The seed is stor
 
 ## Levels
 
-Seventeen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
+Eighteen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
 material, and levels open in order: if level 3 is closed, level 4 stays closed even if bass clef is learned.
 
 | Level | Opens with | Material |
@@ -29,6 +29,7 @@ material, and levels open in order: if level 3 is closed, level 4 stays closed e
 | 15 | shifting the hand | right hand only, key of C, 4/4: two bars in C position (C4 to G4), then two in G position (G4 to D5) |
 | 16 | waltz bass | a right-hand tune in G (G4 to D5) in 3/4 over a left-hand waltz bass on G and D7 |
 | 17 | 6/8 | a right-hand tune over C4 to G4 in 6/8: dotted quarters and quarter-eighth cells, key of C |
+| 18 | chord symbols | level 8's right-hand tune and C/F/G progression as a lead sheet with a free left hand |
 
 Level 13 draws no new notes: its seed's first coin flip picks level 8 or level 12 and the exercise is that level's for the
 same seed, so the pedal line is the only new thing to read. The spans fill each bar and touch, so the pedal changes at
@@ -61,6 +62,10 @@ ends on a long note. The pitches follow level 2's walk (steps and skips of a thi
 and ending on C4. The metre is 6/8, so beaming and rests come from the compound-metre engraving
 (`docs/algorithms/engraving.md`). It uses its own seeded random, so levels 1 to 16 give the same exercise for a seed as
 before.
+
+Level 18 turns level 8 into a lead sheet: it builds level 8 for the same seed, drops the written left-hand notes,
+copies the per-bar C/F/G progression into `chords`, and sets `freeLeftHand = true`. Chord fit judges the left hand and
+chord symbols draw above the staff. Levels 1 to 17 give the same exercise for a seed as before.
 
 Levels 9 and 10 stay in the right hand, C4 to G4, 4/4, with no left hand. Level 9 needs melody and chords as well as
 eighth notes, because the levels open in order. Their new rhythm cells (ticks; a quarter is 960):

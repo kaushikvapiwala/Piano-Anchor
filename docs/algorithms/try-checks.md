@@ -1,6 +1,6 @@
 # Try checks
 
-Each of the 55 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
+Each of the 60 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
 every C, hold a note for two clicks. `TryRun` in the engine's lesson package turns live note events into progress for
 the lesson screen and, later, review quizzes. It is pure and immutable: every event returns the next run. The check
 data (`TryCheck`) is in `core/model`; the table of checks is `TryChecks.kt` in the engine's content package, read
@@ -136,7 +136,11 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | broken-chords | C3 G3 E3 G3 evenly at 60 BPM (`EvenSequence`) |
 | six-eight | C4 on four dotted quarters (`Rhythm` in 6/8, 90 quarter-note BPM, a dotted-quarter pulse of 60) |
 | six-eight-swing | C4 in quarter, eighth, quarter, eighth, then a dotted quarter (`Rhythm` in 6/8, 90 quarter-note BPM) |
-| the sixteen passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night) |
+| chord-symbols | the G chord (G2 B2 D3) together (`Chord`) |
+| alternating-bass | C3 G3 C3 G3 evenly at 60 BPM (`EvenSequence`) |
+| key-of-f | find every B flat (`FindAll`) |
+| a-minor | the E chord (E2 G#2 B2) together (`Chord`) |
+| the seventeen passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night; lead-sheet-song: Greensleeves) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 
@@ -217,3 +221,9 @@ the full phrase. A later-day check selects a seeded level 8 phrase with a chord 
 
 The later-day check uses a four-bar right-hand phrase in C, from E5 or G5 to C6. It uses level 1's quarters and
 halves. Each step or third keeps C6 reachable by the end. The last two notes are both on ledger lines.
+
+## Chord symbols
+
+The later-day check for `chord-symbols` picks the first level-18 lead sheet (up to `SKILL_CHECK_SEED_TRIES`) whose
+progression contains both F and G chords, so the learner must read more than one change. Chord fit judges the free left
+hand and chord symbols draw above the staff.

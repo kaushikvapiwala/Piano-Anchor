@@ -9,6 +9,7 @@ import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.SessionStep
 import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.session_step_chord_change_check
+import pianoanchor.feature.today.resources.session_step_chord_symbols_check
 import pianoanchor.feature.today.resources.session_step_ear
 import pianoanchor.feature.today.resources.session_step_learn
 import pianoanchor.feature.today.resources.session_step_ledger_check
@@ -66,5 +67,6 @@ private fun skillCheckLabel(skillId: String): StringResource =
         Skills.HANDS_TOGETHER_HELD.id -> Res.string.session_step_steady_left_check
         Skills.G_AND_F_CHORDS.id -> Res.string.session_step_chord_change_check
         Skills.HIGH_LEDGER_NOTES.id -> Res.string.session_step_ledger_check
+        Skills.CHORD_SYMBOLS.id -> Res.string.session_step_chord_symbols_check
         else -> Res.string.session_step_skill_check
     }

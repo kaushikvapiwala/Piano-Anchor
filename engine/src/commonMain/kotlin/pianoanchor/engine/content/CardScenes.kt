@@ -802,6 +802,15 @@ internal object CardScenes {
             Skills.BROKEN_CHORDS.id to brokenChords,
             Skills.WALTZ_BASS.id to waltzBass,
             Skills.WALTZ_SONG.id to waltzSong,
+            Skills.PICKUP.id to pickup,
+            Skills.SIX_EIGHT.id to sixEight,
+            Skills.SIX_EIGHT_SWING.id to sixEightSwing,
+            Skills.SIX_EIGHT_SONG.id to sixEightSong,
+            Skills.CHORD_SYMBOLS.id to chordSymbols,
+            Skills.ALTERNATING_BASS.id to alternatingBass,
+            Skills.KEY_OF_F.id to keyOfF,
+            Skills.A_MINOR.id to aMinor,
+            Skills.LEAD_SHEET_SONG.id to leadSheetSong,
         )
 }
 
@@ -951,4 +960,162 @@ private val waltzSong =
         SceneStage(DAISY_START.min()..DAISY_START.max(), hand = SceneHand.RIGHT),
         noteLights(DAISY_START, RHODY_START_MS, DAISY_NOTE_MS, DAISY_LIGHT_MS) + courseCaption("Daisy Bell"),
         "The right hand lights D, B, G and D, the long notes that open Daisy Bell.",
+    )
+
+private const val C5 = 72
+private const val A4 = 69
+private const val F5 = 77
+private const val E2 = 40
+private const val A3 = 57
+private const val KEY_OF_F_B_FLAT = 70
+private const val PICKUP_PULSE_MS = 750
+private const val PICKUP_NOTE_AT_MS = 2250
+private const val PICKUP_NOTE_MS = 700
+private const val PICKUP_LAND_AT_MS = 3000
+private const val PICKUP_LAND_MS = 900
+private const val SIX_EIGHT_BEATS = 6
+private const val SIX_EIGHT_BEAT_MS = 600
+private const val SIX_EIGHT_HOLD_MS = 1700
+private const val SIX_EIGHT_HALF_BAR_MS = 1800
+private const val SIX_EIGHT_LONG_MS = 1100
+private const val SIX_EIGHT_SHORT_MS = 500
+private const val SILENT_A_AT_MS = 1100
+private const val SILENT_A_MS = 300
+private const val SILENT_G_AT_MS = 1400
+private const val SILENT_G_MS = 550
+private const val SILENT_E_AT_MS = 2000
+private const val SILENT_E_MS = 1800
+private const val BASS_LIGHT_MS = 600
+private const val BASS_SPACING_MS = 700
+private const val KEY_OF_F_HIGHLIGHT_AT_MS = 2300
+private const val KEY_OF_F_HIGHLIGHT_MS = 1500
+private const val GREENSLEEVES_SPACING_MS = 800
+private const val GREENSLEEVES_LIGHT_MS = 750
+
+/** The opening melody cues of Silent Night as (key, atMs, lengthMs): G, A, G, long E. */
+private val SILENT_NIGHT_START =
+    listOf(
+        Triple(G_ABOVE_MIDDLE_C, RHODY_START_MS, DAISY_NOTE_MS),
+        Triple(A4, SILENT_A_AT_MS, SILENT_A_MS),
+        Triple(G_ABOVE_MIDDLE_C, SILENT_G_AT_MS, SILENT_G_MS),
+        Triple(E_ABOVE_MIDDLE_C, SILENT_E_AT_MS, SILENT_E_MS),
+    )
+
+/** Alternating bass pattern C3, G3, C3, G3, C3. */
+private val ALTERNATING_NOTES = listOf(LOW_C, G_ABOVE_LOW_C, LOW_C, G_ABOVE_LOW_C, LOW_C)
+
+/** First five notes of F major: F4, G4, A4, Bb4, C5. */
+private val F_SCALE_NOTES = listOf(F_ABOVE_MIDDLE_C, G_ABOVE_MIDDLE_C, A4, KEY_OF_F_B_FLAT, C5)
+
+/** Root-position triads for the A minor scene: Am (A2 C3 E3) and E (E2 G#2 B2). */
+private val A_MINOR_CHORD = listOf(A_BELOW_LOW_C, LOW_C, E_ABOVE_LOW_C)
+private val E_MAJOR_CHORD = listOf(E2, 44, B2)
+
+/** Opening melody of Greensleeves: A4, C5, D5, E5. */
+private val GREENSLEEVES_START = listOf(A4, C5, 74, 76)
+
+private val pickup =
+    CardScene(
+        SceneStage(MIDDLE_C..C5, staff = SceneStaff.TREBLE),
+        listOf(
+            cue(0, BEAT_CUE_MS, Pulse(accent = true)),
+            cue(PICKUP_PULSE_MS, BEAT_CUE_MS, Pulse()),
+            cue(2 * PICKUP_PULSE_MS, BEAT_CUE_MS, Pulse()),
+            cue(PICKUP_NOTE_AT_MS, PICKUP_NOTE_MS, Pulse()),
+            cue(PICKUP_NOTE_AT_MS, PICKUP_NOTE_MS, SceneAction.StaffNote(G_ABOVE_MIDDLE_C)),
+            cue(PICKUP_NOTE_AT_MS, PICKUP_NOTE_MS, LightKey(G_ABOVE_MIDDLE_C)),
+            cue(PICKUP_LAND_AT_MS, PICKUP_LAND_MS, Pulse(accent = true)),
+            cue(PICKUP_LAND_AT_MS, PICKUP_LAND_MS, SceneAction.StaffNote(C5)),
+            cue(PICKUP_LAND_AT_MS, PICKUP_LAND_MS, LightKey(C5, strong = true)),
+            cue(0, CAPTION_END_MS, Caption("Up-beat into ONE")),
+        ),
+        "The beat counts in; G plays on the last beat and leads to a strong C on beat one.",
+    )
+
+private val sixEight =
+    CardScene(
+        SceneStage(MIDDLE_C..G_ABOVE_MIDDLE_C, staff = SceneStaff.TREBLE),
+        listOf(
+            cue(0, SIX_EIGHT_HOLD_MS, LightKey(MIDDLE_C)),
+            cue(SIX_EIGHT_HALF_BAR_MS, SIX_EIGHT_HOLD_MS, LightKey(E_ABOVE_MIDDLE_C)),
+            cue(0, CAPTION_END_MS, Caption("1 2 3 4 5 6")),
+        ) +
+            List(SIX_EIGHT_BEATS) { i ->
+                cue(i * SIX_EIGHT_BEAT_MS, WALTZ_DOT_MS, Pulse(accent = i % THREE_BEATS == 0))
+            },
+        "Six beat dots, strong on one and four, while C and then E hold for three each: two big beats.",
+    )
+
+private val sixEightSwing =
+    CardScene(
+        SceneStage(MIDDLE_C..G_ABOVE_MIDDLE_C),
+        listOf(
+            cue(0, SIX_EIGHT_LONG_MS, LightKey(MIDDLE_C)),
+            cue(2 * SIX_EIGHT_BEAT_MS, SIX_EIGHT_SHORT_MS, LightKey(MIDDLE_C)),
+            cue(SIX_EIGHT_HALF_BAR_MS, SIX_EIGHT_LONG_MS, LightKey(MIDDLE_C)),
+            cue(PICKUP_LAND_AT_MS, SIX_EIGHT_SHORT_MS, LightKey(MIDDLE_C)),
+            cue(0, WALTZ_DOT_MS, Pulse(accent = true)),
+            cue(SIX_EIGHT_HALF_BAR_MS, WALTZ_DOT_MS, Pulse(accent = true)),
+            cue(0, CAPTION_END_MS, Caption("Long-short, long-short")),
+        ),
+        "Middle C plays long then short, twice: the lilt of six-eight.",
+    )
+
+private val sixEightSong =
+    CardScene(
+        SceneStage(MIDDLE_C..C5, hand = SceneHand.RIGHT),
+        SILENT_NIGHT_START.map { (note, at, length) -> cue(at, length, LightKey(note)) } +
+            courseCaption("Silent Night"),
+        "The right hand lights G, A, G and a long E, the start of Silent Night.",
+    )
+
+private val chordSymbols =
+    CardScene(
+        SceneStage(LOW_G..G_ABOVE_LOW_C),
+        chord(SYMBOL_AT_MS, "G", G_LOW_TRIAD) +
+            chord(INVERSION_CHANGE_MS, "C", LOW_C_CHORD_NOTES) +
+            chord(INVERSION_CHANGE_MS + INVERSION_SPACING_MS, "F", F_INVERSION_NOTES),
+        "The letters G, C and F appear, and each chord lights under its letter.",
+    )
+
+private val alternatingBass =
+    CardScene(
+        SceneStage(LOW_G..G_ABOVE_LOW_C),
+        ALTERNATING_NOTES.withIndex().flatMap { (i, note) ->
+            val at = RHODY_START_MS + i * BASS_SPACING_MS
+            listOf(cue(at, BASS_LIGHT_MS, LightKey(note)), cue(at, BASS_LIGHT_MS, Pulse()))
+        } + courseCaption("Root, fifth"),
+        "The left hand rocks between low C and G on the beat: root, fifth, root, fifth.",
+    )
+
+private val keyOfF =
+    CardScene(
+        SceneStage(F_ABOVE_MIDDLE_C..C5, staff = SceneStaff.TREBLE),
+        F_SCALE_NOTES.withIndex().flatMap { (i, note) ->
+            val at = RHODY_START_MS + i * BASS_SPACING_MS
+            listOf(
+                cue(at, BASS_LIGHT_MS, SceneAction.StaffNote(note)),
+                cue(at, BASS_LIGHT_MS, LightKey(note, strong = note == KEY_OF_F_B_FLAT)),
+            )
+        } +
+            cue(KEY_OF_F_HIGHLIGHT_AT_MS, KEY_OF_F_HIGHLIGHT_MS, Highlight(setOf(KEY_OF_F_B_FLAT))) +
+            courseCaption("Every B is B flat"),
+        "F, G, A, B flat and C play up the scale; the black key B flat stands out.",
+    )
+
+private val aMinor =
+    CardScene(
+        SceneStage(E2..A3),
+        chord(SYMBOL_AT_MS, "Am", A_MINOR_CHORD) +
+            chord(INVERSION_CHANGE_MS, "E", E_MAJOR_CHORD) +
+            chord(INVERSION_CHANGE_MS + INVERSION_SPACING_MS, "Am", A_MINOR_CHORD),
+        "A minor lights, then E with its G sharp, then A minor again: the minor key's home and pull.",
+    )
+
+private val leadSheetSong =
+    CardScene(
+        SceneStage(A4..F5),
+        noteLights(GREENSLEEVES_START, RHODY_START_MS, GREENSLEEVES_SPACING_MS, GREENSLEEVES_LIGHT_MS) +
+            courseCaption("Greensleeves"),
+        "The right hand lights A, C, D and E, the opening of Greensleeves.",
     )
