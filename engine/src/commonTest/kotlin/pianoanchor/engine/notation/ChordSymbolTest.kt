@@ -38,10 +38,17 @@ class ChordSymbolTest {
     fun `F sharp in G is spelled with a sharp`() = assertEquals("F#", symbol(6, ChordQuality.MAJOR, KeySignature.G))
 
     @Test
-    fun `C and A minor and G use sharps for black keys`() {
-        assertEquals("G#", symbol(8, ChordQuality.MAJOR, KeySignature(0, KeyMode.MINOR)))
+    fun `in C and A minor the flat third, sixth and seventh are flats`() {
+        val aMinor = KeySignature(0, KeyMode.MINOR)
+        assertEquals("Bb", symbol(10, ChordQuality.MAJOR, aMinor))
+        assertEquals("Ab", symbol(8, ChordQuality.MAJOR, aMinor))
+        assertEquals("Eb", symbol(3, ChordQuality.MAJOR))
         assertEquals("C#m", symbol(1, ChordQuality.MINOR))
+        assertEquals("F#", symbol(6, ChordQuality.MAJOR))
     }
+
+    @Test
+    fun `sharp keys spell black keys as sharps`() = assertEquals("A#", symbol(10, ChordQuality.MAJOR, KeySignature.G))
 
     @Test
     fun `every pitch class has a name in a flat key`() =

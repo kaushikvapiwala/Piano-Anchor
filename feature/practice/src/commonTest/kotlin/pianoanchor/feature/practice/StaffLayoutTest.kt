@@ -461,4 +461,10 @@ class StaffLayoutTest {
         assertEquals(emptyList(), engraved.chordSymbols)
         assertEquals(emptyList(), staffLayout(piece, WIDE, engraved).symbolX)
     }
+
+    @Test
+    fun `a lead sheet staff is taller by the symbol row`() {
+        val piece = leadSheet(true, step(0, 4 * Q, e4), step(4 * Q, 4 * Q, g4), step(8 * Q, 4 * Q, c4))
+        assertEquals(SINGLE_STAFF_HEIGHT_DP + SYMBOL_SPACE_DP, staffHeightDp(Engraving.engrave(piece)))
+    }
 }

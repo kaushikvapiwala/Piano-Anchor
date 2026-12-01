@@ -111,7 +111,7 @@ internal const val TAG_SP = 11
 internal val TAG_GAP = 20.dp
 
 /** The gap between a chord symbol's foot and the treble staff's top line. */
-private val SYMBOL_ABOVE = 14.dp
+private val SYMBOL_ABOVE = 10.dp
 
 /** Staff positions (half spaces above E4) of each staff's bottom and top line; ledger lines start beyond them. */
 internal const val TREBLE_BOTTOM = 0
@@ -284,6 +284,19 @@ internal class StaffPainter(
         scope.drawText(it, topLeft = Offset(x - it.size.width / 2f, baselineY - it.firstBaseline))
     }
 
+    /**
+     * The y of the chord symbols' foot: above the top line and above the highest notehead, with the room a timing tag
+     * (above a head) or a heat tag (above the top line) takes, so the row never overlaps either.
+     */
+    private val symbolFootY: Float
+        get() {
+            val peak =
+                engraved.chords.maxOfOrNull { chord ->
+                    chord.notes.maxOf { it.pitch.staffPosition(engraved.key) }
+                }
+            return y(maxOf(top, peak ?: top)) - with(scope) { (TAG_GAP + SYMBOL_ABOVE).toPx() }
+        }
+
     /** The chord symbols of a lead sheet above the top staff, each left-aligned at its layout x. */
     fun drawChordSymbols(
         style: TextStyle,
@@ -293,7 +306,7 @@ internal class StaffPainter(
             val x = layout.symbolX[i]
             if (x !in visible) return@forEachIndexed
             val text = measurer.measure(symbol.text, style)
-            drawText(text, topLeft = Offset(x.dp.toPx(), y(top) - SYMBOL_ABOVE.toPx() - text.size.height))
+            drawText(text, topLeft = Offset(x.dp.toPx(), symbolFootY - text.size.height))
         }
     }
 

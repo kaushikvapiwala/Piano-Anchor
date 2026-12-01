@@ -138,7 +138,7 @@ internal data class BeamShape(
 
 /**
  * The height of the staff box that fits [engraved]'s staves: taller when both staves are drawn, and by
- * [PEDAL_SPACE_DP] when it has pedal lines.
+ * [PEDAL_SPACE_DP] when it has pedal lines and by [SYMBOL_SPACE_DP] when it has chord symbols.
  */
 internal fun staffHeightDp(engraved: Engraved): Float {
     val staves =
@@ -147,8 +147,12 @@ internal fun staffHeightDp(engraved: Engraved): Float {
         } else {
             SINGLE_STAFF_HEIGHT_DP
         }
-    return if (engraved.pedal.isEmpty()) staves else staves + PEDAL_SPACE_DP
+    val withPedal = if (engraved.pedal.isEmpty()) staves else staves + PEDAL_SPACE_DP
+    return if (engraved.chordSymbols.isEmpty()) withPedal else withPedal + SYMBOL_SPACE_DP
 }
+
+/** Extra height of a staff box whose chord symbols sit above a tag row, in dp. */
+internal const val SYMBOL_SPACE_DP = 40f
 
 /**
  * The staff positions the key signature's signs sit on, for [staff]: [sharps] sharps, or flats when it is negative;
