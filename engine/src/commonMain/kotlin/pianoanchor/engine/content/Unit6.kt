@@ -32,8 +32,9 @@ private fun barSpans(
 private val FOUR_FOUR_BAR_TICKS = FOUR_FOUR.barTicks
 
 /**
- * Unit 6, "Legato and the pedal": joined notes, the sustain pedal held and changed with the chord, ending with Amazing
- * Grace in 3/4, a pedal change every bar.
+ * Unit 6, "Legato and the pedal": joined notes, the sustain pedal held and changed with the chord, Amazing Grace in
+ * 3/4 with a pedal change every bar, and Evening song, the pedal-free legato song that ends the unit on a piano
+ * without a sustain pedal.
  */
 internal val UNIT_6: CurriculumUnit =
     CurriculumUnit(

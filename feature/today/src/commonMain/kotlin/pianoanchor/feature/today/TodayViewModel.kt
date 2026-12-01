@@ -111,8 +111,10 @@ public class TodayViewModel(
     private var pedalAsked = false
 
     private var load: Job? = null
-    private var readyId: String? = null
-    private val readyDeviceId: String? get() =
+
+    // The Ready piano the lesson is loaded for: the collector below moves it and loads again, so the first load and
+    // the first emission don't both run.
+    private var readyId: String? =
         autoConnect.state.value.ready
             ?.id
 
@@ -254,7 +256,7 @@ public class TodayViewModel(
             val sight = attempts.summariesWithPassagePrefix(SightReadingGenerator.ID_PREFIX)
             val learned = learner.learnedSkills()
             val placed = learner.placedSkills()
-            val pedal = PianoPedal.has(instruments, readyDeviceId)
+            val pedal = PianoPedal.has(instruments, readyId)
             val marks = CourseMarksLoader.load(history, placed, learner, zone, pedal = pedal)
             val session =
                 SessionComposer.compose(
