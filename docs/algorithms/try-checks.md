@@ -206,3 +206,8 @@ before returning to the whole phrase. Other slips use guided repair with both ha
 Change on the beat starts at Wait and then prepares a timed take at 70%. A late, early, incomplete or paused chord
 change loops the beat before the change and its arrival beat at the next slower rung. Two clean loops return to
 the full phrase. A later-day check selects a seeded level 8 phrase with a chord change on a downbeat.
+
+## Notes above the treble staff
+
+The later-day check uses a four-bar right-hand phrase in C, from E5 or G5 to C6. It uses level 1's quarters and
+halves. Each step or third keeps C6 reachable by the end. The last two notes are both on ledger lines.

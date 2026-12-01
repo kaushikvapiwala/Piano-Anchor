@@ -1,6 +1,7 @@
 package pianoanchor.feature.today
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Skills
@@ -10,6 +11,7 @@ import pianoanchor.feature.today.resources.Res
 import pianoanchor.feature.today.resources.session_step_chord_change_check
 import pianoanchor.feature.today.resources.session_step_ear
 import pianoanchor.feature.today.resources.session_step_learn
+import pianoanchor.feature.today.resources.session_step_ledger_check
 import pianoanchor.feature.today.resources.session_step_memory
 import pianoanchor.feature.today.resources.session_step_play_along
 import pianoanchor.feature.today.resources.session_step_practise
@@ -24,13 +26,7 @@ import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 internal fun stepTitle(step: SessionStep): String =
     when (val card = step.card) {
         is Card.SkillCheck -> {
-            val label =
-                when (card.skillId) {
-                    Skills.HANDS_TOGETHER_HELD.id -> Res.string.session_step_steady_left_check
-                    Skills.G_AND_F_CHORDS.id -> Res.string.session_step_chord_change_check
-                    else -> Res.string.session_step_skill_check
-                }
-            stringResource(label)
+            stringResource(skillCheckLabel(card.skillId))
         }
 
         is Card.ColdOpen -> {
@@ -63,4 +59,12 @@ internal fun stepTitle(step: SessionStep): String =
         is Card.SightReading -> {
             stringResource(Res.string.session_step_sight)
         }
+    }
+
+private fun skillCheckLabel(skillId: String): StringResource =
+    when (skillId) {
+        Skills.HANDS_TOGETHER_HELD.id -> Res.string.session_step_steady_left_check
+        Skills.G_AND_F_CHORDS.id -> Res.string.session_step_chord_change_check
+        Skills.HIGH_LEDGER_NOTES.id -> Res.string.session_step_ledger_check
+        else -> Res.string.session_step_skill_check
     }

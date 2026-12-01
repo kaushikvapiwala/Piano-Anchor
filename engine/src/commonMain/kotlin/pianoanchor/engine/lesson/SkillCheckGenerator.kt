@@ -9,13 +9,19 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.session.SessionComposer
 import pianoanchor.engine.sight.SightReadingGenerator
+import pianoanchor.engine.sight.ledgerWalk
 import pianoanchor.engine.sight.pulseCheck
 
 /** Unfamiliar phrases and eligibility for later-day course checks. */
 public object SkillCheckGenerator {
     /** The skills that have a later-day check. */
     public val checkable: List<String> =
-        listOf(Skills.GRAND_STAFF_TURNS_RESTS.id, Skills.HANDS_TOGETHER_HELD.id, Skills.G_AND_F_CHORDS.id)
+        listOf(
+            Skills.GRAND_STAFF_TURNS_RESTS.id,
+            Skills.HANDS_TOGETHER_HELD.id,
+            Skills.G_AND_F_CHORDS.id,
+            Skills.HIGH_LEDGER_NOTES.id,
+        )
 
     /** The stable check for [skillId] and [day], when a suitable phrase is available. */
     public fun passage(
@@ -26,6 +32,14 @@ public object SkillCheckGenerator {
         val id = SkillChecks.idOf(skillId, day.toString())
         val seed = SessionComposer.seed(day, skillId)
         return when (skillId) {
+            Skills.HIGH_LEDGER_NOTES.id -> {
+                ledgerWalk(seed).copy(
+                    id = id,
+                    title = "Read notes above the treble staff",
+                    skills = setOf(skillId),
+                )
+            }
+
             Skills.G_AND_F_CHORDS.id -> {
                 firstChordPhrase(seed) { variant ->
                     SightReadingGenerator.passage(CHORD_SIGHT_LEVEL, variant).copy(
