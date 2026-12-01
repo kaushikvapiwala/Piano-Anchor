@@ -9,6 +9,7 @@ import pianoanchor.core.model.Skill
 import pianoanchor.core.model.Track
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
+import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.session.PassageHistory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -245,4 +246,73 @@ class CourseProgressTest {
             Skills.SUSTAIN_PEDAL.id,
             CourseProgress.next(Curriculum, CourseProgress.passed(Curriculum, passedUpTo(Skills.SUSTAIN_PEDAL)))?.id,
         )
+
+    private fun pedalRun(passageId: String) =
+        passageId to
+            PassageHistory(
+                now,
+                emptySet(),
+                cleanWait = true,
+                firstCleanUnaidedWait = now,
+                firstCleanUnaidedPedalWait = now,
+            )
+
+    private fun pedalFree(passageId: String) =
+        passageId to
+            PassageHistory(
+                now,
+                emptySet(),
+                cleanWait = true,
+                firstCleanUnaidedWait = now,
+                firstCleanUnaidedPedalWait = null,
+            )
+
+    @Test
+    fun aPedalFreeAmazingGracePassesLegatoButNotThePedal() {
+        val passed = CourseProgress.passed(Curriculum, mapOf(pedalFree("builtin:amazing-grace")))
+        assertTrue(Skills.LEGATO_TOUCH.id in passed)
+        assertTrue(Skills.LEGATO_SONG.id in passed)
+        assertTrue(Skills.PEDAL_SONG.id !in passed)
+        assertTrue(Skills.PEDAL_CHANGES.id !in passed)
+    }
+
+    @Test
+    fun enoughPressesPassThePedalSkills() {
+        val passed = CourseProgress.passed(Curriculum, mapOf(pedalRun("builtin:amazing-grace")))
+        assertTrue(listOf(Skills.PEDAL_SONG, Skills.PEDAL_CHANGES, Skills.LEGATO_SONG).all { it.id in passed })
+    }
+
+    @Test
+    fun ringingChordsNeedsItsPresses() {
+        assertTrue(
+            Skills.SUSTAIN_PEDAL.id !in CourseProgress.passed(Curriculum, mapOf(pedalFree("builtin:ringing-chords"))),
+        )
+        assertTrue(
+            Skills.SUSTAIN_PEDAL.id in CourseProgress.passed(Curriculum, mapOf(pedalRun("builtin:ringing-chords"))),
+        )
+    }
+
+    @Test
+    fun passedOnUsesThePedalRunsDay() {
+        val later = Instant.fromEpochSeconds(2 * SECONDS_PER_DAY)
+        val history =
+            mapOf(
+                "builtin:amazing-grace" to
+                    PassageHistory(
+                        now,
+                        emptySet(),
+                        true,
+                        firstCleanUnaidedWait = now,
+                        firstCleanUnaidedPedalWait = later,
+                    ),
+            )
+        val days = CourseProgress.passedOn(Curriculum, history, TimeZone.UTC)
+        assertEquals(learnerDay(later, TimeZone.UTC), days[Skills.PEDAL_SONG.id])
+        assertEquals(learnerDay(now, TimeZone.UTC), days[Skills.LEGATO_SONG.id])
+        val pedalFreeDays = CourseProgress.passedOn(Curriculum, mapOf(pedalFree("builtin:amazing-grace")), TimeZone.UTC)
+        assertNull(pedalFreeDays[Skills.PEDAL_SONG.id])
+        assertEquals(learnerDay(now, TimeZone.UTC), pedalFreeDays[Skills.LEGATO_SONG.id])
+    }
 }
+
+private const val SECONDS_PER_DAY = 86_400L

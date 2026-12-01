@@ -74,7 +74,7 @@ class TodayPathTest : TodayViewModelFixture() {
     fun aFinishedCourseHasNoConceptHere() =
         runTest(dispatcher) {
             Curriculum.passages.forEachIndexed { i, passage ->
-                playedOn("2026-11-10", id = "tick-$i", passageId = passage.id, band = Band.CLEAN)
+                playedOn("2026-11-10", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
             }
             val vm = viewModel()
 

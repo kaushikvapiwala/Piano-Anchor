@@ -102,6 +102,7 @@ abstract class TodayViewModelFixture {
         passageId: String = "builtin:middle-c-march",
         hour: String = "09",
         hintShown: Boolean = false,
+        pedalPresses: Int = 0,
     ) = attempts.save(
         Attempt(
             id = id,
@@ -118,6 +119,7 @@ abstract class TodayViewModelFixture {
             tempoBpm = tempoBpm,
             playedNotes = emptyList(),
             hintShown = hintShown,
+            pedalPresses = pedalPresses,
         ),
     )
 }

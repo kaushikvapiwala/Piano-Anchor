@@ -44,7 +44,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
     /** A clean unaided wait-mode run of every passage: every course concept is passed and no Lesson card is offered. */
     private suspend fun passTheWholeCourse() =
         Curriculum.passages.forEachIndexed { i, passage ->
-            playedOn("2026-11-10", id = "tick-$i", passageId = passage.id, band = Band.CLEAN)
+            playedOn("2026-11-10", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
         }
 
     @Test

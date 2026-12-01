@@ -133,11 +133,14 @@ public class SqlAttemptRepositoryAdapter(
             storage("hasCleanWaitRun") { queries.countCleanWaitRuns(passageId).executeAsOne() > 0 }
         }
 
-    override suspend fun firstCleanUnaidedWaitRun(passageId: String): Instant? =
+    override suspend fun firstCleanUnaidedWaitRun(
+        passageId: String,
+        minPedalPresses: Int,
+    ): Instant? =
         withContext(dispatcher) {
             storage("firstCleanUnaidedWaitRun") {
                 queries
-                    .selectFirstCleanUnaidedWaitStart(passageId)
+                    .selectFirstCleanUnaidedWaitStart(passageId, minPedalPresses.toLong())
                     .executeAsOne()
                     .MIN
                     ?.let(Instant::fromEpochMilliseconds)

@@ -10,8 +10,8 @@ import kotlin.time.Instant
 /**
  * What the learner has played of one passage: when it was last played, the tempos (BPM) of its CLEAN timed runs and
  * whether a wait-mode run was CLEAN ([cleanWait]). [firstCleanUnaidedWait] is when the first CLEAN wait-mode run with
- * no hint shown started, null when there is none ([cleanUnaidedWait] says whether there is one): what passes a course
- * concept.
+ * no hint shown started, null when there is none: what passes a course concept ([firstCleanUnaidedPedalWait] for one
+ * that uses the pedal as music).
  */
 public data class PassageHistory(
     val lastPlayed: Instant?,
@@ -21,10 +21,12 @@ public data class PassageHistory(
     val firstCleanRun: Instant? = null,
     val cleanMemoryRuns: List<Instant> = emptyList(),
     val lastMemoryRun: Instant? = null,
-) {
-    /** Whether a CLEAN wait-mode run was played with no hint shown. */
-    val cleanUnaidedWait: Boolean get() = firstCleanUnaidedWait != null
-}
+    /**
+     * The first clean unaided wait-mode run with a pedal press per pedal mark; equals [firstCleanUnaidedWait] for a
+     * passage without marks.
+     */
+    val firstCleanUnaidedPedalWait: Instant? = firstCleanUnaidedWait,
+)
 
 /**
  * The [PassageHistory] of each of [passages], keyed by passage id: the one loader Today and Songs share.
@@ -32,16 +34,21 @@ public data class PassageHistory(
  * @throws pianoanchor.core.model.StorageUnavailableException when the store can't be read.
  */
 public suspend fun AttemptRepositoryPort.passageHistories(passages: Iterable<Passage>): Map<String, PassageHistory> =
-    passages.associate {
-        it.id to
+    passages.associate { passage ->
+        val first = firstCleanUnaidedWaitRun(passage.id)
+        // A passage with pedal marks asks again for the first run that pressed the pedal at every mark.
+        val firstPedal =
+            if (passage.pedal.isEmpty()) first else firstCleanUnaidedWaitRun(passage.id, passage.pedal.size)
+        passage.id to
             PassageHistory(
-                lastPlayed(it.id),
-                cleanTempos(it.id),
-                hasCleanWaitRun(it.id),
-                firstCleanUnaidedWaitRun(it.id),
-                firstCleanRun(it.id),
-                cleanMemoryRuns(it.id),
-                lastMemoryRun(it.id),
+                lastPlayed(passage.id),
+                cleanTempos(passage.id),
+                hasCleanWaitRun(passage.id),
+                first,
+                firstCleanRun(passage.id),
+                cleanMemoryRuns(passage.id),
+                lastMemoryRun(passage.id),
+                firstPedal,
             )
     }
 
