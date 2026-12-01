@@ -29,6 +29,18 @@ class PassageSliceTest {
     }
 
     @Test
+    fun `only a slice including the pickup retains its length`() {
+        val pickup = passage.copy(steps = passage.steps.drop(3), pickupTicks = TICKS_PER_QUARTER)
+        val opening = pickup.slice(BarRange(1, 2))
+        assertEquals(TICKS_PER_QUARTER, opening.pickupTicks)
+        assertEquals(3 * TICKS_PER_QUARTER, opening.steps.first().onsetTicks)
+
+        val later = pickup.slice(BarRange(2, 3))
+        assertEquals(0, later.pickupTicks)
+        assertEquals(0, later.steps.first().onsetTicks)
+    }
+
+    @Test
     fun `slice keeps the time signature, tempo, rights and skills and suffixes the id`() {
         val slice = passage.slice(BarRange(2, 3))
         assertEquals(TimeSignature(4, 4), slice.timeSignature)

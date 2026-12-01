@@ -20,9 +20,10 @@ internal fun restsOn(
     barTicks: Int,
     time: TimeSignature,
     endTicks: Int,
+    startTicks: Int,
 ): List<EngravedRest> {
     val rests = ArrayList<EngravedRest>()
-    var cursor = 0
+    var cursor = startTicks
     written.forEach { chord ->
         if (chord.onsetTicks > cursor) fillGap(staff, cursor, chord.onsetTicks, barTicks, time, rests)
         cursor = maxOf(cursor, chord.onsetTicks + chord.lengthTicks)

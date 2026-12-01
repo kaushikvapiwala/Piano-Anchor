@@ -87,14 +87,23 @@ public data class EngravedPedalLine(
     val changeTicks: List<Int>,
 )
 
+/** A numbered bar with its exact onset and written length, both in ticks. */
+public data class EngravedBar(
+    val number: Int,
+    val startTicks: Int,
+    val lengthTicks: Int,
+)
+
 /**
  * A passage as symbols: [chords] by step then staff, [rests] by onset then staff, and the [key]. [pedal] are the
- * pedal lines, drawn under [pedalStaff]; [pedalEachBar] is true when every bar starts a pedal span.
+ * pedal lines, drawn under [pedalStaff]; [pedalEachBar] is true when every bar starts a pedal span. [bars] contains
+ * the drawn interval of each bar in order.
  */
 public data class Engraved(
     val chords: List<EngravedChord>,
     val rests: List<EngravedRest>,
     val key: KeySignature,
+    val bars: List<EngravedBar>,
     val pedal: List<EngravedPedalLine> = emptyList(),
     val pedalStaff: Staff = Staff.BASS,
     val pedalEachBar: Boolean = false,
@@ -117,6 +126,14 @@ public object Engraving {
         val beatTicks = beatTicks(passage.timeSignature)
         val lastNoteEnd = passage.steps.fold(0) { end, step -> maxOf(end, step.onsetTicks + step.notes.longest()) }
         val endTicks = (lastNoteEnd + barTicks - 1) / barTicks * barTicks
+        val hasPickup = passage.pickupTicks > 0
+        val firstTick = if (hasPickup) barTicks - passage.pickupTicks else 0
+        val bars =
+            (0 until endTicks step barTicks).mapIndexed { index, start ->
+                val actualStart = maxOf(firstTick, start)
+                val number = if (hasPickup) index else index + 1
+                EngravedBar(number, actualStart, start + barTicks - actualStart)
+            }
         val starts = passage.pedal.map { it.startTicks }.toSet()
         val groups = BeamNumbers()
         val chords = ArrayList<EngravedChord>()
@@ -125,7 +142,7 @@ public object Engraving {
             val written = chordsOn(staff, passage)
             if (written.isEmpty()) continue
             chords += finish(staff, written, passage.keySignature, barTicks, beatTicks, groups)
-            rests += restsOn(staff, written, barTicks, passage.timeSignature, endTicks)
+            rests += restsOn(staff, written, barTicks, passage.timeSignature, endTicks, firstTick)
         }
         return Engraved(
             chords = chords.sortedWith(compareBy({ it.stepIndex }, { it.staff })),
@@ -133,7 +150,8 @@ public object Engraving {
             key = passage.keySignature,
             pedal = pedalLines(passage.pedal),
             pedalStaff = if (chords.any { it.staff == Staff.BASS }) Staff.BASS else Staff.TREBLE,
-            pedalEachBar = passage.pedal.isNotEmpty() && (0 until endTicks step barTicks).all { it in starts },
+            pedalEachBar = passage.pedal.isNotEmpty() && bars.all { it.startTicks in starts },
+            bars = bars,
         )
     }
 }

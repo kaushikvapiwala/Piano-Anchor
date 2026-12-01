@@ -80,3 +80,9 @@ systems of bars yet, so a line runs the whole width. The lines go under the bass
 staff when the passage has no bass notes (`Engraved.pedalStaff`). Drawn in the staff line colour and stroke: a short
 upward tick at the start, a horizontal line, an inverted-V notch at each change and an upward tick at the end.
 TalkBack adds "Pedal changes each bar." when every bar starts a span (`Engraved.pedalEachBar`), else "With pedal."
+
+## Pickup bars
+
+When a passage has a pickup, engraving keeps the padded onsets for timing and returns bar 0 at its written start
+and length. Its shorter tick span gives the staff layout the width to draw. Engraving emits rests from the pickup's
+start through the written music. Bar 1 is the first full bar, and the chord line begins there.

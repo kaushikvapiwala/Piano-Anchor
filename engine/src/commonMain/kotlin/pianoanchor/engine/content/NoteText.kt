@@ -6,26 +6,42 @@ import pianoanchor.core.model.Step
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 
+/** Parsed notes with padded timing positions and the length of the pickup, if present. */
+public data class ParsedNotes(
+    val steps: List<Step>,
+    val pickupTicks: Int,
+)
+
 /** Parser for the note text a passage's notes are written in; the grammar is in `docs/algorithms/note-text.md`. */
 public object NoteText {
     /**
-     * Parses note text into steps (ticks from 0); bars are checked against [timeSignature]. Throws
-     * IllegalArgumentException naming the token (1-based index and text) on bad input.
+     * Parses note text into steps using the padded timing positions. Use [parseWithPickup] when building a passage
+     * that needs the pickup length. Throws [IllegalArgumentException] naming the token on bad input.
      */
     public fun parse(
         text: String,
         timeSignature: TimeSignature,
-    ): List<Step> {
+    ): List<Step> = parseWithPickup(text, timeSignature).steps
+
+    /** Parses the steps and any short first bar named by a bar line. */
+    public fun parseWithPickup(
+        text: String,
+        timeSignature: TimeSignature,
+    ): ParsedNotes {
         val tokens = tokenize(text)
         require(tokens.isNotEmpty()) { "note text is empty" }
         val barTicks = timeSignature.barTicks
         val steps = ArrayList<Step>()
         var position = 0
         var barStart = 0
+        var pickupTicks = 0
         for (token in tokens) {
             if (token.text == BAR_LINE) {
-                token.check(position - barStart == barTicks) {
-                    "bar has ${position - barStart} ticks, expected $barTicks for $timeSignature"
+                val length = position - barStart
+                if (barStart == 0 && length in 1 until barTicks) {
+                    pickupTicks = length
+                } else {
+                    token.check(length == barTicks) { "bar has $length ticks, expected $barTicks for $timeSignature" }
                 }
                 barStart = position
             } else {
@@ -35,12 +51,20 @@ public object NoteText {
             }
         }
         val lastBar = position - barStart
-        require(if (barStart == 0) lastBar % barTicks == 0 else lastBar == 0 || lastBar == barTicks) {
-            "the last bar has ${if (barStart == 0) lastBar % barTicks else lastBar} ticks, expected $barTicks for " +
-                "$timeSignature"
-        }
+        val incompleteTicks =
+            when {
+                barStart == 0 -> lastBar % barTicks
+                lastBar == barTicks -> 0
+                else -> lastBar
+            }
+        require(
+            incompleteTicks == 0,
+        ) { "the last bar has $incompleteTicks ticks, expected $barTicks for $timeSignature" }
         require(steps.isNotEmpty()) { "note text has no notes, only rests" }
-        return steps
+        return ParsedNotes(
+            if (pickupTicks == 0) steps else steps.map { it.copy(onsetTicks = it.onsetTicks + barTicks - pickupTicks) },
+            pickupTicks,
+        )
     }
 }
 
