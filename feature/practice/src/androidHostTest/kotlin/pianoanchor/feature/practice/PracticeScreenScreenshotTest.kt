@@ -30,8 +30,10 @@ import pianoanchor.engine.content.NoteText
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.guidance.wrongKeyHint
+import pianoanchor.engine.lesson.EntrySlip
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
@@ -76,6 +78,19 @@ class PracticeScreenScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun repairAnEarlyEntryAfterARest() {
+        val rest = checkNotNull(Curriculum.passage("builtin:rest-steps"))
+        val state =
+            PracticeState.start(rest).copy(
+                rung = TempoRung.P60,
+                phase = RunPhase.PREPARED,
+                repair = RepairBanner.Slips(BarRange(1, 1), 60, RestEntry(1, EntrySlip.EARLY)),
+                lessonTry = true,
+            )
+        capture("rest_pilot_repair", state)
     }
 
     @Test

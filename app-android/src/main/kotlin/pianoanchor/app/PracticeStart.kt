@@ -23,6 +23,8 @@ data class PracticeStart(
     val guidedStep: Boolean = false,
     val check: Boolean = false,
     val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
+    val tapFirst: Boolean = false,
+    val lessonTry: Boolean = false,
 )
 
 /** What Results open with (one Koin parameter): the saved run [attemptId], its [rung], and [ladderDone]. */

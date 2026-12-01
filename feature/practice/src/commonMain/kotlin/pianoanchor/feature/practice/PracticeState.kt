@@ -12,6 +12,7 @@ import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.guidance.WrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 
@@ -117,6 +118,7 @@ public data class PracticeState(
     val tap: TapPhase? = null,
     val preparedStartKey: Int? = null,
     val check: Boolean = false,
+    val lessonTry: Boolean = false,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -311,6 +313,7 @@ internal fun PracticeState.resetForRun(
         spotLoop = spotLoop,
         canListen = canListen,
         sightReading = sightReading,
+        lessonTry = lessonTry,
         unaided = unaided,
         staffHidden = staffHidden,
         // Hidden until loadHints reads the previous takes, so a slow store can't flash the band.
@@ -358,6 +361,7 @@ public sealed interface RepairBanner {
     public data class Slips(
         val bars: BarRange,
         override val percent: Int,
+        val rest: RestEntry? = null,
     ) : RepairBanner
 
     /** "Bars 5–6 clean. The whole piece again at 70 %." */

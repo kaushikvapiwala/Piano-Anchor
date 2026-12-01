@@ -143,7 +143,7 @@ words Learned, Practised, In progress, Next or Not started, and "Review due" bes
 |---|---|---|---|
 | 15 | Left-hand C position | A mirror of the right: finger numbers run the other way. | Finger 5 on the C below middle C. |
 | 16 | Bass clef = F, whole note | The left hand's landmark. | Hold for 4 clicks. |
-| 17 | Grand staff, hands taking turns, rests | Both staves at once; a rest is silence that is still counted. | A turn-taking piece. |
+| 17 | Grand staff, hands taking turns, rests | Both staves at once; a rest is silence that is still counted. | Tap and play Rest steps, then play Quiet turns. |
 | 18 | 3/4 time, dotted half note | A second metre: the waltz. | A waltz. |
 | 19 | Hands together, left hand holding | The first step to two parts. | Hold a note and play the tune. |
 
@@ -336,7 +336,7 @@ and notes are unchanged; only the skills they list changed. Pieces stay pieces.
 | Treble clef = G, skips | Ode to Joy |
 | Left-hand C position | Left hand walk, Left hand steps |
 | Bass clef = F, whole note | Long notes, Low whole notes |
-| Grand staff, hands taking turns, rests | Turn-taking, Echo |
+| Grand staff, hands taking turns, rests | Rest steps, Quiet turns, Turn-taking, Echo |
 | 3/4 time, dotted half note | Waltz in C, Three-beat steps |
 | Hands together, left hand holding | Hold and play, Ode to Joy with a held bass |
 | G and F chords, chord symbols | Three chords, Change on the beat |

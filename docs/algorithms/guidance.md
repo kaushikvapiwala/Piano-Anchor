@@ -124,6 +124,9 @@ with Continue. Results' buttons include "Try again" for the rung just played, "S
 a KEEP_PRACTISING timed run, "Loop bars" and "Next: 70 %" when a clean run has a faster rung.
 
 ## Guided repair
+
+A pilot lesson's separate Try uses the same prepared run and guided repair as Today. The rest lesson uses the first
+slipped entry after a written rest to choose the bar and explain what to fix.
 A Today guided Practise step on a timed rung does not climb the ladder. `GuidedRepair` (pure rules in `:engine`, next
 to `LadderClimb`) picks the next take, and every take it prepares waits for the pedal or Start count-in; nothing arms
 by itself. Songs practice and Perform keep their own flows.

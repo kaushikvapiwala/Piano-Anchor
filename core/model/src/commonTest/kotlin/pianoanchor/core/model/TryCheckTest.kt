@@ -35,7 +35,7 @@ class TryCheckTest {
         assertFalse(TryCheck.Hold(60, 2, 60, RhythmPrep.TAP).holdFirst)
         assertTrue(TryCheck.Hold(60, 2, 60, RhythmPrep.HOLD).holdFirst)
         assertEquals(RhythmPrep.HOLD, TryCheck.Rhythm(60, listOf(480, 480), 60, RhythmPrep.HOLD).rhythmPrep)
-        assertEquals(RhythmPrep.TAP, TryCheck.Passage("p", RhythmPrep.TAP).rhythmPrep)
+        assertEquals(RhythmPrep.TAP, TryCheck.Passage("p", rhythmPrep = RhythmPrep.TAP).rhythmPrep)
     }
 
     @Test

@@ -12,12 +12,16 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.EntrySlip
 import pianoanchor.engine.lesson.NoteLabelsUseCase
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.FakeAttemptRepository
@@ -72,10 +76,12 @@ class PracticeViewModelGuidedRepairTest {
         mode: RunMode = RunMode.PRACTICE,
         guidedStep: Boolean = true,
         pieceId: String = Passages.CDE.id,
+        music: Passage = Passages.CDE,
+        lessonTry: Boolean = false,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
-            Passages.CDE,
+            music,
             piano,
             piano,
             attempts,
@@ -92,6 +98,7 @@ class PracticeViewModelGuidedRepairTest {
             pieceId = pieceId,
             climbs = !guidedStep,
             guidedStep = guidedStep,
+            lessonTry = lessonTry,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -184,6 +191,56 @@ class PracticeViewModelGuidedRepairTest {
         timedRun(vm, beatMs, plays, lateMs)
         runCurrent()
     }
+
+    private fun TestScope.playRestPhrase(
+        vm: PracticeViewModel,
+        earlyEntry: Boolean = false,
+    ) {
+        if (vm.state.value.phase == RunPhase.PREPARED) vm.startPreparedRun()
+        runCurrent()
+        awaitCountIn(vm)
+        val state = vm.state.value
+        val anchor = assertNotNull(state.anchorNanos)
+        val bpm = assertNotNull(state.rung.bpm(state.passage))
+        val beat = 60_000_000_000L / bpm
+
+        fun waitUntil(whenNanos: Long) {
+            val wait = ((whenNanos - clock.nowNanos() + 50 * ms - 1) / (50 * ms)).coerceAtLeast(0)
+            advance(wait * 50)
+        }
+        state.passage.steps.forEachIndexed { index, step ->
+            val note = step.notes.single()
+            val timingSlip = if (earlyEntry && index == 2) 200 * ms else 0
+            val onset = anchor + beat * step.onsetTicks / TICKS_PER_QUARTER - timingSlip
+            waitUntil(onset)
+            piano.press(note.pitch)
+            runCurrent()
+            waitUntil(onset + beat * note.lengthTicks / TICKS_PER_QUARTER)
+            piano.release(note.pitch)
+            runCurrent()
+        }
+        repeat(maxWaitSteps) { if (vm.state.value.phase == RunPhase.PLAYING) advance(50) }
+    }
+
+    @Test
+    fun anEarlyRestEntryLoopsOneBarThenReturnsToTheWholePhrase() =
+        runClimbs {
+            val rest = assertNotNull(Curriculum.passage("builtin:rest-steps"))
+            val vm = practice(TempoRung.P70, pieceId = rest.id, music = rest, lessonTry = true)
+            playRestPhrase(vm, earlyEntry = true)
+            val bars = BarRange(1, 1)
+            assertEquals(RepairBanner.Slips(bars, 60, RestEntry(1, EntrySlip.EARLY)), vm.state.value.repair)
+            assertEquals(
+                bars,
+                vm.state.value.spotLoop
+                    ?.bars,
+            )
+
+            repeat(Tunables.SPOT_LOOP_CLEAN_TARGET) { playRestPhrase(vm) }
+
+            assertEquals(RepairBanner.WholePiece(bars, 70), vm.state.value.repair)
+            assertEquals(rest, vm.state.value.passage)
+        }
 
     private val p85 = 882L
     private val p70 = 1_071L

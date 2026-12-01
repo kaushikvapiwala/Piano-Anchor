@@ -170,8 +170,9 @@ count. A Try passes after `tryRepsNeeded` clean checks in a row: `LESSON_TRY_REP
 check has `LESSON_TRY_LONG_NOTES` or more notes, or 1 for a check the app can't verify (`AnyKey`, `Passage`). A wrong
 key (or a hold released early) sets the count to 0 and the check goes on; a check finished with a wrong key doesn't
 count. The screen shows "Clean 2 of 3" beside the check's own progress (not when 1 is needed). Each finished check
-shows its tick for `LESSON_TRY_DONE_PAUSE_MS`, then the next check starts, or the lesson moves to Use after the last. A `Passage` check has no
-Try step: it is part of Use.
+shows its tick for `LESSON_TRY_DONE_PAUSE_MS`, then the next check starts, or the lesson moves to Use after the last. An ordinary `Passage` check is part of Use. A passage with a separate Use passage opens a guided
+Try at Wait and prepares a 70 % take after a clean Wait run. With `tapFirst`, the learner first completes the any-key timing exercise before
+playing the pitches. Rest steps uses both options.
 
 ### Legato and pedal demos
 A legato demo plays its notes in order, each for a full beat at 60 BPM into the next. A pedal hold plays the chord for

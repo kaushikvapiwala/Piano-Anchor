@@ -113,6 +113,7 @@ class PracticeViewModelTapTest {
         player: PassagePlayer? = PassagePlayer(piano.device, piano, tone),
         guidedStep: Boolean = false,
         rhythmPrep: RhythmPrep = RhythmPrep.NONE,
+        tapFirst: Boolean = false,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
@@ -132,6 +133,8 @@ class PracticeViewModelTapTest {
             player = player,
             guidedStep = guidedStep,
             rhythmPrep = rhythmPrep,
+            tapFirst = tapFirst,
+            lessonTry = tapFirst,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -219,6 +222,37 @@ class PracticeViewModelTapTest {
             assertNull(vm.state.value.tap)
             assertNull(vm.state.value.finishedAttemptId)
             assertNull(metronome.running.value)
+        }
+
+    @Test
+    fun aCleanLessonTapMovesToPitchedWaitThenPreparesSeventyPercent() =
+        runTap {
+            val vm = practice(guidedStep = true, tapFirst = true)
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
+            vm.skipTap()
+            assertEquals(TapPhase.Cue(), vm.state.value.tap)
+            vm.startTap()
+            runCurrent()
+            var waited = 0L
+            while (vm.state.value.phase != RunPhase.PLAYING && waited < 20_000L) {
+                advance(50)
+                waited += 50
+            }
+            assertEquals(RunPhase.PLAYING, vm.state.value.phase)
+            pressAny()
+            advance(1_500)
+            pressAny()
+            advance(500)
+            pressAny()
+            advance(3_050)
+            assertEquals(TempoRung.WAIT, vm.state.value.rung)
+            assertNull(vm.state.value.tap)
+            for (step in uneven.steps) {
+                advance(200)
+                pressAny(step.pitches.single())
+            }
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertEquals(TempoRung.P70, vm.state.value.rung)
         }
 
     @Test

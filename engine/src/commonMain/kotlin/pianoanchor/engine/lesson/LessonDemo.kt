@@ -1,6 +1,7 @@
 package pianoanchor.engine.lesson
 
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.Tone
 import pianoanchor.core.model.TryCheck
@@ -97,7 +98,7 @@ public object LessonDemo {
             }
 
             is TryCheck.Passage -> {
-                Demo(passageTones(check.passageId))
+                passageDemo(check)
             }
 
             is TryCheck.Legato, is TryCheck.PedalHold, is TryCheck.PedalChange -> {
@@ -185,8 +186,13 @@ public object LessonDemo {
             Tone(note(check.note), it * beat, beat / 2, velocity)
         }
 
-    private fun passageTones(id: String): List<Tone> {
-        val passage = Curriculum.passage(id) ?: return emptyList()
+    private fun passageDemo(check: TryCheck.Passage): Demo {
+        val passage = Curriculum.passage(check.passageId) ?: return Demo(emptyList())
+        val tones = passageTones(passage)
+        return if (check.usePassageId == null) Demo(tones) else Demo(tones, clickBpm = passage.tempoBpm)
+    }
+
+    private fun passageTones(passage: Passage): List<Tone> {
         val tickMs = MS_PER_MINUTE.toDouble() / (TICKS_PER_QUARTER * passage.tempoBpm)
         return passage.steps.flatMap { step ->
             step.notes.map {

@@ -222,6 +222,16 @@ public class LessonViewModel(
         next()
     }
 
+    /** Opens the guided Try passage on the connected piano. */
+    public fun tryIt() {
+        val current = mutableState.value
+        if (current.step == LessonStep.TRY && current.guidedTry != null &&
+            current.connection == LessonConnection.CONNECTED
+        ) {
+            requestExit(LessonExit.TRY_IT)
+        }
+    }
+
     /** Plays the See demo again, from the start. */
     public fun replaySee() {
         if (mutableState.value.step == LessonStep.SEE) enter(LessonStep.SEE, persist = false, auto = false)
@@ -292,21 +302,11 @@ public class LessonViewModel(
             }
 
             LessonStep.SEE -> {
-                val demo = LessonDemo.of(checkOf())
-                if (demo.tones.isEmpty()) {
-                    if (auto) delay(Tunables.LESSON_WHY_AUTO_MS)
-                } else {
-                    playDemo(demo)
-                    // The hand's hold, fade and "Your turn" cue show before Try (the same total with reduce motion).
-                    if (auto && mutableState.value.seeHand != null) {
-                        delay(Tunables.HAND_HOLD_AFTER_MS + Tunables.HAND_FADE_MS + Tunables.HAND_YOUR_TURN_MS)
-                    }
-                }
-                if (auto) next()
+                seeStep(auto)
             }
 
             LessonStep.TRY -> {
-                tryStep(checkOf())
+                if (mutableState.value.guidedTry == null) tryStep(checkOf())
             }
 
             LessonStep.USE -> {
@@ -340,6 +340,20 @@ public class LessonViewModel(
 
     // --- See ---
 
+    private suspend fun seeStep(auto: Boolean) {
+        val demo = LessonDemo.of(checkOf())
+        if (demo.tones.isEmpty()) {
+            if (auto) delay(Tunables.LESSON_WHY_AUTO_MS)
+        } else {
+            playDemo(demo)
+            // The hand's hold, fade and "Your turn" cue show before Try (the same total with reduce motion).
+            if (auto && mutableState.value.seeHand != null) {
+                delay(Tunables.HAND_HOLD_AFTER_MS + Tunables.HAND_FADE_MS + Tunables.HAND_YOUR_TURN_MS)
+            }
+        }
+        if (auto) next()
+    }
+
     private suspend fun playDemo(demo: Demo) {
         // The card scene's stage names the concept's hand and its five-key position (only when the scene has a hand).
         val stage =
@@ -366,7 +380,11 @@ public class LessonViewModel(
                     val beat = beatNanos(bpm)
                     metronome.start(time.nowNanos() + demo.leadMs * NANOS_PER_MILLI, beat, BEATS_PER_BAR)
                 }
-                sound(demo.tones, demo.pedal)
+                if (mutableState.value.guidedTry != null) {
+                    tone.play(demo.tones)
+                } else {
+                    sound(demo.tones, demo.pedal)
+                }
             }
         } finally {
             withContext(NonCancellable) {
