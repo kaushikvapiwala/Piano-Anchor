@@ -75,7 +75,7 @@ that only lists the service UUID in its scan response, never shows up in a scan;
 
 ## Auto-connect and the background
 `PianoAutoConnect` (engine) is started by `MainActivity.onStart` and
-stopped by `onStop`, through one helper that Today, Pianos and the lifecycle hook share.
+stopped by `onStop`, through one helper that Today, the session, Songs, Pianos and the lifecycle hook share.
 - **Selection and Ready.** Whenever the listed inputs or `Settings.lastPiano` change, the helper picks the **selected
   piano** (`Ready`): if `lastPiano` is listed (by id), it is `Ready`; if nothing is remembered and one input is listed,
   that input is `Ready` without writing to settings; if two or more inputs are listed with none remembered, the state

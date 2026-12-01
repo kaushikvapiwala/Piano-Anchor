@@ -78,7 +78,7 @@ public class SongsViewModel(
 
     /**
      * Where tapping [piece] leads: Practice at its next rung (the top rung once mastered), or Pianos when no piano is
-     * connected.
+     * Ready (selected).
      */
     public fun target(piece: PieceView): SongsTarget {
         val device = mutableState.value.piano ?: return SongsTarget.Pianos

@@ -88,12 +88,12 @@ class SongsViewModelTest {
     @Test
     fun `no Ready piano gives null`() =
         runTest(dispatcher) {
-            val other = MidiDevice("ble:AA:BB:CC:DD:EE:01", "Casio CDP-S160", MidiTransport.BLUETOOTH)
-            piano.bonded = listOf(other)
-            piano.connect(other) // two listed, none remembered: Ambiguous
-
             val vm = viewModel()
             advanceUntilIdle()
+            assertEquals(piano.device, vm.state.value.piano) // one listed, none remembered: Ready
+
+            piano.unplug() // nothing listed: no Ready piano
+            runCurrent()
 
             assertNull(vm.state.value.piano)
         }
