@@ -103,4 +103,10 @@ class SightStaircaseTest {
         assertEquals(14, run(*Array(40) { Band.CLEAN }, open = 14))
         assertEquals(15, run(*Array(40) { Band.CLEAN }, open = 15))
     }
+
+    @Test
+    fun level16OpensAfterLevel15() {
+        assertEquals(15, run(*Array(40) { Band.CLEAN }, open = 15))
+        assertEquals(16, run(*Array(40) { Band.CLEAN }, open = 16))
+    }
 }

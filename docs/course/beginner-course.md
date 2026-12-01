@@ -300,7 +300,7 @@ bass needs broken chords and 3/4; the song needs the waltz bass and the G and D7
 Passages: Three ways to stack C, Broken C, F and G (4/4, 60 BPM) and Waltz in the bass (3/4, 72 BPM), all original
 exercises, and Daisy Bell (3/4, 88 BPM, key of G, public domain: words and music by Harry Dacre, published 1892, and
 Dacre died in 1922; the first two phrases plus a closing phrase of our own, and the waltz bass on G, C and D7, are our
-own arrangement). Out of scope here: a sight-reading level and a placement piece for Unit 9.
+own arrangement). Sight-reading level 16 and Daisy Bell as the placement test's tenth piece are done.
 
 ### Unit 10: Pickups and 6/8 (reading)
 | # | Concept | Why here | Try |
@@ -334,7 +334,7 @@ position; the key of F needs sharps and flats and the key of G; A minor needs th
 needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
 chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
 
-Follow-ups: sight-reading levels 16 to 18 and a placement piece for units 9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
+Follow-ups: sight-reading levels 17 and 18 and a placement piece for units 10 and 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
 ## Course 4
 

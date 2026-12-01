@@ -36,13 +36,21 @@ class PlacementTestTest {
     }
 
     @Test
-    fun allNinePassedStartsAt9() {
-        val bands = List(9) { Band.GOOD }
+    fun allTenPassedStartsAt10() {
+        val bands = List(10) { Band.GOOD }
+        assertNull(PlacementTest.next(bands))
+        assertEquals(10, PlacementTest.startUnit(bands))
+        assertEquals(10, PlacementTest.passageIds.size)
+        assertEquals("builtin:daisy-bell", PlacementTest.passageIds.last())
+        PlacementTest.passageIds.forEach { assertNotNull(Curriculum.passage(it), it) }
+    }
+
+    @Test
+    fun failingDaisyBellStartsAt9() {
+        val bands = List(9) { Band.GOOD } + Band.KEEP_PRACTISING
         assertNull(PlacementTest.next(bands))
         assertEquals(9, PlacementTest.startUnit(bands))
-        assertEquals(9, PlacementTest.passageIds.size)
-        assertEquals("builtin:twinkle-twinkle", PlacementTest.passageIds.last())
-        PlacementTest.passageIds.forEach { assertNotNull(Curriculum.passage(it), it) }
+        assertEquals(9, PlacementTest.next(List(9) { Band.GOOD }))
     }
 
     @Test
@@ -50,7 +58,7 @@ class PlacementTestTest {
         val bands = List(8) { Band.GOOD } + Band.KEEP_PRACTISING
         assertNull(PlacementTest.next(bands))
         assertEquals(8, PlacementTest.startUnit(bands))
-        assertEquals(8, PlacementTest.next(List(8) { Band.GOOD }))
+        assertEquals("builtin:twinkle-twinkle", PlacementTest.passageIds[8])
     }
 
     @Test

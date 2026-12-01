@@ -510,7 +510,7 @@ class SightReadingGeneratorTest {
 
     @Test
     fun parseRejectsOtherIds() {
-        listOf("ode-to-joy", "sight:x:1", "sight:16:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
+        listOf("ode-to-joy", "sight:x:1", "sight:17:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
             .forEach { assertNull(SightReadingGenerator.parse(it), it) }
     }
 
@@ -523,7 +523,7 @@ class SightReadingGeneratorTest {
     @Test
     fun levelOutsideRangeThrows() {
         assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(0, 1) }
-        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(16, 1) }
+        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(17, 1) }
     }
 
     private fun levelFifteenBars(seed: Long) = bars(SightReadingGenerator.passage(15, seed))
@@ -600,7 +600,7 @@ class SightReadingGeneratorTest {
     }
 
     @Test
-    fun `levels 1 to 14 are unchanged for a seed`() {
+    fun `levels 1 to 15 are unchanged for a seed`() {
         val golden =
             mapOf(
                 7L to
@@ -619,6 +619,7 @@ class SightReadingGeneratorTest {
                         -1912152160,
                         -1912152160,
                         -1860395416,
+                        377728879,
                     ),
                 99L to
                     listOf(
@@ -636,6 +637,7 @@ class SightReadingGeneratorTest {
                         -2146549036,
                         -2146549036,
                         1680474331,
+                        492106478,
                     ),
             )
         golden.forEach { (seed, hashes) ->
