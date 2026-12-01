@@ -120,9 +120,9 @@ evidence. A second take on that day can earn the mark, and the mark survives lat
 ## The placement test
 The onboarding's "Test me" replaces a self-chosen start point with a short played test (`PlacementTest`, pure). One
 existing passage per unit is played in order, in wait mode, at first sight: Unit 0 `all-the-cs`, Unit 1
-`mary-had-a-little-lamb`, Unit 2 `held-bass`, Unit 3 `ode-to-joy-with-chords`, Unit 4 `jingle-bells`, Unit 5 `go-tell-aunt-rhody`, Unit 6 `amazing-grace`, Unit 7 `joy-to-the-world`, Unit 8 `twinkle-twinkle`, Unit 9 `daisy-bell`, Unit 10 `silent-night`; the test covers Units 0 to 10. A piece passes with band GOOD or CLEAN. The test
+`mary-had-a-little-lamb`, Unit 2 `held-bass`, Unit 3 `ode-to-joy-with-chords`, Unit 4 `jingle-bells`, Unit 5 `go-tell-aunt-rhody`, Unit 6 `amazing-grace`, Unit 7 `joy-to-the-world`, Unit 8 `twinkle-twinkle`, Unit 9 `daisy-bell`, Unit 10 `silent-night`, Unit 11 `greensleeves`; the test covers Units 0 to 11. A piece passes with band GOOD or CLEAN. The test
 stops at the first piece not passed and the learner starts at that piece's unit: the skills of every earlier unit are
-placed with `place`. All eleven passed starts at 11, Units 0 to 10 placed (Today carries on with Unit 11). "Stop here" on a piece counts as failing it. The same bands always give the same start unit. "Start from the
+placed with `place`. All twelve passed starts at 12, Units 0 to 11 placed (course 3 is done; Today moves to More songs). "Stop here" on a piece counts as failing it. The same bands always give the same start unit. "Start from the
 beginning" is start unit 0 with nothing placed. The test is offered in the onboarding only.
 
 Each piece is played as a normal Practice run with hint level OFF, no hear-first and no Results screen, and is saved

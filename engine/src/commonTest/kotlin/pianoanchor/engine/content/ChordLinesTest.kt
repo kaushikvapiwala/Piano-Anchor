@@ -34,7 +34,8 @@ class ChordLinesTest {
     fun `every chord sits on a beat before the end of its passage and the line starts at the first beat`() {
         Curriculum.passages.filter { it.chords.isNotEmpty() }.forEach { passage ->
             val end = passage.steps.maxOf { step -> step.onsetTicks + step.notes.maxOf { it.lengthTicks } }
-            assertEquals(0, passage.chords.first().onsetTicks, passage.id)
+            val firstBeat = if (passage.pickupTicks == 0) 0 else passage.timeSignature.barTicks
+            assertEquals(firstBeat, passage.chords.first().onsetTicks, passage.id)
             passage.chords.forEach { chord ->
                 assertEquals(0, chord.onsetTicks % TICKS_PER_QUARTER, "${passage.id}: chord off the beat")
                 assertTrue(chord.onsetTicks < end, "${passage.id}: chord at ${chord.onsetTicks} is past the end")

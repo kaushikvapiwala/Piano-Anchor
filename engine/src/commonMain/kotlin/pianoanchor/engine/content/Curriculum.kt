@@ -14,16 +14,30 @@ public object Curriculum {
      * 3 "Chords and songs", 4 "Eighth notes and the dotted quarter", 5 "G position and the key of G",
      * 6 "Legato and the pedal", 7 "Scales with thumb-under",
      * 8 "Moving the hand" (opens course 3),
-     * 9 "Broken chords and inversions", 10 "Pickups and 6/8", then the optional "More songs".
+     * 9 "Broken chords and inversions", 10 "Pickups and 6/8", 11 "Lead sheets", then the optional "More songs".
      */
     public val units: List<CurriculumUnit> =
-        listOf(UNIT_0, UNIT_1, UNIT_2, UNIT_3, UNIT_4, UNIT_5, UNIT_6, UNIT_7, UNIT_8, UNIT_9, UNIT_10, MORE_SONGS_UNIT)
+        listOf(
+            UNIT_0,
+            UNIT_1,
+            UNIT_2,
+            UNIT_3,
+            UNIT_4,
+            UNIT_5,
+            UNIT_6,
+            UNIT_7,
+            UNIT_8,
+            UNIT_9,
+            UNIT_10,
+            UNIT_11,
+            MORE_SONGS_UNIT,
+        )
 
     /** Every passage of every unit, in teaching order. */
     public val passages: List<Passage> = units.flatMap { it.passages }
 
     /**
-     * Every skill, with its prerequisites: the 55 course skills in map order, the "More songs" skills, then the ear
+     * Every skill, with its prerequisites: the 60 course skills in map order, the "More songs" skills, then the ear
      * skills (no passage, no unit).
      */
     public val graph: SkillGraph =
@@ -84,6 +98,11 @@ public object Curriculum {
                 Skills.SIX_EIGHT,
                 Skills.SIX_EIGHT_SWING,
                 Skills.SIX_EIGHT_SONG,
+                Skills.CHORD_SYMBOLS,
+                Skills.ALTERNATING_BASS,
+                Skills.KEY_OF_F,
+                Skills.A_MINOR,
+                Skills.LEAD_SHEET_SONG,
                 Skills.MORE_INVERSIONS,
                 Skills.MORE_A_MINOR,
                 Skills.MORE_FOUR_CHORDS,

@@ -45,6 +45,7 @@ private const val SCALE_LEVEL = 14
 private const val SHIFT_LEVEL = 15
 private const val WALTZ_LEVEL = 16
 private const val SIX_EIGHT_LEVEL = 17
+private const val LEAD_SHEET_LEVEL = 18
 
 /** The eight white keys C4 to C5 that level 14 walks along, and the first index above G4 (the A). */
 private val C_SCALE_KEYS = listOf(60, 62, 64, 65, 67, 69, 71, 72)
@@ -351,12 +352,12 @@ public object SightReadingGenerator {
     public const val ID_PREFIX: String = "$ID_NAME:"
 
     /**
-     * The exercise for [level] (1..17) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
+     * The exercise for [level] (1..18) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
      * skills empty, piece false. Level 13 is, per seed, level 8's or level 12's exercise with one pedal span per bar;
      * level 14 is right hand only over the whole octave C4 to C5 in C; level 15 shifts from C position to G position;
-     * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; every other
-     * level has no pedal marks. Same inputs give an equal [Passage].
-     * Throws [IllegalArgumentException] for a level outside 1..17.
+     * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; level 18 is
+     * level 8's tune as a lead sheet with a free left hand; every other level has no pedal marks. Same inputs give an
+     * equal [Passage]. Throws [IllegalArgumentException] for a level outside 1..18.
      */
     public fun passage(
         level: Int,
@@ -369,6 +370,7 @@ public object SightReadingGenerator {
             SHIFT_LEVEL -> shifted(seed)
             WALTZ_LEVEL -> waltzed(seed)
             SIX_EIGHT_LEVEL -> sixEight(seed)
+            LEAD_SHEET_LEVEL -> leadSheet(seed)
             else -> drawn(level, seed)
         }
     }

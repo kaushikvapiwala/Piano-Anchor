@@ -21,6 +21,7 @@ public object SkillCheckGenerator {
             Skills.HANDS_TOGETHER_HELD.id,
             Skills.G_AND_F_CHORDS.id,
             Skills.HIGH_LEDGER_NOTES.id,
+            Skills.CHORD_SYMBOLS.id,
         )
 
     /** The stable check for [skillId] and [day], when a suitable phrase is available. */
@@ -38,6 +39,16 @@ public object SkillCheckGenerator {
                     title = "Read notes above the treble staff",
                     skills = setOf(skillId),
                 )
+            }
+
+            Skills.CHORD_SYMBOLS.id -> {
+                firstLeadSheetPhrase(seed) { variant ->
+                    SightReadingGenerator.passage(LEAD_SHEET_SIGHT_LEVEL, variant).copy(
+                        id = id,
+                        title = "Play chords from symbols",
+                        skills = setOf(skillId),
+                    )
+                }
             }
 
             Skills.G_AND_F_CHORDS.id -> {
@@ -115,6 +126,9 @@ internal fun firstRestPhrase(
 }
 
 private const val CHORD_SIGHT_LEVEL = 8
+private const val LEAD_SHEET_SIGHT_LEVEL = 18
+private const val PITCH_CLASS_F = 5
+private const val PITCH_CLASS_G = 7
 
 internal fun firstChordPhrase(
     seed: Long,
@@ -122,4 +136,15 @@ internal fun firstChordPhrase(
 ): Passage? =
     (0 until Tunables.SKILL_CHECK_SEED_TRIES).firstNotNullOfOrNull { offset ->
         generate(seed + offset).takeIf(ChordChange::hasDownbeatChange)
+    }
+
+internal fun firstLeadSheetPhrase(
+    seed: Long,
+    generate: (Long) -> Passage,
+): Passage? =
+    (0 until Tunables.SKILL_CHECK_SEED_TRIES).firstNotNullOfOrNull { offset ->
+        generate(seed + offset).takeIf { phrase ->
+            val roots = phrase.chords.map { it.root }.toSet()
+            PITCH_CLASS_F in roots && PITCH_CLASS_G in roots
+        }
     }

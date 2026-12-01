@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ContentTest {
     @Test
     fun builtInGraphIsValid() {
-        assertEquals(66, Curriculum.graph.skills.size)
+        assertEquals(71, Curriculum.graph.skills.size)
         assertEquals(setOf("finger-number-tunes"), Curriculum.graph.byId("bars-and-counting")!!.prerequisites)
     }
 
@@ -21,7 +21,7 @@ class ContentTest {
 
     @Test
     fun placementPassagesExistAndAreInTheirUnits() {
-        assertEquals(11, PlacementTest.passageIds.size)
+        assertEquals(12, PlacementTest.passageIds.size)
         PlacementTest.passageIds.forEachIndexed { unit, id ->
             assertTrue(Curriculum.units[unit].passages.any { it.id == id }, "$id is not in unit $unit")
         }

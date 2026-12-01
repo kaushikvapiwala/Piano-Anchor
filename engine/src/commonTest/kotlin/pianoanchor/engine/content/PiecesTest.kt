@@ -91,6 +91,7 @@ class PiecesTest {
                 "Moving the hand",
                 "Broken chords and inversions",
                 "Pickups and 6/8",
+                "Lead sheets",
                 "More songs",
             ),
             units,

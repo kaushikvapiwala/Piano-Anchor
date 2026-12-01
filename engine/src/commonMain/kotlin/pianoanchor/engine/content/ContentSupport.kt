@@ -60,6 +60,7 @@ internal fun builtinPassage(
     keySignature: KeySignature = KeySignature.C,
     chords: String = "",
     pedal: List<PedalSpan> = emptyList(),
+    freeLeftHand: Boolean = false,
 ): Passage {
     val parsed = NoteText.parseWithPickup(notes, timeSignature)
     val chordStart = if (parsed.pickupTicks == 0) 0 else timeSignature.barTicks
@@ -76,6 +77,7 @@ internal fun builtinPassage(
         chords = chordLine(chords, timeSignature, chordStart),
         pedal = pedal,
         pickupTicks = parsed.pickupTicks,
+        freeLeftHand = freeLeftHand,
     )
 }
 

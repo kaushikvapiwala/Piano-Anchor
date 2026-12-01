@@ -265,7 +265,7 @@ The goal after about three months is a mix of reading and harmony: the learner r
 units alternate reading and harmony: 8 reading, 9 harmony, 10 reading, 11 harmony, which closes course 3. The
 repertoire is as in courses 1 and 2: public-domain tunes in our own simplified arrangements, each with a rights record,
 plus original exercises, and one familiar piece per unit, played in Use. The numbering continues after concept 42.
-Units 9 to 11 are drafts until their own grill.
+Units 8 to 11 are all built, which completes course 3.
 
 ### Unit 8: Moving the hand (reading; opens course 3)
 | # | Concept | Why here | Try |
@@ -317,24 +317,28 @@ Passages: Up-beat start (4/4 with a one-beat pickup, 72 BPM), Two big beats and 
 original exercises, and Silent Night (6/8, 72 BPM, public domain: music by Franz Xaver Gruber, 1818, words by Joseph
 Mohr, 1816; Gruber died in 1863; the simplified melody and the held left-hand chords on C, F and G are our own
 arrangement). The 6/8 Try checks use 90 quarter-note BPM, a dotted-quarter pulse of 60. Practice's count-in already
-counts in the pulses of the metre (two in 6/8, issue 344). Sight-reading level 17 and Silent Night as the placement
-test's eleventh piece are done. Out of scope here: card scenes.
+counts in the pulses of the metre (two in 6/8, issue 344). Sight-reading level 17, Silent Night as the placement
+test's eleventh piece, and the card scenes for Unit 10 are done.
 
-### Unit 11: Lead sheets (harmony; closes course 3; draft until its grill, issue 428)
-| # | Concept | What it is |
-|---|---|---|
-| 56 | Chord symbols | Letters above the staff name the left-hand chord. |
-| 57 | Alternating bass | Root, then fifth, under a melody. |
-| 58 | The key of F | One flat, B♭. |
-| 59 | A minor | The A minor chord and a minor key's colour. |
-| 60 | A lead-sheet song | Greensleeves (English, 16th century): melody plus chord symbols, in A minor, with the learner's own left-hand pattern. |
+### Unit 11: Lead sheets (harmony; closes course 3)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 56 | Chord symbols | Songbooks write only the tune and the chord names; the left hand fills in. | The G chord (G2 B2 D3) together (`Chord`), then check a level-18 phrase later. |
+| 57 | Alternating bass | It gives a song a walking, steady bass with only two notes. | C3 G3 C3 G3 evenly at 60 BPM (`EvenSequence`). |
+| 58 | The key of F | F major needs B flat to keep the same pattern of steps as C. | Find every B flat on the keyboard (`FindAll`). |
+| 59 | A minor | Minor keys sound darker; the E chord's G sharp leads strongly back home to A. | The E chord (E2 G#2 B2) together (`Chord`). |
+| 60 | A lead-sheet song | It puts reading chord symbols into a song from four hundred years ago. | Greensleeves, played in Use (no separate Try). |
 
-Prerequisites: chord symbols need the G and F chords and inversions; alternating bass needs chord symbols and middle C
-position; the key of F needs sharps and flats and the key of G; A minor needs the key of F and chord symbols; the song
-needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
-chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
+Prerequisites: chord symbols need the G and F chords and the 6/8 song; alternating bass needs chord symbols and middle
+C position; the key of F needs sharps and flats, the key of G and alternating bass; A minor needs the key of F and chord
+symbols; the song needs A minor, alternating bass and the pickup.
 
-Follow-ups: sight-reading level 18 and a placement piece for unit 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
+Passages: Chords by name (4/4, 66 BPM, lead sheet with `freeLeftHand` and C, F, G, C chord line), Root and fifth (4/4,
+72 BPM), F and its B flat (4/4, 72 BPM, key of F) and A minor walk (4/4, 66 BPM), all original exercises, and
+Greensleeves (3/4 with a one-beat pickup, 76 BPM, public domain: an English ballad tune of the late 16th century; the
+simplified melody and the chord line Am, G, F and E with `freeLeftHand` are our own arrangement). Chord fit judges the
+free left hand and chord symbols draw above the staff. Sight-reading level 18, Greensleeves as the placement test's
+twelfth piece, the later-day check for chord symbols, and the card scenes for Unit 11 are done, completing course 3.
 
 ## Course 4
 

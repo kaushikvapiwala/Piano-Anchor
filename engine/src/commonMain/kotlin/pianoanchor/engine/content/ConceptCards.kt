@@ -424,5 +424,42 @@ internal object ConceptCards {
                 how = "Feel two slow beats a bar; the right hand shifts up for the high phrase and back down to close.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.CHORD_SYMBOLS.id,
+                what = "A letter above the staff names the chord: G means the G chord, Am means A minor.",
+                why = "Songbooks write only the tune and the chord names; the left hand fills in.",
+                how = "Read the letter, find its root, and build the chord up in thirds from it.",
+                whenMet = "Now, in lead sheets and songbooks.",
+            ),
+            ConceptCard(
+                Skills.ALTERNATING_BASS.id,
+                what = "The left hand plays the chord's root, then its fifth, and back again.",
+                why = "It gives a song a walking, steady bass with only two notes.",
+                how = "Finger 5 on the root, thumb on the fifth; rock between them on the beat.",
+                whenMet = "Now, under lively tunes.",
+            ),
+            ConceptCard(
+                Skills.KEY_OF_F.id,
+                what = "The key of F has one flat: every B is B flat.",
+                why = "F major needs B flat to keep the same pattern of steps as C.",
+                how = "Check the key signature; play the black key left of every B.",
+                whenMet = "Now, in any music in F.",
+            ),
+            ConceptCard(
+                Skills.A_MINOR.id,
+                what = "A minor uses C's white keys from A, and its E chord borrows a G sharp.",
+                why = "Minor keys sound darker; the G sharp leads strongly back home to A.",
+                how = "Build A C E for A minor; for E, play E G# B.",
+                whenMet = "Now, in music in A minor.",
+            ),
+            ConceptCard(
+                Skills.LEAD_SHEET_SONG.id,
+                what = "Greensleeves from a lead sheet: the tune is written, the left hand follows the chord names.",
+                why = "It puts reading chord symbols into a song from four hundred years ago.",
+                how =
+                    "Start on the pickup; under each chord letter play its notes: " +
+                        "a held chord, root and fifth, or a waltz bass.",
+                whenMet = "Now, to finish the course.",
+            ),
         )
 }
