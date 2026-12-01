@@ -204,8 +204,17 @@ public class ResultsViewModel(
             slowerRung = slowerRungOf(attempt.band, sight),
             ladderDone = ladderDone,
             memoryReady = memoryReady(passage, attempt.mode),
+            pedalMissed = pedalMissed(passage, attempt),
         )
     }
+
+    /** The pedal-concept rule (`CourseProgress.passed`): a clean, hint-free Wait run with fewer presses than marks. */
+    private fun pedalMissed(
+        passage: Passage?,
+        attempt: Attempt,
+    ): Boolean =
+        passage != null && passage.pedal.isNotEmpty() && attempt.band == Band.CLEAN && attempt.tempoBpm == null &&
+            !attempt.hintShown && attempt.spot == null && attempt.pedalPresses < passage.pedal.size
 
     private suspend fun memoryReady(
         passage: Passage?,

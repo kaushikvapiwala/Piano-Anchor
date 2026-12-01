@@ -172,6 +172,19 @@ class ResultsScreenTest {
         }
 
     @Test
+    fun thePedalLineShowsOnlyWhenThePedalWasMissed() =
+        runComposeUiTest {
+            var state by mutableStateOf(ready.copy(pedalMissed = true))
+            setContent { PianoAnchorTheme { ResultsScreen(state, onBack = {}, onTryAgain = {}, onRetry = {}) } }
+            val line = "Clean notes. Use the pedal at each mark to pass the pedal lesson."
+
+            onNodeWithText(line).assertIsDisplayed()
+            state = ready
+            waitForIdle()
+            onNodeWithText(line).assertDoesNotExist()
+        }
+
+    @Test
     fun theWordsAndTheTipShowAndTheTilesWaitBehindDetails() =
         runComposeUiTest {
             val words = ResultsWords(listOf(Observation.STARTED_LATE, Observation.NOTES_SHORT), Tip.WAIT_FOR_COUNT_IN)

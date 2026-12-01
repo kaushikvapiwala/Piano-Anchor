@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
+import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PedalSpan
 import pianoanchor.engine.content.Curriculum
@@ -92,6 +93,59 @@ class ResultsPedalTest {
         runCurrent()
         return taps
     }
+
+    private val grace = checkNotNull(Curriculum.passage("builtin:amazing-grace"))
+
+    private fun pedalRun(
+        presses: Int,
+        passageId: String = grace.id,
+        tempoBpm: Int? = null,
+        hintShown: Boolean = false,
+        band: Band = Band.CLEAN,
+    ) = attempt("a-1").copy(
+        passageId = passageId,
+        pedalPresses = presses,
+        tempoBpm = tempoBpm,
+        hintShown = hintShown,
+        band = band,
+    )
+
+    private suspend fun TestScope.pedalMissed(run: Attempt): Boolean {
+        val vm = results("a-1", run)
+        val state = vm.state.value as ResultsState.Ready
+        vm.releasePiano()
+        return state.pedalMissed
+    }
+
+    @Test
+    fun aCleanWaitRunOfAmazingGraceWithNoPressesShowsThePedalLine() =
+        runTest(dispatcher) { assertTrue(pedalMissed(pedalRun(presses = 0))) }
+
+    @Test
+    fun enoughPressesShowNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = grace.pedal.size))) }
+
+    @Test
+    fun aPassageWithoutMarksShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, passageId = Passages.CDE.id))) }
+
+    @Test
+    fun aTimedRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, tempoBpm = TIMED_BPM))) }
+
+    @Test
+    fun aHintedRunShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, hintShown = true))) }
+
+    @Test
+    fun aRunThatIsNotCleanShowsNoPedalLine() =
+        runTest(dispatcher) { assertFalse(pedalMissed(pedalRun(presses = 0, band = Band.GOOD))) }
+
+    @Test
+    fun aSpotLoopShowsNoPedalLine() =
+        runTest(dispatcher) {
+            assertFalse(pedalMissed(pedalRun(presses = 0).copy(spot = BarRange(1, 2))))
+        }
 
     @Test
     fun aPedalTapOnTheResultsAsksToContinueOnce() =
@@ -196,3 +250,5 @@ class ResultsPedalTest {
             vm.releasePiano()
         }
 }
+
+private const val TIMED_BPM = 72
