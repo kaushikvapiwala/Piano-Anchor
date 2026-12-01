@@ -56,6 +56,7 @@ import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.PedalGate
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
@@ -241,7 +242,7 @@ public class ResultsViewModel(
                     val needed = PedalGate.minPresses(Curriculum, passage, concept.id)
                     needed > 0 && attempt.pedalPresses < needed && !passed(concept.id)
                 }
-            missed && (instruments.get(device.id)?.sustainPedal ?: true)
+            missed && PianoPedal.has(instruments, device.id)
         } catch (_: StorageUnavailableException) {
             false
         }
