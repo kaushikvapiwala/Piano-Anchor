@@ -70,6 +70,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Mode (major/minor) | Whether a key signature means its major key or its relative minor (`KeyMode`, `KeySignature.mode`, major by default). A minor key spells its raised 6th and 7th from the scale (`docs/algorithms/engraving.md`). |
 | Natural sign | The accidental (U+E261 in Bravura) that cancels a key signature's sharp for the rest of the bar, e.g. an F in G major. |
 | Note text | The compact text line a passage's notes are written in, e.g. `C4q D4q E4h`; parsed by `NoteText`. See `docs/algorithms/note-text.md`. |
+| Rest entry | A note immediately after a written rest in the same bar. The rest check names the first early, late, or missed entry. |
 | Review | One FSRS review (`Review` in `:core:model`): a cold check of a skill on a learner day that produced a rating, from one attempt. |
 | Review log | The append-only list of reviews kept by `LearnerRepositoryPort`: the source of truth. The cached state per skill (`SkillState`) is derived from it and can be rebuilt by replaying the log. |
 | Link resumed | The `LinkResumed` event: a Bluetooth piano's link dropped and was reopened within the drop grace (`BLE_DROP_GRACE_MS`), and messages sent in the gap were lost. Wait-mode runs, the monitor and the onboarding ignore it; a timed practice run starts over from the count-in and says why (`docs/protocols/ble-midi.md`). |

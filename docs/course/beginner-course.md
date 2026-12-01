@@ -76,6 +76,9 @@ Rules:
   is not part of passing.
 - **Transferred:** a separate course mark for demonstrating a passed skill in unfamiliar music on a later learner day.
   The learner earns it with a clean, timed full check without hints, on the first learner day they play that phrase.
+  The rest check becomes due the day after the concept passes. It offers up to two takes of a fresh phrase per
+  learner day until the skill is transferred. Feedback names the first early, late, or missed entry after a rest
+  and the bar where it happened.
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
   the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from

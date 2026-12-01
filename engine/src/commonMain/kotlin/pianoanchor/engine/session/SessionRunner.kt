@@ -88,7 +88,7 @@ public object SessionRunner {
 
     private fun stepOf(card: Card): SessionStep =
         when (card) {
-            is Card.ColdOpen, is Card.Quizzes -> SessionStep.WarmUp(card, card.minutes)
+            is Card.ColdOpen, is Card.Quizzes, is Card.SkillCheck -> SessionStep.WarmUp(card, card.minutes)
             is Card.Lesson -> SessionStep.Learn(card, card.minutes)
             is Card.Song -> SessionStep.Practise(card, card.minutes)
             is Card.Ear -> SessionStep.Ear(card, card.minutes)
@@ -98,6 +98,7 @@ public object SessionRunner {
     /** The position of a step's kind in the run; the sort is stable, so a kind keeps its order. */
     private fun runOrder(step: SessionStep): Int =
         when (val card = step.card) {
+            is Card.SkillCheck -> -1
             is Card.ColdOpen -> 0
             is Card.Quizzes -> 1
             else -> 2 + order.indexOf(card::class)
