@@ -23,10 +23,14 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.SkillCheckGenerator
+import pianoanchor.engine.lesson.SkillChecks
+import pianoanchor.engine.lesson.skillCheckAttempts
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.Card
+import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.sight.SightReadingGenerator
 import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
@@ -43,9 +47,93 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest : TodayViewModelFixture() {
     /** A clean unaided wait-mode run of every passage: every course concept is passed and no Lesson card is offered. */
-    private suspend fun passTheWholeCourse() =
+    private suspend fun passTheWholeCourse(date: String = "2026-11-10") =
         Curriculum.passages.forEachIndexed { i, passage ->
-            playedOn("2026-11-10", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
+            playedOn(date, "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
+        }
+
+    private val restSkill = Skills.GRAND_STAFF_TURNS_RESTS.id
+
+    private fun firstCard(vm: TodayViewModel) = assertNotNull(vm.state.value.session).cards.first()
+
+    private suspend fun takeCheck(
+        id: String,
+        hour: String,
+    ) = playedOn(
+        "2026-11-18",
+        id,
+        Band.GOOD,
+        tempoBpm = 60,
+        passageId = SkillChecks.idOf(restSkill, "2026-11-18"),
+        hour = hour,
+    )
+
+    @Test
+    fun `a due check adds the warm-up card first`() =
+        runTest(dispatcher) {
+            passTheWholeCourse()
+            val vm = viewModel()
+
+            val check = assertIs<Card.SkillCheck>(firstCard(vm))
+            assertEquals(restSkill, check.skillId)
+            assertEquals(SkillCheckGenerator.passage(restSkill, today), check.passage)
+            assertEquals(
+                TodayTarget.Practice(piano.device, check.passage.id, TempoRung.P70, RunMode.PERFORM, check = true),
+                targetOf(check, piano.device),
+            )
+        }
+
+    @Test
+    fun `no card on the day it was passed`() =
+        runTest(dispatcher) {
+            Curriculum.passages.forEachIndexed { i, passage ->
+                playedOn("2026-11-18", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
+            }
+            val vm = viewModel()
+
+            assertTrue(assertNotNull(vm.state.value.session).cards.none { it is Card.SkillCheck })
+        }
+
+    @Test
+    fun `the card goes after two takes today`() =
+        runTest(dispatcher) {
+            passTheWholeCourse()
+            takeCheck("check-1", "09")
+            assertIs<Card.SkillCheck>(firstCard(viewModel()))
+            takeCheck("check-2", "10")
+
+            assertTrue(assertNotNull(viewModel().state.value.session).cards.none { it is Card.SkillCheck })
+        }
+
+    @Test
+    fun `no card once the skill is transferred`() =
+        runTest(dispatcher) {
+            passTheWholeCourse()
+            playedOn(
+                "2026-11-12",
+                "clean-check",
+                Band.CLEAN,
+                tempoBpm = 60,
+                passageId = SkillChecks.idOf(restSkill, "2026-11-12"),
+            )
+
+            assertTrue(assertNotNull(viewModel().state.value.session).cards.none { it is Card.SkillCheck })
+        }
+
+    @Test
+    fun `skip changes nothing`() =
+        runTest(dispatcher) {
+            passTheWholeCourse()
+            val vm = viewModel()
+            val session = assertNotNull(vm.state.value.session)
+
+            val steps = SessionRunner.steps(session, setOf(0))
+
+            assertTrue(steps.none { it.card is Card.SkillCheck })
+            assertTrue(attempts.skillCheckAttempts().isEmpty())
+            vm.refresh()
+            runCurrent()
+            assertIs<Card.SkillCheck>(firstCard(vm))
         }
 
     @Test
@@ -433,7 +521,8 @@ class TodayViewModelTest : TodayViewModelFixture() {
     fun allCaughtUpState() =
         runTest(dispatcher) {
             // A learner with every skill introduced, nothing due and every concept passed: no cold open, no lesson.
-            passTheWholeCourse()
+            // The course was passed today, so the later-day check is not due yet.
+            passTheWholeCourse("2026-11-18")
             givenStates(
                 *Curriculum.graph.skills
                     .map {
@@ -519,7 +608,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
     @Test
     fun nothingDueOrNewStillOffersTheSongOfALearnedUnit() =
         runTest(dispatcher) {
-            passTheWholeCourse()
+            passTheWholeCourse("2026-11-18")
             givenStates(
                 *Curriculum.graph.skills
                     .map { skillState(it.id, dueDay = LocalDate(2026, 12, 1), learned = true) }

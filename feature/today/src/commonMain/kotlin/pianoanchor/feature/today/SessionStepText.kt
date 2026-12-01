@@ -12,6 +12,7 @@ import pianoanchor.feature.today.resources.session_step_memory
 import pianoanchor.feature.today.resources.session_step_play_along
 import pianoanchor.feature.today.resources.session_step_practise
 import pianoanchor.feature.today.resources.session_step_sight
+import pianoanchor.feature.today.resources.session_step_skill_check
 import pianoanchor.feature.today.resources.session_step_warm_up_cold
 import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 
@@ -20,7 +21,7 @@ import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 internal fun stepTitle(step: SessionStep): String =
     when (val card = step.card) {
         is Card.SkillCheck -> {
-            stringResource(Res.string.session_step_warm_up_cold, card.passage.title)
+            stringResource(Res.string.session_step_skill_check)
         }
 
         is Card.ColdOpen -> {

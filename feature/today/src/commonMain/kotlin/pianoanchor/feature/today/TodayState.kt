@@ -72,7 +72,8 @@ public data class TodayState(
 public sealed interface TodayTarget {
     /**
      * Practice [passageId] on [device] at [rung], in [mode] (a cold open performs). With [backing] it is the session's
-     * play-along: chords and click. [guidedStep] enables the prepared Wait handoff for a Today Practise step.
+     * play-along: chords and click. [guidedStep] enables the prepared Wait handoff for a Today Practise step. A
+     * [check] is the later-day rest check: an unaided run in new music.
      */
     public data class Practice(
         val device: MidiDevice,
@@ -81,6 +82,7 @@ public sealed interface TodayTarget {
         val mode: RunMode = RunMode.PRACTICE,
         val backing: Boolean = false,
         val guidedStep: Boolean = false,
+        val check: Boolean = false,
     ) : TodayTarget
 
     /** The five-step lesson of the course concept [skillId] on [device]. */
@@ -134,6 +136,7 @@ internal fun targetOf(
                 card.mode,
                 backing,
                 guidedStep = card is Card.Song && card.mode != RunMode.MEMORY && !backing,
+                check = card is Card.SkillCheck,
             )
         }
 
