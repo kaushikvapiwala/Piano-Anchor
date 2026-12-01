@@ -198,6 +198,19 @@ class PracticeScreenScreenshotTest {
         capture("guided_repair_stuck", timed.copy(stuck = StuckCard(TempoRung.P60, "attempt-3", Band.GOOD)))
 
     @Test
+    fun tapCueBeforeFirstTimedTake() = capture("tap_cue", timed.copy(tap = TapPhase.Cue))
+
+    @Test
+    fun tapSlipsAfterUntidyTapRun() =
+        capture(
+            "tap_slips",
+            timed.copy(
+                phase = RunPhase.FINISHED,
+                tap = TapPhase.Slips(firstTimingOff = TapTimingOff(0, 180), missed = 1, extrasInRest = 1),
+            ),
+        )
+
+    @Test
     fun climbBannerAfterACleanRun() =
         capture("climb_up", timed.copy(climb = ClimbBanner(ClimbStep.Up(TempoRung.P85), 68)))
 

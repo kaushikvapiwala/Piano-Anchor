@@ -109,6 +109,7 @@ public data class PracticeState(
     val backingOn: Boolean = false,
     val repair: RepairBanner? = null,
     val stuck: StuckCard? = null,
+    val tap: TapPhase? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -120,13 +121,13 @@ public data class PracticeState(
     val hasChords: Boolean get() = passage.chords.isNotEmpty()
 
     /** Whether the screen shows live verdicts (colours, timing tags, the last key's text) and the Hint button. */
-    val showsVerdicts: Boolean get() = mode == RunMode.PRACTICE
+    val showsVerdicts: Boolean get() = mode == RunMode.PRACTICE || mode == RunMode.TAP || mode == RunMode.TAP_HOLD
 
     /** Whether to hide the score and its cues until the learner recalls a note. */
     val memory: Boolean get() = mode == RunMode.MEMORY
 
     /** Whether the learner can choose the key band for the current step. */
-    val showsHintButton: Boolean get() = showsVerdicts && !sightReading && !unaided
+    val showsHintButton: Boolean get() = mode == RunMode.PRACTICE && !sightReading && !unaided && tap == null
 
     /** Whether a mode is selectable for this take. */
     internal fun allows(mode: RunMode): Boolean =
@@ -140,11 +141,15 @@ public data class PracticeState(
     /** The keys of the waiting step, empty when no step waits. */
     val waitingNotes: Set<MidiNote>
         get() =
-            steps
-                .getOrNull(currentStep)
-                ?.takeIf { it.status == StepStatus.WAITING }
-                ?.notes
-                .orEmpty()
+            if (tap != null) {
+                emptySet()
+            } else {
+                steps
+                    .getOrNull(currentStep)
+                    ?.takeIf { it.status == StepStatus.WAITING }
+                    ?.notes
+                    .orEmpty()
+            }
 
     /** Keys that glow in the accent: those a wrong key points to and, in Unit 0, every next key at any hint level. */
     val glowKeys: Set<MidiNote> get() = if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow
@@ -173,11 +178,12 @@ public data class PracticeState(
 
     /**
      * Whether the prompt "Play each note as it reaches the plum line." shows: on a staff in a timed run from before it
-     * arms until the first written onset (never in Wait).
+     * arms until the first written onset (never in Wait, nor on the Tap cue or slips view).
      */
     val showsLinePrompt: Boolean
         get() =
             !memory && !staffHidden && rung != TempoRung.WAIT && !listening &&
+                tap !is TapPhase.Cue && tap !is TapPhase.Slips &&
                 when (phase) {
                     RunPhase.READY, RunPhase.PREPARED, RunPhase.COUNT_IN -> true
                     RunPhase.PLAYING -> (positionTicks ?: 0.0) < passage.steps.first().onsetTicks
@@ -191,8 +197,9 @@ public data class PracticeState(
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
         get() =
-            !memory && canListen && !listening && !played && phase == RunPhase.READY && currentStep == 0 &&
-                !saveFailed && finishedAttemptId == null && connection == PracticeConnection.CONNECTED
+            !memory && tap == null && canListen && !listening && !played && phase == RunPhase.READY &&
+                currentStep == 0 && !saveFailed && finishedAttemptId == null &&
+                connection == PracticeConnection.CONNECTED
 
     public companion object {
         /** The state before the first note of [passage]: its first step waiting, the rest upcoming. */
@@ -384,3 +391,42 @@ public enum class PracticeConnection {
     /** The piano's stream ended or failed; the run is discarded. */
     DISCONNECTED,
 }
+
+/**
+ * Where the listen-and-tap step stands before the first timed take (`docs/algorithms/tempo-judge.md`, "Tap runs").
+ */
+public sealed interface TapPhase {
+    /** Offered before the count-in starts: "Tap the rhythm on any key" with Tap and Skip. */
+    public data object Cue : TapPhase
+
+    /** Playing the phrase's rhythm once on a single pitch with the click before counting in. */
+    public data object Listening : TapPhase
+
+    /**
+     * Counting in or tapping on any key ([hold] is true for tap-and-hold in #442; [extraInRest] flags an extra tap
+     * during a rest).
+     */
+    public data class Tapping(
+        val hold: Boolean = false,
+        val extraInRest: Boolean = false,
+    ) : TapPhase
+
+    /**
+     * The tap take had slips: [firstTimingOff] is the first early or late onset, [missed] the count of missed onsets,
+     * [extrasInRest] the count of extra taps during rests, [shortReleases] and [longReleases] for hold runs (#442).
+     */
+    public data class Slips(
+        val firstTimingOff: TapTimingOff? = null,
+        val missed: Int = 0,
+        val extrasInRest: Int = 0,
+        val shortReleases: Int = 0,
+        val longReleases: Int = 0,
+        val hold: Boolean = false,
+    ) : TapPhase
+}
+
+/** The first early or late onset in a tap run: [step] is 0-based and [deviationMs] is played minus expected. */
+public data class TapTimingOff(
+    val step: Int,
+    val deviationMs: Long,
+)
