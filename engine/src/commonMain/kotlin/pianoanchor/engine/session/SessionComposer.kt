@@ -339,7 +339,7 @@ public object SessionComposer {
     /** The skills of the first [BASIC_UNITS] units, which every early piece uses. */
     private fun basics(curriculum: Curriculum): Set<String> =
         curriculum.units
-            .take(BASIC_UNITS)
+            .take(Tunables.BASIC_UNITS)
             .flatMap { it.skills }
             .toSet()
 
@@ -354,8 +354,7 @@ public object SessionComposer {
     ): Boolean {
         val lastPlayed = history?.lastPlayed ?: return false
         val lastMemoryDay = history.lastMemoryRun?.let { learnerDay(it, memory.zone) }
-        return history.firstCleanRun != null &&
-            memoryReady(passage, history, memory.zone) &&
+        return memoryReady(passage, history, memory.zone) &&
             learnerDay(lastPlayed, memory.zone) < memory.day &&
             lastMemoryDay != memory.day.minus(1, DateTimeUnit.DAY)
     }
@@ -374,9 +373,6 @@ public object SessionComposer {
         return result
     }
 }
-
-/** How many leading units hold the basics every early piece uses, so a song never names them as its reason. */
-private const val BASIC_UNITS = 2
 
 private fun Passage.asSkillCheckCard(): Card.SkillCheck {
     val check = requireNotNull(SkillChecks.parse(id)) { "Expected a skill-check passage: $id" }

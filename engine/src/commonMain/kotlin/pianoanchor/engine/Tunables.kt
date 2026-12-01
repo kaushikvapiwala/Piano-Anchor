@@ -1322,6 +1322,15 @@ public object Tunables {
     public const val SESSION_NEXT_COUNTDOWN_S: Int = 10
 
     /**
+     * How many leading units hold the basics every early piece uses, so a song never names them as its reason.
+     *
+     * Why: Units 0 and 1 (the piano, then five-finger tunes) are in every early piece, so naming them says nothing.
+     *
+     * Source: owner decision, grill 2026-11-30.
+     */
+    public const val BASIC_UNITS: Int = 2
+
+    /**
      * The most pauses a learner can have unused at once: a paused week never breaks the weekly streak.
      *
      * Why: covers a trip or an illness without making the streak meaningless.
