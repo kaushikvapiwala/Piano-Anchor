@@ -22,11 +22,13 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeMetronome
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
+import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -70,6 +72,8 @@ class LessonPedalTest {
             FakeMetronome(piano.clock),
             settings,
             attemptsPort,
+            FakeInstrumentRepository(),
+            FakeWallClock(Instant.parse("2026-11-15T09:00:00Z")),
             LearnerModel(Curriculum.graph, FakeLearnerRepository()),
             NoteLabelsUseCase(
                 settings,

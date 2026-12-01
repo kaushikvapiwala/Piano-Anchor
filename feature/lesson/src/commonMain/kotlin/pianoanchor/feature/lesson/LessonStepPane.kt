@@ -41,6 +41,7 @@ import pianoanchor.feature.lesson.resources.lesson_disconnected
 import pianoanchor.feature.lesson.resources.lesson_done
 import pianoanchor.feature.lesson.resources.lesson_next
 import pianoanchor.feature.lesson.resources.lesson_next_lesson
+import pianoanchor.feature.lesson.resources.lesson_no_pedal
 import pianoanchor.feature.lesson.resources.lesson_play_again
 import pianoanchor.feature.lesson.resources.lesson_recap
 import pianoanchor.feature.lesson.resources.lesson_recap_done
@@ -112,6 +113,9 @@ internal fun StepPane(
             LessonStep.RECAP -> {
                 RecapPane(state, actions)
             }
+        }
+        if (state.offersNoPedal && state.step != LessonStep.RECAP) {
+            TextButton(onClick = actions.onNoPedal) { Text(stringResource(Res.string.lesson_no_pedal)) }
         }
     }
 }

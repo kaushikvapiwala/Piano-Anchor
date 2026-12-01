@@ -104,7 +104,10 @@ public fun MonitorScreen(
                     state.error?.let { error -> item { ErrorCard(error, actions) } }
                     devices(state, actions)
                     item { StatusText(state) }
-                    state.instrument?.let { instrument -> item { InstrumentText(instrument) } }
+                    state.instrument?.let { instrument ->
+                        item { InstrumentText(instrument) }
+                        item { SustainPedalSwitch(instrument.sustainPedal, actions.onSetSustainPedal) }
+                    }
                     item { PracticeButtons(state, actions) }
                     item { RecordingControls(state, actions) }
                     item { ContributeBlock(state, actions) }

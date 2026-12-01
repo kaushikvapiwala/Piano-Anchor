@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -31,6 +32,7 @@ import pianoanchor.core.model.Tone
 import pianoanchor.core.model.TryCheck
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.ClockPort
+import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.core.ports.MetronomePort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.MidiOutputPort
@@ -46,6 +48,7 @@ import pianoanchor.engine.lesson.LessonDemo
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.PedalCue
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.lesson.TryRun
 import pianoanchor.engine.lesson.tryRepsNeeded
 import pianoanchor.engine.matcher.beatNanos
@@ -54,6 +57,7 @@ import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.canPlayOn
 import pianoanchor.engine.midi.playTones
 import pianoanchor.engine.session.passageHistories
+import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val BEATS_PER_BAR = 4
@@ -100,6 +104,8 @@ public class LessonViewModel(
     private val metronome: MetronomePort,
     private val settings: SettingsRepositoryPort,
     private val attempts: AttemptRepositoryPort,
+    private val instruments: InstrumentRepositoryPort,
+    private val wallClock: Clock,
     private val learner: LearnerModel,
     private val noteLabels: NoteLabelsUseCase,
     private val time: ClockPort,
@@ -122,6 +128,7 @@ public class LessonViewModel(
                 null,
                 LessonConnection.CONNECTED,
                 check = tryCheck,
+                offersNoPedal = pedalIsMusic,
             ),
         )
     public val state: StateFlow<LessonState> = mutableState.asStateFlow()
@@ -151,6 +158,9 @@ public class LessonViewModel(
 
     /** Whether the sustain pedal is down (with hysteresis), from every CC 64 the piano sent. */
     private var pedalHeld = false
+
+    /** True while this piano is stored as having no sustain pedal: its first CC 64 sets it back to Yes. */
+    private var pedalOff = false
     private var closed = false
 
     /** Letters the strip's keys as the learner's setting and progress say, once they are read. */
@@ -162,7 +172,12 @@ public class LessonViewModel(
     init {
         // First, so the letters are usually read before the first content frame.
         viewModelScope.launch { loadNoteLabels() }
-        reader = viewModelScope.launch { readPiano() }
+        // The stored setting is read before the first press can arrive, so an early press isn't missed.
+        reader =
+            viewModelScope.launch {
+                pedalOff = !PianoPedal.has(instruments, device.id)
+                readPiano()
+            }
         viewModelScope.launch { watchPedalSetting() }
         viewModelScope.launch {
             val saved = if (startAt == null) savedStep() else null
@@ -180,6 +195,26 @@ public class LessonViewModel(
     /** Moves on to the next step; nothing happens in Recap. */
     public fun next() {
         LessonStep.entries.getOrNull(mutableState.value.step.ordinal + 1)?.let { enter(it, persist = true) }
+    }
+
+    /**
+     * "No pedal on this piano": stores No for it and leaves for Today ([LessonExit.DONE]). A store that can't be
+     * written leaves the lesson open.
+     */
+    public fun noPedal() {
+        viewModelScope.launch {
+            try {
+                val now = wallClock.now()
+                // Auto-connect may have made it Ready before Pianos ever stored it: store it first.
+                if (instruments.get(device.id) == null) {
+                    instruments.upsert(Instrument(device.id, device.name, null, firstSeen = now, lastSeen = now))
+                }
+                instruments.setSustainPedal(device.id, false, now)
+            } catch (_: StorageUnavailableException) {
+                return@launch
+            }
+            requestExit(LessonExit.DONE)
+        }
     }
 
     /** Skips the rest of this step, stopping any sound: moves on like [next]. */
@@ -510,10 +545,23 @@ public class LessonViewModel(
     /** The sustain pedal (controller 64) reaches the Try's run; other controllers and steps are ignored. */
     private fun onControlChange(event: ControlChange) {
         if (event.controller != SUSTAIN_CONTROLLER) return
+        if (pedalOff && event.value >= Tunables.PEDAL_DOWN_VALUE) setPedalBackOn()
         // Kept in every step, so a rep that starts with the pedal held knows it is down.
         pedalHeld = if (pedalHeld) event.value >= Tunables.PEDAL_UP_VALUE else event.value >= Tunables.PEDAL_DOWN_VALUE
         if (mutableState.value.step != LessonStep.TRY) return
         advance { it.onPedal(event.value, event.timestampNanos / NANOS_PER_MILLI) }
+    }
+
+    /** The first pedal press from a piano stored as having none: it has one after all. Tries again on a failure. */
+    private fun setPedalBackOn() {
+        pedalOff = false
+        viewModelScope.launch {
+            try {
+                instruments.setSustainPedal(device.id, true, wallClock.now())
+            } catch (_: StorageUnavailableException) {
+                pedalOff = true
+            }
+        }
     }
 
     /**
@@ -553,7 +601,7 @@ public class LessonViewModel(
                 CourseProgress.skills(Curriculum).takeWhile { it != skill }.mapTo(HashSet()) { it.id } + skillId
             }
         // The first unpassed concept, as on Today's Next card: this one again when its Try or Use wasn't passed.
-        val next = CourseProgress.next(Curriculum, passed)
+        val next = CourseProgress.next(Curriculum, passed, PianoPedal.has(instruments, device.id))
         val recap =
             if (next?.id == skillId) {
                 RecapText(skill.title, nextTitle = null, notPassed = true)

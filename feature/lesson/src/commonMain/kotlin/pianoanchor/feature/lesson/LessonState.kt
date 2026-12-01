@@ -61,6 +61,8 @@ public data class LessonState(
     val seeElapsedMs: Long = 0,
     val pedalCue: Boolean? = null,
     val check: TryCheck? = Curriculum.tryCheck(skill.id),
+    /** True on a concept that uses the pedal as music: the card offers "No pedal on this piano". */
+    val offersNoPedal: Boolean = false,
 ) {
     /** True when the step shows "Tap the pedal to continue": a tap acts here and the piano is connected. */
     val pedalHint: Boolean
