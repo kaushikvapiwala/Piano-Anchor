@@ -63,6 +63,7 @@
     <string name="today_trim_switch_description">%1$s, %2$s minutes</string>
     <string name="today_trim_back">Back to the whole session</string>
     <string name="session_step_warm_up_cold">Warm-up: %1$s</string>
+    <string name="session_step_ledger_check">New music: read notes above the treble staff</string>
     <string name="session_step_chord_change_check">New music: change chords on the beat</string>
     <string name="session_step_steady_left_check">New music: keep a steady left hand</string>
     <string name="session_step_skill_check">New music: keep the beat through a rest</string>
