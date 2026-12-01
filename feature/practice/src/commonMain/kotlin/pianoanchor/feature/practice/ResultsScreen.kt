@@ -71,6 +71,7 @@ import pianoanchor.feature.practice.resources.results_obs_notes_short
 import pianoanchor.feature.practice.resources.results_obs_off_beat
 import pianoanchor.feature.practice.resources.results_obs_paused
 import pianoanchor.feature.practice.resources.results_obs_paused_unknown
+import pianoanchor.feature.practice.resources.results_obs_short_bass
 import pianoanchor.feature.practice.resources.results_obs_started_early
 import pianoanchor.feature.practice.resources.results_obs_started_late
 import pianoanchor.feature.practice.resources.results_obs_wrong_notes
@@ -91,6 +92,7 @@ import pianoanchor.feature.practice.resources.results_try_again
 import pianoanchor.feature.practice.resources.results_unavailable
 import pianoanchor.ui.shell.BackButton
 import pianoanchor.ui.shell.displayFontFamily
+import pianoanchor.ui.shell.keyNameText
 import pianoanchor.ui.shell.pianoAnchorColors
 
 /**
@@ -395,7 +397,13 @@ private fun observationText(
         }
 
         Observation.NOTES_SHORT -> {
-            stringResource(Res.string.results_obs_notes_short)
+            state.length?.worst?.shortBassName?.let {
+                stringResource(
+                    Res.string.results_obs_short_bass,
+                    keyNameText(it),
+                )
+            }
+                ?: stringResource(Res.string.results_obs_notes_short)
         }
 
         Observation.NOTES_LONG -> {

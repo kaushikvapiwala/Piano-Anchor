@@ -40,6 +40,7 @@ import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.Demo
@@ -61,6 +62,7 @@ import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val BEATS_PER_BAR = 4
+private val LEFT_C_POSITION = 48..55
 
 /** A moment in the lit-keys schedule: [note] goes down or up [atMs] after the demo began. */
 private class KeyChange(
@@ -362,14 +364,22 @@ public class LessonViewModel(
                 ?.takeIf { it.hand != null }
         // A scale's fingering crosses the thumb, which a position-based hand would draw wrongly: no hand.
         val hand =
-            if (mutableState.value.check is TryCheck.EvenSequence) {
-                null
-            } else {
-                HandDemo.of(
-                    demo,
-                    stage?.hand ?: SceneHand.RIGHT,
-                    stage?.keys,
-                )
+            when {
+                skillId == Skills.HANDS_TOGETHER_HELD.id -> {
+                    HandDemo.of(
+                        demo.copy(tones = demo.tones.filter { it.note.number in LEFT_C_POSITION }),
+                        SceneHand.LEFT,
+                        LEFT_C_POSITION,
+                    )
+                }
+
+                mutableState.value.check is TryCheck.EvenSequence -> {
+                    null
+                }
+
+                else -> {
+                    HandDemo.of(demo, stage?.hand ?: SceneHand.RIGHT, stage?.keys)
+                }
             }
         mutableState.update { it.copy(playing = true, seeHand = hand, seeElapsedMs = 0) }
         try {

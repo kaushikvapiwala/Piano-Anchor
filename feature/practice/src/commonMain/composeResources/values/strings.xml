@@ -277,4 +277,9 @@
     <string name="practice_repair_rest_early">You came in early after the rest in bar %1$s. Loop it at %2$s %%.</string>
     <string name="practice_repair_rest_late">You came in late after the rest in bar %1$s. Loop it at %2$s %%.</string>
     <string name="practice_repair_rest_missed">You missed the note after the rest in bar %1$s. Loop it at %2$s %%.</string>
+    <string name="practice_repair_left_early">Your left hand rushed in bar %1$s. Loop the left hand at %2$s %%.</string>
+    <string name="practice_repair_left_late">Your left hand dragged in bar %1$s. Loop the left hand at %2$s %%.</string>
+    <string name="practice_repair_left_missed">Your left hand missed a beat in bar %1$s. Loop the left hand at %2$s %%.</string>
+    <string name="practice_repair_both_hands">Play the same bar with both hands at %1$s %%.</string>
+    <string name="results_obs_short_bass">Hold the low %1$s for its whole beat.</string>
 </resources>

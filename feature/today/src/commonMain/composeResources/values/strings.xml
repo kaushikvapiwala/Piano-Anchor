@@ -63,6 +63,7 @@
     <string name="today_trim_switch_description">%1$s, %2$s minutes</string>
     <string name="today_trim_back">Back to the whole session</string>
     <string name="session_step_warm_up_cold">Warm-up: %1$s</string>
+    <string name="session_step_steady_left_check">New music: keep a steady left hand</string>
     <string name="session_step_skill_check">New music: keep the beat through a rest</string>
     <string name="session_step_warm_up_quizzes">Warm-up: quick quizzes</string>
     <string name="session_step_learn">Learn: %1$s</string>

@@ -192,3 +192,9 @@ pedal line as the staff and tells TalkBack "Pedal down" or "Pedal up". None of t
 `Curriculum.pedalIsMusic(skillId)` is true when the concept's Try is a pedal hold or a pedal change, or its piece
 passage has pedal marks; the lesson then ignores pedal taps as "continue" (`docs/adr/0027-hands-free-lessons.md`).
 Results do the same for a passage with pedal marks. Marks are drawn on the staff and never judged.
+
+## Steady left hand
+
+The guided Steady left Try identifies notes below middle C as the left hand. A left-hand timing or missed-note slip
+prepares the affected bar with only its left-hand notes at the slower rung. A clean loop rejoins both hands on that bar
+before returning to the whole phrase. Other slips use guided repair with both hands.

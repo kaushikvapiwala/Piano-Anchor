@@ -56,7 +56,6 @@ private const val WALTZ_BAR_MS = THREE_BEATS * WALTZ_BEAT_MS
 private const val WALTZ_HOLD_MS = WALTZ_BAR_MS - 40
 private const val REST_BEATS = 2 * BEATS
 private const val REST_BEAT_MS = 490
-private const val HELD_MS = 1000
 private const val WHOLE_NOTE_AT_MS = 2100
 private const val WHOLE_NOTE_PULSE_MS = 450
 private const val WHOLE_NOTE_DOT_MS = 400
@@ -445,17 +444,30 @@ internal object CardScenes {
 
     private val handsTogetherHeld =
         CardScene(
-            SceneStage(LOW_C..67, staff = SceneStaff.GRAND),
+            SceneStage(LOW_C..G_ABOVE_MIDDLE_C, hand = SceneHand.LEFT, staff = SceneStaff.GRAND),
             listOf(
-                cue(0, CARD_SCENE_LOOP_MS, LightKey(LOW_C)),
-                cue(0, CARD_SCENE_LOOP_MS, SceneAction.StaffNote(LOW_C)),
-                cue(STAFF_AT_MS, CAPTION_END_MS - STAFF_AT_MS, Caption("Left holds, right moves")),
+                cue(0, CARD_SCENE_LOOP_MS, Caption("Left hand: keep the beat")),
+                cue(0, CARD_SCENE_LOOP_MS, SceneAction.ShowFinger(5)),
             ) +
-                listOf(MIDDLE_C, 62, E_ABOVE_MIDDLE_C).withIndex().flatMap { (i, note) ->
-                    val at = HELD_MS / 2 + i * HELD_MS
-                    listOf(cue(at, HELD_MS, LightKey(note)), cue(at, HELD_MS, SceneAction.StaffNote(note)))
+                (0 until REST_BEATS).flatMap { beat ->
+                    val at = beat * REST_BEAT_MS
+                    val left =
+                        listOf(
+                            cue(at, REST_BEAT_MS, LightKey(LOW_C)),
+                            cue(at, REST_BEAT_MS, SceneAction.StaffNote(LOW_C)),
+                        )
+                    if (beat % 2 == 0) {
+                        left
+                    } else {
+                        val note = if (beat % BEATS == 1) E_ABOVE_MIDDLE_C else G_ABOVE_MIDDLE_C
+                        left +
+                            listOf(
+                                cue(at, REST_BEAT_MS, LightKey(note)),
+                                cue(at, REST_BEAT_MS, SceneAction.StaffNote(note)),
+                            )
+                    }
                 },
-            "The left hand holds the low C all the way through while the right hand lights middle C, D and E in turn.",
+            "Low C pulses on each beat, with the right hand answering on beats two and four.",
         )
 
     private val softAndLoud =

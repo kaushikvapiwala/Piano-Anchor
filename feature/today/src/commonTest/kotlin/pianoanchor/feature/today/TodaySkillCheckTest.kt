@@ -65,18 +65,21 @@ class TodaySkillCheckTest : TodayViewModelFixture() {
         }
 
     @Test
-    fun `the card goes after two takes today`() =
+    fun `the left-hand check follows after the two rest takes are used`() =
         runTest(dispatcher) {
             passTheWholeCourse()
             takeCheck("check-1", "09")
             assertIs<Card.SkillCheck>(firstCard(viewModel()))
             takeCheck("check-2", "10")
 
-            assertTrue(assertNotNull(viewModel().state.value.session).cards.none { it is Card.SkillCheck })
+            val check = assertIs<Card.SkillCheck>(firstCard(viewModel()))
+            val hands = Skills.HANDS_TOGETHER_HELD.id
+            assertEquals(hands, check.skillId)
+            assertEquals(SkillCheckGenerator.passage(hands, today), check.passage)
         }
 
     @Test
-    fun `no card once the skill is transferred`() =
+    fun `the left-hand check follows once the rest skill is transferred`() =
         runTest(dispatcher) {
             passTheWholeCourse()
             playedOn(
@@ -87,7 +90,10 @@ class TodaySkillCheckTest : TodayViewModelFixture() {
                 passageId = SkillChecks.idOf(restSkill, "2026-11-12"),
             )
 
-            assertTrue(assertNotNull(viewModel().state.value.session).cards.none { it is Card.SkillCheck })
+            val check = assertIs<Card.SkillCheck>(firstCard(viewModel()))
+            val hands = Skills.HANDS_TOGETHER_HELD.id
+            assertEquals(hands, check.skillId)
+            assertEquals(SkillCheckGenerator.passage(hands, today), check.passage)
         }
 
     @Test

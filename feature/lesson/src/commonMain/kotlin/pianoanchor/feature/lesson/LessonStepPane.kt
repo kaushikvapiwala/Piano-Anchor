@@ -46,8 +46,10 @@ import pianoanchor.feature.lesson.resources.lesson_recap
 import pianoanchor.feature.lesson.resources.lesson_recap_done
 import pianoanchor.feature.lesson.resources.lesson_recap_not_passed
 import pianoanchor.feature.lesson.resources.lesson_recap_rests
+import pianoanchor.feature.lesson.resources.lesson_recap_steady_left
 import pianoanchor.feature.lesson.resources.lesson_see_count
 import pianoanchor.feature.lesson.resources.lesson_see_listen
+import pianoanchor.feature.lesson.resources.lesson_see_steady_left
 import pianoanchor.feature.lesson.resources.lesson_see_watch_hand
 import pianoanchor.feature.lesson.resources.lesson_skip
 import pianoanchor.feature.lesson.resources.lesson_try_clean
@@ -162,6 +164,9 @@ private fun SeePane(
         Buttons { PrimaryButton(stringResource(Res.string.lesson_next), actions.onNext, state.pedalHint) }
     } else {
         Body(stringResource(Res.string.lesson_see_listen))
+        if (state.skill.id == Skills.HANDS_TOGETHER_HELD.id) {
+            Body(stringResource(Res.string.lesson_see_steady_left))
+        }
         (state.check as? TryCheck.Rhythm)?.let {
             Body(
                 stringResource(Res.string.lesson_see_count, rhythmCount(it.lengths)),
@@ -329,6 +334,9 @@ private fun RecapPane(
     }
     if (recap?.notPassed == false && state.skill.id == Skills.GRAND_STAFF_TURNS_RESTS.id) {
         Body(stringResource(Res.string.lesson_recap_rests))
+    }
+    if (recap?.notPassed == false && state.skill.id == Skills.HANDS_TOGETHER_HELD.id) {
+        Body(stringResource(Res.string.lesson_recap_steady_left))
     }
     CardField(Res.string.lesson_card_why, state.card.why)
     CardField(Res.string.lesson_card_how, state.card.how)

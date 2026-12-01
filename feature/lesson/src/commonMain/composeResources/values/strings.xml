@@ -83,4 +83,6 @@
     <string name="lesson_try_it">Try it</string>
     <string name="lesson_try_passage">Play the phrase first without a timer, then with the beat.</string>
     <string name="lesson_recap_rests">You kept the beat through rests. On another day, a new phrase checks that you still can, without help.</string>
+    <string name="lesson_see_steady_left">Left hand: keep the beat. Use finger 5. The app hears keys, not fingers.</string>
+    <string name="lesson_recap_steady_left">Your left hand kept the beat under a moving tune. Another day, a new tune checks it.</string>
 </resources>

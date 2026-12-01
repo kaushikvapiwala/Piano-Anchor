@@ -11,6 +11,7 @@ import pianoanchor.engine.analysis.PerformanceAnalyser
 import pianoanchor.engine.analysis.PerformanceAnalysis
 import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.calibration.LatencyCalibration
+import pianoanchor.engine.lesson.LeftHandPulse
 import pianoanchor.engine.sight.SightReadingGenerator
 
 /** The worst spot of a run, for the Results spot loop and the session recap's tip. Pure. */
@@ -39,7 +40,11 @@ public object WeakSpot {
         val offered =
             attempt.mode == RunMode.PRACTICE && attempt.band != Band.CLEAN &&
                 SightReadingGenerator.parse(attempt.passageId) == null
-        return if (offered) SpotFinder.worst(passage, attempt, findings) else null
+        return if (offered) {
+            SpotFinder.worst(passage, attempt, findings.filterNot { LeftHandPulse.isShortUseBass(passage, it) })
+        } else {
+            null
+        }
     }
 
     /** The worst bars of [attempt] under [strictness], or null where [find] offers none. */

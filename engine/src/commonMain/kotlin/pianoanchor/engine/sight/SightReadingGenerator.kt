@@ -403,3 +403,29 @@ public object SightReadingGenerator {
         return extend(emptyList())
     }
 }
+
+/** Level seven with the written bass note repeated on each beat. */
+internal fun pulseCheck(seed: Long): Passage {
+    val source = SightReadingGenerator.passage(HELD_LEVEL, seed)
+    val barTicks = source.timeSignature.barTicks
+    val bass =
+        source.steps.filter { it.onsetTicks % barTicks == 0 }.flatMap { step ->
+            val bassNote = step.notes.minBy { it.pitch.number }.copy(lengthTicks = TICKS_PER_QUARTER)
+            (0 until barTicks step TICKS_PER_QUARTER).map { Step(step.onsetTicks + it, setOf(bassNote)) }
+        }
+    val right =
+        source.steps.map { step ->
+            if (step.onsetTicks % barTicks ==
+                0
+            ) {
+                Step(step.onsetTicks, step.notes - step.notes.minBy { it.pitch.number })
+            } else {
+                step
+            }
+        }
+    val steps =
+        (bass + right).groupBy { it.onsetTicks }.entries.sortedBy { it.key }.map { (onset, coincident) ->
+            Step(onset, coincident.flatMapTo(mutableSetOf()) { it.notes })
+        }
+    return source.copy(steps = steps)
+}

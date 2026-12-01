@@ -14,6 +14,9 @@ private const val MS_PER_MINUTE = 60_000L
 private const val PEDAL_DEMO_BPM = 60L
 private const val PEDAL_BEAT_MS = MS_PER_MINUTE / PEDAL_DEMO_BPM
 private const val PEDAL_CHANGE_BEATS = 2
+private const val LOW_C = 48
+private const val E4 = 64
+private const val G4 = 67
 
 /** The sustain pedal going [down] (else up) [atMs] after the demo begins. */
 public data class PedalCue(
@@ -188,9 +191,22 @@ public object LessonDemo {
 
     private fun passageDemo(check: TryCheck.Passage): Demo {
         val passage = Curriculum.passage(check.passageId) ?: return Demo(emptyList())
-        val tones = passageTones(passage)
-        return if (check.usePassageId == null) Demo(tones) else Demo(tones, clickBpm = passage.tempoBpm)
+        return when {
+            passage.id == "builtin:steady-left" -> steadyLeftDemo(passage.tempoBpm)
+            check.usePassageId == null -> Demo(passageTones(passage))
+            else -> Demo(passageTones(passage), clickBpm = passage.tempoBpm)
+        }
     }
+
+    private fun steadyLeftDemo(bpm: Int): Demo =
+        clicked(bpm) { beat ->
+            val bass = List(2 * BEATS_PER_BAR) { i -> Tone(note(LOW_C), i * beat, beat) }
+            val melody =
+                (1 until bass.size step 2).mapIndexed { i, onset ->
+                    Tone(note(if (i % 2 == 0) E4 else G4), onset * beat, beat)
+                }
+            (bass + melody).sortedBy(Tone::startMs)
+        }
 
     private fun passageTones(passage: Passage): List<Tone> {
         val tickMs = MS_PER_MINUTE.toDouble() / (TICKS_PER_QUARTER * passage.tempoBpm)

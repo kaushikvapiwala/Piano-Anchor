@@ -78,7 +78,8 @@ internal object TryChecks {
                     tapFirst = true,
                 ),
             Skills.THREE_FOUR_TIME.id to passage(Skills.THREE_FOUR_TIME),
-            Skills.HANDS_TOGETHER_HELD.id to passage(Skills.HANDS_TOGETHER_HELD),
+            Skills.HANDS_TOGETHER_HELD.id to
+                TryCheck.Passage("builtin:steady-left", usePassageId = "builtin:steady-left-song"),
             Skills.C_CHORD.id to TryCheck.Chord(setOf(60, 64, 67)),
             Skills.G_AND_F_CHORDS.id to passage(Skills.G_AND_F_CHORDS),
             Skills.MELODY_AND_CHORDS.id to passage(Skills.MELODY_AND_CHORDS),

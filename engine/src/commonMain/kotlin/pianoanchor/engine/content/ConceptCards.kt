@@ -156,9 +156,11 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.HANDS_TOGETHER_HELD.id,
-                what = "Hands together means the left hand holds one note down while the right hand plays the tune.",
-                why = "It is the first step to playing two parts at once, and your hands do different jobs.",
-                how = "Press the left note, keep it down, and play the tune with the right hand over it.",
+                what =
+                    "Your left hand keeps a steady beat on low notes while " +
+                        "your right hand plays a different rhythm on top.",
+                why = "Most piano music has a steady part and a moving part; the steady hand holds the music together.",
+                how = "Start the left-hand beat first, keep it even, and let the right hand fit its notes around it.",
                 whenMet = "Now, after hands have taken turns; chords come next.",
             ),
             ConceptCard(

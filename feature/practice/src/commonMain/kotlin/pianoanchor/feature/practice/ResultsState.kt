@@ -8,6 +8,7 @@ import pianoanchor.engine.grading.NoteValue
 import pianoanchor.engine.grading.Observation
 import pianoanchor.engine.grading.ResultsWords
 import pianoanchor.engine.guidance.BarHeatMap
+import pianoanchor.engine.lesson.KeyName
 import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.TempoRung
 
@@ -160,6 +161,7 @@ public data class LengthWorst(
     val tooLong: Boolean,
     val noteNumber: Int,
     val value: NoteValue?,
+    val shortBassName: KeyName? = null,
 )
 
 /** The Hesitation tile: how many pauses, and the [longest]. */
