@@ -26,14 +26,25 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
   passed is still suggested first. The card carries the concept and its first passage (the lesson's Use step), at
   WAIT; "why now" lists the concept's prerequisites. It opens the five-step lesson, not Practice. With every concept
   passed there is no Lesson card and its share goes to the others, as for any missing card.
-- **Song.** A passage marked as a piece, not already used by the cold open or the lesson and not yet CLEAN at 100%.
-  There is no lock filter: pieces are open whatever is learned, as on Songs. Exercises are never offered. Among the candidates of every unit: pieces
-  already played before new ones, then public domain before original, then curriculum order (unit, then content
-  order). The rung is the first above the passage's highest CLEAN rung, where a clean wait-mode run counts as a clean
-  WAIT (so the song starts at WAIT only when nothing is clean). No candidate, or no learned skill at all, means no
-  card. The set of
-  learned skills is an input (`LearnerModel.learnedSkills`): the plan lists only due and new skills, so a day with
-  nothing due or new still offers a song once anything is learned.
+- **Song.** Today's song is the musical use of what was taught. Rules:
+  1. A piece is eligible when it is not used by the cold open or the lesson, has skills, every one of them is taught
+     (passed or placed, `CourseProgress.passed`; core skills only, so More songs pieces stay on Songs) and a next
+     rung exists. Exercises are never offered. A memory-ready piece (a clean run with the notes on an earlier day)
+     is also eligible, played from memory at WAIT.
+  2. The pick is one deterministic card, ranked by the newest taught concept the piece applies (highest index in the
+     course order), then a memory run, played before new, public domain before original, then curriculum order.
+  3. `Card.Song.reason` is that newest concept, or null when it belongs to Unit 0 or Unit 1 (`BASIC_UNITS`); the
+     between-steps card names it in one line.
+  4. The rung is the first above the passage's highest CLEAN rung, where a clean wait-mode run counts as a clean
+     WAIT. With no eligible piece, or no learned skill at all (`LearnerModel.learnedSkills`), there is no song card
+     and its minutes go to the other cards.
+  5. **Alternative.** When the top two eligible pieces tie on the newest concept and neither has been played, the
+     second rides along as `Card.Song.alternative` (its own next rung, the song's minutes). A piece in progress is
+     never displaced. The between-steps card offers it as "Or play: <title>"; the countdown, go now and a pedal tap
+     keep the default, and "Or play" swaps the song step and rebuilds its play-along for the alternative. It is
+     offered only on the card before the song's Practise step (so only when a step comes before the song). Once
+     played, the alternative is in progress and stays first until it is finished or a piece applying a newer taught
+     concept appears.
 
 - **Ear.** The due ear skills in plan order, then the new ear skills, at most
   `max(1, earMinutes / EAR_MINUTES_PER_SKILL)` of them. It carries the skills (the ear screen opens them); it has no

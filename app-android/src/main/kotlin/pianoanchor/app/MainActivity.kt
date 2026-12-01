@@ -1208,6 +1208,7 @@ private fun SessionRoute(
             onPause = flow::pauseCountdown,
             onResume = flow::resumeCountdown,
             onSkip = flow::skipStep,
+            onPlayAlternative = flow::playAlternative,
             onGoNow = flow::goNow,
             onDone = { leave() },
         ),

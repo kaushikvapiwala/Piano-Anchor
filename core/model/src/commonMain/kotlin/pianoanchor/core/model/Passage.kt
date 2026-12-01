@@ -139,6 +139,11 @@ public data class Passage(
      * With a pickup, bar 1 starts at [TimeSignature.barTicks].
      */
     val pickupTicks: Int = 0,
+    /**
+     * True for a lead sheet: [steps] are the melody only and the left hand is judged against [chords] (chord fit). A
+     * passage with no chord line (a loop's slice) judges no left-hand note: they are neutral.
+     */
+    val freeLeftHand: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "passage id must not be blank" }

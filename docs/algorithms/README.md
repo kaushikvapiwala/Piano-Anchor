@@ -12,6 +12,7 @@ with the code it explains. Update the note in the same PR whenever the approach 
 - `docs/algorithms/sync-merge.md`: how two phones' progress snapshots merge without losing practice, and one round of sync.
 - `docs/algorithms/bar-heat.md`: the per-bar slip heat of a passage's recent runs, shown on Results.
 - `docs/algorithms/sight-reading.md`: the generated sight-reading exercises and the staircase that picks their level.
+- `docs/algorithms/chord-fit.md`: how a free left hand is judged against the chord symbols of a lead sheet.
 - `docs/algorithms/play-along.md`: chord lines, the chord backing and how a timed run and the session use it.
 - `docs/algorithms/note-names.md`: which keys of a strip get a letter, and how the letters fade as key names are learned.
 - `docs/algorithms/week-highlights.md`: how the piece score and the Progress week highlights are worked out.

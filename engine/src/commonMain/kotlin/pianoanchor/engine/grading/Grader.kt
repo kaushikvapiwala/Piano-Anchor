@@ -4,6 +4,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.ChordIncomplete
 import pianoanchor.core.model.ErrorKind
+import pianoanchor.core.model.Finding
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PassageComplete
@@ -127,7 +128,8 @@ public object Grader {
                     TempoReference.Target(bpm, startNanos = 0),
                     strictness,
                 ).findings
-        val stray = findings.filter { it.kind in STRAY_KINDS }
+        // A left-hand chord misfit (a wrong note off the score) is stray too: it doesn't spoil a melody note.
+        val stray = findings.filter { it.kind in STRAY_KINDS || it.isOffScore(passage) }
         val spoiled = (findings - stray.toSet()).mapTo(HashSet()) { it.at }
         val scoreNotes = passage.steps.sumOf { it.notes.size }
         val accuracy = (scoreNotes - spoiled.size).toDouble() / (scoreNotes + stray.size)
@@ -160,3 +162,7 @@ public object Grader {
         }
     }
 }
+
+/** Whether this wrong-note finding names a key the score has no note for: a left-hand chord misfit of a lead sheet. */
+internal fun Finding.isOffScore(passage: Passage): Boolean =
+    kind == ErrorKind.WRONG_NOTE && at.pitch !in passage.steps[at.stepIndex].pitches

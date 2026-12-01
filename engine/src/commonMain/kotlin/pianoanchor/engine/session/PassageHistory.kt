@@ -72,11 +72,14 @@ internal fun highestClean(
 internal fun nextRung(highestClean: TempoRung?): TempoRung? =
     if (highestClean == null) TempoRung.WAIT else TempoRung.entries.getOrNull(highestClean.ordinal + 1)
 
-/** Whether the P100 rung is clean and the piece is still awaiting a clean later-day recall. */
+/**
+ * Whether a clean run with the notes exists, the P100 rung is clean and the piece is still awaiting a clean
+ * later-day recall.
+ */
 internal fun memoryReady(
     passage: Passage,
     history: PassageHistory?,
     zone: TimeZone,
 ): Boolean =
-    history != null && isClean(passage, history, TempoRung.P100) &&
+    history != null && history.firstCleanRun != null && isClean(passage, history, TempoRung.P100) &&
         !Memorised.of(history.firstCleanRun, history.cleanMemoryRuns, zone)

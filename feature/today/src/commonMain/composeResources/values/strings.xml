@@ -83,6 +83,8 @@
     <string name="today_week_pause_confirm">Pause</string>
     <string name="today_week_pause_cancel">Cancel</string>
     <string name="session_next_label">NEXT · STEP %1$s OF %2$s</string>
+    <string name="session_song_reason">Puts your lesson into music: %1$s.</string>
+    <string name="session_song_alternative">Or play: %1$s</string>
     <string name="session_pause">Pause</string>
     <string name="session_resume">Resume</string>
     <string name="session_skip_step">Skip step</string>

@@ -21,8 +21,8 @@ gets no line. The Four-chord walk keeps its own four chords (C, G, A minor, F) i
 `Backing.tones` turns a chord line into `Tone`s at a tempo: offsets count from the first beat of bar 1. Each chord is a
 root-position triad, with a minor seventh added for a dominant seventh, its root placed in the octave starting at
 `BACKING_LOWEST_ROOT` so it stays under a right-hand melody, at the soft `BACKING_VELOCITY`. It lasts to the next chord
-or to the end of the passage (the end of its last note). A spot loop's slice has no chord line: the backing belongs to
-whole passages.
+or to the end of the passage (the end of its last note). A spot loop's slice has a chord line only for a lead sheet, for judging: the backing plays with whole passages
+only, and a loop shows no "Chords + click" chip.
 
 ## In a run
 Backing only plays in a timed run (wait mode has no clock). When the run arms and counts in, the ViewModel reads the

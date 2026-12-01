@@ -289,6 +289,15 @@ public object Tunables {
     public const val STRICT_BAND_GOOD_MIN_ACCURACY: Double = 0.90
 
     /**
+     * Semitones between the lowest melody note of a lead sheet and the hand split: notes below the split are left hand.
+     *
+     * Why: one semitone under the melody keeps a left hand that stays close under the tune from being read as melody.
+     *
+     * Source: owner decision, grill 2026-11-30 (chord fit).
+     */
+    public const val HAND_SPLIT_MARGIN_SEMITONES: Int = 1
+
+    /**
      * A step whose gap from the previous step is at least this many times the expected gap (and at least
      * [HESITATION_MIN_MS]) is a `HESITATION`, not a late note.
      *
@@ -1320,6 +1329,15 @@ public object Tunables {
      * Source: owner decision 2026-11-25 (DecideNext).
      */
     public const val SESSION_NEXT_COUNTDOWN_S: Int = 10
+
+    /**
+     * How many leading units hold the basics every early piece uses, so a song never names them as its reason.
+     *
+     * Why: Units 0 and 1 (the piano, then five-finger tunes) are in every early piece, so naming them says nothing.
+     *
+     * Source: owner decision, grill 2026-11-30.
+     */
+    public const val BASIC_UNITS: Int = 2
 
     /**
      * The most pauses a learner can have unused at once: a paused week never breaks the weekly streak.

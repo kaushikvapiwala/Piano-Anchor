@@ -175,6 +175,25 @@ public class SessionFlowViewModel(
         }
     }
 
+    /**
+     * Swaps the announced song step to the card's alternative and starts it now. Does nothing unless the card between
+     * steps announces a song's Practise step that has an alternative. The song's steps are rebuilt for the alternative
+     * ([SessionRunner.steps]), so its play-along (or none) and minutes follow the alternative piece.
+     */
+    public fun playAlternative() {
+        val flow = mutableState.value
+        val between = flow.between
+        val alternative = (between?.next as? SessionStep.Practise)?.card?.alternative
+        if (between == null || alternative == null) return
+        val song = between.next.card
+        val first = flow.current + 1
+        val rebuilt = SessionRunner.steps(Session(listOf(alternative), 0, 0, alternative.minutes, 0, emptyList()))
+        val steps =
+            flow.steps.take(first) + rebuilt + flow.steps.drop(first).filter { it.card != song }
+        mutableState.value = flow.copy(steps = steps, between = between.copy(next = steps[first]))
+        goNow()
+    }
+
     /** Opens the next step now, without waiting for the countdown. */
     public fun goNow() {
         val flow = mutableState.value
