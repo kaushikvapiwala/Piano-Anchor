@@ -139,6 +139,8 @@ public data class Passage(
      * With a pickup, bar 1 starts at [TimeSignature.barTicks].
      */
     val pickupTicks: Int = 0,
+    /** True for a lead sheet: [steps] are the melody only and the left hand is judged against [chords] (chord fit). */
+    val freeLeftHand: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "passage id must not be blank" }
@@ -148,6 +150,7 @@ public data class Passage(
         require(pickupTicks == 0 || steps.first().onsetTicks >= barTicks - pickupTicks) {
             "passage \"$id\": the first step starts before the pickup"
         }
+        require(!freeLeftHand || chords.isNotEmpty()) { "passage \"$id\": a free left hand needs a chord line" }
         steps.zipWithNext().forEach { (a, b) ->
             require(b.onsetTicks > a.onsetTicks) {
                 "passage \"$id\": step onsets must strictly increase, got ${a.onsetTicks} then ${b.onsetTicks}"

@@ -9,7 +9,8 @@ import pianoanchor.core.model.Passage
  *
  * [stepIndex] is the step being played; [pressed] holds its notes already pressed in the open chord window, which
  * opened at [windowStartNanos] (null when nothing is pressed). [startedAtNanos] is the first NoteOn of the attempt
- * (null before it); [complete] is true once the last step was played.
+ * (null before it); [complete] is true once the last step was played. [fitSpans] are the chord spans (by chord mark
+ * index) of a free-left-hand passage that have had a left-hand note fitting their chord.
  */
 public data class MatchState(
     val passage: Passage,
@@ -18,6 +19,7 @@ public data class MatchState(
     val windowStartNanos: Long?,
     val startedAtNanos: Long?,
     val complete: Boolean,
+    val fitSpans: Set<Int> = emptySet(),
 )
 
 /** One [WaitModeMatcher.reduce] result: the next [state] and the [events] the input caused, in order. */

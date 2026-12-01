@@ -208,4 +208,11 @@ class PassageTest {
         assertFailsWith<IllegalArgumentException> { passage().copy(pedal = listOf(PedalSpan(0, 3841))) }
         assertEquals(1, passage().copy(pedal = listOf(PedalSpan(0, 3840))).pedal.size)
     }
+
+    @Test
+    fun aFreeLeftHandNeedsAChordLine() {
+        assertFailsWith<IllegalArgumentException> { passage().copy(freeLeftHand = true) }
+        val chords = listOf(ChordMark(0, 0, ChordQuality.MAJOR))
+        assertTrue(passage().copy(freeLeftHand = true, chords = chords).freeLeftHand)
+    }
 }

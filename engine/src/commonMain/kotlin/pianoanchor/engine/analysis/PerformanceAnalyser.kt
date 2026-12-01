@@ -13,6 +13,7 @@ import pianoanchor.core.model.StrictnessProfile
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.NANOS_PER_MILLI
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.matcher.ChordFit
 import pianoanchor.engine.profile
 import kotlin.math.abs
 import kotlin.math.max
@@ -22,7 +23,7 @@ private const val NANOS_PER_MINUTE = 60_000_000_000.0
 private val MISTOUCH_SEMITONES = 1..2
 
 /** Nanoseconds per tick at [bpm] quarter notes per minute. */
-private fun nanosPerTick(bpm: Number): Double = NANOS_PER_MINUTE / bpm.toDouble() / TICKS_PER_QUARTER
+internal fun nanosPerTick(bpm: Number): Double = NANOS_PER_MINUTE / bpm.toDouble() / TICKS_PER_QUARTER
 
 /**
  * The early/late band at a beat (quarter note) of [beatNanos], in nanoseconds: max([StrictnessProfile.timingToleranceMs],
@@ -97,6 +98,18 @@ public object PerformanceAnalyser {
         notes: List<PlayedNote>,
         tempo: TempoReference,
         strictness: StrictnessProfile = Strictness.STANDARD.profile(),
+    ): PerformanceAnalysis {
+        if (!passage.freeLeftHand) return analyseWritten(passage, notes, tempo, strictness)
+        // A free left hand is judged by chord fit, not as extra notes against the melody.
+        val (left, melody) = notes.partition { it.pitch.number < ChordFit.split(passage) }
+        return withChordFit(passage, analyseWritten(passage, melody, tempo, strictness), left, tempo)
+    }
+
+    private fun analyseWritten(
+        passage: Passage,
+        notes: List<PlayedNote>,
+        tempo: TempoReference,
+        strictness: StrictnessProfile,
     ): PerformanceAnalysis {
         val played = notes.sortedWith(PLAYED_NOTE_ORDER)
         val target = tempo as? TempoReference.Target

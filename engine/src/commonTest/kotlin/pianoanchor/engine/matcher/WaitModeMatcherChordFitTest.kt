@@ -1,0 +1,99 @@
+package pianoanchor.engine.matcher
+
+import pianoanchor.core.model.ChordIncomplete
+import pianoanchor.core.model.ChordMark
+import pianoanchor.core.model.ChordQuality
+import pianoanchor.core.model.MatchEvent
+import pianoanchor.core.model.MidiEvent
+import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.NoteOn
+import pianoanchor.core.model.Passage
+import pianoanchor.core.model.PassageComplete
+import pianoanchor.core.model.StepCorrect
+import pianoanchor.core.model.WrongNote
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Wait mode on a lead sheet: the left hand is judged by chord fit, the melody advances. */
+private const val TIME_BAR = 3840
+
+class WaitModeMatcherChordFitTest {
+    private val lead = leadSheet()
+    private var clock = 0L
+
+    private fun on(note: Int): MidiEvent = NoteOn(++clock * 1_000_000_000L, 0, MidiNote(note), 80)
+
+    private fun run(
+        vararg notes: Int,
+        music: Passage = lead,
+    ): Pair<MatchState, List<MatchEvent>> {
+        var state = WaitModeMatcher.start(music)
+        val out = ArrayList<MatchEvent>()
+        notes.forEach {
+            val step = WaitModeMatcher.reduce(state, on(it))
+            state = step.state
+            out += step.events
+        }
+        return state to out
+    }
+
+    @Test
+    fun `a left-hand chord tone is silent, a non-chord tone is WrongNote`() {
+        val (state, events) = run(48, 49)
+
+        assertEquals(1, events.size)
+        assertEquals(MidiNote(49), assertTrue(events[0] is WrongNote).let { (events[0] as WrongNote).note })
+        assertEquals(0, state.stepIndex)
+        assertEquals(setOf(0), state.fitSpans)
+    }
+
+    @Test
+    fun `a span passed with no left hand gives one ChordIncomplete`() {
+        val (_, events) = run(64, 67)
+
+        val incomplete = events.filterIsInstance<ChordIncomplete>().single()
+        assertEquals(setOf(MidiNote(48), MidiNote(52), MidiNote(55)), incomplete.missing)
+        assertEquals(1, incomplete.stepIndex)
+        assertEquals(listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class), events.map { it::class })
+    }
+
+    @Test
+    fun `melody steps alone advance and a played span is not incomplete`() {
+        val (state, events) = run(48, 64, 67, 69, 72)
+
+        assertTrue(state.complete)
+        // Only the second span (F) was left with no left hand; it is reported after the last step, before the end.
+        assertEquals(
+            listOf(
+                StepCorrect::class,
+                StepCorrect::class,
+                StepCorrect::class,
+                StepCorrect::class,
+                ChordIncomplete::class,
+                PassageComplete::class,
+            ),
+            events.map { it::class },
+        )
+        assertEquals(
+            setOf(MidiNote(53), MidiNote(57), MidiNote(48)),
+            events.filterIsInstance<ChordIncomplete>().single().missing,
+        )
+    }
+
+    @Test
+    fun `steps before the first chord mark have no span to complete`() {
+        val late = lead.copy(chords = listOf(ChordMark(TIME_BAR, 0, ChordQuality.MAJOR)))
+        val (_, events) = run(64, 67, music = late)
+
+        assertTrue(events.none { it is ChordIncomplete })
+    }
+
+    @Test
+    fun `a passage with written hands still treats low notes as wrong`() {
+        var state = WaitModeMatcher.start(leadSheet(free = false).copy(chords = emptyList()))
+        val step = WaitModeMatcher.reduce(state, on(48))
+        state = step.state
+        assertTrue(step.events.single() is WrongNote)
+    }
+}
