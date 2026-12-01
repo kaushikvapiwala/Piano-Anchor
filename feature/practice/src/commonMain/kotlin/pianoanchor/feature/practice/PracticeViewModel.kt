@@ -39,6 +39,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteOff
 import pianoanchor.core.model.NoteOn
 import pianoanchor.core.model.Passage
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.StorageUnavailableException
@@ -196,6 +197,7 @@ public class PracticeViewModel(
     tapFirst: Boolean = false,
     private val lessonTry: Boolean = false,
     private val autoConnect: PianoAutoConnect? = null,
+    private val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val newId: () -> String,
 ) : ViewModel() {
@@ -315,6 +317,7 @@ public class PracticeViewModel(
             pieceId = pieceId,
             spot = spot,
             plain = plain,
+            rhythmPrep = rhythmPrep,
             input = input,
             player = player,
             attempts = attempts,
@@ -353,7 +356,12 @@ public class PracticeViewModel(
         viewModelScope.launch { refreshDoneRungs() }
         viewModelScope.launch { seedClickOn() }
         if (guidedStep || recoverable) viewModelScope.launch { guidedRunStart.watchSettings() }
-        val first = if (playsAlong && initialRung == TempoRung.WAIT) TempoRung.P60 else initialRung
+        val first =
+            if ((playsAlong || rhythmPrep != RhythmPrep.NONE) && initialRung == TempoRung.WAIT) {
+                TempoRung.P60
+            } else {
+                initialRung
+            }
         start(if (spot == null) first else first.below(), initialMode)
     }
 
@@ -420,7 +428,7 @@ public class PracticeViewModel(
             val bpm = rung.bpm(passage)
             if (bpm != null && shouldOfferTap(mode)) {
                 tapController.offered = true
-                mutableState.update { it.copy(tap = TapPhase.Cue) }
+                mutableState.update { it.copy(tap = TapPhase.Cue(hold = tapController.hold)) }
                 return@relaunch
             }
             demo.hearFirst()
@@ -730,7 +738,7 @@ public class PracticeViewModel(
             mutableState.update {
                 it
                     .resetForRun(passage, rung, RunMode.PRACTICE, player != null && !plain && !check, false)
-                    .copy(tap = TapPhase.Cue)
+                    .copy(tap = TapPhase.Cue(hold = tapController.hold))
             }
             return
         }

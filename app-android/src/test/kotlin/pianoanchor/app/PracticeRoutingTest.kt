@@ -1,8 +1,11 @@
 package pianoanchor.app
 
+import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.content.Passages
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.today.TodayTarget
 import kotlin.test.Test
@@ -11,9 +14,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PracticeRoutingTest {
+    private val device = MidiDevice("usb-1", "Piano")
     private val practice =
         TodayTarget.Practice(
-            MidiDevice("usb-1", "Piano"),
+            device,
             Passages.CDE.id,
             TempoRung.WAIT,
             guidedStep = true,
@@ -40,5 +44,19 @@ class PracticeRoutingTest {
         assertFalse(
             practice.copy(rung = TempoRung.P60, backing = true, guidedStep = false).sessionDestination().guidedStep,
         )
+    }
+
+    @Test
+    fun `a lesson Use step carries rhythmPrep and opens timed when set`() {
+        val hold =
+            lessonPracticeDestination(device, Skills.QUARTER_AND_HALF.id, "builtin:half-and-quarter", RhythmPrep.HOLD)
+        assertEquals(TempoRung.P60, hold.rung)
+        assertEquals(RhythmPrep.HOLD, hold.rhythmPrep)
+        assertEquals(Skills.QUARTER_AND_HALF.id, hold.fromLesson)
+        assertEquals(Destination.Lesson(device, Skills.QUARTER_AND_HALF.id, LessonStep.USE), hold.from)
+
+        val plain = lessonPracticeDestination(device, Skills.MIDDLE_C.id, Passages.CDE.id, RhythmPrep.NONE)
+        assertEquals(TempoRung.WAIT, plain.rung)
+        assertEquals(RhythmPrep.NONE, plain.rhythmPrep)
     }
 }

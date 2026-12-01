@@ -1,5 +1,6 @@
 package pianoanchor.engine.content
 
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.Skill
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TryCheck
@@ -57,7 +58,8 @@ internal object TryChecks {
             Skills.BLACK_KEY_GROUPS.id to TryCheck.PlayKey(MIDDLE_C, lit = false),
             Skills.HIGH_AND_LOW.id to TryCheck.FindAll(PITCH_CLASS_C, LOWEST_KEY..HIGHEST_KEY),
             Skills.STEADY_BEAT.id to TryCheck.Repeat(MIDDLE_C, times = 8, bpm = BEATS_PER_MINUTE),
-            Skills.QUARTER_AND_HALF.id to TryCheck.Hold(MIDDLE_C, clicks = 2, bpm = BEATS_PER_MINUTE),
+            Skills.QUARTER_AND_HALF.id to
+                TryCheck.Hold(MIDDLE_C, clicks = 2, bpm = BEATS_PER_MINUTE, rhythmPrep = RhythmPrep.HOLD),
             Skills.WHITE_KEY_NAMES.id to TryCheck.FindAll(PITCH_CLASS_F, LOWEST_KEY..HIGHEST_KEY),
             Skills.RH_C_POSITION.id to TryCheck.Sequence(listOf(60, 62, 64, 65, 67, 65, 64, 62, 60)),
             Skills.STEPS_AND_SKIPS.id to TryCheck.Sequence(listOf(64, 67)),
@@ -67,7 +69,8 @@ internal object TryChecks {
             Skills.TREBLE_CLEF.id to TryCheck.PlayKey(G_ABOVE_MIDDLE_C, lit = false),
             Skills.SOFT_AND_LOUD.id to TryCheck.SoftThenLoud(MIDDLE_C),
             Skills.LH_C_POSITION.id to TryCheck.PlayKey(C_BELOW_MIDDLE_C, lit = true),
-            Skills.BASS_CLEF_WHOLE_NOTE.id to TryCheck.Hold(C_BELOW_MIDDLE_C, clicks = 4, bpm = BEATS_PER_MINUTE),
+            Skills.BASS_CLEF_WHOLE_NOTE.id to
+                TryCheck.Hold(C_BELOW_MIDDLE_C, clicks = 4, bpm = BEATS_PER_MINUTE, rhythmPrep = RhythmPrep.HOLD),
             Skills.GRAND_STAFF_TURNS_RESTS.id to
                 TryCheck.Passage(
                     "builtin:rest-steps",
@@ -88,7 +91,7 @@ internal object TryChecks {
                     BEATS_PER_MINUTE,
                 ),
             Skills.DOTTED_QUARTER.id to
-                TryCheck.Rhythm(MIDDLE_C, listOf(DOTTED_QUARTER, EIGHTH, HALF), BEATS_PER_MINUTE),
+                TryCheck.Rhythm(MIDDLE_C, listOf(DOTTED_QUARTER, EIGHTH, HALF), BEATS_PER_MINUTE, RhythmPrep.HOLD),
             Skills.RHYTHM_SONG.id to passage(Skills.RHYTHM_SONG),
             Skills.RH_G_POSITION.id to TryCheck.Sequence(G_POSITION_RUN),
             Skills.LH_G_POSITION.id to TryCheck.Sequence(LEFT_HAND_G_RUN),

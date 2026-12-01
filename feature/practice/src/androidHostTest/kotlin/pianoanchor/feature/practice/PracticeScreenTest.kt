@@ -39,14 +39,17 @@ import pianoanchor.core.model.ChordMark
 import pianoanchor.core.model.ChordQuality
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.NoteText
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.testing.TEST_RIGHTS
 import pianoanchor.ui.shell.PianoAnchorTheme
 import pianoanchor.ui.shell.pianoAnchorColors
 import kotlin.math.abs
@@ -177,7 +180,7 @@ class PracticeScreenTest {
             var taps = 0
             var skips = 0
             var state by mutableStateOf(
-                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, tap = TapPhase.Cue),
+                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, tap = TapPhase.Cue()),
             )
             setContent {
                 PianoAnchorTheme {
@@ -739,6 +742,128 @@ class PracticeScreenTest {
                 assertTrue(abs(it.red - it.green) < GREY_TOLERANCE && abs(it.green - it.blue) < GREY_TOLERANCE)
             }
         }
+}
+
+/** Practice screen tap-and-hold cue, release tags, and count syllables on Robolectric. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [SDK], qualifiers = "w915dp-h412dp-land")
+class PracticeScreenTapTest {
+    @Test
+    fun tapHoldCueAndSlipsShowHoldWording() =
+        runComposeUiTest {
+            var state by mutableStateOf(
+                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, tap = TapPhase.Cue(hold = true)),
+            )
+            setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
+
+            onNodeWithText("Tap and hold each note").assertIsDisplayed()
+
+            state =
+                state.copy(
+                    phase = RunPhase.FINISHED,
+                    tap =
+                        TapPhase.Slips(
+                            firstTimingOff = TapTimingOff(0, 180),
+                            firstReleaseOff = TapReleaseOff(1, short = true),
+                            hold = true,
+                        ),
+                )
+            onNodeWithText("Note 1 late (180 ms), Note 2 held short").assertIsDisplayed()
+
+            state =
+                state.copy(
+                    tap = TapPhase.Slips(firstReleaseOff = TapReleaseOff(2, short = false), hold = true),
+                )
+            onNodeWithText("Note 3 held long").assertIsDisplayed()
+        }
+
+    @Test
+    fun releaseTagsShowHeldShortAndLong() =
+        runComposeUiTest {
+            val marks =
+                mapOf(
+                    ScoreNoteRef(0, MidiNote(60)) to LiveMark.Release(ReleaseKind.HELD),
+                    ScoreNoteRef(1, MidiNote(62)) to LiveMark.Release(ReleaseKind.SHORT),
+                    ScoreNoteRef(2, MidiNote(64)) to LiveMark.Release(ReleaseKind.LONG),
+                )
+            lateinit var resolved: Map<ScoreNoteRef, LiveTag>
+            var state by mutableStateOf(
+                PracticeState.start(Passages.CDE).copy(
+                    rung = TempoRung.P60,
+                    phase = RunPhase.PLAYING,
+                    anchorNanos = 4_000_000_000L,
+                    quarterBpm = 80,
+                    tap = TapPhase.Tapping(hold = true),
+                    liveMarks =
+                        mapOf(
+                            ScoreNoteRef(0, MidiNote(60)) to LiveMark.Correct,
+                            ScoreNoteRef(1, MidiNote(62)) to LiveMark.Correct,
+                            ScoreNoteRef(2, MidiNote(64)) to LiveMark.Correct,
+                        ),
+                ),
+            )
+            setContent {
+                PianoAnchorTheme {
+                    resolved = timingTags(marks)
+                    PracticeScreen(state, {}, {}, {}, {}, {}, nowNanos = { 4_000_000_000L })
+                }
+            }
+            waitForIdle()
+            assertEquals("Held", resolved[ScoreNoteRef(0, MidiNote(60))]?.text)
+            assertEquals("Short", resolved[ScoreNoteRef(1, MidiNote(62))]?.text)
+            assertEquals("Long", resolved[ScoreNoteRef(2, MidiNote(64))]?.text)
+            val before = scrollingStaffPixels()
+
+            state = state.copy(liveMarks = marks)
+            waitForIdle()
+            val after = scrollingStaffPixels()
+            assertFalse(before.contentEquals(after))
+        }
+
+    @Test
+    fun syllablesShowOnlyDuringTapRuns() =
+        runComposeUiTest {
+            val rhythm =
+                Passages.CDE.copy(
+                    steps = NoteText.parse("C4q D4q E4e F4e G4q", TimeSignature(4, 4)),
+                    timeSignature = TimeSignature(4, 4),
+                    tempoBpm = 80,
+                    rights = TEST_RIGHTS,
+                )
+            val pitched =
+                PracticeState.start(rhythm).copy(
+                    rung = TempoRung.P100,
+                    phase = RunPhase.PLAYING,
+                    anchorNanos = 4_000_000_000L,
+                    quarterBpm = 80,
+                    tap = null,
+                )
+            var state by mutableStateOf(pitched)
+            setContent {
+                PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}, nowNanos = { 4_000_000_000L }) }
+            }
+            waitForIdle()
+            val pitchedPixels = scrollingStaffPixels()
+
+            state = pitched.copy(tap = TapPhase.Tapping())
+            waitForIdle()
+            val tapPixels = scrollingStaffPixels()
+            assertFalse(pitchedPixels.contentEquals(tapPixels))
+
+            state = pitched
+            waitForIdle()
+            val backToPitched = scrollingStaffPixels()
+            assertTrue(pitchedPixels.contentEquals(backToPitched))
+        }
+
+    private fun ComposeUiTest.scrollingStaffPixels(): IntArray {
+        val bitmap = onNodeWithTag(SCROLLING_STAFF_TAG).captureToImage().asAndroidBitmap()
+        return IntArray(bitmap.width * bitmap.height).also {
+            bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
+    }
 }
 
 /** Practice screen with reduced motion: still staff, moving marker, page turns and Wait verdicts. */
