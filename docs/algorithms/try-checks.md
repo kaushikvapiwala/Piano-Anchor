@@ -31,7 +31,7 @@ itself (hold length, the beat-1 accent, the spacing of a rhythm's taps). `TryChe
   at the wrong level does not count and adds to `wrongCount`.
 - **Stress beat one:** `bars x 4` presses, then the mean velocity of presses 1, 5, 9, ... must beat the mean of the rest
   by `TRY_STRESS_MIN_DELTA`; otherwise the count resets and `wrongCount` grows. Other keys are wrong and count no press.
-- **Rhythm:** `Rhythm(note, lengths, bpm)` is a pattern of at least two lengths in ticks (`TICKS_PER_QUARTER` = a
+- **Rhythm:** `Rhythm(note, lengths, bpm, timeSignature)` (4/4 unless set) is a pattern of at least two lengths in ticks (`TICKS_PER_QUARTER` = a
   quarter), played on one note with the click. Only presses of `note` count; another key is wrong (`lastWrong`,
   `wrongCount` + 1, the count stays). Press 1 starts the pattern at any moment. Press k (k of 2 or more) is judged twice: its gap must be
   `lengths[k-2] x 60000 / (bpm x 960)` ms after press k-1, and its drift must be zero against where it should fall
@@ -134,8 +134,8 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | low-ledger-notes | play C2, not lit |
 | inversions | the C chord in first inversion, E3 G3 C4 together (`Chord`) |
 | broken-chords | C3 G3 E3 G3 evenly at 60 BPM (`EvenSequence`) |
-| six-eight | C4 on four dotted quarters (`Rhythm`, 90 quarter-note BPM, a dotted-quarter pulse of 60) |
-| six-eight-swing | C4 in quarter, eighth, quarter, eighth, then a dotted quarter (`Rhythm`, 90 quarter-note BPM) |
+| six-eight | C4 on four dotted quarters (`Rhythm` in 6/8, 90 quarter-note BPM, a dotted-quarter pulse of 60) |
+| six-eight-swing | C4 in quarter, eighth, quarter, eighth, then a dotted quarter (`Rhythm` in 6/8, 90 quarter-note BPM) |
 | the sixteen passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
@@ -173,7 +173,13 @@ shows "Your turn". A See step that moves on by itself and shows a hand waits for
 `HAND_FADE_MS` + `HAND_YOUR_TURN_MS`, the same with reduce motion; a pedal tap skips the rest of the wait, "Play again" or
 leaving cancels it); one without a hand moves on at once. The step then drops the hand.
 
-A Try with a click (Repeat, Hold, StressBeatOne, Rhythm, EvenSequence) starts the metronome with a one-bar count-in ("3, 2, 1") before notes
+A Rhythm check carries a metre. In a compound metre (6/8) the click, the count-in and the See demo click run in dotted
+quarters (`tryPulseOf`: 60 BPM at quarter 90, accented every two clicks; the pulse and its tempo come from `pulseOf` and
+`pulseBpm`, as in a practice run) and the shown count numbers the eighths 1-6, with "(n)" for an eighth held through. Judging still
+uses the quarter tempo and tick lengths.
+
+A Try with a click (Repeat, Hold, StressBeatOne, Rhythm, EvenSequence) starts the metronome with a count-in of whole bars, at least four clicks
+(one bar in 4/4, two in 6/8 and 3/4; the last three numbered "3, 2, 1") before notes
 count. A Try passes after `tryRepsNeeded` clean checks in a row: `LESSON_TRY_REPS`, or `LESSON_TRY_REPS_LONG` when the
 check has `LESSON_TRY_LONG_NOTES` or more notes, or 1 for a check the app can't verify (`AnyKey`, `Passage`). A wrong
 key (or a hold released early) sets the count to 0 and the check goes on; a check finished with a wrong key doesn't

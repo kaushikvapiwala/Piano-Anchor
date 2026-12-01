@@ -1,8 +1,10 @@
 package pianoanchor.engine.content
 
 import pianoanchor.core.model.RhythmPrep
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.Track
 import pianoanchor.core.model.TryCheck
+import pianoanchor.engine.lesson.tryPulseOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -114,5 +116,15 @@ class TryChecksTest {
     fun `the three length concepts have holdFirst and others do not`() {
         val expected = setOf("quarter-and-half", "bass-clef-whole-note", "dotted-quarter")
         assertEquals(expected, courseIds.filter { Curriculum.tryCheck(it)?.holdFirst == true }.toSet())
+    }
+
+    @Test
+    fun `the 6-8 checks are in 6-8 and every rhythm click is whole`() {
+        listOf("six-eight", "six-eight-swing").forEach {
+            assertEquals(TimeSignature(6, 8), (Curriculum.tryCheck(it) as TryCheck.Rhythm).timeSignature)
+        }
+        courseIds.mapNotNull { Curriculum.tryCheck(it) }.filterIsInstance<TryCheck.Rhythm>().forEach {
+            tryPulseOf(it)
+        }
     }
 }

@@ -36,6 +36,7 @@ import pianoanchor.engine.lesson.NoteNameStage
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.QuizMaker
 import pianoanchor.engine.lesson.TryRun
+import pianoanchor.engine.lesson.tryPulseOf
 import pianoanchor.engine.midi.PedalTapDetector
 import kotlin.time.Clock
 
@@ -154,18 +155,18 @@ public class QuizViewModel(
             viewModelScope.launch {
                 // The previous quiz releases the click first; this wait can't be cancelled.
                 withContext(NonCancellable) { previous?.cancelAndJoin() }
-                val bpm = clickOf(quiz.check)
+                val pulse = tryPulseOf(quiz.check)
                 try {
-                    if (bpm == null) {
+                    if (pulse == null) {
                         accepting = true
                     } else {
-                        countIn(metronome, time, bpm, { n -> mutableState.update { it.copy(countIn = n) } }) {
+                        countIn(metronome, time, pulse, { n -> mutableState.update { it.copy(countIn = n) } }) {
                             accepting = true
                         }
                     }
                     awaitCancellation()
                 } finally {
-                    withContext(NonCancellable) { if (bpm != null) metronome.stop() }
+                    withContext(NonCancellable) { if (pulse != null) metronome.stop() }
                 }
             }
     }

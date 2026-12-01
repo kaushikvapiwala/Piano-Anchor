@@ -105,6 +105,13 @@ class LessonDemoTest {
     }
 
     @Test
+    fun aSixEightPassageDemoClicksDottedQuartersTwoABar() {
+        val demo = LessonDemo.of(TryCheck.Passage("builtin:silent-night", usePassageId = "builtin:silent-night"))
+        assertEquals(48, demo.clickBpm)
+        assertEquals(2, demo.clickBeatsPerBar)
+    }
+
+    @Test
     fun theRestDemoUsesClicksAndLeavesItsWrittenRestsSilent() {
         val check = checkNotNull(Curriculum.tryCheck(Skills.GRAND_STAFF_TURNS_RESTS.id))
         val demo = LessonDemo.of(check)
@@ -147,5 +154,13 @@ class LessonDemoTest {
             listOf(PedalCue(0, true), PedalCue(2000 + cluster, false), PedalCue(2000 + 2 * cluster, true)),
             demo.pedal,
         )
+    }
+
+    @Test
+    fun theSixEightDemoClicksInDottedQuarters() {
+        val demo = LessonDemo.of(Curriculum.tryCheck(Skills.SIX_EIGHT.id)!!)
+        assertEquals(60, demo.clickBpm)
+        assertEquals(2, demo.clickBeatsPerBar)
+        assertEquals(1000L, demo.tones.first().startMs)
     }
 }

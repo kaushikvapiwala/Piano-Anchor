@@ -1,5 +1,6 @@
 package pianoanchor.engine.lesson
 
+import pianoanchor.core.model.TimeSignature
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -33,4 +34,21 @@ class RhythmCountTest {
     fun `a zero length cannot be counted`() {
         assertFailsWith<IllegalArgumentException> { rhythmCount(listOf(0, 480)) }
     }
+
+    @Test
+    fun `six-eight dotted quarters count every eighth`() =
+        assertEquals(
+            "1 (2) (3) 4 (5) (6) 1 (2) (3) 4",
+            rhythmCount(List(4) { 1440 }, TimeSignature(6, 8)),
+        )
+
+    @Test
+    fun `six-eight long-short`() =
+        assertEquals(
+            "1 (2) 3 4 (5) 6 1",
+            rhythmCount(listOf(960, 480, 960, 480, 1440), TimeSignature(6, 8)),
+        )
+
+    @Test
+    fun `three-four wraps after three`() = assertEquals("1 2 3 1", rhythmCount(List(4) { 960 }, TimeSignature(3, 4)))
 }

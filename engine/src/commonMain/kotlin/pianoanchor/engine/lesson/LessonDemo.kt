@@ -27,13 +27,15 @@ public data class PedalCue(
 
 /**
  * What the lesson's See step plays: [tones] (empty when the check has nothing to hear, so the screen only shows the
- * card), and, for a check with a click, its [clickBpm] and [leadMs]: the click starts at [leadMs] after the demo
- * begins, the first tone sounding on it. [pedal] are the pedal moves of a pedal demo, in time order.
+ * card), and, for a check with a click, its [clickBpm] (accented every [clickBeatsPerBar]) and [leadMs]: the click
+ * starts at [leadMs] after the demo begins, the first tone sounding on it. [pedal] are the pedal moves of a pedal
+ * demo, in time order.
  */
 public data class Demo(
     val tones: List<Tone>,
     val clickBpm: Int? = null,
     val leadMs: Long = 0,
+    val clickBeatsPerBar: Int = BEATS_PER_BAR,
     val pedal: List<PedalCue> = emptyList(),
 )
 
@@ -71,7 +73,7 @@ public object LessonDemo {
             }
 
             is TryCheck.Rhythm -> {
-                clicked(check.bpm) { beat -> rhythm(check, beat) }
+                clicked(check.bpm, rhythmPulse(check)) { beat -> rhythm(check, beat) }
             }
 
             is TryCheck.EvenSequence -> {
@@ -158,13 +160,18 @@ public object LessonDemo {
             },
         )
 
-    /** Tones on the clicks of [bpm]: [build] gets the click interval and times tones from the first click. */
+    /**
+     * Tones on the beats of [bpm]: [build] gets the beat interval and times tones from the first click. The click is
+     * [pulse] (the beat itself unless a compound metre clicks its dotted quarters); tones start on its first click.
+     */
     private fun clicked(
         bpm: Int,
+        pulse: TryPulse = TryPulse(bpm, BEATS_PER_BAR),
         build: (beatMs: Long) -> List<Tone>,
     ): Demo {
-        val beat = MS_PER_MINUTE / bpm
-        return Demo(build(beat).map { it.copy(startMs = it.startMs + beat) }, clickBpm = bpm, leadMs = beat)
+        val lead = MS_PER_MINUTE / pulse.bpm
+        val tones = build(MS_PER_MINUTE / bpm).map { it.copy(startMs = it.startMs + lead) }
+        return Demo(tones, clickBpm = pulse.bpm, leadMs = lead, clickBeatsPerBar = pulse.beatsPerBar)
     }
 
     /** The pattern's notes, each sounding for half its written length, from the first click. */
@@ -198,10 +205,7 @@ public object LessonDemo {
             }
 
             passage.id == "builtin:change-on-the-beat" -> {
-                Demo(
-                    passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))),
-                    clickBpm = passage.tempoBpm,
-                )
+                clickedPassage(passage, passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))))
             }
 
             check.usePassageId == null -> {
@@ -209,7 +213,7 @@ public object LessonDemo {
             }
 
             else -> {
-                Demo(passageTones(passage), clickBpm = passage.tempoBpm)
+                clickedPassage(passage, passageTones(passage))
             }
         }
     }
@@ -232,4 +236,13 @@ public object LessonDemo {
             }
         }
     }
+}
+
+/** [tones] of [passage] with a click in the passage's metre (dotted quarters two a bar in 6/8). */
+private fun clickedPassage(
+    passage: Passage,
+    tones: List<Tone>,
+): Demo {
+    val pulse = pulseFor(passage.timeSignature, passage.tempoBpm)
+    return Demo(tones, clickBpm = pulse.bpm, clickBeatsPerBar = pulse.beatsPerBar)
 }

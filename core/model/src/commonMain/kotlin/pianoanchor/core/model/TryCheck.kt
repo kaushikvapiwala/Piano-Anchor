@@ -1,5 +1,7 @@
 package pianoanchor.core.model
 
+private val FOUR_FOUR = TimeSignature(beats = 4, beatUnit = 4)
+
 /** Whether a concept's Use practice run opens with a tap or tap-and-hold preparation step before playing. */
 public enum class RhythmPrep { NONE, TAP, HOLD }
 
@@ -63,13 +65,14 @@ public sealed class TryCheck {
 
     /**
      * Play [note] in the rhythm [lengths] (ticks, `TICKS_PER_QUARTER` = a quarter) with the click at [bpm]; intervals
-     * are judged.
+     * are judged. The pattern is counted in [timeSignature]: compound metres click and count in dotted quarters.
      */
     public data class Rhythm(
         val note: Int,
         val lengths: List<Int>,
         val bpm: Int,
         override val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
+        val timeSignature: TimeSignature = FOUR_FOUR,
     ) : TryCheck() {
         init {
             require(lengths.size >= 2 && lengths.all { it > 0 }) {
