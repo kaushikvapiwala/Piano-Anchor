@@ -1125,6 +1125,12 @@ public object Tunables {
      */
     public const val QUIZ_MAX_PER_DAY: Int = 3
 
+    /** Why: Two adjacent semitones may be playing slips. Source: Owner decision, 2026-11-30. */
+    public const val START_KEY_MARGIN_SEMITONES: Int = 3
+
+    /** Why: A longer hold is playing or resting a hand. Source: Owner decision, 2026-11-30. */
+    public const val START_KEY_MAX_HOLD_MS: Long = 1_000
+
     /** Why: One retry before a fresh phrase. Source: Owner decision, 2026-11-30. */
     public const val SKILL_CHECK_TAKES_PER_DAY: Int = 2
 

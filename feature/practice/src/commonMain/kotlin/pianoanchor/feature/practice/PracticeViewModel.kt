@@ -235,6 +235,10 @@ public class PracticeViewModel(
     public val canStartPreparedRunWithPedal: StateFlow<Boolean> =
         guidedRunStart.pedalHint(state).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** The assigned Start key while it can safely start the prepared take. */
+    public val preparedStartKey: StateFlow<Int?> =
+        guidedRunStart.keyHint(state).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private var run: Job? = null
 
     /** Whether a drop can be waited out: the screen opened on the piano [autoConnect] had Ready. */
@@ -1156,6 +1160,7 @@ public class PracticeViewModel(
             ended: CompletableDeferred<Unit>,
         ) {
             guidedRunStart.trackSustain(event)
+            guidedRunStart.keyEvent(event)
             // Events already buffered when the tail ended are ignored.
             when {
                 ended.isCompleted -> {}
@@ -1331,7 +1336,9 @@ public class PracticeViewModel(
             // A run that started over, or whose take is over, reads nothing more.
             if (finished) return
             guidedRunStart.trackSustain(event)
-            if (mutableState.value.phase == RunPhase.PREPARED) return onPreparedEvent(event)
+            val prepared = mutableState.value.phase == RunPhase.PREPARED
+            val shortcut = guidedRunStart.keyEvent(event, if (prepared) passage else null)
+            if (prepared) return onPreparedEvent(event, shortcut)
             if (event is NoteOn) onKeyPressed()
             updateKeys(event)
             val judge = judge
@@ -1362,8 +1369,15 @@ public class PracticeViewModel(
             if (mutableState.value.linkResumed) mutableState.update { it.copy(linkResumed = false) }
         }
 
-        private fun onPreparedEvent(event: MidiEvent) {
+        private fun onPreparedEvent(
+            event: MidiEvent,
+            shortcut: Boolean?,
+        ) {
             when {
+                shortcut != null -> {
+                    if (shortcut) startPreparedRun()
+                }
+
                 event is LinkResumed -> {
                     guidedRunStart.linkResumed()
                     mutableState.update { it.releasedAll() }

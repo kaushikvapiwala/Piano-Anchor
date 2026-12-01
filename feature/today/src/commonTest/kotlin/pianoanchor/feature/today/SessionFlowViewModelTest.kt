@@ -16,6 +16,7 @@ import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.WrongNote
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.NoteText
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.matcher.TempoRung
@@ -35,49 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SessionFlowViewModelTest : TodayViewModelFixture() {
-    private val passage = checkNotNull(Curriculum.passage("builtin:middle-c-march"))
-    private val lesson = Card.Lesson(passage, TempoRung.WAIT, 5, Skills.HAND_SHAPE, emptyList())
-    private val song = Card.Song(passage, TempoRung.WAIT, 6)
-    private val ear = Card.Ear(emptyList(), 2)
-    private val session = Session(listOf(lesson, song, ear), 0, 5, 6, 2, emptyList())
-
-    private fun TestScope.flow(stored: SessionProgress = progress): SessionFlowViewModel {
-        autoConnect.start(backgroundScope)
-        runCurrent()
-        return SessionFlowViewModel(
-            LearnerModel(Curriculum.graph, learnerRepository),
-            settings,
-            attempts,
-            piano,
-            autoConnect,
-            clock,
-            TimeZone.UTC,
-            stored,
-        ).also { runCurrent() }
-    }
-
-    private fun TestScope.opened(vm: SessionFlowViewModel): MutableList<TodayTarget> {
-        val targets = mutableListOf<TodayTarget>()
-        backgroundScope.launch(dispatcher) { vm.opens.collect { targets += it } }
-        runCurrent()
-        return targets
-    }
-
-    private fun TestScope.tapPedal() {
-        piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
-        piano.play(byteArrayOf(0xB0.toByte(), 64, 0))
-        runCurrent()
-    }
-
-    private fun TestScope.started(
-        vm: SessionFlowViewModel,
-        skipped: Set<Int> = emptySet(),
-    ) {
-        vm.start(session, skipped)
-        runCurrent()
-    }
-
+class SessionFlowViewModelTest : SessionFlowFixture() {
     @Test
     fun `start opens the first step on the piano`() =
         runTest(dispatcher) {

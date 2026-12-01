@@ -187,7 +187,8 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
 - **Guided Wait-to-tempo handoff**: after a clean Wait take saves in Today's Practise step, the score and keys stay on
   screen and the first timed rung is selected. "Wait passed · Next: 60%" shows beside **Start count-in**. When pedal
   control is available, "Tap the pedal when ready" appears with the button. A fresh tap or the button starts the
-  count-in. Changing the rung or mode or leaving the step clears the prepared take.
+  count-in. When an assigned Start key is safe for this passage, the hint names that key as well. It offers the key
+  alone when the pedal shortcut is off. Changing the rung or mode or leaving the step clears the prepared take.
 - **Guided repair** (Today's Practise step, `docs/algorithms/guidance.md`, "Guided repair"): a timed take with slips
   prepares the next take the same way, with the line in place of "Wait passed": "Slips in bars 5–6. Loop them at 60 %.",
   then "Bars 5–6 clean. The whole piece again at 70 %." or "One more at 70 %." After three loop takes in a row without

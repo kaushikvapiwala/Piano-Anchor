@@ -122,6 +122,8 @@ Every engine threshold, from the KDoc in `engine/src/commonMain/kotlin/pianoanch
 | `LESSON_DEMO_SOFT_VELOCITY` | 40 | The velocity (MIDI 1-127) of a soft key in the lesson's See demos (soft-then-loud, the unaccented beats of the stress check). | well below the soft limit of the Try ([TRY_SOFT_MAX_VELOCITY]), so the learner hears what soft is. | a starting value. |
 | `LESSON_DEMO_LOUD_VELOCITY` | 100 | The velocity (MIDI 1-127) of a loud key in the lesson's See demos (soft-then-loud, the accented beat 1). | well above the loud limit of the Try ([TRY_LOUD_MIN_VELOCITY]), so the accent is plain to hear. | a starting value. |
 | `QUIZ_MAX_PER_DAY` | 3 | The most review quizzes Today's warm-up offers in one day. | the warm-up stays about a minute. | the owner's decision. |
+| `START_KEY_MARGIN_SEMITONES` | 3 |  | Two adjacent semitones may be playing slips. | Owner decision, 2026-11-30. |
+| `START_KEY_MAX_HOLD_MS` | 1_000 |  | A longer hold is playing or resting a hand. | Owner decision, 2026-11-30. |
 | `SKILL_CHECK_TAKES_PER_DAY` | 2 |  | One retry before a fresh phrase. | Owner decision, 2026-11-30. |
 | `SKILL_CHECK_SEED_TRIES` | 8 |  | Most level-three phrases contain a mid-bar rest entry. | Initial bound from the rest-check spec. |
 | `SKILL_CHECK_MINUTES` | 1 |  | Four bars at 70% speed fit in one minute. | Initial estimate from the rest-check spec. |

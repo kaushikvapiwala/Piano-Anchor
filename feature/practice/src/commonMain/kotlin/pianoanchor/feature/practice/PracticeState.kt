@@ -114,6 +114,7 @@ public data class PracticeState(
     val repair: RepairBanner? = null,
     val stuck: StuckCard? = null,
     val tap: TapPhase? = null,
+    val preparedStartKey: Int? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {

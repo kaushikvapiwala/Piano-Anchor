@@ -13,13 +13,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
+import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.MidiInputPort
@@ -29,11 +33,16 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.matcher.TapOffer
+import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.StartKey
+import pianoanchor.engine.midi.StartKeyTap
 import pianoanchor.engine.midi.ready
 import pianoanchor.engine.profile
 import pianoanchor.engine.session.Card
+import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.session.SessionStep
@@ -210,10 +219,14 @@ public class SessionFlowViewModel(
         secondsLeft: Int,
         paused: Boolean,
     ) {
-        val reads = pedalControlOn() && autoConnect.state.value.ready != null
-        mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = reads) }
+        val controls = startControls()
+        val device = autoConnect.state.value.ready
+        val pedalHint = controls.pedalControlOn && device != null
+        mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = pedalHint) }
         if (!paused) startCountdown()
-        if (reads) pedalReader = viewModelScope.launch { readPedal() }
+        if (device != null && (pedalHint || controls.startKey != null)) {
+            pedalReader = viewModelScope.launch { readStartInputs(device, controls) }
+        }
     }
 
     private fun startCountdown() {
@@ -230,21 +243,55 @@ public class SessionFlowViewModel(
             }
     }
 
-    private suspend fun readPedal() {
-        val device = autoConnect.state.value.ready ?: return
-        val detector = PedalTapDetector()
+    private suspend fun readStartInputs(
+        device: MidiDevice,
+        controls: Settings,
+    ) {
+        val pedal = PedalTapDetector()
+        val tap = controls.startKey?.let(::StartKeyTap)
+        var previous: SessionStep? = null
+        var keyIsSafe = false
         try {
-            input.events(device).collect { event -> if (detector.onEvent(event)) goNow() }
+            input.events(device).takeWhile { autoConnect.state.value.ready == device }.collect { event ->
+                val next = mutableState.value.between?.next ?: return@collect
+                if (next != previous) {
+                    previous = next
+                    tap?.reset()
+                    keyIsSafe = controls.startKey?.let { keyIsSafeFor(next, it) } == true
+                }
+                val keyTapped = tap?.onEvent(event) == true
+                val pedalTapped = controls.pedalControlOn && pedal.onEvent(event)
+                val requested = (keyTapped && keyIsSafe) || pedalTapped
+                if (requested && mutableState.value.between?.next == next) goNow()
+            }
         } catch (_: MidiDeviceUnavailableException) {
-            // The piano is gone: the countdown goes on, and the next step reports no piano.
+            // The countdown continues after a piano disconnects.
         }
     }
 
-    private suspend fun pedalControlOn(): Boolean =
-        try {
-            settings.settings.first().pedalControlOn
+    private suspend fun keyIsSafeFor(
+        next: SessionStep,
+        key: Int,
+    ): Boolean {
+        val card = next.card as? Card.PassageCard ?: return false
+        return StartKey.safeFor(key, card.passage) && !offersAnyKeyTap(card)
+    }
+
+    private suspend fun offersAnyKeyTap(card: Card.PassageCard): Boolean {
+        if (card is Card.Lesson || card.mode != RunMode.PRACTICE || card.rung == TempoRung.WAIT) return false
+        return try {
+            val history = PassageHistory(lastPlayed = null, cleanTempos = attempts.cleanTempos(card.passage.id))
+            TapOffer.wanted(card.passage, history)
         } catch (_: StorageUnavailableException) {
-            false
+            true
+        }
+    }
+
+    private suspend fun startControls(): Settings =
+        try {
+            settings.settings.first()
+        } catch (_: StorageUnavailableException) {
+            Settings(pedalControlOn = false)
         }
 
     private suspend fun showRecap() {

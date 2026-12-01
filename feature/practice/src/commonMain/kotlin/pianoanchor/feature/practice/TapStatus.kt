@@ -56,7 +56,14 @@ internal fun PracticeStatusArea(
         }
 
         state.phase == RunPhase.PREPARED -> {
-            PreparedRunStatus(state.rung, state.repair, onStartPreparedRun, preparedPedalHint, statusModifier)
+            PreparedRunStatus(
+                state.rung,
+                state.repair,
+                onStartPreparedRun,
+                preparedPedalHint,
+                state.preparedStartKey,
+                statusModifier,
+            )
         }
 
         state.memoryStuck -> {
