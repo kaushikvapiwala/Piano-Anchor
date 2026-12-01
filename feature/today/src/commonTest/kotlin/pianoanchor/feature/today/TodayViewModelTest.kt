@@ -28,6 +28,7 @@ import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.session.Card
 import pianoanchor.engine.sight.SightReadingGenerator
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeWallClock
 import kotlin.test.Test
@@ -364,6 +365,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 )
             runCurrent()
             assertEquals(PianoChip(ble.device, Transport.BLE, null), vm.state.value.piano)
@@ -382,6 +384,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 )
             runCurrent()
             assertNull(
@@ -502,6 +505,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 ).also { runCurrent() }
 
             assertEquals(
@@ -612,6 +616,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 ).also { runCurrent() }
             assertEquals(
                 SightReadingGenerator.idOf(1, LocalDate(2026, 11, 17).toEpochDays()),
@@ -638,6 +643,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     updateCheck,
                     INSTALLED,
                     SessionProgress(settings),
+                    FakeInstrumentRepository(),
                 ).also { runCurrent() }
 
             assertNull(sightCard(vm))

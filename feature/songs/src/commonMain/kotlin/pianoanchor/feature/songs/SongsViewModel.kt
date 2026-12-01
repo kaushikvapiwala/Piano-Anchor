@@ -15,6 +15,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
+import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -22,6 +23,7 @@ import pianoanchor.engine.content.PieceView
 import pianoanchor.engine.content.Pieces
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseMarksLoader
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.ready
@@ -47,6 +49,7 @@ public class SongsViewModel(
     autoConnect: PianoAutoConnect,
     tone: TonePort,
     private val zone: TimeZone,
+    private val instruments: InstrumentRepositoryPort,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SongsState())
     private val player = TakePlayer(tone, viewModelScope)
@@ -64,7 +67,10 @@ public class SongsViewModel(
         }
         viewModelScope.launch {
             autoConnect.state.collect { connect ->
+                val changed = connect.ready?.id != mutableState.value.piano?.id
                 mutableState.update { it.copy(piano = connect.ready) }
+                // Another piano may have another pedal setting, so the next concept may change.
+                if (changed) refresh()
             }
         }
         refresh()
@@ -153,7 +159,8 @@ public class SongsViewModel(
         try {
             // Every passage: a concept passes on a clean unaided wait-mode run of any of its passages, pieces or not.
             val history = attempts.passageHistories(Curriculum.passages)
-            val marks = CourseMarksLoader.load(history, learner.placedSkills(), learner, zone)
+            val pedal = PianoPedal.has(instruments, mutableState.value.piano?.id)
+            val marks = CourseMarksLoader.load(history, learner.placedSkills(), learner, zone, pedal = pedal)
             val pieces = Pieces.list(Curriculum, history, zone)
             val withTakes = attempts.passagesWithFullRun()
             mutableState.update {

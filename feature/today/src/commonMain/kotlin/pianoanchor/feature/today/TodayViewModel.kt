@@ -32,6 +32,7 @@ import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.CalibrationRepositoryPort
+import pianoanchor.core.ports.InstrumentRepositoryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.core.ports.UpdateCheckPort
@@ -40,6 +41,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseMarksLoader
 import pianoanchor.engine.lesson.CoursePath
+import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.ready
@@ -90,6 +92,7 @@ public class TodayViewModel(
     private val updateCheck: UpdateCheckPort,
     private val installedVersion: String,
     private val progress: SessionProgress,
+    private val instruments: InstrumentRepositoryPort,
 ) : ViewModel() {
     private val weekStatus = WeekStatusUseCase(attempts, learner, zone)
     private val mutableState = MutableStateFlow(TodayState())
@@ -108,6 +111,10 @@ public class TodayViewModel(
     private var pedalAsked = false
 
     private var load: Job? = null
+    private var readyId: String? = null
+    private val readyDeviceId: String? get() =
+        autoConnect.state.value.ready
+            ?.id
 
     init {
         pedalReader = viewModelScope.launch { readPedal() }
@@ -119,6 +126,11 @@ public class TodayViewModel(
                 val ready = connect.ready
                 val piano = ready?.let { PianoChip(it, transportOf(it), latencyMsOf(it)) }
                 mutableState.update { it.copy(piano = piano, autoConnect = connect) }
+                // Another piano may have another pedal setting, so the lesson may change.
+                if (ready?.id != readyId) {
+                    readyId = ready?.id
+                    refresh()
+                }
             }
         }
     }
@@ -239,10 +251,11 @@ public class TodayViewModel(
             // The streak counts weeks back to the first one that missed its goal: read it window by window.
             val report = weekStatus.load(today, stored.weeklyGoalDays, stored.pausedWeeks)
             val days = report.playedDays
-            val sightAttempts = attempts.summariesWithPassagePrefix(SightReadingGenerator.ID_PREFIX)
+            val sight = attempts.summariesWithPassagePrefix(SightReadingGenerator.ID_PREFIX)
             val learned = learner.learnedSkills()
             val placed = learner.placedSkills()
-            val marks = CourseMarksLoader.load(history, placed, learner, zone)
+            val pedal = PianoPedal.has(instruments, readyDeviceId)
+            val marks = CourseMarksLoader.load(history, placed, learner, zone, pedal = pedal)
             val session =
                 SessionComposer.compose(
                     plan,
@@ -252,10 +265,11 @@ public class TodayViewModel(
                     learned,
                     learnerDay(now, zone),
                     quizzesDone = learner.quizzesOn(learnerDay(now, zone)),
-                    sightLevel = SightStaircase.level(sightAttempts, SightLevels.open(learned)),
-                    sightDoneToday = sightAttempts.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
+                    sightLevel = SightStaircase.level(sight, SightLevels.open(learned)),
+                    sightDoneToday = sight.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
                     placed = placed,
                     zone = zone,
+                    pedal = pedal,
                 )
             val path =
                 CoursePath.build(

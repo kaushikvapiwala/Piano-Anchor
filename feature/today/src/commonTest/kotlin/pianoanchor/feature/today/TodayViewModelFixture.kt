@@ -23,6 +23,7 @@ import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.testing.FakeAttemptRepository
 import pianoanchor.testing.FakeCalibrationRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
@@ -50,6 +51,7 @@ abstract class TodayViewModelFixture {
     protected val piano = FakePiano(device = MidiDevice("usb:Roland/FP-30X", "FP-30X", MidiTransport.USB))
     protected val clock = FakeWallClock(now)
     protected val updateCheck = FakeUpdateCheck()
+    protected val instruments = FakeInstrumentRepository()
     protected val progress = SessionProgress(settings)
     protected val autoConnect = PianoAutoConnect(piano, piano, settings)
 
@@ -73,6 +75,7 @@ abstract class TodayViewModelFixture {
             updateCheck,
             INSTALLED,
             progress,
+            instruments,
         ).also { runCurrent() }
     }
 
