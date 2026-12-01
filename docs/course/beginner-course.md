@@ -284,7 +284,7 @@ Passages: Thumbs on middle C (4/4, 72 BPM), Step up a position (4/4, 72 BPM), Ab
 66 BPM), all original exercises, and Twinkle, Twinkle, Little Star (4/4, 84 BPM, public domain: sung to the French
 melody "Ah ! vous dirai-je, maman", printed in 1761, with Jane Taylor's words of 1806; this simplified melody and the
 left-hand chords are our own arrangement). Twinkle also carries the shifting skill, so playing it can pass that concept
-as Amazing Grace does for legato. Out of scope here: sight-reading level 15 and a placement piece (issue 422).
+as Amazing Grace does for legato. Sight-reading level 15 and Twinkle as the placement test's ninth piece are done.
 
 ### Unit 9: Broken chords and inversions (harmony)
 | # | Concept | Why here | Try |
@@ -330,8 +330,7 @@ position; the key of F needs sharps and flats and the key of G; A minor needs th
 needs all four. Engine note: chord symbols on the staff exist (`Passage.chords`), but judging a free left hand is new:
 chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
 
-Follow-ups: level 15 and Twinkle in placement (issue 422); sight-reading levels 16 to 18 and a placement piece for units
-9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
+Follow-ups: sight-reading levels 16 to 18 and a placement piece for units 9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
 ## Course 4
 

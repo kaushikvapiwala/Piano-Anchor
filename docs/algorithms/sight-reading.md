@@ -7,7 +7,7 @@ exercises are generated from a seed and never repeat by design. The seed is stor
 
 ## Levels
 
-Thirteen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
+Fifteen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
 material, and levels open in order: if level 3 is closed, level 4 stays closed even if bass clef is learned.
 
 | Level | Opens with | Material |
@@ -26,6 +26,7 @@ material, and levels open in order: if level 3 is closed, level 4 stays closed e
 | 12 | G and D7 chords | the level 11 tune over one held left-hand chord per bar: G (G2 B2 D3), then G or D7, then D7, then G |
 | 13 | pedal changes | per seed, level 8's exercise (C, F and G chords, key of C) or level 12's (G and D7, key of G), with one pedal span per bar drawn on the staff |
 | 14 | the C major scale | right hand moving by step (and skips of a third) across the whole octave C4 to C5, quarters and halves, key of C, first and last note C4 or C5 |
+| 15 | shifting the hand | right hand only, key of C, 4/4: two bars in C position (C4 to G4), then two in G position (G4 to D5) |
 
 Level 13 draws no new notes: its seed's first coin flip picks level 8 or level 12 and the exercise is that level's for the
 same seed, so the pedal line is the only new thing to read. The spans fill each bar and touch, so the pedal changes at
@@ -36,6 +37,12 @@ Level 14 walks the eight white keys C4 to C5 (indices 0 to 7) by steps and skips
 cells (quarters and halves, no rests). The first and last note are C4 or C5, and the walk must climb past G4 at least once (backtracking rejects a walk
 that stays low), so the exercise uses the octave rather than the old five-key position. It draws from its own seeded
 random, so levels 1 to 13 give the same exercise for a seed as before.
+
+Level 15 shifts the hand. Bars 1 and 2 walk C4 D4 E4 F4 G4 by steps and skips of a third (it may stay on a key), starting
+on C4; bars 3 and 4 walk G4 A4 B4 C5 D5 the same way, starting and ending on G4. The rhythm cells are level 1's (quarters
+and halves, no rests). Bar 2's last note is a half note or longer, so the shift happens on a long note, and bar 4's last
+note is its longest, as in the other levels. The exercise is in the key of C with no skills, has no ledger notes (those
+stay in lessons) and uses its own seeded random, so levels 1 to 14 give the same exercise for a seed as before.
 
 Levels 9 and 10 stay in the right hand, C4 to G4, 4/4, with no left hand. Level 9 needs melody and chords as well as
 eighth notes, because the levels open in order. Their new rhythm cells (ticks; a quarter is 960):
