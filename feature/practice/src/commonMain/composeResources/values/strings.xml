@@ -28,12 +28,18 @@
     <string name="practice_start_count_in">Start count-in</string>
     <string name="practice_pedal_when_ready">Tap the pedal when ready.</string>
     <string name="practice_tap_cue">Tap the rhythm on any key</string>
+    <string name="practice_tap_hold_cue">Tap and hold each note</string>
     <string name="practice_tap_button">Tap</string>
     <string name="practice_tap_listening">Listen to the rhythm…</string>
     <string name="practice_tap_again">Tap again</string>
     <string name="practice_tap_play_anyway">Play anyway</string>
     <string name="practice_tap_early">Note %1$s early (%2$s ms)</string>
     <string name="practice_tap_late">Note %1$s late (%2$s ms)</string>
+    <string name="practice_tap_held">Held</string>
+    <string name="practice_tap_short">Short</string>
+    <string name="practice_tap_long">Long</string>
+    <string name="practice_tap_held_short">Note %1$s held short</string>
+    <string name="practice_tap_held_long">Note %1$s held long</string>
     <string name="practice_tap_extra_in_rest">Extra tap during a rest.</string>
     <plurals name="practice_tap_missed">
         <item quantity="one">%1$d missed onset</item>
@@ -80,6 +86,8 @@
     </string-array>
     <string name="practice_staff_pedal_each_bar">Pedal changes each bar.</string>
     <string name="practice_staff_pedal">With pedal.</string>
+    <string name="practice_staff_chord_bar">Bar %1$s: chord %2$s.</string>
+    <string name="practice_staff_chord_pickup">Pickup: chord %1$s.</string>
     <string name="practice_staff_treble">Treble staff</string>
     <string name="practice_staff_bass">Bass staff</string>
     <string name="practice_staff_grand">Grand staff</string>

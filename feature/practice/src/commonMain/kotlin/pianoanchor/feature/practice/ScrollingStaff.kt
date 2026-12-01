@@ -103,6 +103,7 @@ internal fun ScrollingStaff(
     legend: Boolean = true,
     timed: Boolean = false,
     memory: Boolean = false,
+    syllables: List<Pair<Int, String>> = emptyList(),
     nowNanos: (() -> Long)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
@@ -111,6 +112,7 @@ internal fun ScrollingStaff(
     val engraved = remember(passage) { Engraving.engrave(passage) }
     val notation = notationFontFamily
     val description = staffDescription(steps, passage.timeSignature, passage.keySignature, engraved, timed, memory)
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val scene =
         StaffScene(
             passage,
@@ -119,7 +121,8 @@ internal fun ScrollingStaff(
             liveMarks,
             memory,
             rememberTimeNumbers(measurer, colors.upcomingNote, passage),
-            rememberTags(liveMarks, measurer, colors.timing),
+            rememberTags(liveMarks, measurer, colors.timing, colors.correct),
+            rememberSyllables(syllables, measurer, labelColor),
             remember(engraved) { placedNotes(engraved) },
         )
     val glyphs = remember(measurer, notation) { HashMap<Triple<String, Color, Float>, TextLayoutResult>() }
@@ -295,6 +298,7 @@ private class StaffScene(
     val memory: Boolean,
     val timeNumbers: Pair<TextLayoutResult, TextLayoutResult>,
     val tags: Map<ScoreNoteRef, TextLayoutResult>,
+    val syllables: List<Pair<Int, TextLayoutResult>>,
     val placed: Map<ScoreNoteRef, Pair<Staff, Accidental?>>,
 )
 
@@ -313,17 +317,19 @@ private fun rememberTimeNumbers(
     }
 }
 
-/** The timing tags of [liveMarks] ("+92 ms"), measured once per set of marks. */
+/** The tags of [liveMarks] ("+92 ms", "Held", "Short", "Long"), measured once per set of marks. */
 @Composable
 private fun rememberTags(
     liveMarks: Map<ScoreNoteRef, LiveMark>,
     measurer: TextMeasurer,
-    color: Color,
+    timingColor: Color,
+    okColor: Color,
 ): Map<ScoreNoteRef, TextLayoutResult> {
-    val texts = timingTags(liveMarks)
-    return remember(texts, measurer, color) {
-        val style = TextStyle(color, TAG_SP.sp, FontWeight.SemiBold)
-        texts.mapValues { (_, text) -> measurer.measure(text, style) }
+    val tags = timingTags(liveMarks)
+    return remember(tags, measurer, timingColor, okColor) {
+        val timingStyle = TextStyle(timingColor, TAG_SP.sp, FontWeight.SemiBold)
+        val okStyle = TextStyle(okColor, TAG_SP.sp, FontWeight.SemiBold)
+        tags.mapValues { (_, tag) -> measurer.measure(tag.text, if (tag.ok) okStyle else timingStyle) }
     }
 }
 
@@ -361,6 +367,8 @@ private fun DrawScope.drawScrolled(
     translate(left = -scrollDp.dp.toPx()) {
         barLines(painter.layout, painter.spanY, colors.staffLine)
         drawPedalMarks(painter.layout, colors.staffLine, painter.y(scene.engraved.pedalBase) + PEDAL_BELOW.toPx())
+        val symbolRange = if (scene.memory) visible.start..minOf(visible.endInclusive, playLineDp) else visible
+        painter.drawChordSymbols(chordSymbolStyle(colors), symbolRange)
         painter.drawRests(if (scene.memory) visible.start..minOf(visible.endInclusive, playLineDp) else visible)
         scene.steps.forEachIndexed { i, step ->
             if (layout.noteX[i] !in visible) return@forEachIndexed
@@ -370,7 +378,7 @@ private fun DrawScope.drawScrolled(
                 val (staff, accidental) = scene.placed.getValue(ref)
                 val mark = scene.liveMarks[ref]
                 if (scene.memory && mark == null) return@forEach
-                val hollow = note in layout.hollow[i] || mark is LiveMark.TimingOff
+                val hollow = note in layout.hollow[i] || mark.isOnsetTimingOff()
                 painter.drawNote(note, x, mark.color(step.status, colors), hollow, staff, accidental)
                 scene.tags[ref]?.let {
                     val head = Offset(x, painter.y(note.staffPosition(scene.engraved.key)))
@@ -379,6 +387,13 @@ private fun DrawScope.drawScrolled(
             }
         }
         painter.drawStemsAndBeams(scene.steps, scene.liveMarks, visible, scene.liveMarks.keys.takeIf { scene.memory })
+        drawSyllables(
+            scene.syllables,
+            scene.engraved.pedal.isNotEmpty(),
+            painter.spanY.endInclusive,
+            layout,
+            visible,
+        )
     }
 }
 

@@ -168,6 +168,7 @@ val appModule =
                 tapFirst = start.tapFirst,
                 lessonTry = start.lessonTry,
                 autoConnect = get(),
+                rhythmPrep = start.rhythmPrep,
             ) {
                 Uuid.random().toString()
             }

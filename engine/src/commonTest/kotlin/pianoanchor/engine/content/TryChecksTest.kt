@@ -1,5 +1,6 @@
 package pianoanchor.engine.content
 
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.Track
 import pianoanchor.core.model.TryCheck
 import kotlin.test.Test
@@ -48,7 +49,10 @@ class TryChecksTest {
     fun `the unit 4 checks are the rhythms of the spec and Jingle Bells in Use`() {
         assertEquals(TryCheck.Rhythm(60, List(8) { 480 }, 60), Curriculum.tryCheck("eighth-notes"))
         assertEquals(TryCheck.Rhythm(60, listOf(960, 960, 480, 480, 960), 60), Curriculum.tryCheck("eighth-pairs"))
-        assertEquals(TryCheck.Rhythm(60, listOf(1440, 480, 1920), 60), Curriculum.tryCheck("dotted-quarter"))
+        assertEquals(
+            TryCheck.Rhythm(60, listOf(1440, 480, 1920), 60, RhythmPrep.HOLD),
+            Curriculum.tryCheck("dotted-quarter"),
+        )
         assertEquals(TryCheck.Passage("builtin:jingle-bells"), Curriculum.tryCheck("rhythm-song"))
     }
 
@@ -104,5 +108,11 @@ class TryChecksTest {
     @Test
     fun `the high and low check finds eight cs on 88 keys`() {
         assertEquals(TryCheck.FindAll(0, 21..108), Curriculum.tryCheck("high-and-low"))
+    }
+
+    @Test
+    fun `the three length concepts have holdFirst and others do not`() {
+        val expected = setOf("quarter-and-half", "bass-clef-whole-note", "dotted-quarter")
+        assertEquals(expected, courseIds.filter { Curriculum.tryCheck(it)?.holdFirst == true }.toSet())
     }
 }

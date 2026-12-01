@@ -1,5 +1,7 @@
 package pianoanchor.feature.practice
 
+import pianoanchor.core.model.ChordMark
+import pianoanchor.core.model.ChordQuality
 import pianoanchor.core.model.KeyMode
 import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.MidiNote
@@ -418,5 +420,51 @@ class StaffLayoutTest {
     fun `pedal lines add their space to the staff height`() {
         val marked = passage(*quarters(4)).copy(pedal = listOf(PedalSpan(0, 4 * Q)))
         assertEquals(SINGLE_STAFF_HEIGHT_DP + PEDAL_SPACE_DP, staffHeightDp(Engraving.engrave(marked)))
+    }
+
+    private fun leadSheet(
+        free: Boolean,
+        vararg steps: Step,
+    ) = passage(*steps).copy(
+        chords =
+            listOf(
+                ChordMark(0, 9, ChordQuality.MINOR),
+                ChordMark(4 * Q, 5, ChordQuality.MAJOR),
+                ChordMark(8 * Q, 7, ChordQuality.MAJOR),
+            ),
+        freeLeftHand = free,
+        keySignature = KeySignature(0, KeyMode.MINOR),
+    )
+
+    @Test
+    fun `symbols sit at chord onsets above the treble staff`() {
+        val piece = leadSheet(true, step(0, 4 * Q, e4), step(6 * Q, 2 * Q, g4), step(8 * Q, 4 * Q, c4))
+        val engraved = Engraving.engrave(piece)
+        val layout = staffLayout(piece, WIDE, engraved)
+
+        assertEquals(listOf("Am", "F", "G"), engraved.chordSymbols.map { it.text })
+        assertEquals(listOf(1, 2, 3), engraved.chordSymbols.map { it.bar })
+        assertEquals(3, layout.symbolX.size)
+        // with a note at the onset: the symbol starts at the notehead's left edge
+        assertNear(layout.noteX[0] - 9.5f, layout.symbolX[0])
+        assertNear(layout.noteX[2] - 9.5f, layout.symbolX[2])
+        // no note starts at bar 2: the symbol sits on the bar line
+        assertNear(layout.barLineX[0], layout.symbolX[1])
+        assertEquals(setOf(Staff.TREBLE), engraved.chords.map { it.staff }.toSet())
+    }
+
+    @Test
+    fun `no symbols without a free left hand`() {
+        val piece = leadSheet(false, step(0, 4 * Q, e4), step(4 * Q, 4 * Q, g4), step(8 * Q, 4 * Q, c4))
+        val engraved = Engraving.engrave(piece)
+
+        assertEquals(emptyList(), engraved.chordSymbols)
+        assertEquals(emptyList(), staffLayout(piece, WIDE, engraved).symbolX)
+    }
+
+    @Test
+    fun `a lead sheet staff is taller by the symbol row`() {
+        val piece = leadSheet(true, step(0, 4 * Q, e4), step(4 * Q, 4 * Q, g4), step(8 * Q, 4 * Q, c4))
+        assertEquals(SINGLE_STAFF_HEIGHT_DP + SYMBOL_SPACE_DP, staffHeightDp(Engraving.engrave(piece)))
     }
 }

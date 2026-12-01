@@ -86,3 +86,23 @@ TalkBack adds "Pedal changes each bar." when every bar starts a span (`Engraved.
 When a passage has a pickup, engraving keeps the padded onsets for timing and returns bar 0 at its written start
 and length. Its shorter tick span gives the staff layout the width to draw. Engraving emits rests from the pickup's
 start through the written music. Bar 1 is the first full bar, and the chord line begins there.
+
+## Chord symbols
+
+A lead sheet (a passage with `freeLeftHand`) has no written left hand, so `Engraved.chordSymbols` names each chord mark
+above the treble staff. A symbol is the root letter, then "m" for minor or "7" for a dominant seventh: "C", "Am", "G7".
+The root is spelled by the key: flat keys use flats ("Bb" in F); in C major and A minor the flat third, sixth and seventh are flats ("Eb", "Ab", "Bb") and C# and F# stay sharps; sharp keys use sharps ("F#", "A#"). Each symbol
+sits at the chord's onset, its left edge level with the notehead that starts there, or on the bar line when no note
+starts at that tick. The text is music notation, not a translatable word, so the engine builds it
+(`ChordMark.symbol(key)`). Play-along passages draw none. TalkBack adds "Bar 2: chord F." for each bar a chord starts in ("Pickup: chord C." for the pickup bar). The symbol row sits above the highest notehead and its timing tag, and above the heat tag, so none overlap; in a memory run symbols ahead of the play line are not drawn.
+The left hand itself has no notes to draw: a key that misfits the chord goes red on the key strip like any wrong note.
+
+## Count syllables
+
+`CountSyllables.of(passage)` (`engine/src/commonMain/kotlin/pianoanchor/engine/notation/CountSyllables.kt`) returns `(tick, syllable)` pairs for every distinct note onset and written rest start in the passage, sorted by tick:
+
+- **Simple metres** (such as 4/4, 3/4, 2/4): an onset or rest start on beat *n* gets `"n"`, and one on the eighth half-beat between beats gets `"&"`.
+- **Compound metres** (`6/8`, `9/8`, `12/8`): each eighth position within the bar gets its number (`"1"`–`"6"` in `6/8`).
+- **Other subdivisions** (such as sixteenths): no syllable is emitted.
+- **Pickups:** a pickup note or rest keeps its offset inside bar 0, so a one-beat pickup in 4/4 is `"4"`.
+
