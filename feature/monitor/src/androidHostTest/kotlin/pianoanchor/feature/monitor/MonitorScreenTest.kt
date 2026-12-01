@@ -133,7 +133,7 @@ class MonitorScreenTest {
                 }
             }
             onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Sustain pedal"))
-            onNodeWithText("Off skips the pedal lessons until the pedal is pressed.").assertExists()
+            onNodeWithText("Off skips the pedal lessons on this piano until its pedal is pressed.").assertExists()
 
             onNodeWithText("Sustain pedal").performClick()
 

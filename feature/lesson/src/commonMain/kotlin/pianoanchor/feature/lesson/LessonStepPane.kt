@@ -114,7 +114,7 @@ internal fun StepPane(
                 RecapPane(state, actions)
             }
         }
-        if (state.offersNoPedal) {
+        if (state.offersNoPedal && state.step != LessonStep.RECAP) {
             TextButton(onClick = actions.onNoPedal) { Text(stringResource(Res.string.lesson_no_pedal)) }
         }
     }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -171,9 +172,13 @@ public class LessonViewModel(
     init {
         // First, so the letters are usually read before the first content frame.
         viewModelScope.launch { loadNoteLabels() }
-        reader = viewModelScope.launch { readPiano() }
+        // The stored setting is read before the first press can arrive, so an early press isn't missed.
+        reader =
+            viewModelScope.launch {
+                pedalOff = !PianoPedal.has(instruments, device.id)
+                readPiano()
+            }
         viewModelScope.launch { watchPedalSetting() }
-        viewModelScope.launch { pedalOff = !PianoPedal.has(instruments, device.id) }
         viewModelScope.launch {
             val saved = if (startAt == null) savedStep() else null
             // A lesson reopened at Use (back from Practice) stays there: it opens Practice only when the learner gets
@@ -199,7 +204,12 @@ public class LessonViewModel(
     public fun noPedal() {
         viewModelScope.launch {
             try {
-                instruments.setSustainPedal(device.id, false, wallClock.now())
+                val now = wallClock.now()
+                // Auto-connect may have made it Ready before Pianos ever stored it: store it first.
+                if (instruments.get(device.id) == null) {
+                    instruments.upsert(Instrument(device.id, device.name, null, firstSeen = now, lastSeen = now))
+                }
+                instruments.setSustainPedal(device.id, false, now)
             } catch (_: StorageUnavailableException) {
                 return@launch
             }
@@ -535,7 +545,7 @@ public class LessonViewModel(
     /** The sustain pedal (controller 64) reaches the Try's run; other controllers and steps are ignored. */
     private fun onControlChange(event: ControlChange) {
         if (event.controller != SUSTAIN_CONTROLLER) return
-        if (pedalOff) setPedalBackOn()
+        if (pedalOff && event.value >= Tunables.PEDAL_DOWN_VALUE) setPedalBackOn()
         // Kept in every step, so a rep that starts with the pedal held knows it is down.
         pedalHeld = if (pedalHeld) event.value >= Tunables.PEDAL_UP_VALUE else event.value >= Tunables.PEDAL_DOWN_VALUE
         if (mutableState.value.step != LessonStep.TRY) return

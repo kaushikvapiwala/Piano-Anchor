@@ -76,6 +76,7 @@ public class MonitorViewModel(
     private var session: Job? = null
     private var released: MidiDevice? = null
     private var scan: Job? = null
+    private var pedalWrite: Job? = null
     private var checkTimer: Job? = null
     private var selectedAtNanos = 0L
     private val recorder = FixtureRecorder()
@@ -332,20 +333,29 @@ public class MonitorViewModel(
     }
 
     /**
-     * Stores [has] as the selected piano's pedal setting (does nothing with none selected), then re-reads the piano
-     * into [MonitorState.instrument]. A store that can't be read or written leaves the shown record as it was.
+     * Stores [has] as the selected piano's pedal setting (does nothing with none selected), and shows it in
+     * [MonitorState.instrument] (a later call cancels an earlier write that is still running). A store that can't be
+     * read or written leaves the shown record as it was.
      */
     public fun setSustainPedal(has: Boolean) {
         val device = state.value.selected ?: return
-        viewModelScope.launch {
-            try {
-                instruments.setSustainPedal(device.id, has, wallClock.now())
-                val stored = instruments.get(device.id) ?: return@launch
-                mutableState.update { if (it.selected?.id == device.id) it.copy(instrument = stored) else it }
-            } catch (_: StorageUnavailableException) {
-                // The switch snaps back to the stored value: the state was not changed.
+        pedalWrite?.cancel() // fast toggles: the last one wins
+        pedalWrite =
+            viewModelScope.launch {
+                try {
+                    val now = wallClock.now()
+                    instruments.setSustainPedal(device.id, has, now)
+                    mutableState.update { state ->
+                        if (state.selected?.id == device.id) {
+                            state.copy(instrument = state.instrument?.copy(sustainPedal = has, updatedAt = now))
+                        } else {
+                            state
+                        }
+                    }
+                } catch (_: StorageUnavailableException) {
+                    // The switch snaps back to the stored value: the state was not changed.
+                }
             }
-        }
     }
 
     /** Starts a new recording (discarding the previous one); times count from its first message. */

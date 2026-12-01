@@ -75,6 +75,20 @@ class LessonScreenTest {
         }
 
     @Test
+    fun theRecapOffersNoNoPedalButton() =
+        runComposeUiTest {
+            val state =
+                lessonState(
+                    LessonStep.RECAP,
+                    skill = Skills.SUSTAIN_PEDAL,
+                    recap = RecapText("The sustain pedal", null),
+                ).copy(offersNoPedal = true)
+            setContent { PianoAnchorTheme { LessonScreen(state, LessonActions()) } }
+
+            onNodeWithText("No pedal on this piano").assertDoesNotExist()
+        }
+
+    @Test
     fun otherConceptsOfferNoNoPedalButton() =
         runComposeUiTest {
             setContent { PianoAnchorTheme { LessonScreen(lessonState(LessonStep.WHY), LessonActions()) } }

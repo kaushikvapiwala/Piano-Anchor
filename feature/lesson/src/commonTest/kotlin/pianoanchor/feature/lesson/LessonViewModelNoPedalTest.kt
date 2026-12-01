@@ -161,6 +161,31 @@ class LessonViewModelNoPedalTest {
         }
 
     @Test
+    fun noPedalOnAPianoNotStoredYetStoresItFirst() =
+        runTest(dispatcher) {
+            val vm = viewModel(Skills.SUSTAIN_PEDAL)
+
+            vm.noPedal()
+            runCurrent()
+
+            assertEquals(false, instruments.get(piano.device.id)?.sustainPedal)
+            assertEquals(piano.device.name, instruments.get(piano.device.id)?.name)
+            assertEquals(LessonExit.DONE, vm.exits.first())
+        }
+
+    @Test
+    fun aPedalLiftOnANoPianoWritesNothing() =
+        runTest(dispatcher) {
+            givenPiano(false)
+            viewModel(Skills.SUSTAIN_PEDAL)
+
+            press(0)
+
+            assertEquals(0, writes)
+            assertEquals(false, instruments.get(piano.device.id)?.sustainPedal)
+        }
+
+    @Test
     fun noPedalOnAStoreThatCantBeWrittenKeepsTheLessonOpen() =
         runTest(dispatcher) {
             givenPiano(true)
