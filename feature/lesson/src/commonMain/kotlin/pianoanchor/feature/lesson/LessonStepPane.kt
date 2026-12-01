@@ -173,7 +173,7 @@ private fun SeePane(
         }
         (state.check as? TryCheck.Rhythm)?.let {
             Body(
-                stringResource(Res.string.lesson_see_count, rhythmCount(it.lengths)),
+                stringResource(Res.string.lesson_see_count, rhythmCount(it.lengths, it.timeSignature)),
             )
         }
         Buttons {

@@ -148,4 +148,12 @@ class LessonDemoTest {
             demo.pedal,
         )
     }
+
+    @Test
+    fun theSixEightDemoClicksInDottedQuarters() {
+        val demo = LessonDemo.of(Curriculum.tryCheck(Skills.SIX_EIGHT.id)!!)
+        assertEquals(60, demo.clickBpm)
+        assertEquals(2, demo.clickBeatsPerBar)
+        assertEquals(1000L, demo.tones.first().startMs)
+    }
 }

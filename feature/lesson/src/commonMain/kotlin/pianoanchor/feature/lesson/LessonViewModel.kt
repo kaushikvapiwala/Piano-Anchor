@@ -51,6 +51,7 @@ import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.PedalCue
 import pianoanchor.engine.lesson.PianoPedal
 import pianoanchor.engine.lesson.TryRun
+import pianoanchor.engine.lesson.tryPulseOf
 import pianoanchor.engine.lesson.tryRepsNeeded
 import pianoanchor.engine.matcher.beatNanos
 import pianoanchor.engine.midi.PedalTapDetector
@@ -61,7 +62,6 @@ import pianoanchor.engine.session.passageHistories
 import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
-private const val BEATS_PER_BAR = 4
 private val LEFT_C_POSITION = 48..55
 
 /** A moment in the lit-keys schedule: [note] goes down or up [atMs] after the demo began. */
@@ -389,7 +389,7 @@ public class LessonViewModel(
                 launch { showPedal(demo.pedal) }
                 demo.clickBpm?.let { bpm ->
                     val beat = beatNanos(bpm)
-                    metronome.start(time.nowNanos() + demo.leadMs * NANOS_PER_MILLI, beat, BEATS_PER_BAR)
+                    metronome.start(time.nowNanos() + demo.leadMs * NANOS_PER_MILLI, beat, demo.clickBeatsPerBar)
                     if (skillId == Skills.G_AND_F_CHORDS.id) {
                         launch { previewChordChanges(demo.tones, beat / NANOS_PER_MILLI) }
                     }
@@ -491,7 +491,7 @@ public class LessonViewModel(
             beginRep(check)
             awaitCancellation()
         } finally {
-            withContext(NonCancellable) { if (clickOf(check) != null) metronome.stop() }
+            withContext(NonCancellable) { if (tryPulseOf(check) != null) metronome.stop() }
         }
     }
 
@@ -503,11 +503,11 @@ public class LessonViewModel(
         accepting = false
         run = TryRun(check, pedalHeld)
         mutableState.update { it.copy(tryProgress = run?.progress) }
-        val bpm = clickOf(check)
-        if (bpm == null) {
+        val pulse = tryPulseOf(check)
+        if (pulse == null) {
             accepting = true
         } else {
-            countIn(metronome, time, bpm, { n -> mutableState.update { it.copy(countIn = n) } }) { accepting = true }
+            countIn(metronome, time, pulse, { n -> mutableState.update { it.copy(countIn = n) } }) { accepting = true }
         }
     }
 

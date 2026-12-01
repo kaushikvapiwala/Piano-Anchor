@@ -1,6 +1,7 @@
 package pianoanchor.engine.content
 
 import pianoanchor.core.model.RightsStatus
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.Track
 import pianoanchor.core.model.TryCheck
 import kotlin.test.Test
@@ -69,9 +70,12 @@ class Unit10Test {
     @Test
     fun `the 6 8 checks are rhythms at 90 quarters a minute and the others are passages`() {
         assertEquals(TryCheck.Passage("builtin:up-beat-start"), Curriculum.tryCheck("pickup"))
-        assertEquals(TryCheck.Rhythm(60, listOf(1440, 1440, 1440, 1440), 90), Curriculum.tryCheck("six-eight"))
         assertEquals(
-            TryCheck.Rhythm(60, listOf(960, 480, 960, 480, 1440), 90),
+            TryCheck.Rhythm(60, listOf(1440, 1440, 1440, 1440), 90, timeSignature = TimeSignature(6, 8)),
+            Curriculum.tryCheck("six-eight"),
+        )
+        assertEquals(
+            TryCheck.Rhythm(60, listOf(960, 480, 960, 480, 1440), 90, timeSignature = TimeSignature(6, 8)),
             Curriculum.tryCheck("six-eight-swing"),
         )
         assertEquals(TryCheck.Passage("builtin:silent-night"), Curriculum.tryCheck("six-eight-song"))

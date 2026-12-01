@@ -72,7 +72,11 @@ internal fun instruction(check: TryCheck?): String =
         }
 
         is TryCheck.Rhythm -> {
-            stringResource(Res.string.lesson_try_rhythm, MidiNote(check.note).name, rhythmCount(check.lengths))
+            stringResource(
+                Res.string.lesson_try_rhythm,
+                MidiNote(check.note).name,
+                rhythmCount(check.lengths, check.timeSignature),
+            )
         }
 
         is TryCheck.Chord -> {
