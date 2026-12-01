@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MemoryState
 import pianoanchor.core.model.ProfileData
 import pianoanchor.core.model.Review
@@ -59,6 +60,24 @@ class SqlSnapshotStoreAdapterTest : SnapshotStorePortContractTest() {
             unaidedRecalledChecks = 1,
             learned = true,
         )
+
+    @Test
+    fun aPianosPedalSettingRoundTripsThroughASnapshot() =
+        runTest {
+            val seen = Instant.fromEpochMilliseconds(1_000)
+            val source = drivers.open()
+            val pianos = SqlInstrumentRepositoryAdapter(source, Dispatchers.Unconfined)
+            pianos.upsert(Instrument("usb-1", "Piano", null, seen, seen))
+            pianos.setSustainPedal("usb-1", false, Instant.fromEpochMilliseconds(2_000))
+            val snapshot = SqlSnapshotStoreAdapter(source, Dispatchers.Unconfined).export()
+
+            val target = drivers.open()
+            SqlSnapshotStoreAdapter(target, Dispatchers.Unconfined).replace(snapshot, emptyMap())
+            assertEquals(
+                false,
+                SqlInstrumentRepositoryAdapter(target, Dispatchers.Unconfined).get("usb-1")?.sustainPedal,
+            )
+        }
 
     @Test
     fun replaceStoresTheSkillStatesOfEachLearner() =

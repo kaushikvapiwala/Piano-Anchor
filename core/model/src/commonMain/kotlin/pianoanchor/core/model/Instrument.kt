@@ -15,6 +15,8 @@ public data class Instrument(
     val firstSeen: Instant,
     val lastSeen: Instant,
     val updatedAt: Instant = lastSeen,
+    /** Whether the piano has a sustain pedal (CC 64); true until set otherwise. Synced with the piano's record. */
+    val sustainPedal: Boolean = true,
 ) {
     init {
         require(deviceId.isNotBlank()) { "instrument device id must not be blank" }

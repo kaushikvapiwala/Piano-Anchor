@@ -393,6 +393,24 @@ class DesktopDatabaseDriverTest {
                 assertEquals(emptyList(), snapshot.tombstones)
             }
         }
+
+    @Test
+    fun migration15To16GivesEveryStoredPianoASustainPedal() =
+        runTest {
+            file.parentFile.mkdirs()
+            File("src/commonMain/sqldelight/databases/15.db").copyTo(file)
+            JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+                old.exec(
+                    "INSERT INTO instrument(device_id, name, first_seen_ms, last_seen_ms) " +
+                        "VALUES ('usb-1', 'Piano', 1000, 2000)",
+                )
+                old.exec("PRAGMA user_version = 15")
+            }
+            createPianoAnchorDatabaseDriver(file).use { driver ->
+                val piano = SqlInstrumentRepositoryAdapter(driver, Dispatchers.Unconfined).get("usb-1")
+                assertEquals(true, piano?.sustainPedal)
+            }
+        }
 }
 
 // EXPLAIN QUERY PLAN rows are (id, parent, notused, detail).

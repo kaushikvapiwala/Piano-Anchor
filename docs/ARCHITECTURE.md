@@ -103,6 +103,8 @@ Developer hooks (`.githooks/`, `.claude/hooks/`) run the same checks locally; se
 - Schema 15 gave what is merged a time: `setting.changed_at_ms` (bumped only when a value changes),
   `profile.updated_at_ms` (creation and rename), `instrument.updated_at_ms` and `calibration.updated_at_ms`, and a
   `profile_tombstone` table that `SqlProfileRepositoryAdapter.delete` writes.
+- Schema 16 added `instrument.sustain_pedal` (default yes): whether the piano has a sustain pedal, set by
+  `InstrumentRepositoryPort.setSustainPedal` and synced with the piano's record.
 
 ## Storage error model
 - The repository ports throw `StorageUnavailableException` when the store can't be read or written (`recent`'s flow

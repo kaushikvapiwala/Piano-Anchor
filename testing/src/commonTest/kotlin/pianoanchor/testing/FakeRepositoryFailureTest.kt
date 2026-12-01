@@ -94,6 +94,14 @@ class FakeRepositoryFailureTest {
 
             assertFailsWith<StorageUnavailableException> { instruments.upsert(instrument) }
             assertFailsWith<StorageUnavailableException> { instruments.get("usb-1") }
+            assertFailsWith<StorageUnavailableException> {
+                instruments.setSustainPedal(
+                    "usb-1",
+                    false,
+                    instrument.lastSeen,
+                )
+            }
+            assertFailsWith<StorageUnavailableException> { instruments.latest() }
         }
 
     @Test

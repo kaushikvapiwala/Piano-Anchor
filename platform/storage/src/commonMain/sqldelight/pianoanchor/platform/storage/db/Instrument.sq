@@ -10,6 +10,7 @@ CREATE TABLE instrument (
     first_seen_ms INTEGER NOT NULL,
     last_seen_ms INTEGER NOT NULL,
     updated_at_ms INTEGER NOT NULL DEFAULT 0,
+    sustain_pedal INTEGER NOT NULL DEFAULT 1,
     CHECK ((mfr_id IS NULL) = (family IS NULL) AND (mfr_id IS NULL) = (model IS NULL)
         AND (mfr_id IS NULL) = (version IS NULL))
 );
@@ -18,8 +19,8 @@ CREATE TABLE instrument (
 -- columns are replaced only by a given identity: all-null ones (a missed Identity Reply) keep the stored identity.
 -- The given four are all null or all set, so the coalesce keeps the table's all-or-none CHECK.
 upsert:
-INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms, sustain_pedal)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(device_id) DO UPDATE SET
     name = excluded.name,
     mfr_id = coalesce(excluded.mfr_id, instrument.mfr_id),
@@ -33,8 +34,8 @@ ON CONFLICT(device_id) DO UPDATE SET
 -- Like upsert, but for an unstable device id (a reused id may name another piano): the given identity always replaces
 -- the stored one, all-null included, which clears it.
 upsertReplacingIdentity:
-INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO instrument(device_id, name, mfr_id, family, model, version, first_seen_ms, last_seen_ms, updated_at_ms, sustain_pedal)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(device_id) DO UPDATE SET
     name = excluded.name,
     mfr_id = excluded.mfr_id,
@@ -44,6 +45,15 @@ ON CONFLICT(device_id) DO UPDATE SET
     first_seen_ms = min(instrument.first_seen_ms, excluded.first_seen_ms),
     last_seen_ms = excluded.last_seen_ms,
     updated_at_ms = excluded.updated_at_ms;
+
+-- Only a new row takes sustain_pedal from the insert: the ON CONFLICT updates above leave a stored value alone.
+-- Sets whether a stored piano has a sustain pedal; the time is when sync compares.
+setSustainPedal:
+UPDATE instrument SET sustain_pedal = ?, updated_at_ms = ? WHERE device_id = ?;
+
+-- The piano seen last (the smallest device id on a tie).
+selectLatest:
+SELECT * FROM instrument ORDER BY last_seen_ms DESC, device_id ASC LIMIT 1;
 
 selectByDeviceId:
 SELECT * FROM instrument WHERE device_id = ?;
