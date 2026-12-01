@@ -1,121 +1,25 @@
 package pianoanchor.engine.session
 
-import kotlinx.datetime.LocalDate
 import pianoanchor.core.model.DailyBudget
-import pianoanchor.core.model.MemoryState
-import pianoanchor.core.model.RightsStatus
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Skill
 import pianoanchor.core.model.SkillGraph
-import pianoanchor.core.model.SkillState
 import pianoanchor.core.model.Track
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.DailyPlan
-import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.sight.SightReadingGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-class SessionComposerTest {
-    private val day = LocalDate(2026, 11, 15)
-
-    private fun state(
-        skill: Skill,
-        learned: Boolean = false,
-    ) = SkillState(
-        skillId = skill.id,
-        memory = MemoryState(stability = 2.0, difficulty = 5.0),
-        introducedDay = day,
-        lastReviewDay = day,
-        dueDay = day,
-        cleanColdChecks = 0,
-        recalledColdChecks = 0,
-        unaidedRecalledChecks = 0,
-        learned = learned,
-    )
-
-    private fun passage(id: String) = checkNotNull(Curriculum.passage("builtin:$id")) { id }
-
-    /** The course skills moved off the core track, so the composer offers no quizzes: the cold-open tests need none. */
-    private val noQuizzes = SkillGraph(Curriculum.graph.skills.map { it.copy(track = Track.SONGS) })
-
-    private fun compose(
-        plan: DailyPlan,
-        history: Map<String, PassageHistory> = emptyMap(),
-        budget: DailyBudget = DailyBudget.MIN_20,
-        learned: Set<String> = learnedWithPrerequisites(plan),
-    ) = SessionComposer.compose(plan, Curriculum, budget, history, learned, day, noQuizzes)
-
-    private fun composeWithQuizzes(
-        plan: DailyPlan,
-        history: Map<String, PassageHistory> = emptyMap(),
-        budget: DailyBudget = DailyBudget.MIN_20,
-        quizzesDone: Int = 0,
-    ) = SessionComposer.compose(
-        plan,
-        Curriculum,
-        budget,
-        history,
-        learnedWithPrerequisites(plan),
-        day,
-        quizzesDone = quizzesDone,
-    )
-
-    /** The learned skills of [plan]'s due list and everything they build on. */
-    private fun learnedWithPrerequisites(plan: DailyPlan): Set<String> {
-        val result = HashSet<String>()
-
-        fun add(id: String) {
-            if (result.add(id)) {
-                Curriculum.graph
-                    .byId(id)
-                    ?.prerequisites
-                    ?.forEach(::add)
-            }
-        }
-        plan.due.filter { it.learned }.forEach { add(it.skillId) }
-        return result
-    }
-
-    /** One learned skill, enough for a song: pieces are open whatever is learned. */
-    private val oneLearnedSkill = setOf(Skills.RH_C_POSITION.id)
-
-    private fun songOf(session: Session) = session.cards.filterIsInstance<Card.Song>().singleOrNull()
-
-    private fun played(
-        epochSecond: Long?,
-        vararg tempos: Int,
-    ) = PassageHistory(epochSecond?.let { Instant.parse("2026-11-15T08:00:00Z") + it.seconds }, tempos.toSet())
-
-    private val unaidedClean =
-        PassageHistory(null, emptySet(), cleanWait = true, firstCleanUnaidedWait = Instant.fromEpochSeconds(1))
-
-    /** Every passage played clean at every rung, wait mode included: the whole course is passed. */
-    private val everyUnitClean: Map<String, PassageHistory> =
-        Curriculum.units
-            .flatMap { it.passages }
-            .associate { it.id to unaidedClean.copy(cleanTempos = setOf(TempoRung.P100.bpm(it)!!)) }
-
-    /** A clean wait-mode run of the first passage of every course skill before [skill]: the lesson is [skill]. */
-    private fun coursePassedBefore(skill: Skill): Map<String, PassageHistory> =
-        CourseProgress
-            .skills(Curriculum)
-            .takeWhile { it != skill }
-            .associate { done ->
-                Curriculum.passages.first { done.id in it.skills }.id to
-                    unaidedClean
-            }
-
+class SessionComposerTest : SessionComposerFixture() {
     @Test
     fun theColdOpenNeverRepeatsTheLessonsPassage() {
         // Middle C is due but has no clean wait-mode run, so it is also the lesson; its only playable passage is the
@@ -242,127 +146,6 @@ class SessionComposerTest {
     }
 
     @Test
-    fun songPicksTheNextRungAboveTheHighestClean() {
-        val plan = DailyPlan(listOf(state(Skills.RH_C_POSITION, learned = true)), emptyList())
-        val song = compose(plan).cards.filterIsInstance<Card.Song>().single()
-        // The first public domain piece in curriculum order, at the first rung with nothing clean.
-        assertEquals("builtin:hot-cross-buns", song.passage.id)
-        assertEquals(RunMode.PRACTICE, song.mode)
-        assertEquals(TempoRung.WAIT, song.rung)
-        val bpm = TempoRung.P70.bpm(song.passage)!!
-        val history = mapOf(song.passage.id to played(1, bpm))
-        assertEquals(
-            TempoRung.P85,
-            compose(plan, history)
-                .cards
-                .filterIsInstance<Card.Song>()
-                .single()
-                .rung,
-        )
-    }
-
-    @Test
-    fun songMovesOnWhenTheTraditionalPieceIsCleanAndFallsBackToAnyPiece() {
-        val plan = DailyPlan(listOf(state(Skills.FINGER_NUMBER_TUNES, learned = true)), emptyList())
-        val hot = passage("hot-cross-buns")
-        val history = mapOf(hot.id to played(1, TempoRung.P100.bpm(hot)!!))
-        val song = compose(plan, history).cards.filterIsInstance<Card.Song>().single()
-        assertEquals(false, song.passage.id == hot.id)
-    }
-
-    @Test
-    fun songComesFromTheLearnedSkillsEvenWhenNothingIsDueOrNew() {
-        val plan = DailyPlan(emptyList(), emptyList())
-        val session = compose(plan, coursePassedBefore(Skills.SHARPS_AND_FLATS), learned = oneLearnedSkill)
-        val song = session.cards.filterIsInstance<Card.Song>().single()
-        assertEquals("builtin:hot-cross-buns", song.passage.id)
-        assertEquals(session.cards.sumOf { it.minutes }, DailyBudget.MIN_20.minutes)
-    }
-
-    @Test
-    fun songSkipsThePassagesOfTheColdOpenAndTheLesson() {
-        val hot = passage("hot-cross-buns")
-        val mary = passage("mary-had-a-little-lamb")
-        // The first passage of finger-number-tunes is hot-cross-buns, the first piece: the lesson uses it.
-        val lessonPlan = DailyPlan(emptyList(), emptyList())
-        val lessonSession =
-            compose(lessonPlan, coursePassedBefore(Skills.FINGER_NUMBER_TUNES), learned = oneLearnedSkill)
-        assertEquals(hot, assertIs<Card.Lesson>(lessonSession.cards.first()).passage)
-        assertEquals(mary, songOf(lessonSession)?.passage)
-        // Every other finger-number-tunes passage was played, so the cold open is the never-played hot-cross-buns.
-        val coldPlan = DailyPlan(listOf(state(Skills.FINGER_NUMBER_TUNES, learned = true)), emptyList())
-        val history =
-            Curriculum.units
-                .flatMap { it.passages }
-                .filter { Skills.FINGER_NUMBER_TUNES.id in it.skills && it != hot }
-                .associate { it.id to played(1) }
-        val coldSession = compose(coldPlan, history)
-        assertEquals(hot, assertIs<Card.ColdOpen>(coldSession.cards.first()).passage)
-        assertEquals(mary, songOf(coldSession)?.passage)
-    }
-
-    @Test
-    fun theSongIsAlwaysAPiece() {
-        val everyPieceButOneClean =
-            Curriculum.passages
-                .filter { it.piece && it.id != "builtin:four-chord-walk" }
-                .associate { it.id to played(1, TempoRung.P100.bpm(it)!!) }
-        val song = songOf(compose(DailyPlan(emptyList(), emptyList()), learned = oneLearnedSkill))
-        assertEquals(true, song?.passage?.piece)
-        // The exercises of unit 3 are open too, but are never offered.
-        val last =
-            songOf(compose(DailyPlan(emptyList(), emptyList()), everyPieceButOneClean, learned = oneLearnedSkill))
-        assertEquals("builtin:four-chord-walk", last?.passage?.id)
-    }
-
-    @Test
-    fun noPieceIsLockedBySkillsNotYetLearned() {
-        // Only the first skill is learned, yet a piece from the last unit is offered once the others are clean.
-        val history =
-            Curriculum.passages
-                .filter { it.piece && it.id != "builtin:when-the-saints-go-marching-in" }
-                .associate { it.id to played(1, TempoRung.P100.bpm(it)!!) }
-        val song = songOf(compose(DailyPlan(emptyList(), emptyList()), history, learned = oneLearnedSkill))
-        assertEquals("builtin:when-the-saints-go-marching-in", song?.passage?.id)
-    }
-
-    @Test
-    fun anInProgressPieceComesBeforeANewOne() {
-        val plan = DailyPlan(emptyList(), emptyList())
-        val everySkill = Curriculum.graph.skills.mapTo(HashSet()) { it.id }
-        val walk = passage("four-chord-walk")
-        assertEquals(RightsStatus.ORIGINAL, walk.rights.status)
-        val history = mapOf(walk.id to played(1))
-        assertEquals(walk, songOf(compose(plan, history, learned = everySkill))?.passage)
-    }
-
-    @Test
-    fun publicDomainComesBeforeOriginalAndEqualsGoInCurriculumOrder() {
-        val plan = DailyPlan(emptyList(), emptyList())
-        val everySkill = Curriculum.graph.skills.mapTo(HashSet()) { it.id }
-        assertEquals("builtin:hot-cross-buns", songOf(compose(plan, learned = everySkill))?.passage?.id)
-        val onlyOriginalAndLater =
-            Curriculum.units
-                .flatMap { it.passages }
-                .filter { it.piece && it.id != "builtin:four-chord-walk" && it.id != "builtin:ode-to-joy" }
-                .associate { it.id to played(1, TempoRung.P100.bpm(it)!!) }
-        assertEquals(
-            "builtin:ode-to-joy",
-            songOf(compose(plan, onlyOriginalAndLater, learned = everySkill))?.passage?.id,
-        )
-        val inProgress = listOf("lightly-row", "ode-to-joy").associate { passage(it).id to played(1) }
-        assertEquals("builtin:lightly-row", songOf(compose(plan, inProgress, learned = everySkill))?.passage?.id)
-    }
-
-    @Test
-    fun aPieceCleanAtFullTempoIsNotOfferedOnTheSameDay() {
-        val hot = passage("hot-cross-buns")
-        val history = mapOf(hot.id to played(1, TempoRung.P100.bpm(hot)!!))
-        val song = songOf(compose(DailyPlan(emptyList(), emptyList()), history, learned = oneLearnedSkill))
-        assertNotEquals(hot, song?.passage)
-    }
-
-    @Test
     fun noLearnedSkillMeansNoSong() {
         val session = compose(DailyPlan(emptyList(), listOf(Skills.BLACK_KEY_GROUPS)), learned = emptySet())
         assertNull(songOf(session))
@@ -387,14 +170,14 @@ class SessionComposerTest {
                 listOf(state(Skills.MIDDLE_C), state(Skills.FINGER_NUMBER_TUNES, learned = true)),
                 listOf(Skills.HIGH_AND_LOW),
             )
-        val twenty = compose(plan)
+        val twenty = compose(plan, songTaught)
         assertEquals(listOf(5, 8, 7), listOf(twenty.reviewMinutes, twenty.lessonMinutes, twenty.songMinutes))
         assertEquals(listOf(5, 8, 7), twenty.cards.map { it.minutes })
         for (budget in DailyBudget.entries) {
-            val s = compose(plan, budget = budget)
+            val s = compose(plan, songTaught, budget = budget)
             assertEquals(budget.minutes, s.reviewMinutes + s.lessonMinutes + s.songMinutes + s.earMinutes)
         }
-        val fifteen = compose(plan, budget = DailyBudget.MIN_15)
+        val fifteen = compose(plan, songTaught, budget = DailyBudget.MIN_15)
         assertEquals(listOf(4, 6, 5), listOf(fifteen.reviewMinutes, fifteen.lessonMinutes, fifteen.songMinutes))
     }
 
@@ -539,11 +322,11 @@ class SessionComposerTest {
                 listOf(Skills.HIGH_AND_LOW),
             )
         for (budget in DailyBudget.entries) {
-            val s = composeEar(plan, budget)
+            val s = composeEar(plan, budget, songTaught)
             assertEquals(budget.minutes, s.reviewMinutes + s.lessonMinutes + s.songMinutes + s.earMinutes)
             assertEquals(true, s.earMinutes > 0)
         }
-        val twenty = composeEar(plan)
+        val twenty = composeEar(plan, history = songTaught)
         assertEquals(
             listOf(4, 7, 6, 3),
             listOf(twenty.reviewMinutes, twenty.lessonMinutes, twenty.songMinutes, twenty.earMinutes),
@@ -666,7 +449,7 @@ class SessionComposerTest {
 
     @Test
     fun sightCardComesAfterSong() {
-        val kinds = composeEar(fivePlan, sightLevel = 1).cards.map { it::class }
+        val kinds = composeEar(fivePlan, history = songTaught, sightLevel = 1).cards.map { it::class }
         assertEquals(
             listOf(
                 Card.ColdOpen::class,
@@ -681,7 +464,7 @@ class SessionComposerTest {
 
     @Test
     fun sharesWithAllFiveCards() {
-        val session = composeEar(fivePlan, sightLevel = 1)
+        val session = composeEar(fivePlan, history = songTaught, sightLevel = 1)
         // 20 minutes at 0.18 : 0.32 : 0.27 : 0.10 : 0.13 is 3.6 : 6.4 : 5.4 : 2.0 : 2.6; the two spare minutes go to
         // the largest remainders, the ear's (.6) and the review's (.6).
         assertEquals(
@@ -699,7 +482,7 @@ class SessionComposerTest {
 
     @Test
     fun missingSightShareRedistributes() {
-        val session = composeEar(fivePlan)
+        val session = composeEar(fivePlan, history = songTaught)
         assertEquals(0, session.sightMinutes)
         assertEquals(
             DailyBudget.MIN_20.minutes,

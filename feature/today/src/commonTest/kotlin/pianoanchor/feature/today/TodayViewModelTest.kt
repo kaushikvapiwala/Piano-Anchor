@@ -23,6 +23,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.EarSkills
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
@@ -48,6 +49,16 @@ class TodayViewModelTest : TodayViewModelFixture() {
             playedOn("2026-11-10", "tick-$i", Band.CLEAN, null, passage.id, pedalPresses = passage.pedal.size)
         }
 
+    /** A clean unaided wait-mode run of the first passage of each course skill up to finger-number tunes. */
+    private suspend fun teachUpToFingerNumberTunes() =
+        CourseProgress
+            .skills(Curriculum)
+            .takeWhile { it != Skills.BARS_AND_COUNTING }
+            .forEachIndexed { i, skill ->
+                val passage = Curriculum.passages.first { skill.id in it.skills }
+                playedOn("2026-11-09", "taught-$i", Band.CLEAN, null, passage.id, hour = "08")
+            }
+
     @Test
     fun cardsOpenPracticeWithPassageAndRung() =
         runTest(dispatcher) {
@@ -61,6 +72,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                 skillState(Skills.RH_C_POSITION.id, dueDay = LocalDate(2026, 12, 1), learned = true),
                 skillState(Skills.STEADY_BEAT.id, dueDay = LocalDate(2026, 12, 1), learned = true),
             )
+            teachUpToFingerNumberTunes()
             val march = checkNotNull(Curriculum.passage("builtin:middle-c-march"))
             playedOn("2026-11-10", tempoBpm = TempoRung.P60.bpm(march), band = Band.CLEAN)
             playedOn("2026-11-12", id = "other", passageId = "builtin:which-c-is-middle")
@@ -546,6 +558,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                 skillState(Skills.RH_C_POSITION.id, dueDay = LocalDate(2026, 12, 1), learned = true),
                 skillState(Skills.STEADY_BEAT.id, dueDay = LocalDate(2026, 12, 1), learned = true),
             )
+            teachUpToFingerNumberTunes()
             val first =
                 assertIs<Card.Song>(
                     assertNotNull(viewModel().state.value.session).cards.filterIsInstance<Card.Song>().single(),
