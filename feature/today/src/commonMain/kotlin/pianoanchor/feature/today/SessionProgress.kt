@@ -109,6 +109,7 @@ public class SessionProgress(
 /** What identifies a step across a recomposed session: its kind and passage, skill or nothing. */
 internal fun SessionStep.key(): String =
     when (val card = card) {
+        is Card.SkillCheck -> "check:${card.passage.id}"
         is Card.ColdOpen -> "cold:${card.passage.id}"
         is Card.Quizzes -> "quizzes"
         is Card.Lesson -> "lesson:${card.skill.id}"

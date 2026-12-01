@@ -1125,6 +1125,18 @@ public object Tunables {
      */
     public const val QUIZ_MAX_PER_DAY: Int = 3
 
+    /** Why: One retry before a fresh phrase. Source: Owner decision, 2026-11-30. */
+    public const val SKILL_CHECK_TAKES_PER_DAY: Int = 2
+
+    /** Why: Most level-three phrases contain a mid-bar rest entry. Source: Initial bound from the rest-check spec. */
+    public const val SKILL_CHECK_SEED_TRIES: Int = 8
+
+    /** Why: Four bars at 70% speed fit in one minute. Source: Initial estimate from the rest-check spec. */
+    public const val SKILL_CHECK_MINUTES: Int = 1
+
+    /** Why: This level introduces quarter rests and whole notes. Source: Owner decision, 2026-11-30. */
+    public const val SKILL_CHECK_REST_SIGHT_LEVEL: Int = 3
+
     /**
      * The click tempo, in beats per minute, of the review quizzes that use one (hold, clicks, beat-1 accent).
      *

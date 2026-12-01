@@ -160,7 +160,7 @@ internal fun keySignaturePositions(
 }
 
 /**
- * Lays [passage] out on a staff [widthDp] wide. x is linear in ticks from just after the time signature to the
+ * Lays [passage] out on a staff [widthDp] wide. x is linear in written ticks from just after the time signature to the
  * final bar at the last note's end, except that every stretch between two steps (and the last one, to the final bar)
  * is at least [MIN_GAP_DP]; the other stretches share what is left in proportion to their ticks. If even the
  * minimum gaps don't fit, every stretch gets the same width (long passages wait for scrolling).
@@ -181,19 +181,22 @@ internal fun staffLayout(
     val keyWidth = abs(passage.keySignature.sharps) * KEY_SHARP_WIDTH_DP
     val origin = CLEF_AREA_DP + keyWidth + TIME_SIGNATURE_AREA_DP + LEAD_DP
     val events = (steps.map { it.onsetTicks } + engraved.rests.map { it.onsetTicks }).distinct().sorted()
-    val ticks = (listOf(0) + events + endTicks).distinct()
+    val startTicks = engraved.bars.first().startTicks
+    val ticks = (listOf(startTicks) + events + endTicks).distinct()
     val available = (widthDp - END_MARGIN_DP - origin).coerceAtLeast(0f)
     val widths = stretchWidths(ticks.zipWithNext { a, b -> b - a }, available)
     val breakX = widths.runningFold(origin) { x, width -> x + width }
 
     fun x(tick: Int): Float {
-        val i = (ticks.indexOfLast { it <= tick }).coerceAtMost(widths.lastIndex)
-        return breakX[i] + widths[i] * (tick - ticks[i]) / (ticks[i + 1] - ticks[i])
+        val writtenTick = tick.coerceAtLeast(startTicks)
+        val i = (ticks.indexOfLast { it <= writtenTick }).coerceAtMost(widths.lastIndex)
+        return breakX[i] + widths[i] * (writtenTick - ticks[i]) / (ticks[i + 1] - ticks[i])
     }
     val noteX = steps.map { x(it.onsetTicks) }
     val eventX = events.map { x(it) }
     val barLineX =
-        (barTicks until endTicks step barTicks).map { tick ->
+        engraved.bars.drop(1).map { bar ->
+            val tick = bar.startTicks
             val starting = events.indexOf(tick)
             if (starting < 0) {
                 x(tick)

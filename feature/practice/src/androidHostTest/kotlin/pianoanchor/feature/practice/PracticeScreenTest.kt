@@ -172,6 +172,47 @@ class PracticeScreenTest {
         }
 
     @Test
+    fun tapCueAndSlipsShowTheirActionsAndCallbacks() =
+        runComposeUiTest {
+            var taps = 0
+            var skips = 0
+            var state by mutableStateOf(
+                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, tap = TapPhase.Cue),
+            )
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(
+                        state,
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        onStartTap = { taps++ },
+                        onSkipTap = { skips++ },
+                    )
+                }
+            }
+
+            onNodeWithText("Tap the rhythm on any key").assertIsDisplayed()
+            onNodeWithText("Tap").performClick()
+            onNodeWithText("Skip").performClick()
+            assertEquals(1, taps)
+            assertEquals(1, skips)
+
+            state =
+                state.copy(
+                    phase = RunPhase.FINISHED,
+                    tap = TapPhase.Slips(firstTimingOff = TapTimingOff(0, 180), missed = 1),
+                )
+            onNodeWithText("Note 1 late (180 ms), 1 missed onset").assertIsDisplayed()
+            onNodeWithText("Tap again").performClick()
+            onNodeWithText("Play anyway").performClick()
+            assertEquals(2, taps)
+            assertEquals(2, skips)
+        }
+
+    @Test
     fun tappingModeSegmentsSelectsTheMode() =
         runComposeUiTest {
             val picked = mutableListOf<RunMode>()

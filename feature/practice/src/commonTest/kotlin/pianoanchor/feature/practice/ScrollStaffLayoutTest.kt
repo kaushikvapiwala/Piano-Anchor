@@ -38,6 +38,17 @@ class ScrollStaffLayoutTest {
     ) = assertTrue(abs(expected - actual) < TOLERANCE, "expected $expected, was $actual")
 
     @Test
+    fun `a pickup uses the padded timebase and ends at the first bar line`() {
+        val music = passage(3 * Q, 4 * Q, 5 * Q, 6 * Q, 7 * Q).copy(pickupTicks = Q)
+        val layout = scrollStaffLayout(music, quarterBpm = 60, viewWidthDp = VIEW)
+        val onset = 3.0 * Q
+
+        assertTrue(layout.barLineX.single() in layout.noteX[0]..layout.noteX[1])
+        assertNear(layout.noteX.first(), layout.x(onset))
+        assertNear(layout.lineX, layout.noteX.first() - layout.scrollDp(StaffPosition.Timed(onset)))
+    }
+
+    @Test
     fun `x is linear in ticks from the start`() {
         val layout = scrollStaffLayout(passage(0, Q, 3 * Q), quarterBpm = 60, viewWidthDp = VIEW)
 

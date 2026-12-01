@@ -81,6 +81,19 @@ private val CELLS_LEVEL_3 =
             listOf(HALF, QUARTER, -QUARTER),
         )
 
+/** Level 3 values with additional quarter rests before another note in the same bar. */
+private val REST_CHECK_CELLS =
+    CELLS_LEVEL_3 +
+        listOf(
+            listOf(-QUARTER, QUARTER, QUARTER, QUARTER),
+            listOf(QUARTER, -QUARTER, QUARTER, QUARTER),
+            listOf(QUARTER, QUARTER, -QUARTER, QUARTER),
+            listOf(-QUARTER, HALF, QUARTER),
+            listOf(-QUARTER, QUARTER, HALF),
+            listOf(HALF, -QUARTER, QUARTER),
+            listOf(QUARTER, -QUARTER, HALF),
+        )
+
 /** Level 9 adds beamed eighth pairs, each pair filling one beat. */
 private val CELLS_LEVEL_9 =
     CELLS_LEVEL_3 +
@@ -142,17 +155,16 @@ private fun cells(level: Int) =
 
 /** Fills each bar from a rhythm cell; the last bar takes one with no rest whose last note is its longest. */
 private fun slots(
-    level: Int,
     barTicks: Int,
     random: Random,
+    rhythmCells: List<List<Int>>,
 ): List<Slot> =
     (0 until Tunables.SIGHT_BARS).flatMap { bar ->
-        val all = cells(level)
         val pool =
             if (bar == Tunables.SIGHT_BARS - 1) {
-                all.filter { cell -> cell.none { it < 0 } && cell.last() == cell.max() }
+                rhythmCells.filter { cell -> cell.none { it < 0 } && cell.last() == cell.max() }
             } else {
-                all
+                rhythmCells
             }
         var onset = bar * barTicks
         pool
@@ -169,7 +181,7 @@ private fun slots(
 private fun scaleRun(seed: Long): Passage {
     val random = Random(seed)
     // Level 14 uses level 1's rhythm cells: quarters and halves, no rests.
-    val slots = slots(1, FOUR_FOUR.barTicks, random)
+    val slots = slots(FOUR_FOUR.barTicks, random, CELLS_LEVEL_1)
     val indices = scaleWalk(slots.size, random)
     return Passage(
         id = SightReadingGenerator.idOf(SCALE_LEVEL, seed),
@@ -233,15 +245,19 @@ public object SightReadingGenerator {
         }
     }
 
+    /** Level-three material with an expanded pool of quarter-rest rhythm cells. */
+    internal fun restCheck(seed: Long): Passage = drawn(Tunables.SKILL_CHECK_REST_SIGHT_LEVEL, seed, REST_CHECK_CELLS)
+
     /** Levels 1 to 12: a walk along a hand position (or two) with the chords and rhythm cells of the level. */
     private fun drawn(
         level: Int,
         seed: Long,
+        rhythmCells: List<List<Int>> = cells(level),
     ): Passage {
         val random = Random(seed)
         val signature = if (level == THREE_FOUR_LEVEL) THREE_FOUR else FOUR_FOUR
         val held = heldNotes(level, random)
-        val slots = slots(level, signature.barTicks, random)
+        val slots = slots(signature.barTicks, random, rhythmCells)
         val chordClasses =
             when (level) {
                 CHORD_LEVEL -> held.map { chord -> chord.map { it % OCTAVE }.toSet() }

@@ -83,7 +83,8 @@ internal fun scrollStaffLayout(
         dpPerTick = dpPerTick,
         noteX = noteX,
         barLineX =
-            (barTicks until endTicks step barTicks).map { tick ->
+            engraved.bars.drop(1).map { bar ->
+                val tick = bar.startTicks
                 if (tick in events) x(tick) - BAR_LINE_LEAD_DP else x(tick)
             },
         finalBarX = x(endTicks),

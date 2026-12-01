@@ -76,6 +76,9 @@ Rules:
   is not part of passing.
 - **Transferred:** a separate course mark for demonstrating a passed skill in unfamiliar music on a later learner day.
   The learner earns it with a clean, timed full check without hints, on the first learner day they play that phrase.
+  The rest check becomes due the day after the concept passes. It offers up to two takes of a fresh phrase per
+  learner day until the skill is transferred. Feedback names the first early, late, or missed entry after a rest
+  and the bar where it happened.
 - **Memorised:** Songs adds this badge when a clean run without hints in Memory mode comes on a later learner day than
   the first clean run with the notes. This badge belongs to the piece.
 - **Review:** learned concepts come back as 10–20 s quizzes checked by the piano ("play all the Fs", "a skip up from
@@ -207,9 +210,8 @@ uses the pedal as music (the pedal, pedal changes, the song) turns off the pedal
 
 Passages: Joined steps (4/4), Ringing chords (the pedal rings through the rest bars), Pedal changes (one pedal span per
 bar) and Amazing Grace (3/4, 72 BPM, public domain: the hymn tune "New Britain", printed 1829, words by John Newton,
-1779; this simplified melody and the left-hand chords are our own arrangement). Amazing Grace starts with a bar of a
-half rest and the pickup quarter (pickup bars are not supported), so that bar has no left hand and no pedal; the pedal
-changes once in each of the 14 bars after it. Where the right hand's G3 would repeat the C chord's G, the chord is
+1779; this simplified melody and the left-hand chords are our own arrangement). Amazing Grace starts with a pickup quarter.
+The left hand and pedal enter at the first full bar, and the pedal changes once in each of the 14 full bars. Where the right hand's G3 would repeat the C chord's G, the chord is
 played in second inversion (G2 C3 E3). The sight-reading staircase gains level 13 (`docs/algorithms/sight-reading.md`)
 and the placement test a seventh piece, Amazing Grace (`docs/algorithms/learner-model.md`). Scales and thumb-under are
 Unit 7.

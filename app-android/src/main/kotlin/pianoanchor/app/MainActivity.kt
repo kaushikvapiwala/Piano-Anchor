@@ -621,6 +621,8 @@ private fun PracticeRoute(
         onStartPreparedRun = viewModel::startPreparedRun,
         onSlowerLoop = viewModel::slowerLoop,
         onFinishForNow = viewModel::finishForNow,
+        onStartTap = viewModel::startTap,
+        onSkipTap = viewModel::skipTap,
         preparedPedalHint = preparedPedalHint,
     )
 }

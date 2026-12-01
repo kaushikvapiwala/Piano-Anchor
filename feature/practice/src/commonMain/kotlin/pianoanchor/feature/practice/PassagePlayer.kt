@@ -57,5 +57,22 @@ internal fun Passage.tones(): List<Tone> =
         }
     }
 
+/**
+ * The passage's rhythm as tones at [bpm] quarter notes per minute on a single pitch ([TAP_DEMO_PITCH]): each step
+ * starts at its onset and lasts half of its shortest note length (clamped to at least 1 ms) so repeated notes sound
+ * distinct.
+ */
+internal fun Passage.rhythmTones(bpm: Int): List<Tone> =
+    steps.map { step ->
+        val lengthTicks = step.notes.minOf { it.lengthTicks }
+        Tone(
+            TAP_DEMO_PITCH,
+            step.onsetTicks.toMillis(bpm),
+            maxOf(1L, lengthTicks.toMillis(bpm) / 2),
+        )
+    }
+
+private val TAP_DEMO_PITCH = pianoanchor.core.model.MidiNote(60)
+
 /** Ticks as milliseconds at [bpm] quarter notes a minute. */
 internal fun Int.toMillis(bpm: Int): Long = this * MILLIS_PER_MINUTE / (TICKS_PER_QUARTER.toLong() * bpm)
