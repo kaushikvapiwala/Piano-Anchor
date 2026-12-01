@@ -31,6 +31,12 @@ private val MIDDLE_C_POSITION_RUN = listOf(53, 55, 57, 59, 60, 62, 64, 65, 67)
 private val SHIFT_RUN = listOf(60, 64, 67, 67, 71, 74)
 private const val C6 = 84 // two ledger lines above the treble staff
 private const val C2 = 36 // two ledger lines below the bass staff
+
+/** The C chord in first inversion below middle C: E3 G3 C4. */
+private val C_FIRST_INVERSION = setOf(52, 55, 60)
+
+/** C3 G3 E3 G3: the C chord broken low, high, middle, high. */
+private val BROKEN_C = listOf(48, 55, 52, 55)
 private val C_CHORD_KEYS = setOf(48, 52, 55)
 private val F_CHORD_KEYS = setOf(45, 48, 53)
 private val G_CHORD_KEYS = setOf(47, 50, 55)
@@ -40,7 +46,7 @@ private const val DOTTED_QUARTER = QUARTER + EIGHTH
 private const val HALF = 2 * QUARTER
 
 /**
- * The Try check of each of the 47 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 51 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -100,6 +106,10 @@ internal object TryChecks {
             Skills.HIGH_LEDGER_NOTES.id to TryCheck.PlayKey(C6, lit = false),
             Skills.LOW_LEDGER_NOTES.id to TryCheck.PlayKey(C2, lit = false),
             Skills.SHIFT_SONG.id to passage(Skills.SHIFT_SONG),
+            Skills.INVERSIONS.id to TryCheck.Chord(C_FIRST_INVERSION),
+            Skills.BROKEN_CHORDS.id to TryCheck.EvenSequence(BROKEN_C, BEATS_PER_MINUTE),
+            Skills.WALTZ_BASS.id to passage(Skills.WALTZ_BASS),
+            Skills.WALTZ_SONG.id to passage(Skills.WALTZ_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =

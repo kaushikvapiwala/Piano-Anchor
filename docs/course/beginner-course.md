@@ -284,16 +284,21 @@ melody "Ah ! vous dirai-je, maman", printed in 1761, with Jane Taylor's words of
 left-hand chords are our own arrangement). Twinkle also carries the shifting skill, so playing it can pass that concept
 as Amazing Grace does for legato. Out of scope here: sight-reading level 15 and a placement piece (issue 422).
 
-### Unit 9: Broken chords and inversions (harmony; draft until its grill, issue 421)
-| # | Concept | What it is |
-|---|---|---|
-| 48 | Inversions | The C chord in root, first and second inversion; why the hand stays close. |
-| 49 | Broken chords | A chord played one note at a time, low-high-middle-high. |
-| 50 | Waltz bass | A root on beat 1 and the chord on 2 and 3, in 3/4. |
-| 51 | A song with a waltz bass | Daisy Bell (Harry Dacre, 1892) in G. |
+### Unit 9: Broken chords and inversions (harmony)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 48 | Inversions | Choosing the stack that is closest lets the hand change chords without jumping. | The C chord in first inversion (E3 G3 C4) together. |
+| 49 | Broken chords | A broken chord keeps the sound moving where a held chord would stand still. | C3 G3 E3 G3 evenly at 60 BPM. |
+| 50 | Waltz bass | It gives three-beat music its swing: a deep ONE and two light answers. | Waltz in the bass, played in Use (no separate Try). |
+| 51 | A song with a waltz bass | It puts the waltz bass under a tune the learner may know. | Daisy Bell, played in Use (no separate Try). |
 
-Prerequisites: inversions need the C, G and F chords and middle C position; broken chords need inversions; waltz bass
-needs broken chords and 3/4; the song needs waltz bass.
+Prerequisites: inversions need the G and F chords and the song with a shift; broken chords need inversions; the waltz
+bass needs broken chords and 3/4; the song needs the waltz bass and the G and D7 chords.
+
+Passages: Three ways to stack C, Broken C, F and G (4/4, 60 BPM) and Waltz in the bass (3/4, 72 BPM), all original
+exercises, and Daisy Bell (3/4, 88 BPM, key of G, public domain: words and music by Harry Dacre, published 1892, and
+Dacre died in 1922; the first two phrases plus a closing phrase of our own, and the waltz bass on G, C and D7, are our
+own arrangement). Out of scope here: a sight-reading level and a placement piece for Unit 9.
 
 ### Unit 10: Pickups and 6/8 (reading; draft until its grill, issue 425)
 | # | Concept | What it is |

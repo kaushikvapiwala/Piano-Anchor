@@ -182,6 +182,19 @@ public object Skills {
     public val SHIFT_SONG: Skill =
         Skill("shift-song", "A song with a shift", setOf(HAND_SHIFT.id, MELODY_AND_CHORDS.id))
 
+    /** The same three chord notes stacked three ways: root position, first and second inversion. */
+    public val INVERSIONS: Skill = Skill("inversions", "Inversions", setOf(G_AND_F_CHORDS.id, SHIFT_SONG.id))
+
+    /** A chord played one note at a time: low, high, middle, high. */
+    public val BROKEN_CHORDS: Skill = Skill("broken-chords", "Broken chords", setOf(INVERSIONS.id))
+
+    /** In 3/4, the chord's root on beat 1 and the rest of the chord on beats 2 and 3. */
+    public val WALTZ_BASS: Skill = Skill("waltz-bass", "Waltz bass", setOf(BROKEN_CHORDS.id, THREE_FOUR_TIME.id))
+
+    /** Playing Daisy Bell over a waltz bass in G. */
+    public val WALTZ_SONG: Skill =
+        Skill("waltz-song", "A song with a waltz bass", setOf(WALTZ_BASS.id, G_AND_D7_CHORDS.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(
