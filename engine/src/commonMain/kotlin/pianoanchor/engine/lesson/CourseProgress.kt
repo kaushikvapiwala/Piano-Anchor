@@ -2,6 +2,7 @@ package pianoanchor.engine.lesson
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.Review
 import pianoanchor.core.model.Skill
@@ -27,19 +28,22 @@ public object CourseProgress {
 
     /**
      * Course skills (Track.CORE, map order) *passed*: a clean wait-mode run with no hint shown
-     * ([PassageHistory.cleanUnaidedWait]) of any of their passages, by passage id in [history], and every course skill
-     * in [placed] (the onboarding's placement test): a placed learner starts at the first concept after them. A clean
-     * run with a hint, or a clean timed run alone, doesn't pass.
+     * ([PassageHistory.firstCleanUnaidedWait]) of any of their passages, by passage id in [history], and every course
+     * skill in [placed] (the onboarding's placement test): a placed learner starts at the first concept after them.
+     * A clean run with a hint, or a clean timed run alone, doesn't pass. A concept that uses the pedal as music
+     * passes only on a run with at least as many pedal presses as the passage has pedal marks (`PedalGate`,
+     * [PassageHistory.firstCleanUnaidedPedalWait]).
      */
     public fun passed(
         curriculum: Curriculum,
         history: Map<String, PassageHistory>,
         placed: Set<String> = emptySet(),
     ): Set<String> {
-        val passed =
-            curriculum.passages.filter { history[it.id]?.cleanUnaidedWait == true }.flatMapTo(
-                HashSet(),
-            ) { it.skills }
+        val passed = HashSet<String>()
+        for (passage in curriculum.passages) {
+            val past = history[passage.id] ?: continue
+            passage.skills.filterTo(passed) { past.firstPassingRun(curriculum, passage, it) != null }
+        }
         return skills(curriculum).map { it.id }.filterTo(LinkedHashSet()) { it in passed || it in placed }
     }
 
@@ -54,8 +58,11 @@ public object CourseProgress {
     ): Map<String, LocalDate> {
         val first = HashMap<String, Instant>()
         for (passage in curriculum.passages) {
-            val at = history[passage.id]?.firstCleanUnaidedWait ?: continue
-            for (skill in passage.skills) first.merge(skill, at) { a, b -> minOf(a, b) }
+            val past = history[passage.id] ?: continue
+            for (skill in passage.skills) {
+                val at = past.firstPassingRun(curriculum, passage, skill) ?: continue
+                first.merge(skill, at) { a, b -> minOf(a, b) }
+            }
         }
         return skills(curriculum)
             .mapNotNull { skill ->
@@ -79,6 +86,22 @@ public object CourseProgress {
             id in placed || passed[id]?.let { day -> recalled.any { it.skillId == id && it.day > day } } == true
         }
     }
+
+    /**
+     * The first clean unaided wait-mode run of [passage] that passes [skill]: for a concept that uses the pedal as
+     * music (`Curriculum.pedalIsMusic`) on a passage with pedal marks, one with at least as many pedal presses as the
+     * passage has marks (`PedalGate`); otherwise any.
+     */
+    private fun PassageHistory.firstPassingRun(
+        curriculum: Curriculum,
+        passage: Passage,
+        skill: String,
+    ): Instant? =
+        if (PedalGate.minPresses(curriculum, passage, skill) > 0) {
+            firstCleanUnaidedPedalWait
+        } else {
+            firstCleanUnaidedWait
+        }
 
     /**
      * The first course skill in map order not in [passed]; null when all are. On a piano without a sustain pedal

@@ -57,6 +57,7 @@ abstract class AttemptRepositoryPortContractTest {
         spot: BarRange? = null,
         durationNanos: Long = 3_000,
         events: List<MatchEvent> = this.events,
+        pedalPresses: Int = 0,
     ) = Attempt(
         id = id,
         passageId = passageId,
@@ -76,6 +77,7 @@ abstract class AttemptRepositoryPortContractTest {
         hintShown = hintShown,
         mode = mode,
         spot = spot,
+        pedalPresses = pedalPresses,
     )
 
     private suspend fun AttemptRepositoryPort.countBefore(
@@ -96,6 +98,15 @@ abstract class AttemptRepositoryPortContractTest {
             val attempt = attempt("a-1", startedAtSeconds = 1_000)
             repository.save(attempt)
             assertEquals(attempt, repository.get("a-1"))
+        }
+
+    @Test
+    fun pedalPressesRoundTrip() =
+        runTest {
+            val repository = createSubject()
+            val pressed = attempt("a-1", startedAtSeconds = 1_000, pedalPresses = PRESSES)
+            repository.save(pressed)
+            assertEquals(pressed, repository.get("a-1"))
         }
 
     @Test
@@ -182,6 +193,31 @@ abstract class AttemptRepositoryPortContractTest {
             repository.save(attempt("a-1", startedAtSeconds = 1_000))
             repository.save(attempt("a-2", startedAtSeconds = 2_000, spot = BarRange(1, 2)))
             assertEquals(Instant.fromEpochSeconds(2_000), repository.lastPlayed("c-d-e"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds and press counts of the scenario.
+    @Test
+    fun firstCleanUnaidedWaitRunWithMinPresses() =
+        runTest {
+            val repository = createSubject()
+            repository.save(attempt("a-1", startedAtSeconds = 1_000, band = Band.CLEAN, hintShown = false))
+            repository.save(
+                attempt("a-2", startedAtSeconds = 2_000, band = Band.CLEAN, hintShown = false, pedalPresses = 3),
+            )
+            assertEquals(Instant.fromEpochSeconds(2_000), repository.firstCleanUnaidedWaitRun("c-d-e", 2))
+            assertEquals(Instant.fromEpochSeconds(1_000), repository.firstCleanUnaidedWaitRun("c-d-e", 0))
+            assertEquals(Instant.fromEpochSeconds(1_000), repository.firstCleanUnaidedWaitRun("c-d-e"))
+        }
+
+    @Suppress("MagicNumber") // Epoch seconds and press counts of the scenario.
+    @Test
+    fun noRunWithEnoughPressesIsNull() =
+        runTest {
+            val repository = createSubject()
+            repository.save(
+                attempt("a-1", startedAtSeconds = 1_000, band = Band.CLEAN, hintShown = false, pedalPresses = 1),
+            )
+            assertNull(repository.firstCleanUnaidedWaitRun("c-d-e", 2))
         }
 
     @Suppress("MagicNumber") // Epoch seconds and calendar dates of the scenario.
@@ -723,3 +759,5 @@ private const val TEMPO_C = 68
 private const val TEMPO_D = 80
 private const val TEMPO_E = 64
 private const val SECONDS_APART = 1_000L
+
+private const val PRESSES = 3

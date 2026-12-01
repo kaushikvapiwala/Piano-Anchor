@@ -89,6 +89,9 @@ internal class GuidedRunStart(
         keyTap = startKey.value?.let(::StartKeyTap)
     }
 
+    /** Whether the sustain pedal is down as far as the runs have seen. */
+    val sustainDown: Boolean get() = sustainHeld
+
     fun trackSustain(event: MidiEvent) {
         if (event !is ControlChange || event.controller != SUSTAIN_CONTROLLER) return
         when {

@@ -4,7 +4,7 @@
 -- spot_first_bar and spot_last_bar are the bar range of a spot loop, both null for a full run. profile_id is the learner
 -- (profile.id) the attempt belongs to: every query below reads only the active profile's attempts, and the insert writes
 -- the active one. The default 'me' is the id the migration gave the profile that owned every earlier attempt (SQLite
--- needs a default to add the column); no insert relies on it.
+-- needs a default to add the column); no insert relies on it. pedal_presses counts the run's sustain-pedal presses.
 CREATE TABLE attempt (
     id TEXT NOT NULL PRIMARY KEY,
     passage_id TEXT NOT NULL,
@@ -23,7 +23,8 @@ CREATE TABLE attempt (
     mode TEXT NOT NULL DEFAULT 'PRACTICE',
     spot_first_bar INTEGER,
     spot_last_bar INTEGER,
-    profile_id TEXT NOT NULL DEFAULT 'me'
+    profile_id TEXT NOT NULL DEFAULT 'me',
+    pedal_presses INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX attempt_passage_started ON attempt(passage_id, started_at_ms DESC);
@@ -62,9 +63,9 @@ insertAttempt:
 INSERT INTO attempt(
     id, passage_id, device_id, started_at_ms, duration_nanos, step_count, wrong_notes, incomplete_chords, accuracy, band,
     tempo_bpm, latency_offset_nanos, hint_level, hint_shown, mode,
-    spot_first_bar, spot_last_bar, profile_id
+    spot_first_bar, spot_last_bar, profile_id, pedal_presses
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM profile WHERE active = 1));
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM profile WHERE active = 1), ?);
 
 insertNote:
 INSERT INTO attempt_note(attempt_id, seq, pitch, velocity, down_nanos, up_nanos, sounding_end_nanos)
@@ -123,10 +124,11 @@ SELECT COUNT(*) FROM attempt WHERE passage_id = ? AND band = 'CLEAN' AND tempo_b
   AND mode NOT IN ('TAP', 'TAP_HOLD')
   AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
--- The earliest start of a CLEAN wait-mode run that showed no hint (the run that passes a lesson's concept).
+-- The earliest start of a CLEAN wait-mode run that showed no hint (the run that passes a lesson's concept) with at
+-- least the given number of pedal presses.
 selectFirstCleanUnaidedWaitStart:
 SELECT MIN(started_at_ms) FROM attempt
-WHERE passage_id = ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND mode NOT IN ('MEMORY', 'TAP', 'TAP_HOLD') AND profile_id = (SELECT id FROM profile WHERE active = 1);
+WHERE passage_id = ? AND pedal_presses >= ? AND band = 'CLEAN' AND tempo_bpm IS NULL AND spot_first_bar IS NULL AND hint_shown = 0 AND mode NOT IN ('MEMORY', 'TAP', 'TAP_HOLD') AND profile_id = (SELECT id FROM profile WHERE active = 1);
 
 -- Summaries of the attempts whose passage id starts with :prefix, as a range (:prefix <= id < :upper, :upper being the
 -- prefix with its last character incremented) that the attempt_passage_started index serves. No LIKE: % and _ stay literal.
@@ -183,9 +185,9 @@ insertAttemptFor:
 INSERT INTO attempt(
     id, passage_id, device_id, started_at_ms, duration_nanos, step_count, wrong_notes, incomplete_chords, accuracy, band,
     tempo_bpm, latency_offset_nanos, hint_level, hint_shown, mode,
-    spot_first_bar, spot_last_bar, profile_id
+    spot_first_bar, spot_last_bar, profile_id, pedal_presses
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteAllNotes:
 DELETE FROM attempt_note;

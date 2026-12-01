@@ -62,10 +62,15 @@ public interface AttemptRepositoryPort {
     /**
      * When the earliest wait-mode attempt (no tempo) of [passageId] whose band is CLEAN and that showed no hint
      * ([pianoanchor.core.model.Attempt.hintShown] false) started, spot-loop attempts excluded; null when there is none.
+     * Only attempts that recorded at least [minPedalPresses] sustain-pedal presses
+     * ([pianoanchor.core.model.Attempt.pedalPresses]) count; 0 (the default) means any.
      * Adapters that store [pianoanchor.core.model.Attempt.startedAt] coarser answer at that precision. Throws
      * [StorageUnavailableException] when the store can't be read or written.
      */
-    public suspend fun firstCleanUnaidedWaitRun(passageId: String): Instant?
+    public suspend fun firstCleanUnaidedWaitRun(
+        passageId: String,
+        minPedalPresses: Int = 0,
+    ): Instant?
 
     /**
      * When [passageId]'s earliest CLEAN full run outside Memory started, or null when none.

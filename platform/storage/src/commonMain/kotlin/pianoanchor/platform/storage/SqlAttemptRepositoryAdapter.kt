@@ -78,6 +78,7 @@ public class SqlAttemptRepositoryAdapter(
                         mode = attempt.mode.name,
                         spot_first_bar = attempt.spot?.first?.toLong(),
                         spot_last_bar = attempt.spot?.last?.toLong(),
+                        pedal_presses = attempt.pedalPresses.toLong(),
                     )
                     queries.insertChildren(attempt)
                 }
@@ -132,11 +133,14 @@ public class SqlAttemptRepositoryAdapter(
             storage("hasCleanWaitRun") { queries.countCleanWaitRuns(passageId).executeAsOne() > 0 }
         }
 
-    override suspend fun firstCleanUnaidedWaitRun(passageId: String): Instant? =
+    override suspend fun firstCleanUnaidedWaitRun(
+        passageId: String,
+        minPedalPresses: Int,
+    ): Instant? =
         withContext(dispatcher) {
             storage("firstCleanUnaidedWaitRun") {
                 queries
-                    .selectFirstCleanUnaidedWaitStart(passageId)
+                    .selectFirstCleanUnaidedWaitStart(passageId, minPedalPresses.toLong())
                     .executeAsOne()
                     .MIN
                     ?.let(Instant::fromEpochMilliseconds)
@@ -364,6 +368,7 @@ internal fun AttemptQueries.toAttempt(row: AttemptRow) =
         hintShown = row.hint_shown != 0L,
         mode = RunMode.valueOf(row.mode),
         spot = row.spot_last_bar?.let { last -> row.spot_first_bar?.let { BarRange(it.toInt(), last.toInt()) } },
+        pedalPresses = row.pedal_presses.toInt(),
     )
 
 /** Writes the events and played notes of [attempt], whose own row is already there. */

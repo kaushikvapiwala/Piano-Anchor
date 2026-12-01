@@ -78,12 +78,16 @@ class FakeAttemptRepository : AttemptRepositoryPort {
         }
     }
 
-    override suspend fun firstCleanUnaidedWaitRun(passageId: String): Instant? {
+    override suspend fun firstCleanUnaidedWaitRun(
+        passageId: String,
+        minPedalPresses: Int,
+    ): Instant? {
         failIfFailing("firstCleanUnaidedWaitRun")
         return attempts.value.values
             .filter {
                 it.passageId == passageId && it.band == Band.CLEAN && it.tempoBpm == null && it.spot == null &&
-                    !it.hintShown && it.mode != RunMode.MEMORY && it.mode !in TAP_MODES
+                    !it.hintShown && it.mode != RunMode.MEMORY && it.mode !in TAP_MODES &&
+                    it.pedalPresses >= minPedalPresses
             }.minOfOrNull { it.startedAt }
     }
 

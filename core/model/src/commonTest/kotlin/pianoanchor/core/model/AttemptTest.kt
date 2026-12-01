@@ -23,6 +23,7 @@ class AttemptTest {
         tempoBpm: Int? = null,
         mode: RunMode = RunMode.PRACTICE,
         hintShown: Boolean = true,
+        pedalPresses: Int = 0,
     ) = Attempt(
         id,
         passageId,
@@ -39,6 +40,7 @@ class AttemptTest {
         emptyList(),
         hintShown = hintShown,
         mode = mode,
+        pedalPresses = pedalPresses,
     )
 
     @Test
@@ -62,6 +64,12 @@ class AttemptTest {
         assertFalse(attempt(mode = RunMode.PERFORM, hintShown = true).unaided)
         assertFalse(attempt(mode = RunMode.PRACTICE, hintShown = false).unaided)
         assertFalse(attempt().unaided)
+    }
+
+    @Test
+    fun aNegativePedalPressCountThrows() {
+        assertFailsWith<IllegalArgumentException> { attempt(pedalPresses = -1) }
+        assertEquals(0, attempt().pedalPresses)
     }
 
     @Test
