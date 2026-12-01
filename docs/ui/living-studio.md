@@ -753,3 +753,6 @@ scrolling columns beside it.
   timing miss, Day 1 to today"; read aloud as "Typical timing miss: 140 milliseconds on Day 1, 35 today." Hidden when
   either take has no value (a wait-mode take, or no exact-pitch note).
 Playing one take stops the other; leaving the tab stops playback. Goldens: `feature/progress/screenshots/`.
+
+The **Start key** is off by default. In Settings, tap **Set** and press a key on the selected piano. The row names the
+saved note and octave. **Off** clears it.

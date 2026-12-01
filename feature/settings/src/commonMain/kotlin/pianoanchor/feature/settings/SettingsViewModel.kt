@@ -7,12 +7,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import pianoanchor.core.model.DailyBudget
 import pianoanchor.core.model.GoogleAccount
+import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.NoteNames
+import pianoanchor.core.model.NoteOn
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.SignInResult
 import pianoanchor.core.model.StorageUnavailableException
@@ -22,8 +29,11 @@ import pianoanchor.core.model.SyncUnavailableException
 import pianoanchor.core.model.WEEKLY_GOAL_DAYS_RANGE
 import pianoanchor.core.model.toProfileName
 import pianoanchor.core.ports.AccountPort
+import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
+import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.ready
 import pianoanchor.engine.sync.FirstSyncPlan
 import pianoanchor.engine.sync.SyncUseCase
 
@@ -40,11 +50,14 @@ public class SettingsViewModel(
     private val profiles: ProfileRepositoryPort,
     private val account: AccountPort,
     private val sync: SyncUseCase,
+    private val input: MidiInputPort,
+    private val autoConnect: PianoAutoConnect,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsState(sync = SyncState(available = account.available)))
     public val state: StateFlow<SettingsState> = mutableState.asStateFlow()
 
     private var collector: Job = follow()
+    private var startKeyCapture: Job? = null
 
     init {
         viewModelScope.launch {
@@ -96,6 +109,42 @@ public class SettingsViewModel(
 
     /** Turns the sustain-pedal tap as "continue" on or off. */
     public fun setPedalControlOn(on: Boolean): Unit = change { it.copy(pedalControlOn = on) }
+
+    /** Captures the first pressed note from the selected piano. */
+    public fun captureStartKey() {
+        if (startKeyCapture?.isActive == true) return
+        val device = autoConnect.state.value.ready
+        mutableState.update { it.copy(startKeyNeedsPiano = device == null) }
+        if (device == null) return
+        startKeyCapture =
+            viewModelScope.launch {
+                mutableState.update { it.copy(capturingStartKey = true) }
+                try {
+                    val note =
+                        merge(
+                            input.events(device).filterIsInstance<NoteOn>().map { it.note.number },
+                            autoConnect.state.filter { it.ready != device }.map { null },
+                        ).first()
+                    if (note != null && autoConnect.state.value.ready == device) save { it.copy(startKey = note) }
+                } catch (_: MidiDeviceUnavailableException) {
+                    // The piano left while the reader was opening.
+                } finally {
+                    mutableState.update { it.copy(capturingStartKey = false) }
+                }
+            }
+    }
+
+    /** Closes the capture reader without changing the assignment. */
+    public fun cancelStartKey() {
+        startKeyCapture?.cancel()
+        mutableState.update { it.copy(startKeyNeedsPiano = false) }
+    }
+
+    /** Turns the Start key off. */
+    public fun clearStartKey() {
+        cancelStartKey()
+        change { it.copy(startKey = null) }
+    }
 
     /** Sets whether the key strips write note names on the keys; applies from the next screen open. */
     public fun setNoteNames(noteNames: NoteNames): Unit = change { it.copy(noteNames = noteNames) }
@@ -282,15 +331,17 @@ public class SettingsViewModel(
     }
 
     private fun change(transform: (Settings) -> Settings) {
-        viewModelScope.launch {
-            try {
-                repository.update(transform)
-                mutableState.update { it.copy(storageFailed = false) }
-                // A failed read ended the collector: the store works again, so follow it again.
-                if (!collector.isActive) collector = follow()
-            } catch (_: StorageUnavailableException) {
-                mutableState.update { it.copy(storageFailed = true) }
-            }
+        viewModelScope.launch { save(transform) }
+    }
+
+    private suspend fun save(transform: (Settings) -> Settings) {
+        try {
+            repository.update(transform)
+            mutableState.update { it.copy(storageFailed = false) }
+            // A failed read ended the collector: the store works again, so follow it again.
+            if (!collector.isActive) collector = follow()
+        } catch (_: StorageUnavailableException) {
+            mutableState.update { it.copy(storageFailed = true) }
         }
     }
 }

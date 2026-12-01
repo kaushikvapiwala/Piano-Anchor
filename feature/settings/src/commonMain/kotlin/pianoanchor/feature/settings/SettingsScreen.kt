@@ -145,6 +145,8 @@ public fun SettingsScreen(
                         actions.onPedalControlOn,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    StartKeyRow(state, actions)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NoteNamesRows(state.settings.noteNames, actions.onNoteNames)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     StrictnessRows(state.settings.strictness, actions.onStrictness)

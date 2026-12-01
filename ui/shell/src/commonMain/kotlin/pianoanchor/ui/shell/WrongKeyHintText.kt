@@ -21,7 +21,7 @@ import pianoanchor.ui.shell.resources.note_with_octave
 
 /** A key's name with its octave, from the shared key-name resources: "C♯4" (middle C, 60, is C4). */
 @Composable
-internal fun keyNameWithOctaveText(note: Int): String =
+public fun keyNameWithOctaveText(note: Int): String =
     stringResource(Res.string.note_with_octave, keyNameText(NoteNameRule.keyNameOf(note)), note / OCTAVE - 1)
 
 @Composable

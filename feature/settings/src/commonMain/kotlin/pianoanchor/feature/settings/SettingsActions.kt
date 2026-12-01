@@ -36,4 +36,7 @@ public data class SettingsActions(
     val onChooseMatch: (localId: String, remoteId: String?) -> Unit = { _, _ -> },
     val onConfirmMatches: () -> Unit = {},
     val onCancelMatches: () -> Unit = {},
+    val onCaptureStartKey: () -> Unit = {},
+    val onCancelStartKey: () -> Unit = {},
+    val onClearStartKey: () -> Unit = {},
 )

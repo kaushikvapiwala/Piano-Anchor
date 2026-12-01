@@ -82,4 +82,11 @@
     <string name="settings_sync_match_row">%1$s on this phone is…</string>
     <string name="settings_sync_match_new">A new learner</string>
     <string name="settings_sync_match_continue">Continue</string>
+    <string name="settings_start_key">Start key</string>
+    <string name="settings_start_key_status">Start key, %1$s</string>
+    <string name="settings_start_key_set">Set</string>
+    <string name="settings_start_key_off">Off</string>
+    <string name="settings_start_key_cancel">Cancel</string>
+    <string name="settings_start_key_prompt">Press the key you want to use as Start. The highest key on your piano works best.</string>
+    <string name="settings_start_key_needs_piano">Connect your piano first.</string>
 </resources>

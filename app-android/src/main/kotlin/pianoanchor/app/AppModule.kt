@@ -201,7 +201,7 @@ val appModule =
                 zone = get(),
             )
         }
-        viewModel { SettingsViewModel(get(), get(), get(), get()) }
+        viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { ProfilePickerViewModel(get()) }
         viewModel { RetentionReportViewModel(get()) }
         viewModel {

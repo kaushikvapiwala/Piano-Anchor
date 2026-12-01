@@ -7,6 +7,15 @@ import kotlin.test.assertNull
 
 class SettingsTest {
     @Test
+    fun startKeyMustBeAMidiNote() {
+        assertNull(Settings().startKey)
+        assertEquals(0, Settings(startKey = 0).startKey)
+        assertEquals(127, Settings(startKey = 127).startKey)
+        assertFailsWith<IllegalArgumentException> { Settings(startKey = -1) }
+        assertFailsWith<IllegalArgumentException> { Settings(startKey = 128) }
+    }
+
+    @Test
     fun defaultsAreTwentyMinutesFourDaysWithClickAndUpdateCheckOnAndNotOnboarded() {
         assertEquals(
             Settings(DailyBudget.MIN_20, 4, clickOn = true, updateCheckOn = true, onboarded = false),

@@ -7,9 +7,11 @@ import pianoanchor.core.model.SNAPSHOT_FORMAT
 import pianoanchor.core.ports.ProfileRepositoryPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.learner.ReviewReplay
+import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.sync.SnapshotCodec
 import pianoanchor.engine.sync.SyncUseCase
 import pianoanchor.testing.FakeAccount
+import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeSnapshotStore
 import pianoanchor.testing.FakeSync
@@ -26,7 +28,11 @@ internal class SyncKit(
     val store = FakeSnapshotStore(snapshotOf(localLearners))
     val useCase = SyncUseCase(store, remote, ReviewReplay(), FakeWallClock(Instant.fromEpochSeconds(5_000)), settings)
 
-    fun viewModel(profiles: ProfileRepositoryPort) = SettingsViewModel(settings, profiles, account, useCase)
+    fun viewModel(
+        profiles: ProfileRepositoryPort,
+        piano: FakePiano = FakePiano(),
+        autoConnect: PianoAutoConnect = PianoAutoConnect(piano, piano, settings),
+    ) = SettingsViewModel(settings, profiles, account, useCase, piano, autoConnect)
 
     /** Puts a remote file holding [learners] there, as another phone's sync would. */
     fun driveHolds(vararg learners: LearnerProfile) = remote.put(SnapshotCodec.encode(snapshotOf(learners.toList())))

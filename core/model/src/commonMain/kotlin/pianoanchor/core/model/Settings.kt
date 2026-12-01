@@ -62,8 +62,13 @@ public data class Settings(
     val firstSyncDone: Boolean = false,
     /** Ids of pianos forgotten on this phone. Automatic connection skips them until an explicit connection. */
     val forgottenPianos: Set<String> = emptySet(),
+    /** The MIDI note that starts a prepared run when safe, or null when off. */
+    val startKey: Int? = null,
 ) {
     init {
+        require(
+            startKey == null || startKey in MidiNote.RANGE,
+        ) { "Start key is outside the MIDI note range: $startKey" }
         require(weeklyGoalDays in WEEKLY_GOAL_DAYS_RANGE) {
             "weeklyGoalDays $weeklyGoalDays is outside $WEEKLY_GOAL_DAYS_RANGE"
         }

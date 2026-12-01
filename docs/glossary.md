@@ -113,6 +113,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Skill node | One learnable skill (`Skill` in `:core:model`, e.g. "Right hand, C position"): a stable kebab-case id, a title and its prerequisites. Passages list the skills they exercise. |
 | Stability | FSRS: the days after which recall has fallen to 90%; grows with each successful review. Part of `MemoryState`. |
 | Stable device id | The `MidiDevice.id` an adapter derives from what the platform reports (e.g. `usb:<manufacturer>/<product>/<serial>`, `ble:<address>`), so the same instrument keeps its id across reconnects when the platform reports enough to tell it apart. |
+| Start key | An optional MIDI note assigned in Settings. A fresh tap can start a prepared run when the key is outside the music's range. |
 | Step | One moment in a passage: the keys to press together (one note, or a chord) at its onset, each with a written length in ticks (`ScoreNote`). Wait mode reads only its pitches. |
 | Strictness | The learner's Settings choice of Gentle, Standard (default) or Strict: it scales the timing tolerance and the CLEAN and GOOD accuracy bands of the next run (`StrictnessProfile`, `docs/algorithms/grading.md`). |
 | Skill graph | The skills and their prerequisites as a validated acyclic graph (`SkillGraph`); `unlocked` lists the skills a learner may start next. See `docs/algorithms/learner-model.md`. |

@@ -1,5 +1,9 @@
 package pianoanchor.feature.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +37,29 @@ class SettingsScreenScreenshotTest {
             }
         }
     }
+
+    private fun captureStartKey(
+        name: String,
+        state: SettingsState,
+    ) {
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureRoboImage("screenshots/SettingsStartKey_${name}_$theme.png") {
+                PianoAnchorTheme(darkTheme = dark) {
+                    Surface(Modifier.width(480.dp)) { StartKeyRow(state, SettingsActions()) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun startKeyOff() = captureStartKey("off", SettingsState())
+
+    @Test
+    fun startKeySet() = captureStartKey("set", SettingsState(Settings(startKey = 108)))
+
+    @Test
+    fun startKeyCapturing() = captureStartKey("capturing", SettingsState(capturingStartKey = true))
 
     @Test
     fun defaults() = capture("defaults", SettingsState())
