@@ -63,6 +63,26 @@ class LessonScreenTest {
         }
 
     @Test
+    fun aPedalConceptOffersNoPedalOnThisPiano() =
+        runComposeUiTest {
+            var calls = 0
+            val state = lessonState(LessonStep.WHY, skill = Skills.SUSTAIN_PEDAL).copy(offersNoPedal = true)
+            setContent { PianoAnchorTheme { LessonScreen(state, LessonActions(onNoPedal = { calls++ })) } }
+
+            onNodeWithText("No pedal on this piano").performScrollTo().performClick()
+
+            assertEquals(1, calls)
+        }
+
+    @Test
+    fun otherConceptsOfferNoNoPedalButton() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { LessonScreen(lessonState(LessonStep.WHY), LessonActions()) } }
+
+            onNodeWithText("No pedal on this piano").assertDoesNotExist()
+        }
+
+    @Test
     fun whyShowsNextWhichMovesOn() =
         runComposeUiTest {
             var next = 0

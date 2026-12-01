@@ -21,11 +21,13 @@ import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.testing.FakeAttemptRepository
+import pianoanchor.testing.FakeInstrumentRepository
 import pianoanchor.testing.FakeLearnerRepository
 import pianoanchor.testing.FakeMetronome
 import pianoanchor.testing.FakePiano
 import pianoanchor.testing.FakeSettingsRepository
 import pianoanchor.testing.FakeTone
+import pianoanchor.testing.FakeWallClock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 private const val DEMO_STEP_MS = 10L
 
@@ -61,6 +64,8 @@ class LessonViewModelHandTest {
             metronome,
             settings,
             FakeAttemptRepository(),
+            FakeInstrumentRepository(),
+            FakeWallClock(Instant.parse("2026-11-15T09:00:00Z")),
             LearnerModel(Curriculum.graph, FakeLearnerRepository()),
             NoteLabelsUseCase(
                 settings,

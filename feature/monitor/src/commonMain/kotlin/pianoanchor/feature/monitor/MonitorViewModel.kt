@@ -64,7 +64,7 @@ public class MonitorViewModel(
     private val discovery: MidiDiscoveryPort,
     private val autoConnect: PianoAutoConnect,
     private val forgetPiano: suspend (MidiDevice) -> Unit,
-    instruments: InstrumentRepositoryPort,
+    private val instruments: InstrumentRepositoryPort,
     private val settings: SettingsRepositoryPort,
     private val clock: ClockPort,
     private val wallClock: Clock,
@@ -329,6 +329,23 @@ public class MonitorViewModel(
         val known = discovery.known()
         val other = discovery.otherPaired().filter { o -> known.none { it.id == o.id } }
         mutableState.update { it.copy(known = known, otherPaired = other) }
+    }
+
+    /**
+     * Stores [has] as the selected piano's pedal setting (does nothing with none selected), then re-reads the piano
+     * into [MonitorState.instrument]. A store that can't be read or written leaves the shown record as it was.
+     */
+    public fun setSustainPedal(has: Boolean) {
+        val device = state.value.selected ?: return
+        viewModelScope.launch {
+            try {
+                instruments.setSustainPedal(device.id, has, wallClock.now())
+                val stored = instruments.get(device.id) ?: return@launch
+                mutableState.update { if (it.selected?.id == device.id) it.copy(instrument = stored) else it }
+            } catch (_: StorageUnavailableException) {
+                // The switch snaps back to the stored value: the state was not changed.
+            }
+        }
     }
 
     /** Starts a new recording (discarding the previous one); times count from its first message. */

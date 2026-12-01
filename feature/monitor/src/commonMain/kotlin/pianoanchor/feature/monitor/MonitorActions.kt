@@ -23,6 +23,7 @@ public data class MonitorActions(
     val onEnableBluetooth: () -> Unit = {},
     val onOpenBluetoothSettings: () -> Unit = {},
     val onDismissError: () -> Unit = {},
+    val onSetSustainPedal: (Boolean) -> Unit = {},
     val onBack: (() -> Unit)? = null,
     val onPractice: ((MidiDevice) -> Unit)? = {},
     val onCalibrate: ((MidiDevice) -> Unit)? = {},
