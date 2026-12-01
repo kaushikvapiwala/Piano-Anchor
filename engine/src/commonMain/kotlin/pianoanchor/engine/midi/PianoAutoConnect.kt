@@ -80,7 +80,7 @@ public val AutoConnectState.ready: MidiDevice? get() = (this as? AutoConnectStat
 /**
  * Selects the piano screens read and connects a Bluetooth piano by itself while the app is in the foreground,
  * letting go of every Bluetooth piano when it leaves it (see `docs/protocols/ble-midi.md`). One helper for Today,
- * Pianos and the lifecycle hook.
+ * the session, Songs, Pianos and the lifecycle hook.
  *
  * Selection rules, re-evaluated whenever listed inputs or `Settings.lastPiano` change while started:
  * - remembered and listed (by id) → [AutoConnectState.Ready];

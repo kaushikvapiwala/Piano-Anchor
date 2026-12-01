@@ -12,9 +12,9 @@ import pianoanchor.engine.progress.LaneDot
 
 /**
  * What the Songs screen shows. [pieces] is null until they have loaded (or when [storageFailed]); [piano] is the
- * connected piano, or null while none is. [passed] are the ids of the course concepts passed (a clean wait-mode run
- * with no hint, or placed), [learned] those of them that came back as a quiz on a later day and were passed again, and
- * [next] the id of the suggested one, null when the course is done or not loaded. [withTakes] are the ids of the
+ * selected (Ready) piano, or null while none is. [passed] are the ids of the course concepts passed (a clean wait-mode
+ * run with no hint, or placed), [learned] those of them that came back as a quiz on a later day and were passed again,
+ * and [next] the id of the suggested one, null when the course is done or not loaded. [withTakes] are the ids of the
  * pieces that have a full run (their card shows "Takes") and [takes] is the open takes sheet, null while closed.
  */
 public data class SongsState(

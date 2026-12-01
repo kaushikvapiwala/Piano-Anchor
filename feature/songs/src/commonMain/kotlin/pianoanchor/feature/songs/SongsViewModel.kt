@@ -15,7 +15,6 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.ports.AttemptRepositoryPort
-import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.TonePort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -24,6 +23,8 @@ import pianoanchor.engine.content.Pieces
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.CourseMarksLoader
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.ready
 import pianoanchor.engine.progress.TakeLane
 import pianoanchor.engine.progress.TakeList
 import pianoanchor.engine.progress.TakePlayer
@@ -33,8 +34,8 @@ import pianoanchor.engine.session.passageHistories
  * Songs: lists every piece of the curriculum with its status and tempo-ladder progress, from each piece's history in
  * [attempts], with the course concepts passed (from [attempts] and the placed skills of [learner]), the ones learned
  * (a passed concept quizzed unaided on a later learner day in [zone]) and the suggested next concept
- * (`CourseProgress`), and follows the connected piano (the first of [input]'s devices). Every piece is open. A store
- * that can't be read leaves [SongsState.storageFailed] until [refresh].
+ * (`CourseProgress`), and follows the selected piano (the Ready device of [autoConnect]; null otherwise, so a start
+ * goes to Pianos). Every piece is open. A store that can't be read leaves [SongsState.storageFailed] until [refresh].
  *
  * A piece with a full run has a takes sheet ([openTakes]): Day 1 pinned, then the latest [Tunables.TAKES_LIST_SIZE]
  * runs that covered every step, newest first. [play] sounds one take on [tone] at a time (starting one stops the one
@@ -43,7 +44,7 @@ import pianoanchor.engine.session.passageHistories
 public class SongsViewModel(
     private val attempts: AttemptRepositoryPort,
     private val learner: LearnerModel,
-    input: MidiInputPort,
+    autoConnect: PianoAutoConnect,
     tone: TonePort,
     private val zone: TimeZone,
 ) : ViewModel() {
@@ -62,8 +63,8 @@ public class SongsViewModel(
             }
         }
         viewModelScope.launch {
-            input.inputDevices.collect { devices ->
-                mutableState.update { it.copy(piano = devices.firstOrNull()) }
+            autoConnect.state.collect { connect ->
+                mutableState.update { it.copy(piano = connect.ready) }
             }
         }
         refresh()
@@ -77,7 +78,7 @@ public class SongsViewModel(
 
     /**
      * Where tapping [piece] leads: Practice at its next rung (the top rung once mastered), or Pianos when no piano is
-     * connected.
+     * Ready (selected).
      */
     public fun target(piece: PieceView): SongsTarget {
         val device = mutableState.value.piano ?: return SongsTarget.Pianos
