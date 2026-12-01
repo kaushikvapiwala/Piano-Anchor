@@ -394,5 +394,33 @@ internal object ConceptCards {
                 how = "Let the melody's long notes ring over the left hand's root and two light chords in each bar.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.PICKUP.id,
+                what = "A tune can start before beat 1: the short bar at the start is the pickup.",
+                why = "Many songs begin on an upbeat, like a breath before the first strong word.",
+                how = "Count the missing beats in the count-in; play the pickup lightly and lean into beat 1.",
+                whenMet = "Now, whenever the first bar is short.",
+            ),
+            ConceptCard(
+                Skills.SIX_EIGHT.id,
+                what = "6/8 has six eighths a bar, felt as two big beats of three.",
+                why = "Music in 6/8 rocks or rolls in twos instead of marching in fours.",
+                how = "Count \"1 2 3 4 5 6\" with weight on 1 and 4, and feel the two big beats.",
+                whenMet = "Now, in lullabies, jigs and rocking songs.",
+            ),
+            ConceptCard(
+                Skills.SIX_EIGHT_SWING.id,
+                what = "In 6/8, a quarter then an eighth fills one big beat: long, short.",
+                why = "This lilt is the sound of most 6/8 tunes.",
+                how = "Say \"long-short, long-short\" on the two big beats; keep the eighth light.",
+                whenMet = "Now, in any 6/8 tune.",
+            ),
+            ConceptCard(
+                Skills.SIX_EIGHT_SONG.id,
+                what = "Silent Night in 6/8, with a held chord a bar.",
+                why = "It puts 6/8's long-short lilt into a slow song.",
+                how = "Feel two slow beats a bar; the right hand shifts up for the high phrase and back down to close.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }

@@ -13,6 +13,7 @@ import pianoanchor.core.model.TimeSignature
 
 internal val FOUR_FOUR = TimeSignature(beats = 4, beatUnit = 4)
 internal val THREE_FOUR = TimeSignature(beats = 3, beatUnit = 4)
+internal val SIX_EIGHT = TimeSignature(beats = 6, beatUnit = 8)
 
 private val CHECKED_ON = LocalDate(year = 2026, month = 11, day = 15)
 
