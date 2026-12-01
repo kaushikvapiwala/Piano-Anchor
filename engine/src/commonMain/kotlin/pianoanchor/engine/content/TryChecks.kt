@@ -123,9 +123,9 @@ internal object TryChecks {
             Skills.WALTZ_BASS.id to passage(Skills.WALTZ_BASS),
             Skills.WALTZ_SONG.id to passage(Skills.WALTZ_SONG),
             Skills.PICKUP.id to passage(Skills.PICKUP),
-            Skills.SIX_EIGHT.id to TryCheck.Rhythm(MIDDLE_C, listOf(1440, 1440, 1440, 1440), SIX_EIGHT_BPM),
+            Skills.SIX_EIGHT.id to TryCheck.Rhythm(MIDDLE_C, List(4) { DOTTED_QUARTER }, SIX_EIGHT_BPM),
             Skills.SIX_EIGHT_SWING.id to
-                TryCheck.Rhythm(MIDDLE_C, listOf(960, 480, 960, 480, 1440), SIX_EIGHT_BPM),
+                TryCheck.Rhythm(MIDDLE_C, listOf(QUARTER, EIGHTH, QUARTER, EIGHTH, DOTTED_QUARTER), SIX_EIGHT_BPM),
             Skills.SIX_EIGHT_SONG.id to passage(Skills.SIX_EIGHT_SONG),
         )
 

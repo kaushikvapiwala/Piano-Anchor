@@ -50,7 +50,7 @@ Level 16 recasts level 12 into 3/4. The right hand uses the cells dotted half, h
 three quarters (level 6's cells without the rest), and walks G4 A4 B4 C5 D5 by steps and skips of a third, starting and
 ending on G4, with the last bar closing on its longest note. Beat 1 of each bar is a tone of that bar's chord (G: G B D;
 D7: A C D). The chords run G, then G or D7, then D7, then G. The left hand plays a waltz bass in every bar: the root on
-beat 1 (G2 for G, D3 for D7), then the upper chord notes on beats 2 and 3 (B2 D3 for G; F#3 C4 for D7), all quarters.
+beat 1 (G2 for G, D3 for D7), then the upper chord notes on beats 2 and 3 (B2 D3 for G; C3 F#3 for D7, kept below middle C so the bass stays on its staff), all quarters.
 The exercise is in the key of G, has no skills and uses its own seeded random, so levels 1 to 15 give the same exercise
 for a seed as before.
 

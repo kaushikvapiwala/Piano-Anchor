@@ -620,7 +620,7 @@ class SightReadingGeneratorTest {
                         -1912152160,
                         -1860395416,
                         377728879,
-                        375267479,
+                        -1828894569,
                     ),
                 99L to
                     listOf(
@@ -639,7 +639,7 @@ class SightReadingGeneratorTest {
                         -2146549036,
                         1680474331,
                         492106478,
-                        -1081829305,
+                        1611391879,
                     ),
             )
         golden.forEach { (seed, hashes) ->

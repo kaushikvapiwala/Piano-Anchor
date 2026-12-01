@@ -137,11 +137,14 @@ private val D7_SHORTCUT = listOf(42, 48, 50)
 private val G_CHORD_TONES = setOf(7, 11, 2)
 private val D7_TONES = setOf(9, 0, 2)
 
-/** Level 16's waltz bass chords: the root on beat 1, then the upper notes twice (G2 B2 D3; D3 F#3 C4 for D7). */
+/**
+ * Level 16's waltz bass chords: the root on beat 1, then the upper notes twice (G2 B2 D3; D3 C3 F#3 for D7), all
+ * below middle C so the engraving keeps them on the bass staff.
+ */
 private const val G_WALTZ_ROOT = 43
 private val G_WALTZ_UPPER = listOf(47, 50)
 private const val D7_WALTZ_ROOT = 50
-private val D7_WALTZ_UPPER = listOf(54, 60)
+private val D7_WALTZ_UPPER = listOf(48, 54)
 
 /** Level 16's rhythm cells: level 6's 3/4 cells without the rest. */
 private val CELLS_WALTZ = CELLS_THREE_FOUR.filter { cell -> cell.none { it < 0 } }
@@ -351,7 +354,8 @@ public object SightReadingGenerator {
      * The exercise for [level] (1..17) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
      * skills empty, piece false. Level 13 is, per seed, level 8's or level 12's exercise with one pedal span per bar;
      * level 14 is right hand only over the whole octave C4 to C5 in C; level 15 shifts from C position to G position;
-     * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; every other level has no pedal marks. Same inputs give an equal [Passage].
+     * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; every other
+     * level has no pedal marks. Same inputs give an equal [Passage].
      * Throws [IllegalArgumentException] for a level outside 1..17.
      */
     public fun passage(

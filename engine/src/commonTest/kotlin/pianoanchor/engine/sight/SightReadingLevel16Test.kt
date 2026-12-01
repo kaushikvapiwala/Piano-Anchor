@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val SEEDS = 200
+private const val MIDDLE_C_NUMBER = 60
 private const val DISTINCT_SEEDS = 20
 private val RIGHT_HAND_IN_G = listOf(67, 69, 71, 72, 74)
 private val G_CHORD = setOf(7, 11, 2)
@@ -41,8 +42,9 @@ class SightReadingLevel16Test {
                 assertEquals(2, upper.size, "seed $seed bar $bar beat 2")
                 assertEquals(upper, leftNotes(passage, bar, 2), "seed $seed bar $bar beat 3")
                 val g = root == setOf(43) && upper == setOf(47, 50)
-                val d7 = root == setOf(50) && upper == setOf(54, 60)
+                val d7 = root == setOf(50) && upper == setOf(48, 54)
                 assertTrue(g || d7, "seed $seed bar $bar")
+                assertTrue((root + upper).all { it < MIDDLE_C_NUMBER }, "seed $seed bar $bar stays on the bass staff")
             }
         }
     }
