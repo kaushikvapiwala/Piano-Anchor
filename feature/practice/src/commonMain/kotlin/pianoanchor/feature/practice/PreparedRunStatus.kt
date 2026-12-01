@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
+import pianoanchor.feature.practice.resources.practice_key_when_ready
+import pianoanchor.feature.practice.resources.practice_pedal_or_key_when_ready
 import pianoanchor.feature.practice.resources.practice_pedal_when_ready
 import pianoanchor.feature.practice.resources.practice_piano_back
 import pianoanchor.feature.practice.resources.practice_repair_one_more
@@ -26,6 +28,7 @@ import pianoanchor.feature.practice.resources.practice_repair_whole_bars
 import pianoanchor.feature.practice.resources.practice_start_count_in
 import pianoanchor.feature.practice.resources.practice_tempo_percent
 import pianoanchor.feature.practice.resources.practice_wait_passed
+import pianoanchor.ui.shell.keyNameWithOctaveText
 
 @Composable
 internal fun PreparedRunStatus(
@@ -33,6 +36,7 @@ internal fun PreparedRunStatus(
     repair: RepairBanner?,
     onStart: () -> Unit,
     pedalHint: Boolean,
+    startKey: Int?,
     modifier: Modifier,
 ) {
     val tempo = stringResource(Res.string.practice_tempo_percent, checkNotNull(rung.percent).toString())
@@ -46,9 +50,27 @@ internal fun PreparedRunStatus(
                 if (repair == null) stringResource(Res.string.practice_wait_passed, tempo) else repairText(repair),
                 style = MaterialTheme.typography.labelLarge,
             )
-            if (pedalHint) {
+            val hint =
+                when {
+                    startKey != null && pedalHint -> {
+                        stringResource(Res.string.practice_pedal_or_key_when_ready, keyNameWithOctaveText(startKey))
+                    }
+
+                    startKey != null -> {
+                        stringResource(Res.string.practice_key_when_ready, keyNameWithOctaveText(startKey))
+                    }
+
+                    pedalHint -> {
+                        stringResource(Res.string.practice_pedal_when_ready)
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+            if (hint != null) {
                 Text(
-                    stringResource(Res.string.practice_pedal_when_ready),
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -12,6 +12,8 @@ import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
+import pianoanchor.engine.midi.StartKey
+import pianoanchor.engine.midi.StartKeyTap
 
 /** The shared button and pedal start for one prepared timed run. */
 internal class GuidedRunStart(
@@ -19,6 +21,8 @@ internal class GuidedRunStart(
 ) {
     private val pedalControlOn = MutableStateFlow(false)
     private val detector = PedalTapDetector()
+    private val startKey = MutableStateFlow<Int?>(null)
+    private var keyTap: StartKeyTap? = null
     private var signal: CompletableDeferred<Unit>? = null
     private var sustainHeld = false
     private var mustRelease = false
@@ -28,19 +32,48 @@ internal class GuidedRunStart(
             enabled && current.phase == RunPhase.PREPARED && current.passage.pedal.isEmpty()
         }
 
+    fun keyHint(state: Flow<PracticeState>): Flow<Int?> =
+        combine(startKey, state) { key, current ->
+            key?.takeIf {
+                current.phase == RunPhase.PREPARED && StartKey.safeFor(it, current.passage, current.tap != null)
+            }
+        }
+
+    /** Tracks presses in all phases. A non-null result consumes a safe shortcut event during preparation. */
+    fun keyEvent(
+        event: MidiEvent,
+        preparedPassage: Passage? = null,
+    ): Boolean? {
+        val tap = keyTap ?: return null
+        val completed = tap.onEvent(event)
+        val key = checkNotNull(startKey.value)
+        return completed.takeIf {
+            preparedPassage != null && tap.matches(event) && StartKey.safeFor(key, preparedPassage)
+        }
+    }
+
     fun pedalStartsRun(passage: Passage): Boolean = pedalControlOn.value && passage.pedal.isEmpty()
 
     suspend fun watchSettings() {
         try {
-            settings.settings.collect { pedalControlOn.value = it.pedalControlOn }
+            settings.settings.collect {
+                pedalControlOn.value = it.pedalControlOn
+                if (startKey.value != it.startKey) {
+                    keyTap = it.startKey?.let(::StartKeyTap)
+                    startKey.value = it.startKey
+                }
+            }
         } catch (_: StorageUnavailableException) {
             pedalControlOn.value = false
+            startKey.value = null
+            keyTap = null
         }
     }
 
     fun prepare(): CompletableDeferred<Unit> {
         mustRelease = sustainHeld
         detector.reset()
+        keyTap?.reset()
         return CompletableDeferred<Unit>().also { signal = it }
     }
 
@@ -53,6 +86,7 @@ internal class GuidedRunStart(
     fun cancel() {
         signal?.cancel()
         signal = null
+        keyTap = startKey.value?.let(::StartKeyTap)
     }
 
     fun trackSustain(event: MidiEvent) {

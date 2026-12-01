@@ -256,4 +256,6 @@
     <string name="calibration_retry">Retry</string>
     <string name="calibration_try_again">Try again</string>
     <string name="calibration_cancel">Cancel</string>
+    <string name="practice_pedal_or_key_when_ready">Tap the pedal or %1$s when ready</string>
+    <string name="practice_key_when_ready">Tap %1$s when ready</string>
 </resources>

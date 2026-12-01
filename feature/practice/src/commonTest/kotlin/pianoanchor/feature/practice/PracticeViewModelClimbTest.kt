@@ -165,6 +165,66 @@ class PracticeViewModelClimbTest {
         }
 
     @Test
+    fun `the safe Start key is swallowed until a fresh release starts once`() =
+        runClimbs {
+            val startKey = MidiNote(108)
+            settings.update { it.copy(startKey = startKey.number, pedalControlOn = false) }
+            val vm = practice(guidedStep = true)
+            waitRun()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertEquals(startKey.number, vm.preparedStartKey.value)
+
+            piano.release(startKey)
+            piano.press(startKey)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertFalse(startKey in vm.state.value.keysDown)
+            assertFalse(startKey in vm.state.value.wrongKeys)
+            piano.release(startKey)
+            runCurrent()
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+            assertNull(vm.preparedStartKey.value)
+            press(startKey)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+        }
+
+    @Test
+    fun `Start remains available when the assignment could collide with the music`() =
+        runClimbs {
+            settings.update { it.copy(startKey = c4.number, pedalControlOn = false) }
+            val vm = practice(guidedStep = true)
+            waitRun()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertNull(vm.preparedStartKey.value)
+            piano.press(c4)
+            runCurrent()
+            assertTrue(c4 in vm.state.value.keysDown)
+            piano.release(c4)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            vm.startPreparedRun()
+            runCurrent()
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+        }
+
+    @Test
+    fun `link recovery discards a partial Start key tap`() =
+        runClimbs {
+            val key = MidiNote(108)
+            settings.update { it.copy(startKey = key.number) }
+            val vm = practice(guidedStep = true)
+            waitRun()
+            piano.press(key)
+            runCurrent()
+            piano.dropLink()
+            piano.release(key)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            press(key)
+            assertEquals(RunPhase.READY, vm.state.value.phase)
+        }
+
+    @Test
     fun `fresh pedal release starts the prepared rung without starting on the press`() =
         runClimbs {
             val vm = practice(guidedStep = true)

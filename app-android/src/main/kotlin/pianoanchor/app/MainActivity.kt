@@ -594,6 +594,7 @@ private fun PracticeRoute(
         }
     val state by viewModel.state.collectAsState()
     val preparedPedalHint by viewModel.canStartPreparedRunWithPedal.collectAsState()
+    val preparedStartKey by viewModel.preparedStartKey.collectAsState()
     val scope = rememberCoroutineScope()
     // "Open Pianos" from the reconnecting banner opens the pianos on top of this route, so back returns to this
     // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
@@ -622,7 +623,7 @@ private fun PracticeRoute(
     }
     PracticeOrPianos(
         viewModel,
-        state,
+        state.copy(preparedStartKey = preparedStartKey),
         preparedPedalHint,
         pianosOpen,
         setPianosOpen = { pianosOpen = it },

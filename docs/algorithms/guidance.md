@@ -148,3 +148,9 @@ Every finished take is saved as usual, so loop takes keep `Attempt.spot` and nev
 take is not saved. Leaving, a rung or mode change and a dropped link cancel the pending take and reset both counts.
 Results' "Try again" keeps the played mode and rung.
 
+## Start key
+
+An assigned key starts a prepared take or advances the between-steps card after a fresh press and release within
+one second. It must sit at least three semitones outside the music's pitch range. In a rhythm task that accepts any
+key, the shortcut is off. A press held when readiness begins must be released before a new tap can count. The Start
+button remains available.
