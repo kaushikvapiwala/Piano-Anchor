@@ -57,6 +57,10 @@ right-hand note on beat 1 of each bar is a tone of that bar's chord. At level 12
 walk backtracks and tries another note; a valid walk always exists. The tempo is only a placeholder, since sight
 reading runs in wait mode. The passage lists no skills, so saving a sight attempt records no skill review.
 
+The later-day rest check uses level 3's pitches and note values and adds rhythm cells with a quarter rest before
+another note in the same bar. It tries up to eight consecutive seeds from the learner day and skill. Each day's
+phrase has its own check id.
+
 ## The staircase
 
 The level is derived from saved attempts; nothing else is stored. Only the first play of each exercise counts, in

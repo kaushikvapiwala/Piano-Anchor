@@ -19,6 +19,7 @@ import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.QuizMaker
+import pianoanchor.engine.lesson.SkillChecks
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.sight.SightReadingGenerator
 import kotlin.random.Random
@@ -35,6 +36,16 @@ public sealed interface Card {
 
         /** How the passage is run: PRACTICE, except a cold open performs once a timed run was clean. */
         public val mode: RunMode
+    }
+
+    /** A later-day check of [skillId], played unaided as the first warm-up card. */
+    public data class SkillCheck(
+        val skillId: String,
+        override val passage: Passage,
+        override val minutes: Int,
+    ) : PassageCard {
+        override val rung: TempoRung = TempoRung.P70
+        override val mode: RunMode = RunMode.PERFORM
     }
 
     /** Ear skills for today: due ones first (plan order), then new ones. Opened by the ear screen. */
@@ -136,7 +147,7 @@ public object SessionComposer {
      * QUIZ_MAX_PER_DAY of the due core skills that have a quiz (fewer by [quizzesDone], the quizzes already recorded
      * that day) come first as a Quizzes card (seeded by [day] and the skill id, so a day's quiz is stable); the cold
      * open takes the other due skills.
-     * The quizzes' minutes are part of the Review segment.
+     * The quizzes and optional [skillCheck] take their minutes from the Review segment. The check comes first.
      * The song is a piece with no lock: played before new, then public domain before original, then curriculum order.
      * A Sight-reading card follows the song when [sightLevel] is at least 1 (0 means closed) and [sightDoneToday] is
      * false: the exercise of that level seeded by [day]'s epoch day. The skills in [placed] (the onboarding's placement
@@ -157,6 +168,7 @@ public object SessionComposer {
         sightDoneToday: Boolean = false,
         placed: Set<String> = emptySet(),
         zone: TimeZone = TimeZone.UTC,
+        skillCheck: Passage? = null,
     ): Session {
         val (dueEar, dueNotEar) = plan.due.partition { graph.byId(it.skillId)?.track == Track.EAR }
         val taught = CourseProgress.passed(curriculum, history, placed)
@@ -182,10 +194,12 @@ public object SessionComposer {
                 Tunables.SESSION_SHARE_SIGHT.takeIf { sight != null } ?: 0.0,
                 Tunables.SESSION_SHARE_EAR.takeIf { earSkills.isNotEmpty() } ?: 0.0,
             )
+        val check = skillCheck?.asSkillCheckCard()
+        val checkMinutes = check?.minutes ?: 0
         val quizMinutes = quizMinutes(quizzes.size)
-        val minutes = split((budget.minutes - quizMinutes).coerceAtLeast(0), shares)
+        val minutes = split((budget.minutes - quizMinutes - checkMinutes).coerceAtLeast(0), shares)
         val (coldMinutes, lessonMinutes, songMinutes) = minutes
-        val review = coldMinutes + quizMinutes
+        val review = coldMinutes + quizMinutes + checkMinutes
         val sightMinutes = minutes[SIGHT_SEGMENT]
         val earMinutes = minutes[EAR_SEGMENT]
         val ear =
@@ -194,6 +208,7 @@ public object SessionComposer {
                 .takeIf { earSkills.isNotEmpty() }
         val cards =
             listOfNotNull(
+                check,
                 Card.Quizzes(quizzes, quizMinutes).takeIf { quizzes.isNotEmpty() },
                 cold?.copy(minutes = coldMinutes),
                 lesson?.copy(minutes = lessonMinutes),
@@ -225,7 +240,7 @@ public object SessionComposer {
             .mapNotNull { QuizMaker.make(it.skillId, taught, Random(seed(day, it.skillId))) }
             .take(allowance.coerceAtLeast(0))
 
-    private fun seed(
+    internal fun seed(
         day: LocalDate,
         skillId: String,
     ): Long = day.toEpochDays() * SEED_PRIME + skillId.hashCode()
@@ -328,4 +343,9 @@ public object SessionComposer {
         byRemainder.take(total - result.sum()).forEach { result[it]++ }
         return result
     }
+}
+
+private fun Passage.asSkillCheckCard(): Card.SkillCheck {
+    val check = requireNotNull(SkillChecks.parse(id)) { "Expected a skill-check passage: $id" }
+    return Card.SkillCheck(check.skillId, this, Tunables.SKILL_CHECK_MINUTES)
 }

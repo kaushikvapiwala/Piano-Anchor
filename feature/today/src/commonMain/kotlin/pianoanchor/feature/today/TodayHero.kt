@@ -148,7 +148,7 @@ private fun StepsBar(steps: List<SessionStep>) {
 @Composable
 private fun stepColor(step: SessionStep): Color =
     when (step.card) {
-        is Card.ColdOpen, is Card.Quizzes -> ColdOpenBackground
+        is Card.ColdOpen, is Card.Quizzes, is Card.SkillCheck -> ColdOpenBackground
         is Card.Lesson -> MaterialTheme.colorScheme.primary
         is Card.Song -> MaterialTheme.colorScheme.outline
         is Card.SightReading -> MaterialTheme.colorScheme.tertiary

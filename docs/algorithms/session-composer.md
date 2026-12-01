@@ -1,11 +1,13 @@
 # Session composer
 
 `SessionComposer` (in `:engine`, `session/SessionComposer.kt`) turns the learner model's `DailyPlan`, the daily
-budget and each passage's history into Today's `Session`: up to four cards and the minutes of the Review, Lesson,
+budget and each passage's history into Today's `Session`: the cards and the minutes of the Review, Lesson,
 Song and Ear segments. It is pure; the Today screen supplies the history from `AttemptRepositoryPort`
 through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
 
 ## Cards
+- **Skill check.** When the caller supplies a later-day check phrase, it comes first in the warm-up. It runs unaided
+  in Perform at the 70% rung and uses one minute of the Review segment.
 - **Quizzes.** Before the cold open: the due core-track skills (plan order, most overdue first) that `QuizMaker` has a
   quiz for, at most `QUIZ_MAX_PER_DAY`, as one card the quiz screen runs (`docs/algorithms/quizzes.md`). Each quiz is
   seeded by the learner day and its skill id, so a day's quiz is stable. A quizzed skill counts as reviewed today: the
@@ -37,7 +39,7 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
   passage. No ear skills means no card. Ear skills never become the cold open, the lesson or `moreDue`.
 
 ## Minutes
-The Quizzes card takes its minutes first; the rest of the budget is split as below.
+The skill check and Quizzes cards reserve their minutes first. The remaining budget is split as below.
 The budget is split by `SESSION_SHARE_REVIEW`, `SESSION_SHARE_LESSON`, `SESSION_SHARE_SONG`, `SESSION_SHARE_SIGHT`
 and `SESSION_SHARE_EAR` (18/32/27/10/13 %). A missing card's share goes to the others in proportion. Minutes are
 whole: each share is rounded down and the leftover minutes go to the largest fractional parts, ties in the order
@@ -56,7 +58,7 @@ due, so the next load of Today offers the next one as its cold open.
 
 ## Session steps and the weekly goal
 `SessionRunner.steps` (same package) turns a `Session` into the one-tap session's steps (ADR 0028). The run order is
-warm-up (the cold open, then the quizzes), learn (the lesson), practise (the song), ear, sight-read; a missing card
+warm-up (the skill check, cold open, then quizzes), learn (the lesson), practise (the song), ear, sight-read; a missing card
 leaves its step out, and a card whose index in `Session.cards` is in `skipped` is dropped (the trim view's switches).
 A song whose passage has a chord line also adds a play-along step right after practise, taking `PLAY_ALONG_MINUTES`
 (at most half) from the song's minutes, so the session's total does not change (`docs/algorithms/play-along.md`); the

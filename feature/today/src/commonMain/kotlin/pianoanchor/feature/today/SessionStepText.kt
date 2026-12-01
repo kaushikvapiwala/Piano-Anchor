@@ -19,6 +19,10 @@ import pianoanchor.feature.today.resources.session_step_warm_up_quizzes
 @Composable
 internal fun stepTitle(step: SessionStep): String =
     when (val card = step.card) {
+        is Card.SkillCheck -> {
+            stringResource(Res.string.session_step_warm_up_cold, card.passage.title)
+        }
+
         is Card.ColdOpen -> {
             stringResource(Res.string.session_step_warm_up_cold, card.skill.title)
         }
