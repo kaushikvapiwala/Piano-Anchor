@@ -151,7 +151,7 @@ import kotlin.time.Instant
  * `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` of them in a row the screen pauses ([PracticeState.paused]) until a key is
  * played. The slips of a practice run are analysed on [analysisDispatcher], off the main thread.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass") // ViewModel coordinating WaitRun, TimedRun, TapController, climb & repair.
 public class PracticeViewModel(
     private val device: MidiDevice,
     passage: Passage,
@@ -265,6 +265,35 @@ public class PracticeViewModel(
     /** The guided take armed now (its rung and banner): a take that can't count is prepared again, never self-armed. */
     private var preparedTake: Pair<TempoRung, RepairBanner?>? = null
 
+    private val tapController =
+        PracticeTapController(
+            device = device,
+            passage = passage,
+            pieceId = pieceId,
+            spot = spot,
+            plain = plain,
+            input = input,
+            player = player,
+            attempts = attempts,
+            metronome = metronome,
+            time = time,
+            clock = clock,
+            state = mutableState,
+            linkLatency = linkLatency,
+            hints = hints,
+            guidedRunStart = guidedRunStart,
+            newId = newId,
+            callbacks =
+                PracticeTapController.TapCallbacks(
+                    onKeyPressedInRun = ::keyPressedInRun,
+                    onPressKey = { note, flash -> pressKey(note, flash) },
+                    onUpdateKeys = ::updateKeys,
+                    onPatternChange = { pattern = it },
+                    onSaveFailed = { attempt -> settle(attempt, saved = false) },
+                    onCleanTap = { prepareRun(mutableState.value.rung, null) },
+                ),
+        )
+
     init {
         require(spot == null || pieceId != passage.id) { "a spot loop needs the id of its piece" }
         // First, so the letters are usually read before the first content frame.
@@ -340,8 +369,13 @@ public class PracticeViewModel(
         }
         relaunch {
             hints.load()
-            demo.hearFirst()
             val bpm = rung.bpm(passage)
+            if (bpm != null && tapController.shouldOffer(mode)) {
+                tapController.offered = true
+                mutableState.update { it.copy(tap = TapPhase.Cue) }
+                return@relaunch
+            }
+            demo.hearFirst()
             if (bpm == null) WaitRun().play() else playTimed(bpm)
         }
     }
@@ -361,6 +395,56 @@ public class PracticeViewModel(
 
     /** Stops the passage playing for the learner (the Skip button). */
     public fun skipListening(): Unit = demo.cancel()
+
+    /**
+     * Starts the listen-first + count-in + tap run on any key at the current timed rung (from the Tap cue, "Tap
+     * again" after slips, or directly for a tap-first lesson step).
+     */
+    public fun startTap() {
+        val current = mutableState.value
+        val bpm = current.rung.bpm(passage) ?: return
+        tapController.offered = true
+        guidedRunStart.cancel()
+        preparedTake = null
+        flashTimer?.cancel()
+        hints.cancel()
+        memory.reset()
+        demo.cancel()
+        unsaved = null
+        mutableState.update {
+            it
+                .resetForRun(
+                    passage,
+                    current.rung,
+                    RunMode.PRACTICE,
+                    player != null && !plain,
+                    false,
+                ).copy(tap = TapPhase.Listening)
+        }
+        relaunch { tapController.playTap(bpm, strictness) }
+    }
+
+    /**
+     * Skips the Tap cue (starting the normal count-in at the current rung) or chooses "Play anyway" after tap slips
+     * (entering the prepared pitched run at the same rung).
+     */
+    public fun skipTap() {
+        val current = mutableState.value
+        val tapPhase = current.tap ?: return
+        tapController.offered = true
+        val rung = current.rung
+        val bpm = rung.bpm(passage)
+        if (tapPhase is TapPhase.Slips && bpm != null) {
+            relaunch { prepareRun(rung, null) }
+            return
+        }
+        mutableState.update { it.copy(tap = null) }
+        if (bpm != null) {
+            relaunch {
+                playTimed(bpm)
+            }
+        }
+    }
 
     /** Starts the prepared guided take (pedal or the Start button); other states ignore this intent. */
     public fun startPreparedRun() {
@@ -549,11 +633,24 @@ public class PracticeViewModel(
         records.record(passage, attempt)
         refreshDoneRungs()
         if (spot == null) hints.clearHistory() // a whole run changes the history the hint level is read from
-        if (isGuidedWaitEligible() && attempt.band == Band.CLEAN) {
-            return prepareRun(checkNotNull(TempoRung.WAIT.above()), null)
+        when {
+            attempt.mode == RunMode.TAP || attempt.mode == RunMode.TAP_HOLD -> {
+                mutableState.update { it.copy(saveFailed = false) }
+                prepareRun(mutableState.value.rung, null)
+            }
+
+            isGuidedWaitEligible() && attempt.band == Band.CLEAN -> {
+                prepareRun(checkNotNull(TempoRung.WAIT.above()), null)
+            }
+
+            repairsGuided() -> {
+                guidedAfter(attempt)
+            }
+
+            !climbs || !climbsFrom(attempt) -> {
+                settle(attempt, saved = true)
+            }
         }
-        if (repairsGuided()) return guidedAfter(attempt)
-        if (!climbs || !climbsFrom(attempt)) settle(attempt, saved = true)
     }
 
     private fun isGuidedPractice(): Boolean {

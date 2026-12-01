@@ -27,6 +27,22 @@
     <string name="practice_wait_passed">Wait passed · Next: %1$s</string>
     <string name="practice_start_count_in">Start count-in</string>
     <string name="practice_pedal_when_ready">Tap the pedal when ready.</string>
+    <string name="practice_tap_cue">Tap the rhythm on any key</string>
+    <string name="practice_tap_button">Tap</string>
+    <string name="practice_tap_listening">Listen to the rhythm…</string>
+    <string name="practice_tap_again">Tap again</string>
+    <string name="practice_tap_play_anyway">Play anyway</string>
+    <string name="practice_tap_early">Note %1$s early (%2$s ms)</string>
+    <string name="practice_tap_late">Note %1$s late (%2$s ms)</string>
+    <string name="practice_tap_extra_in_rest">Extra tap during a rest.</string>
+    <plurals name="practice_tap_missed">
+        <item quantity="one">%1$d missed onset</item>
+        <item quantity="other">%1$d missed onsets</item>
+    </plurals>
+    <plurals name="practice_tap_rest_extras">
+        <item quantity="one">%1$d extra tap in a rest</item>
+        <item quantity="other">%1$d extra taps in rests</item>
+    </plurals>
     <string name="practice_paused">Paused. Play any key to start.</string>
     <string name="practice_count_in">Count-in</string>
     <string name="practice_beat">Beat %1$s of %2$s</string>

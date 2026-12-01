@@ -98,7 +98,7 @@ import pianoanchor.ui.shell.rememberReduceMotion
  * [onStartPreparedRun] starts the count-in after a saved guided take ([PracticeState.repair] words the line); the stuck
  * card ([PracticeState.stuck]) has [onSlowerLoop] and [onFinishForNow].
  * [preparedPedalHint] tells the learner
- * when a pedal tap can start it too.
+ * when a pedal tap can start it too. [onStartTap] and [onSkipTap] drive the listen-and-tap step (`PracticeState.tap`).
  */
 @Composable
 public fun PracticeScreen(
@@ -120,6 +120,8 @@ public fun PracticeScreen(
     preparedPedalHint: Boolean = false,
     onSlowerLoop: () -> Unit = {},
     onFinishForNow: () -> Unit = {},
+    onStartTap: () -> Unit = {},
+    onSkipTap: () -> Unit = {},
     reduceMotion: Boolean = rememberReduceMotion(),
     nowNanos: (() -> Long)? = null,
 ) {
@@ -144,32 +146,16 @@ public fun PracticeScreen(
                     onFinishForNow,
                 )
                 StaffArea(state, onKeepLooping, reduceMotion, nowNanos)
-                val statusModifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
-                if (state.phase == RunPhase.PREPARED) {
-                    PreparedRunStatus(state.rung, state.repair, onStartPreparedRun, preparedPedalHint, statusModifier)
-                } else if (state.memoryStuck) {
-                    Row(statusModifier, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(Res.string.practice_stuck),
-                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                        TextButton(onClick = { onSelectMode(RunMode.PRACTICE) }) {
-                            Text(stringResource(Res.string.practice_stuck_action))
-                        }
-                    }
-                } else {
-                    HintRow(state, onListen, onSkipListening, statusModifier)
-                }
-                if (state.linkResumed) LinkResumedLine(Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-                if (state.rung != TempoRung.WAIT && state.phase != RunPhase.PREPARED) {
-                    RunStatus(state, statusModifier)
-                }
-                state.spotLoop?.lastLoop?.let {
-                    LoopResultLine(
-                        it,
-                        Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                    )
-                }
+                PracticeStatusArea(
+                    state = state,
+                    onSelectMode = onSelectMode,
+                    onListen = onListen,
+                    onSkipListening = onSkipListening,
+                    onStartPreparedRun = onStartPreparedRun,
+                    preparedPedalHint = preparedPedalHint,
+                    onStartTap = onStartTap,
+                    onSkipTap = onSkipTap,
+                )
                 KeyStrip(
                     state,
                     modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
@@ -215,7 +201,7 @@ private fun StatusCards(
 
 /** Says why a timed run started over by itself: the piano's link dropped and came back. */
 @Composable
-private fun LinkResumedLine(modifier: Modifier = Modifier) {
+internal fun LinkResumedLine(modifier: Modifier = Modifier) {
     Text(
         stringResource(Res.string.practice_link_resumed),
         style = MaterialTheme.typography.labelLarge,
@@ -453,7 +439,7 @@ private fun TempoChip(
  * bar, the current one filled) with the count while counting in.
  */
 @Composable
-private fun RunStatus(
+internal fun RunStatus(
     state: PracticeState,
     modifier: Modifier = Modifier,
 ) {

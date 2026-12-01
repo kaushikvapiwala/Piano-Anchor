@@ -162,3 +162,4 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Finger crossing | Going the other way: a finger (usually 3) passes over the thumb to the next key, as when a scale comes down. |
 | Pedal mark | A span of the sustain pedal in a passage (`PedalSpan`, `Passage.pedal`), drawn as a line under the staff with a notch at each change. Marks are drawn, never judged. |
 | Pulse | The felt beat of a meter that the click and count-in sound (`RunTimebase`): a quarter note in 4/4 and 3/4, a dotted quarter in 6/8. The tempo shown to the learner is in pulses a minute. |
+| Tap run | A pitch-free rhythm take (`RunMode.TAP`, `TapJudge`) offered by `TapOffer` before the first timed take of a passage with a rest or unequal onset gaps (`docs/algorithms/tempo-judge.md`). |
