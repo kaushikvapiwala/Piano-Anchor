@@ -316,6 +316,74 @@ chord fit (issue 426) feeds the existing grade, and issue 427 draws the symbols.
 Follow-ups: level 15 and Twinkle in placement (issue 422); sight-reading levels 16 to 18 and a placement piece for units
 9 to 11; per-unit later-day skill checks (the pattern of the rest check) for one reading skill and one harmony skill.
 
+## Course 4
+
+The goal after about three months is technique and keys: scales with both hands together, two octaves, arpeggios, and
+keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
+pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
+original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Every unit
+below is a draft until its own grill (the pilot's results come first, issue 354).
+
+### Unit 12: Scales hands together (technique; draft until its grill)
+| # | Concept | What it is |
+|---|---|---|
+| 61 | Contrary motion | The C scale with both hands mirrored, out from middle C and back. |
+| 62 | Parallel motion | The C scale with the hands an octave apart. |
+| 63 | The G scale hands together | The G scale, both hands. |
+| 64 | A song in both hands | Candidate: Joy to the World in full, both hands (Mason, 1839). |
+
+Prerequisites: contrary motion needs the C scale, the left-hand C scale and middle C position; parallel motion needs
+contrary motion; the G scale needs parallel motion and the G scale; the song needs both.
+
+### Unit 13: Two octaves and arpeggios (technique; draft until its grill)
+| # | Concept | What it is |
+|---|---|---|
+| 65 | The two-octave C scale | The thumb passes under twice. |
+| 66 | The C arpeggio | C E G C, with the thumb under across the octave. |
+| 67 | G and F arpeggios | The same shape from G and from F. |
+| 68 | A piece of arpeggios | Candidate: the first bars of Bach's Prelude in C (BWV 846, 1722), simplified. |
+
+Prerequisites: two octaves needs Unit 12; the arpeggio needs two octaves and broken chords; the G and F arpeggios need
+the C arpeggio; the piece needs both. Engine note: a two-octave keyboard on the key strip is new.
+
+### Unit 14: Keys of D and B-flat (keys; draft until its grill)
+| # | Concept | What it is |
+|---|---|---|
+| 69 | The key of D | F sharp and C sharp. |
+| 70 | The D scale and its chords | The D scale, and the D, G and A7 chords. |
+| 71 | The key of B-flat | B flat and E flat. |
+| 72 | The B-flat scale and its chords | The B-flat scale, and the B-flat, E-flat and F chords. |
+| 73 | A song in D | Candidate: Simple Gifts (Joseph Brackett, 1848). |
+
+Prerequisites: the key of D needs the key of G; the D scale needs the key of D and the G scale; the key of B-flat needs
+the key of F; the B-flat scale needs the key of B-flat; the song needs the D scale.
+
+### Unit 15: Minor keys (keys; draft until its grill)
+| # | Concept | What it is |
+|---|---|---|
+| 74 | Natural minor | E minor, from the notes of G major. |
+| 75 | Harmonic minor | The raised seventh, D sharp in E minor. |
+| 76 | D minor | From F major, with C sharp raised. |
+| 77 | A minor-key song | Candidate: Joshua Fit the Battle of Jericho (spiritual, 19th century), in D minor. |
+
+Prerequisites: natural minor needs A minor and the key of G; harmonic minor needs natural minor; D minor needs harmonic
+minor and the key of F; the song needs D minor.
+
+### Unit 16: Classical pieces (closes course 4; draft until its grill)
+| # | Concept | What it is |
+|---|---|---|
+| 78 | Phrasing | Slurs: join the notes, then lift at the end of the slur. |
+| 79 | Staccato | Short, detached notes. |
+| 80 | Minuet in G | Anna Magdalena Notebook, 1725, attributed to Christian Petzold; simplified. |
+| 81 | Ecossaise in G | Beethoven, WoO 23, about 1810; simplified. |
+
+Prerequisites: phrasing needs legato; staccato needs phrasing; the minuet needs phrasing, staccato and the G scale hands
+together; the ecossaise needs the minuet. Engine note: slurs and staccato marks are new notation, so judging and
+engraving them is a decision for this unit's grill.
+
+Follow-ups: sight-reading levels 19 to 23; placement pieces for units 12 to 16; later-day checks for one technique
+skill and one key skill.
+
 ## Existing content
 The new map came first, then each existing passage was kept under the concept it exercises. Done in issue 181. Ids
 and notes are unchanged; only the skills they list changed. Pieces stay pieces.
