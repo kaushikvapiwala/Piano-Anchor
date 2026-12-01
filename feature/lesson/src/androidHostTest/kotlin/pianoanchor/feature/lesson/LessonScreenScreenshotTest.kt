@@ -2,6 +2,7 @@ package pianoanchor.feature.lesson
 
 import android.provider.Settings
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +68,23 @@ class LessonScreenScreenshotTest {
         stage: NoteNameStage,
         sharps: Boolean = true,
     ) = NoteLabels(stage, sharpsPassed = sharps, hints = true)
+
+    @Test
+    fun restPilotShowsTheBeatDuringSilence() {
+        val scene = checkNotNull(Curriculum.scene(Skills.GRAND_STAFF_TURNS_RESTS.id))
+        val rest =
+            scene.cues.first {
+                it.action ==
+                    pianoanchor.core.model.SceneAction
+                        .Caption("Rest: keep counting")
+            }
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureRoboImage("screenshots/Lesson_rest_pilot_see_$theme.png") {
+                PianoAnchorTheme(darkTheme = dark) { CardFrame(scene, { rest.atMs }, Modifier.width(300.dp)) }
+            }
+        }
+    }
 
     @Test
     fun tryWithEveryWhiteKeyLettered() =

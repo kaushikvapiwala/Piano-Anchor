@@ -27,9 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.LessonStep
-import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.TryCheck
-import pianoanchor.engine.guidance.wrongKeyHint
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.lesson.TryProgress
 import pianoanchor.engine.lesson.TryTiming
 import pianoanchor.engine.lesson.rhythmCount
@@ -46,6 +45,7 @@ import pianoanchor.feature.lesson.resources.lesson_play_again
 import pianoanchor.feature.lesson.resources.lesson_recap
 import pianoanchor.feature.lesson.resources.lesson_recap_done
 import pianoanchor.feature.lesson.resources.lesson_recap_not_passed
+import pianoanchor.feature.lesson.resources.lesson_recap_rests
 import pianoanchor.feature.lesson.resources.lesson_see_count
 import pianoanchor.feature.lesson.resources.lesson_see_listen
 import pianoanchor.feature.lesson.resources.lesson_see_watch_hand
@@ -56,20 +56,20 @@ import pianoanchor.feature.lesson.resources.lesson_try_early
 import pianoanchor.feature.lesson.resources.lesson_try_even_early
 import pianoanchor.feature.lesson.resources.lesson_try_even_late
 import pianoanchor.feature.lesson.resources.lesson_try_gap
+import pianoanchor.feature.lesson.resources.lesson_try_it
 import pianoanchor.feature.lesson.resources.lesson_try_late
 import pianoanchor.feature.lesson.resources.lesson_try_overlap
+import pianoanchor.feature.lesson.resources.lesson_try_passage
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_early
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_hold_early
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_late
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_start
 import pianoanchor.feature.lesson.resources.lesson_try_progress
-import pianoanchor.feature.lesson.resources.lesson_try_wrong_any
 import pianoanchor.feature.lesson.resources.lesson_use_play
 import pianoanchor.feature.lesson.resources.lesson_use_play_it
 import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.withPedalHint
-import pianoanchor.ui.shell.wrongKeyHintText
 
 private val COUNT_IN_SIZE = 56.sp
 private val BUTTON_HEIGHT = 44.dp
@@ -103,7 +103,7 @@ internal fun StepPane(
             }
 
             LessonStep.TRY -> {
-                TryPane(state, actions)
+                if (state.guidedTry == null) TryPane(state, actions) else GuidedTryPane(state, actions)
             }
 
             LessonStep.USE -> {
@@ -175,6 +175,22 @@ private fun SeePane(
 }
 
 @Composable
+private fun GuidedTryPane(
+    state: LessonState,
+    actions: LessonActions,
+) {
+    Body(stringResource(Res.string.lesson_try_passage))
+    Buttons {
+        SecondaryButton(
+            stringResource(Res.string.lesson_try_it),
+            actions.onTryIt,
+            enabled = state.connection == LessonConnection.CONNECTED,
+        )
+        TextButton(onClick = actions.onSkip) { Text(stringResource(Res.string.lesson_skip)) }
+    }
+}
+
+@Composable
 private fun TryPane(
     state: LessonState,
     actions: LessonActions,
@@ -231,18 +247,6 @@ private fun TryPane(
         )
     }
     Buttons { TextButton(onClick = actions.onSkip) { Text(stringResource(Res.string.lesson_skip)) } }
-}
-
-/** The line after a wrong key: what it was and what the app waits for. */
-@Composable
-private fun wrongKeyLine(progress: TryProgress): String? {
-    val wrong = progress.lastWrong ?: return null
-    val expected = progress.expected
-    return if (expected == null) {
-        stringResource(Res.string.lesson_try_wrong_any, MidiNote(wrong).name)
-    } else {
-        wrongKeyHintText(wrongKeyHint(wrong, expected))
-    }
 }
 
 /**
@@ -322,6 +326,9 @@ private fun RecapPane(
                 )
             },
         )
+    }
+    if (recap?.notPassed == false && state.skill.id == Skills.GRAND_STAFF_TURNS_RESTS.id) {
+        Body(stringResource(Res.string.lesson_recap_rests))
     }
     CardField(Res.string.lesson_card_why, state.card.why)
     CardField(Res.string.lesson_card_how, state.card.how)

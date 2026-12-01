@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.engine.lesson.EntrySlip
+import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_key_when_ready
@@ -21,6 +23,9 @@ import pianoanchor.feature.practice.resources.practice_pedal_or_key_when_ready
 import pianoanchor.feature.practice.resources.practice_pedal_when_ready
 import pianoanchor.feature.practice.resources.practice_piano_back
 import pianoanchor.feature.practice.resources.practice_repair_one_more
+import pianoanchor.feature.practice.resources.practice_repair_rest_early
+import pianoanchor.feature.practice.resources.practice_repair_rest_late
+import pianoanchor.feature.practice.resources.practice_repair_rest_missed
 import pianoanchor.feature.practice.resources.practice_repair_slips_bar
 import pianoanchor.feature.practice.resources.practice_repair_slips_bars
 import pianoanchor.feature.practice.resources.practice_repair_whole_bar
@@ -88,7 +93,13 @@ private fun repairText(repair: RepairBanner): String {
     val percent = repair.percent.toString()
     return when (repair) {
         is RepairBanner.Slips -> {
-            barsText(repair.bars, Res.string.practice_repair_slips_bar, Res.string.practice_repair_slips_bars, percent)
+            repair.rest?.let { restRepairText(it, percent) }
+                ?: barsText(
+                    repair.bars,
+                    Res.string.practice_repair_slips_bar,
+                    Res.string.practice_repair_slips_bars,
+                    percent,
+                )
         }
 
         is RepairBanner.WholePiece -> {
@@ -103,4 +114,18 @@ private fun repairText(repair: RepairBanner): String {
             stringResource(Res.string.practice_piano_back, repair.name)
         }
     }
+}
+
+@Composable
+private fun restRepairText(
+    rest: RestEntry,
+    percent: String,
+): String {
+    val line =
+        when (rest.slip) {
+            EntrySlip.EARLY -> Res.string.practice_repair_rest_early
+            EntrySlip.LATE -> Res.string.practice_repair_rest_late
+            EntrySlip.MISSED -> Res.string.practice_repair_rest_missed
+        }
+    return stringResource(line, rest.bar.toString(), percent)
 }
