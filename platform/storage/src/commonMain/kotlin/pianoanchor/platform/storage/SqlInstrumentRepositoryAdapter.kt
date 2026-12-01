@@ -31,6 +31,22 @@ public class SqlInstrumentRepositoryAdapter(
         withContext(dispatcher) {
             storage("get") { queries.selectByDeviceId(deviceId, ::toInstrument).executeAsOneOrNull() }
         }
+
+    override suspend fun setSustainPedal(
+        deviceId: String,
+        sustainPedal: Boolean,
+        at: Instant,
+    ): Unit =
+        withContext(dispatcher) {
+            storage("setSustainPedal") {
+                queries.setSustainPedal(sustainPedal.toLong(), at.toEpochMilliseconds(), deviceId)
+            }
+        }
+
+    override suspend fun latest(): Instrument? =
+        withContext(dispatcher) {
+            storage("latest") { queries.selectLatest(::toInstrument).executeAsOneOrNull() }
+        }
 }
 
 /**
@@ -53,6 +69,7 @@ internal fun InstrumentQueries.store(
         instrument.firstSeen.toEpochMilliseconds(),
         instrument.lastSeen.toEpochMilliseconds(),
         instrument.updatedAt.toEpochMilliseconds(),
+        instrument.sustainPedal.toLong(),
     )
 }
 
@@ -68,6 +85,7 @@ internal fun toInstrument(
     firstSeenMs: Long,
     lastSeenMs: Long,
     updatedAtMs: Long,
+    sustainPedal: Long,
 ) = Instrument(
     deviceId = deviceId,
     name = name,
@@ -78,4 +96,7 @@ internal fun toInstrument(
     firstSeen = Instant.fromEpochMilliseconds(firstSeenMs),
     lastSeen = Instant.fromEpochMilliseconds(lastSeenMs),
     updatedAt = Instant.fromEpochMilliseconds(updatedAtMs),
+    sustainPedal = sustainPedal != 0L,
 )
+
+private fun Boolean.toLong() = if (this) 1L else 0L

@@ -22,6 +22,19 @@ class SnapshotCodecTest {
     }
 
     @Test
+    fun `an instrument's sustainPedal round-trips`() {
+        val noPedal = snapshot(instruments = listOf(piano("usb-1").copy(sustainPedal = false)))
+        assertEquals(
+            false,
+            SnapshotCodec
+                .decode(SnapshotCodec.encode(noPedal))
+                .instruments
+                .single()
+                .sustainPedal,
+        )
+    }
+
+    @Test
     fun `equal snapshots give equal bytes whatever the order of a set`() {
         val a =
             snapshot(

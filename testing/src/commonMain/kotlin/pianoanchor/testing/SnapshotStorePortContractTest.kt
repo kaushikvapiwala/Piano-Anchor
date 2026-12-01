@@ -263,7 +263,7 @@ fun richSnapshot(): ProgressSnapshot =
         instruments =
             listOf(
                 instrument("usb-1").copy(identity = identity, updatedAt = Instant.fromEpochMilliseconds(2_500)),
-                instrument("ble-2"),
+                instrument("ble-2").copy(sustainPedal = false),
             ),
         calibrations = listOf(CalibrationEntry("usb-1", 12_000_000, Instant.fromEpochMilliseconds(7_000))),
         tombstones = listOf(Tombstone("gone", Instant.fromEpochMilliseconds(8_000))),

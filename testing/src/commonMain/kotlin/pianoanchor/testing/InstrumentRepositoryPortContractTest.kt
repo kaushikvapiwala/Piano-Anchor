@@ -121,4 +121,95 @@ abstract class InstrumentRepositoryPortContractTest {
             repository.upsert(unstable.copy(identity = updated, lastSeen = later))
             assertEquals(unstable.copy(identity = updated, lastSeen = later), repository.get("sys:3"))
         }
+
+    @Test
+    fun aNewPianoHasASustainPedal() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano)
+            assertEquals(piano.copy(sustainPedal = true), repository.get("usb-1"))
+        }
+
+    @Test
+    fun setSustainPedalIsKeptByALaterUpsert() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano)
+            repository.setSustainPedal("usb-1", false, later)
+            repository.upsert(piano.copy(lastSeen = later))
+            assertEquals(piano.copy(lastSeen = later, sustainPedal = false), repository.get("usb-1"))
+        }
+
+    @Test
+    fun setSustainPedalOnAnUnknownDeviceDoesNothing() =
+        runTest {
+            val repository = createSubject()
+            repository.setSustainPedal("usb-1", false, later)
+            assertNull(repository.get("usb-1"))
+        }
+
+    @Test
+    fun setSustainPedalChangesNothingElse() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano)
+            repository.setSustainPedal("usb-1", false, later)
+            assertEquals(piano.copy(sustainPedal = false, updatedAt = later), repository.get("usb-1"))
+        }
+
+    @Test
+    fun latestIsTheMostRecentlySeen() =
+        runTest {
+            val repository = createSubject()
+            val other = Instrument("ble-1", "Other", null, firstSeen = later, lastSeen = later)
+            repository.upsert(piano)
+            repository.upsert(other)
+            assertEquals(other, repository.latest())
+            val evenLater = Instant.fromEpochSeconds(3_000)
+            repository.upsert(piano.copy(lastSeen = evenLater))
+            assertEquals(piano.copy(lastSeen = evenLater), repository.latest())
+        }
+
+    @Test
+    fun latestBreaksTiesByDeviceId() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano)
+            repository.upsert(piano.copy(deviceId = "ble-1"))
+            assertEquals(piano.copy(deviceId = "ble-1"), repository.latest())
+        }
+
+    @Test
+    fun latestOfAnEmptyStoreIsNull() =
+        runTest {
+            assertNull(createSubject().latest())
+        }
+
+    @Test
+    fun aReusedUnstableIdDoesntInheritTheOldPianosPedalSetting() =
+        runTest {
+            val repository = createSubject()
+            val unstable = piano.copy(deviceId = "sys:3")
+            repository.upsert(unstable)
+            repository.setSustainPedal("sys:3", false, later)
+            repository.upsert(unstable.copy(lastSeen = later))
+            assertEquals(unstable.copy(lastSeen = later), repository.get("sys:3"))
+        }
+
+    @Test
+    fun aNewPianoStoredWithoutAPedalReadsFalse() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano.copy(sustainPedal = false))
+            assertEquals(piano.copy(sustainPedal = false), repository.get("usb-1"))
+        }
+
+    @Test
+    fun setSustainPedalNeverMovesUpdatedAtBackwards() =
+        runTest {
+            val repository = createSubject()
+            repository.upsert(piano.copy(updatedAt = later))
+            repository.setSustainPedal("usb-1", false, first)
+            assertEquals(piano.copy(updatedAt = later, sustainPedal = false), repository.get("usb-1"))
+        }
 }

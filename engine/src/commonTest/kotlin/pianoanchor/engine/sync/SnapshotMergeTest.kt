@@ -210,6 +210,14 @@ class SnapshotMergeTest {
     }
 
     @Test
+    fun `the newer pedal setting wins`() {
+        val a = snapshot(instruments = listOf(piano("usb-1", updatedAt = 100)))
+        val b = snapshot(instruments = listOf(piano("usb-1", updatedAt = 200).copy(sustainPedal = false)))
+        assertEquals(false, both(a, b).instruments.single().sustainPedal)
+        assertEquals(false, both(b, a).instruments.single().sustainPedal)
+    }
+
+    @Test
     fun `instrument tie picks the greater canonical JSON`() {
         val a = snapshot(instruments = listOf(piano("usb-1", name = "A")))
         val b = snapshot(instruments = listOf(piano("usb-1", name = "B")))

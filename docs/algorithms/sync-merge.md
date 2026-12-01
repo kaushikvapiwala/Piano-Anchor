@@ -30,7 +30,9 @@ snapshots give equal bytes.
    (looked up in the merged attempts; an attempt not found, such as a placement, counts as the earliest), then the
    greater attempt id, then the greater canonical JSON.
 4. **Settings** by key per learner: the newer `changedAt` wins; a tie goes to the greater value.
-5. **Pianos and calibrations** by device id: the newer `updatedAt` wins; a tie goes to the greater canonical JSON.
+5. **Pianos and calibrations** by device id: the newer `updatedAt` wins; a tie goes to the greater canonical JSON. A
+   piano's record carries whether it has a sustain pedal (`sustainPedal`), so the newest record's setting wins with it;
+   setting it stamps the piano's `updatedAt`. The format number is unchanged, since the app has not launched.
 6. **Format.** A snapshot with a newer `format` than `SNAPSHOT_FORMAT` is not read or merged
    (`NewerSnapshotFormatException`). The codec reads the `format` field first, so a newer shape is refused before it is
    mis-decoded. There is no older format yet, so nothing is upgraded on read.

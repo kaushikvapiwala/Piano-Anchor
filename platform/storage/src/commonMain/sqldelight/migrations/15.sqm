@@ -1,0 +1,2 @@
+-- Schema 15 to 16: whether each piano has a sustain pedal. Pianos already stored read as Yes.
+ALTER TABLE instrument ADD COLUMN sustain_pedal INTEGER NOT NULL DEFAULT 1;

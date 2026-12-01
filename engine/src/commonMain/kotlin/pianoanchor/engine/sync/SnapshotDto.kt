@@ -152,6 +152,8 @@ internal class InstrumentDto(
     val firstSeen: String,
     val lastSeen: String,
     val updatedAt: String,
+    // The snapshot format is unchanged: the app has not launched, so no snapshot without this field exists.
+    val sustainPedal: Boolean,
 )
 
 @Serializable
@@ -291,6 +293,7 @@ internal fun Instrument.toDto() =
         firstSeen.toString(),
         lastSeen.toString(),
         updatedAt.toString(),
+        sustainPedal,
     )
 
 private fun InstrumentDto.toModel() =
@@ -301,6 +304,7 @@ private fun InstrumentDto.toModel() =
         Instant.parse(firstSeen),
         Instant.parse(lastSeen),
         Instant.parse(updatedAt),
+        sustainPedal,
     )
 
 internal fun CalibrationEntry.toDto() = CalibrationDto(deviceId, offsetNanos, updatedAt.toString())
