@@ -13,4 +13,5 @@ public data class LessonActions(
     val onNextLesson: () -> Unit = {},
     val onDone: () -> Unit = {},
     val onNoPedal: () -> Unit = {},
+    val onTryIt: () -> Unit = {},
 )

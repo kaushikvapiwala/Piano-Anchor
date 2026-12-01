@@ -105,6 +105,16 @@ class LessonDemoTest {
     }
 
     @Test
+    fun theRestDemoUsesClicksAndLeavesItsWrittenRestsSilent() {
+        val check = checkNotNull(Curriculum.tryCheck(Skills.GRAND_STAFF_TURNS_RESTS.id))
+        val demo = LessonDemo.of(check)
+        assertEquals(66, demo.clickBpm)
+        assertEquals(listOf(60, 64, 67, 64, 60), notes(demo))
+        assertEquals(listOf(0L, 909L, 2727L, 3636L, 5454L), demo.tones.map { it.startMs })
+        assertEquals(1818L, demo.tones.last().lengthMs)
+    }
+
+    @Test
     fun anUnknownPassageHasNothingToHear() = assertEquals(emptyList(), LessonDemo.of(TryCheck.Passage("nope")).tones)
 
     @Test

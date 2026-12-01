@@ -23,6 +23,20 @@ private val THUMB_UNDER_RUN = listOf(60, 62, 64, 65, 67, 69, 67, 65, 64, 62, 60)
 private val C_SCALE = listOf(60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60)
 private val G_SCALE = listOf(67, 69, 71, 72, 74, 76, 78, 79, 78, 76, 74, 72, 71, 69, 67)
 private val LEFT_C_SCALE = listOf(48, 50, 52, 53, 55, 57, 59, 60, 59, 57, 55, 53, 52, 50, 48)
+
+/** F3 up to G4 by step: the left hand from F to middle C, then the right hand from middle C. */
+private val MIDDLE_C_POSITION_RUN = listOf(53, 55, 57, 59, 60, 62, 64, 65, 67)
+
+/** C E G in C position, then the hand moves up: G B D in G position. */
+private val SHIFT_RUN = listOf(60, 64, 67, 67, 71, 74)
+private const val C6 = 84 // two ledger lines above the treble staff
+private const val C2 = 36 // two ledger lines below the bass staff
+
+/** The C chord in first inversion below middle C: E3 G3 C4. */
+private val C_FIRST_INVERSION = setOf(52, 55, 60)
+
+/** C3 G3 E3 G3: the C chord broken low, high, middle, high. */
+private val BROKEN_C = listOf(48, 55, 52, 55)
 private val C_CHORD_KEYS = setOf(48, 52, 55)
 private val F_CHORD_KEYS = setOf(45, 48, 53)
 private val G_CHORD_KEYS = setOf(47, 50, 55)
@@ -32,7 +46,7 @@ private const val DOTTED_QUARTER = QUARTER + EIGHTH
 private const val HALF = 2 * QUARTER
 
 /**
- * The Try check of each of the 41 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 51 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -54,7 +68,12 @@ internal object TryChecks {
             Skills.SOFT_AND_LOUD.id to TryCheck.SoftThenLoud(MIDDLE_C),
             Skills.LH_C_POSITION.id to TryCheck.PlayKey(C_BELOW_MIDDLE_C, lit = true),
             Skills.BASS_CLEF_WHOLE_NOTE.id to TryCheck.Hold(C_BELOW_MIDDLE_C, clicks = 4, bpm = BEATS_PER_MINUTE),
-            Skills.GRAND_STAFF_TURNS_RESTS.id to passage(Skills.GRAND_STAFF_TURNS_RESTS),
+            Skills.GRAND_STAFF_TURNS_RESTS.id to
+                TryCheck.Passage(
+                    "builtin:rest-steps",
+                    usePassageId = "builtin:quiet-turns",
+                    tapFirst = true,
+                ),
             Skills.THREE_FOUR_TIME.id to passage(Skills.THREE_FOUR_TIME),
             Skills.HANDS_TOGETHER_HELD.id to passage(Skills.HANDS_TOGETHER_HELD),
             Skills.C_CHORD.id to TryCheck.Chord(setOf(60, 64, 67)),
@@ -87,6 +106,15 @@ internal object TryChecks {
             Skills.G_MAJOR_SCALE.id to TryCheck.EvenSequence(G_SCALE, BEATS_PER_MINUTE),
             Skills.LH_C_SCALE.id to TryCheck.EvenSequence(LEFT_C_SCALE, BEATS_PER_MINUTE),
             Skills.SCALE_SONG.id to passage(Skills.SCALE_SONG),
+            Skills.MIDDLE_C_POSITION.id to TryCheck.Sequence(MIDDLE_C_POSITION_RUN),
+            Skills.HAND_SHIFT.id to TryCheck.Sequence(SHIFT_RUN),
+            Skills.HIGH_LEDGER_NOTES.id to TryCheck.PlayKey(C6, lit = false),
+            Skills.LOW_LEDGER_NOTES.id to TryCheck.PlayKey(C2, lit = false),
+            Skills.SHIFT_SONG.id to passage(Skills.SHIFT_SONG),
+            Skills.INVERSIONS.id to TryCheck.Chord(C_FIRST_INVERSION),
+            Skills.BROKEN_CHORDS.id to TryCheck.EvenSequence(BROKEN_C, BEATS_PER_MINUTE),
+            Skills.WALTZ_BASS.id to passage(Skills.WALTZ_BASS),
+            Skills.WALTZ_SONG.id to passage(Skills.WALTZ_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =

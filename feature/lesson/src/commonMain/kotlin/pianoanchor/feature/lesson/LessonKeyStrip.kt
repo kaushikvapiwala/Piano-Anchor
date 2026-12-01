@@ -156,7 +156,7 @@ private fun pedalCheckNotes(check: TryCheck): List<Int> =
 
 /** The pitches of the Use passage when the Try is that passage; the Use step lights nothing else. */
 private fun passageNotes(state: LessonState): List<Int> =
-    if (state.tryMergedIntoUse) {
+    if (state.check is TryCheck.Passage) {
         state.usePassage
             ?.steps
             ?.flatMap { step -> step.pitches.map { it.number } }

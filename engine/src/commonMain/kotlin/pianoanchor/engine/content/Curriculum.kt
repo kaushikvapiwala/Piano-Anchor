@@ -12,16 +12,18 @@ public object Curriculum {
     /**
      * The units in teaching order: 0 "Meet the piano", 1 "Five-finger tunes", 2 "Left hand, then both hands",
      * 3 "Chords and songs", 4 "Eighth notes and the dotted quarter", 5 "G position and the key of G",
-     * 6 "Legato and the pedal", 7 "Scales with thumb-under", then the optional "More songs".
+     * 6 "Legato and the pedal", 7 "Scales with thumb-under",
+     * 8 "Moving the hand" (opens course 3),
+     * 9 "Broken chords and inversions", then the optional "More songs".
      */
     public val units: List<CurriculumUnit> =
-        listOf(UNIT_0, UNIT_1, UNIT_2, UNIT_3, UNIT_4, UNIT_5, UNIT_6, UNIT_7, MORE_SONGS_UNIT)
+        listOf(UNIT_0, UNIT_1, UNIT_2, UNIT_3, UNIT_4, UNIT_5, UNIT_6, UNIT_7, UNIT_8, UNIT_9, MORE_SONGS_UNIT)
 
     /** Every passage of every unit, in teaching order. */
     public val passages: List<Passage> = units.flatMap { it.passages }
 
     /**
-     * Every skill, with its prerequisites: the 41 course skills in map order, the "More songs" skills, then the ear
+     * Every skill, with its prerequisites: the 51 course skills in map order, the "More songs" skills, then the ear
      * skills (no passage, no unit).
      */
     public val graph: SkillGraph =
@@ -69,6 +71,15 @@ public object Curriculum {
                 Skills.G_MAJOR_SCALE,
                 Skills.LH_C_SCALE,
                 Skills.SCALE_SONG,
+                Skills.MIDDLE_C_POSITION,
+                Skills.HAND_SHIFT,
+                Skills.HIGH_LEDGER_NOTES,
+                Skills.LOW_LEDGER_NOTES,
+                Skills.SHIFT_SONG,
+                Skills.INVERSIONS,
+                Skills.BROKEN_CHORDS,
+                Skills.WALTZ_BASS,
+                Skills.WALTZ_SONG,
                 Skills.MORE_INVERSIONS,
                 Skills.MORE_A_MINOR,
                 Skills.MORE_FOUR_CHORDS,

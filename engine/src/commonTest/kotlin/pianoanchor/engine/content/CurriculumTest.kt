@@ -253,7 +253,19 @@ class CurriculumTest {
     @Test
     fun `unit 4 comes after unit 3 and before More songs with four core skills`() {
         assertEquals(
-            listOf("unit-0", "unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "unit-6", "unit-7", "unit-more-songs"),
+            listOf(
+                "unit-0",
+                "unit-1",
+                "unit-2",
+                "unit-3",
+                "unit-4",
+                "unit-5",
+                "unit-6",
+                "unit-7",
+                "unit-8",
+                "unit-9",
+                "unit-more-songs",
+            ),
             Curriculum.units.map { it.id },
         )
         assertEquals("Eighth notes and the dotted quarter", unit4.title)
@@ -466,7 +478,7 @@ class CurriculumTest {
     @Test
     fun `More songs is the last unit and teaches the songs track`() {
         val more = Curriculum.units.last()
-        assertEquals(9, Curriculum.units.size)
+        assertEquals(11, Curriculum.units.size)
         assertEquals("unit-more-songs", more.id)
         assertEquals("More songs", more.title)
         assertEquals(listOf("more-inversions", "more-a-minor", "more-four-chords"), more.skills)
@@ -544,7 +556,7 @@ class CurriculumTest {
                 "treble-clef" to listOf("ode-to-joy"),
                 "lh-c-position" to listOf("left-hand-walk", "left-hand-steps"),
                 "bass-clef-whole-note" to listOf("long-notes", "low-whole-notes"),
-                "grand-staff-turns-rests" to listOf("turn-taking", "echo"),
+                "grand-staff-turns-rests" to listOf("turn-taking", "echo", "rest-steps", "quiet-turns"),
                 "three-four-time" to listOf("waltz-in-c", "three-beat-steps"),
                 "hands-together-held" to listOf("held-bass", "ode-to-joy-held-bass"),
                 "g-and-f-chords" to listOf("three-chords", "change-on-the-beat"),
@@ -555,6 +567,36 @@ class CurriculumTest {
                 assertTrue(skill in Curriculum.passage("builtin:$id")!!.skills, "$id teaches $skill")
             }
         }
+    }
+
+    @Test
+    fun theRestPilotHasTwoOriginalPassagesAndWrittenRests() {
+        val rest = assertNotNull(Curriculum.passage("builtin:rest-steps"))
+        val use = assertNotNull(Curriculum.passage("builtin:quiet-turns"))
+        assertEquals(
+            2 * rest.timeSignature.barTicks,
+            rest.steps.maxOf {
+                it.onsetTicks +
+                    it.notes.maxOf { note -> note.lengthTicks }
+            },
+        )
+        assertEquals(
+            4 * use.timeSignature.barTicks,
+            use.steps.maxOf {
+                it.onsetTicks +
+                    it.notes.maxOf { note -> note.lengthTicks }
+            },
+        )
+        assertEquals(RightsStatus.ORIGINAL, rest.rights.status)
+        assertEquals(RightsStatus.ORIGINAL, use.rights.status)
+        assertTrue(
+            pianoanchor.engine.lesson.restEntryOnsets(rest).any { onset ->
+                rest.steps.any {
+                    it.onsetTicks ==
+                        onset
+                }
+            },
+        )
     }
 
     @Test

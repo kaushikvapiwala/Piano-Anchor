@@ -54,8 +54,8 @@ private const val WALTZ_BEAT_MS = 600
 private const val WALTZ_DOT_MS = 560
 private const val WALTZ_BAR_MS = THREE_BEATS * WALTZ_BEAT_MS
 private const val WALTZ_HOLD_MS = WALTZ_BAR_MS - 40
-private const val TURN_MS = 800
-private const val TURN_GAP_MS = 1000
+private const val REST_BEATS = 2 * BEATS
+private const val REST_BEAT_MS = 490
 private const val HELD_MS = 1000
 private const val WHOLE_NOTE_AT_MS = 2100
 private const val WHOLE_NOTE_PULSE_MS = 450
@@ -406,18 +406,27 @@ internal object CardScenes {
     private val grandStaffTurnsRests =
         CardScene(
             SceneStage(LOW_C..72, staff = SceneStaff.GRAND),
-            listOf(
-                cue(STAFF_AT_MS, TURN_MS, SceneAction.StaffNote(E_ABOVE_MIDDLE_C)),
-                cue(STAFF_AT_MS, TURN_MS, LightKey(E_ABOVE_MIDDLE_C)),
-                cue(STAFF_AT_MS, TURN_MS, Caption("Right hand")),
-                cue(STAFF_AT_MS + TURN_GAP_MS, TURN_MS, Pulse(accent = true)),
-                cue(STAFF_AT_MS + TURN_GAP_MS, TURN_MS, Caption("Rest: stay quiet")),
-                cue(STAFF_AT_MS + 2 * TURN_GAP_MS, TURN_MS, SceneAction.StaffNote(F_ABOVE_LOW_C)),
-                cue(STAFF_AT_MS + 2 * TURN_GAP_MS, TURN_MS, LightKey(F_ABOVE_LOW_C)),
-                cue(STAFF_AT_MS + 2 * TURN_GAP_MS, TURN_MS, Caption("Left hand")),
-            ),
-            "A treble note lights its key, a rest gives a quiet beat, then a bass note lights its key.",
+            List(REST_BEATS) { beat ->
+                cue(beat * REST_BEAT_MS, REST_BEAT_MS - 50, Pulse(accent = beat % BEATS == 0))
+            } + restPhraseNotes(),
+            "Notes light on beats 1, 2 and 4; on beat 3 nothing sounds but the beat dot keeps pulsing.",
         )
+
+    private fun restPhraseNotes(): List<SceneCue> =
+        listOf(MIDDLE_C, E_ABOVE_MIDDLE_C, null, G_ABOVE_MIDDLE_C, E_ABOVE_MIDDLE_C, null, MIDDLE_C)
+            .withIndex()
+            .flatMap { (beat, note) ->
+                val at = beat * REST_BEAT_MS
+                val beats = if (beat == REST_BEATS - LONG_BEATS) LONG_BEATS else 1
+                if (note == null) {
+                    listOf(cue(at, REST_BEAT_MS, Caption("Rest: keep counting")))
+                } else {
+                    listOf(
+                        cue(at, beats * REST_BEAT_MS, SceneAction.StaffNote(note, beats = beats)),
+                        cue(at, beats * REST_BEAT_MS, LightKey(note)),
+                    )
+                }
+            }
 
     private val threeFourTime =
         CardScene(

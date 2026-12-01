@@ -127,6 +127,23 @@ class LessonViewModelTest {
     }
 
     @Test
+    fun restLessonHasItsOwnTapFirstTryAndUsePassage() =
+        runTest(dispatcher) {
+            val vm = viewModel(Skills.GRAND_STAFF_TURNS_RESTS, LessonStep.TRY)
+            try {
+                val state = vm.state.value
+                assertEquals(LessonStep.TRY, state.step)
+                assertEquals("builtin:rest-steps", state.guidedTry?.passageId)
+                assertEquals(true, state.guidedTry?.tapFirst)
+                assertEquals("builtin:quiet-turns", state.usePassage?.id)
+                vm.tryIt()
+                assertEquals(LessonExit.TRY_IT, vm.exits.first())
+            } finally {
+                vm.close()
+            }
+        }
+
+    @Test
     fun theStripLettersEveryWhiteKeyForANewLearner() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -632,10 +649,10 @@ class LessonViewModelTest {
     @Test
     fun recapSaysTheCourseIsFinishedAtTheEnd() =
         runTest(dispatcher) {
-            passBefore(Skills.SCALE_SONG)
-            pass(Skills.SCALE_SONG)
+            passBefore(Skills.WALTZ_SONG)
+            pass(Skills.WALTZ_SONG)
 
-            val vm = viewModel(Skills.SCALE_SONG, startAt = LessonStep.RECAP)
+            val vm = viewModel(Skills.WALTZ_SONG, startAt = LessonStep.RECAP)
 
             assertNull(
                 vm.state.value.recap
@@ -646,7 +663,7 @@ class LessonViewModelTest {
                     ?.nextSkillId,
             )
             assertEquals(
-                Skills.SCALE_SONG.title,
+                Skills.WALTZ_SONG.title,
                 vm.state.value.recap
                     ?.learned,
             )

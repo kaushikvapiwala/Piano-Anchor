@@ -115,8 +115,10 @@ public sealed interface TryCheck {
         }
     }
 
-    /** Play passage [passageId] in wait mode with right notes (the Use step's check, for piece concepts). */
+    /** A passage to play in Try when [usePassageId] is set, or in Use for the other lessons. */
     public data class Passage(
         val passageId: String,
+        val usePassageId: String? = null,
+        val tapFirst: Boolean = false,
     ) : TryCheck
 }

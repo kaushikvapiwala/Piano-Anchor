@@ -88,6 +88,8 @@ class PiecesTest {
                 "G position and the key of G",
                 "Legato and the pedal",
                 "Scales with thumb-under",
+                "Moving the hand",
+                "Broken chords and inversions",
                 "More songs",
             ),
             units,

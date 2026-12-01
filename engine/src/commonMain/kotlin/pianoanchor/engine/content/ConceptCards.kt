@@ -140,9 +140,11 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.GRAND_STAFF_TURNS_RESTS.id,
-                what = "The grand staff joins two staves, and a rest is silence that you still count.",
-                why = "Real piano music is written on both staves together, and silence is part of the rhythm.",
-                how = "Play when your hand has notes, wait and count when it has a rest, then take your turn.",
+                what = "A rest is a beat of silence that you still count: the beat goes on while your hands wait.",
+                why =
+                    "Music breathes in its rests, and the next note only lands right " +
+                        "if you kept counting through them.",
+                how = "Lift your hand on the rest, keep counting, and come in exactly on the next beat.",
                 whenMet = "Now, with both clefs known; hands take turns before they play together.",
             ),
             ConceptCard(
@@ -325,6 +327,70 @@ internal object ConceptCards {
                 how =
                     "Start on C with finger 5 and cross 3 over the thumb after F; the left hand holds one chord a bar.",
                 whenMet = "Now, to finish the unit and course 2.",
+            ),
+            ConceptCard(
+                Skills.MIDDLE_C_POSITION.id,
+                what = "Both thumbs share middle C: the left hand covers F to C, the right hand C to G.",
+                why = "Tunes that cross middle C pass from one hand to the other without moving either.",
+                how = "Left finger 5 on the F below middle C, both thumbs on middle C, right finger 5 on G.",
+                whenMet = "Now, and in any tune that sits around middle C.",
+            ),
+            ConceptCard(
+                Skills.HAND_SHIFT.id,
+                what = "On a rest or a long note, the hand lifts and lands in a new five-finger position.",
+                why = "Five fingers cover five keys; moving the hand reaches the rest of the keyboard.",
+                how = "Look ahead to the new first note, lift during the rest, land with the finger that plays it.",
+                whenMet = "Now, whenever a tune leaves its hand position.",
+            ),
+            ConceptCard(
+                Skills.HIGH_LEDGER_NOTES.id,
+                what = "Short ledger lines above the staff carry A, B and C above the top line.",
+                why = "High tunes run past the staff, and ledger lines extend it one line at a time.",
+                how = "Count up by step from the top line F: G above it, A on the first ledger line, then B and C.",
+                whenMet = "Now, in high melodies.",
+            ),
+            ConceptCard(
+                Skills.LOW_LEDGER_NOTES.id,
+                what = "Ledger lines below the bass staff carry E, D and C below the bottom line.",
+                why = "Bass lines dig below the staff, and ledger lines extend it downwards.",
+                how =
+                    "Count down by step from the bottom line G: F below it, E on the first ledger line, then D and C.",
+                whenMet = "Now, in low left-hand parts.",
+            ),
+            ConceptCard(
+                Skills.SHIFT_SONG.id,
+                what = "Twinkle, Twinkle with left-hand chords: the tune climbs to A, one key past the C position.",
+                why = "It puts moving the hand into a song everyone knows.",
+                how = "Start with the thumb on C; stretch finger 5 to A, then settle back into C position on F.",
+                whenMet = "Now, to finish the unit.",
+            ),
+            ConceptCard(
+                Skills.INVERSIONS.id,
+                what = "The same three notes stacked three ways: C E G, E G C and G C E are all the C chord.",
+                why = "Choosing the stack that is closest lets the hand change chords without jumping.",
+                how = "Keep the shape of three keys apart; move the bottom note to the top to get the next stack.",
+                whenMet = "Now, whenever chords change under a tune.",
+            ),
+            ConceptCard(
+                Skills.BROKEN_CHORDS.id,
+                what = "A chord played one note at a time: low, high, middle, high.",
+                why = "A broken chord keeps the sound moving where a held chord would stand still.",
+                how = "Keep the hand over the whole chord and let each finger drop in turn, evenly on the click.",
+                whenMet = "Now, under slow tunes and in accompaniments.",
+            ),
+            ConceptCard(
+                Skills.WALTZ_BASS.id,
+                what = "In 3/4, the root alone on beat 1, then the rest of the chord on beats 2 and 3.",
+                why = "It gives three-beat music its swing: a deep ONE and two light answers.",
+                how = "Play the root a little louder with finger 5, then the two upper notes lightly together twice.",
+                whenMet = "Now, in waltzes and other music in 3/4.",
+            ),
+            ConceptCard(
+                Skills.WALTZ_SONG.id,
+                what = "Daisy Bell in 3/4, with a waltz bass on G, C and D7.",
+                why = "It puts the waltz bass under a tune you may know.",
+                how = "Let the melody's long notes ring over the left hand's root and two light chords in each bar.",
+                whenMet = "Now, to finish the unit.",
             ),
         )
 }

@@ -1,6 +1,6 @@
 # Try checks
 
-Each of the 42 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
+Each of the 51 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
 every C, hold a note for two clicks. `TryRun` in the engine's lesson package turns live note events into progress for
 the lesson screen and, later, review quizzes. It is pure and immutable: every event returns the next run. The check
 data (`TryCheck`) is in `core/model`; the table of checks is `TryChecks.kt` in the engine's content package, read
@@ -125,7 +125,13 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | c-major-scale | C4 to C5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | g-major-scale | G4 to G5 with F#5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | lh-c-scale | C3 to C4 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
-| the eleven piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World) |
+| middle-c-position | F3 to G4 by step, 9 notes (`Sequence`) |
+| hand-shift | C4 E4 G4, then G4 B4 D5: the hand moves up (`Sequence`) |
+| high-ledger-notes | play C6, not lit |
+| low-ledger-notes | play C2, not lit |
+| inversions | the C chord in first inversion, E3 G3 C4 together (`Chord`) |
+| broken-chords | C3 G3 E3 G3 evenly at 60 BPM (`EvenSequence`) |
+| the fourteen piece concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 
@@ -167,8 +173,9 @@ count. A Try passes after `tryRepsNeeded` clean checks in a row: `LESSON_TRY_REP
 check has `LESSON_TRY_LONG_NOTES` or more notes, or 1 for a check the app can't verify (`AnyKey`, `Passage`). A wrong
 key (or a hold released early) sets the count to 0 and the check goes on; a check finished with a wrong key doesn't
 count. The screen shows "Clean 2 of 3" beside the check's own progress (not when 1 is needed). Each finished check
-shows its tick for `LESSON_TRY_DONE_PAUSE_MS`, then the next check starts, or the lesson moves to Use after the last. A `Passage` check has no
-Try step: it is part of Use.
+shows its tick for `LESSON_TRY_DONE_PAUSE_MS`, then the next check starts, or the lesson moves to Use after the last. An ordinary `Passage` check is part of Use. A passage with a separate Use passage opens a guided
+Try at Wait and prepares a 70 % take after a clean Wait run. With `tapFirst`, the learner first completes the any-key timing exercise before
+playing the pitches. Rest steps uses both options.
 
 ### Legato and pedal demos
 A legato demo plays its notes in order, each for a full beat at 60 BPM into the next. A pedal hold plays the chord for

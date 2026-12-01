@@ -52,7 +52,7 @@ internal fun PracticeStatusArea(
     val tap = state.tap
     when {
         tap != null -> {
-            TapStatus(tap, onStartTap, onSkipTap, statusModifier)
+            TapStatus(tap, onStartTap, onSkipTap.takeUnless { state.lessonTry }, statusModifier)
         }
 
         state.phase == RunPhase.PREPARED -> {
@@ -105,7 +105,7 @@ internal fun PracticeStatusArea(
 internal fun TapStatus(
     tap: TapPhase,
     onStartTap: () -> Unit,
-    onSkipTap: () -> Unit,
+    onSkipTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -137,8 +137,10 @@ internal fun TapStatus(
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                OutlinedButton(onClick = onSkipTap) {
-                    Text(stringResource(Res.string.practice_tap_play_anyway))
+                if (onSkipTap != null) {
+                    OutlinedButton(onClick = onSkipTap) {
+                        Text(stringResource(Res.string.practice_tap_play_anyway))
+                    }
                 }
                 Button(onClick = onStartTap) {
                     Text(stringResource(Res.string.practice_tap_again))
@@ -151,14 +153,14 @@ internal fun TapStatus(
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.TapCueContent(
     onStartTap: () -> Unit,
-    onSkipTap: () -> Unit,
+    onSkipTap: (() -> Unit)?,
 ) {
     Text(
         stringResource(Res.string.practice_tap_cue),
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
     )
-    TextButton(onClick = onSkipTap) { Text(stringResource(Res.string.practice_skip)) }
+    if (onSkipTap != null) TextButton(onClick = onSkipTap) { Text(stringResource(Res.string.practice_skip)) }
     Button(onClick = onStartTap) { Text(stringResource(Res.string.practice_tap_button)) }
 }
 
