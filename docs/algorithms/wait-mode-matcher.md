@@ -53,3 +53,5 @@ the first note of a new try at the same step: pressed {G4}, window open from 91 
 ## Not handled here
 Rhythm, tempo, durations, hands, fingering and classifying wrong notes (mistouch, octave) belong to later
 analysis; hints belong to the practice screen.
+
+A free-left-hand passage (a lead sheet) judges notes below the hand split by chord fit instead: a chord tone is silent, another note is a wrong note, and a chord span passed with no fitting note gives one incomplete chord (`docs/algorithms/chord-fit.md`).

@@ -96,7 +96,7 @@ class WaitModeMatcherTest {
     fun chordWithinTheWindowInAnyOrderIsOneStepCorrectAtTheLastOnset() {
         val (state, events) = run(chord, on(10 * MS, g4), on(30 * MS, c4), on(70 * MS, e4))
         assertEquals(listOf(StepCorrect(70 * MS, 0)), events)
-        assertEquals(MatchState(chord, 1, emptySet(), null, 10 * MS, false), state)
+        assertEquals(MatchState(chord, 1, emptySet(), null, 10 * MS, false, advancedAtNanos = 70 * MS), state)
     }
 
     @Test

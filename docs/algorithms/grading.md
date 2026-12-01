@@ -105,3 +105,5 @@ Wait mode has no tempo, so it can only say wrong notes, paused or clean. One tip
 started early or late, wait for the count-in; wrong notes, slow down; short, hold the full clicks; long, let go
 sooner; off the beat, listen to the click; paused, play that spot slowly; clean, no tip (the Next button offers the next tempo). Both
 thresholds are starting values to tune from dogfood. The number tiles sit behind a collapsed "Details".
+
+On a lead sheet the left hand's chord misfits count as wrong notes and each chord span with no chord tone as an incomplete chord, so a clean melody with an empty span is not CLEAN (`docs/algorithms/chord-fit.md`).

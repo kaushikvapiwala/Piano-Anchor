@@ -13,6 +13,7 @@ import pianoanchor.core.model.Passage
 import pianoanchor.core.model.PassageComplete
 import pianoanchor.core.model.StepCorrect
 import pianoanchor.core.model.WrongNote
+import pianoanchor.core.model.tones
 import pianoanchor.engine.Tunables
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,7 +35,19 @@ public object WaitModeMatcher {
         if (state.complete || event !is NoteOn) return MatchStep(state, emptyList())
         val t = event.timestampNanos
         val events = ArrayList<MatchEvent>()
-        var next = if (state.startedAtNanos == null) state.copy(startedAtNanos = t) else state
+        var next =
+            flushPending(
+                if (state.startedAtNanos ==
+                    null
+                ) {
+                    state.copy(startedAtNanos = t)
+                } else {
+                    state
+                },
+                t,
+                events,
+                false,
+            )
         val stepNotes = next.passage.steps[next.stepIndex].pitches
         val windowStart = next.windowStartNanos
         if (windowStart != null && t - windowStart > CHORD_WINDOW_NANOS) {
@@ -42,13 +55,86 @@ public object WaitModeMatcher {
             next = next.copy(pressed = emptySet(), windowStartNanos = null)
         }
         val note = event.note
+        val leftHand = next.passage.freeLeftHand && note.number < next.split
         // A note of the step that is already pressed is a re-strike inside the window: ignored.
         when {
+            leftHand -> next = leftHandNote(next, event, events)
             note !in stepNotes -> events += WrongNote(t, next.stepIndex, note)
             note !in next.pressed -> next = press(next, stepNotes, event, events)
         }
         return MatchStep(next, events)
     }
+
+    /**
+     * A left-hand note of a free-left-hand passage. It may fit any chord sounding from the current melody step's onset
+     * up to the next step's onset (a whole-note melody can sit over two chords), or, just after the last melody note
+     * ([CHORD_WINDOW_NANOS]), the step that closed. Fitting spans are remembered and say nothing; a note fitting none
+     * is a [WrongNote] with no progress change; with no chord sounding at all (before the first mark) it is neutral.
+     */
+    private fun leftHandNote(
+        state: MatchState,
+        event: NoteOn,
+        events: MutableList<MatchEvent>,
+    ): MatchState {
+        val passage = state.passage
+        val justClosed = state.advancedAtNanos?.let { event.timestampNanos - it <= CHORD_WINDOW_NANOS } == true
+        val steps = listOfNotNull(state.stepIndex, (state.stepIndex - 1).takeIf { justClosed })
+        val sounding =
+            steps.flatMap {
+                ChordFit.spansIn(
+                    passage,
+                    passage.steps[it].onsetTicks,
+                    passage.steps.getOrNull(it + 1)?.onsetTicks,
+                )
+            }
+        val fitting = sounding.filter { ChordFit.fitsSpan(passage, event.note.number, it) }
+        if (sounding.isNotEmpty() &&
+            fitting.isEmpty()
+        ) {
+            events += WrongNote(event.timestampNanos, state.stepIndex, event.note)
+        }
+        return state.copy(fitSpans = state.fitSpans + fitting)
+    }
+
+    /**
+     * The chord span that the step just played closes, when no left-hand note fitted it: its [ChordIncomplete] is held
+     * back for the grace window (a bass note may still follow the melody), or sent at once at the end of the passage.
+     */
+    private fun unfittedSpan(state: MatchState): Int? {
+        val passage = state.passage
+        val span = ChordFit.spanAt(passage, passage.steps[state.stepIndex].onsetTicks).takeIf { passage.freeLeftHand }
+        val nextSpan = passage.steps.getOrNull(state.stepIndex + 1)?.let { ChordFit.spanAt(passage, it.onsetTicks) }
+        return span?.takeIf { nextSpan != it && it !in state.fitSpans }
+    }
+
+    /**
+     * Sends the held [ChordIncomplete] if its span is still unfitted and the grace window has passed at [t] (or
+     * [force]d); `missing` are the chord's notes in octave 3, for display. Returns the state without the held span.
+     */
+    private fun flushPending(
+        state: MatchState,
+        t: Long,
+        events: MutableList<MatchEvent>,
+        force: Boolean,
+    ): MatchState {
+        val pending = state.pendingSpan
+        if (pending == null || !(force || t - pending.atNanos > CHORD_WINDOW_NANOS)) return state
+        if (pending.span !in state.fitSpans) events += incomplete(state, pending.span, pending.stepIndex, t)
+        return state.copy(pendingSpan = null)
+    }
+
+    private fun incomplete(
+        state: MatchState,
+        span: Int,
+        stepIndex: Int,
+        t: Long,
+    ) = ChordIncomplete(
+        t,
+        stepIndex,
+        state.passage.chords[span]
+            .tones()
+            .mapTo(LinkedHashSet()) { MidiNote(OCTAVE_3 + it) },
+    )
 
     /** Adds [event]'s note (in [stepNotes], not yet pressed) to [state]; on the step's last note, moves on. */
     private fun press(
@@ -60,14 +146,19 @@ public object WaitModeMatcher {
         val t = event.timestampNanos
         val pressed = state.pressed + event.note
         if (pressed != stepNotes) return state.copy(pressed = pressed, windowStartNanos = state.windowStartNanos ?: t)
+        val earlier = flushPending(state, t, events, true)
         events += StepCorrect(t, state.stepIndex)
+        val unfitted = unfittedSpan(earlier)
         val last = state.stepIndex == state.passage.steps.lastIndex
+        if (last && unfitted != null) events += incomplete(earlier, unfitted, state.stepIndex, t)
         if (last) events += PassageComplete(t, state.stepIndex)
-        return state.copy(
+        return earlier.copy(
+            pendingSpan = unfitted?.takeUnless { last }?.let { PendingSpan(it, state.stepIndex, t) },
             stepIndex = if (last) state.stepIndex else state.stepIndex + 1,
             pressed = emptySet(),
             windowStartNanos = null,
             complete = last,
+            advancedAtNanos = t,
         )
     }
 }
@@ -85,5 +176,8 @@ public fun Flow<MidiEvent>.matchWaitMode(passage: Passage): Flow<MatchEvent> =
             },
         )
     }
+
+/** MIDI note of C3, where a missing chord's notes are shown. */
+private const val OCTAVE_3 = 48
 
 private val CHORD_WINDOW_NANOS: Long = Tunables.CHORD_CLUSTER_MS.milliseconds.inWholeNanoseconds
