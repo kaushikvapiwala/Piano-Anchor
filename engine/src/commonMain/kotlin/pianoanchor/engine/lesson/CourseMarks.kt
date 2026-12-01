@@ -24,7 +24,8 @@ public object CourseMarksLoader {
     /**
      * The marks of [learner] from the passage [history] (of every passage: a concept passes on a clean unaided
      * wait-mode run of any of its passages, pieces or not) and the [placed] skills, with learner days in [zone]. The
-     * caller reads both once and shares them. [checks] supplies later-day transfer evidence.
+     * caller reads both once and shares them. [checks] supplies later-day transfer evidence. On a piano
+     * without a pedal ([pedal] false) the next concept skips the pedal ones (`CourseProgress.next`).
      * @throws StorageUnavailableException when the reviews can't be read.
      */
     public suspend fun load(
@@ -33,6 +34,7 @@ public object CourseMarksLoader {
         learner: LearnerModel,
         zone: TimeZone,
         checks: List<Attempt> = emptyList(),
+        pedal: Boolean = true,
     ): CourseMarks {
         val passed = CourseProgress.passed(Curriculum, history, placed)
         val passedOn = CourseProgress.passedOn(Curriculum, history, zone)
@@ -40,7 +42,7 @@ public object CourseMarksLoader {
         return CourseMarks(
             passed,
             learned,
-            CourseProgress.next(Curriculum, passed),
+            CourseProgress.next(Curriculum, passed, pedal),
             SkillChecks.transferred(passedOn, checks, zone),
         )
     }

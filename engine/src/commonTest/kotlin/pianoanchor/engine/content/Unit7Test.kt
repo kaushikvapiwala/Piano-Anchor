@@ -23,7 +23,7 @@ class Unit7Test {
         unit7.skills.forEach { assertEquals(Track.CORE, Curriculum.graph.byId(it)!!.track, it) }
         assertEquals(
             mapOf(
-                "thumb-under" to setOf("rh-c-position", "pedal-song"),
+                "thumb-under" to setOf("rh-c-position", "legato-song"),
                 "c-major-scale" to setOf("thumb-under"),
                 "g-major-scale" to setOf("c-major-scale", "key-of-g"),
                 "lh-c-scale" to setOf("c-major-scale", "lh-c-position"),

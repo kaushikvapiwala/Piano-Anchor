@@ -81,6 +81,7 @@ internal object TryChecks {
             Skills.PEDAL_CHANGES.id to
                 TryCheck.PedalChange(listOf(C_CHORD_KEYS, F_CHORD_KEYS, G_CHORD_KEYS, C_CHORD_KEYS)),
             Skills.PEDAL_SONG.id to passage(Skills.PEDAL_SONG),
+            Skills.LEGATO_SONG.id to passage(Skills.LEGATO_SONG),
             Skills.THUMB_UNDER.id to TryCheck.EvenSequence(THUMB_UNDER_RUN, BEATS_PER_MINUTE),
             Skills.C_MAJOR_SCALE.id to TryCheck.EvenSequence(C_SCALE, BEATS_PER_MINUTE),
             Skills.G_MAJOR_SCALE.id to TryCheck.EvenSequence(G_SCALE, BEATS_PER_MINUTE),
