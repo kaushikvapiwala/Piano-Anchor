@@ -40,12 +40,8 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Unit 14, keys of D and B-flat** (spec #495): the keys of D and B-flat, their scales and chords, and Oh! Susanna.
-2. **Unit 15, minor keys** (spec #496) [#495]: natural and harmonic minor, D minor and Lantern Song.
-3. **Slurs and staccato in the score** (spec #498): the model, note-text markers and engraved symbols.
-4. **Draw slurs and staccato** (spec #499) [#498]: arcs and dots on the still and scrolling staff.
-5. **Staccato Try check** (spec #500): short, detached notes judged by release time.
-6. **Unit 16, classical pieces** (spec #501) [#496, #498, #499, #500]: phrasing, staccato, Minuet in G and Für Elise.
+1. **Sixteenth notes and rests** (spec #505): engrave and draw sixteenths, second beams and sixteenth rests.
+2. **Unit 16, classical pieces** (spec #501) [#496, #498, #499, #500, #505]: phrasing, staccato, Minuet in G and Für Elise.
 
 ## Follow-ups from merged work
 
