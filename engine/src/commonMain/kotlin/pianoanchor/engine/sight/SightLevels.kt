@@ -2,16 +2,16 @@ package pianoanchor.engine.sight
 
 import pianoanchor.engine.content.Skills
 
-/** One staircase level: [number] 1..18, the [skill] that opens it, the hands and material it uses. */
+/** One staircase level: [number] 1..23, the [skill] that opens it, the hands and material it uses. */
 public data class SightLevel(
     val number: Int,
     val skill: String,
     val description: String,
 )
 
-/** The eighteen sight-reading levels (`docs/algorithms/sight-reading.md`). */
+/** The twenty-three sight-reading levels (`docs/algorithms/sight-reading.md`). */
 public object SightLevels {
-    /** The 18 levels, in order. */
+    /** The 23 levels, in order. */
     public val all: List<SightLevel> =
         listOf(
             SightLevel(1, Skills.STAFF_STEPS.id, "Right hand, C to G, steps, quarters and halves"),
@@ -36,6 +36,15 @@ public object SightLevels {
                 Skills.CHORD_SYMBOLS.id,
                 "A tune with chord symbols: the left hand plays the chords it reads",
             ),
+            SightLevel(
+                19,
+                Skills.PARALLEL_MOTION.id,
+                "Both hands in C, the left doubling the right two octaves below",
+            ),
+            SightLevel(20, Skills.C_ARPEGGIO.id, "Right-hand broken chords over a held left hand"),
+            SightLevel(21, Skills.KEY_OF_B_FLAT.id, "Right hand in D or B-flat position"),
+            SightLevel(22, Skills.D_MINOR.id, "Right hand in E minor or D minor, with the raised seventh"),
+            SightLevel(23, Skills.STACCATO.id, "Right-hand tune in G in 3/4 with slurs and staccato"),
         )
 
     /** The highest level n such that levels 1..n all have their skill in [learned]; 0 when level 1 is closed. */

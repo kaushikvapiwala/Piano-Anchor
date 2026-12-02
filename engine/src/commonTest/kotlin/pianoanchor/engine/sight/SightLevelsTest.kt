@@ -23,12 +23,44 @@ class SightLevelsTest {
     }
 
     @Test
-    fun everySkillOpensAll18() {
-        assertEquals(18, SightLevels.all.size)
-        assertEquals((1..18).toList(), SightLevels.all.map { it.number })
-        assertEquals(18, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
-        assertEquals(Skills.CHORD_SYMBOLS.id, SightLevels.all.last().skill)
+    fun everySkillOpensAll23() {
+        assertEquals(23, SightLevels.all.size)
+        assertEquals((1..23).toList(), SightLevels.all.map { it.number })
+        assertEquals(23, SightLevels.open(SightLevels.all.map { it.skill }.toSet()))
+        assertEquals(Skills.PARALLEL_MOTION.id, SightLevels.all[18].skill)
+        assertEquals(Skills.C_ARPEGGIO.id, SightLevels.all[19].skill)
+        assertEquals(Skills.KEY_OF_B_FLAT.id, SightLevels.all[20].skill)
+        assertEquals(Skills.D_MINOR.id, SightLevels.all[21].skill)
+        assertEquals(Skills.STACCATO.id, SightLevels.all.last().skill)
+        assertEquals(Skills.CHORD_SYMBOLS.id, SightLevels.all[17].skill)
         assertEquals(Skills.SIX_EIGHT.id, SightLevels.all[16].skill)
+    }
+
+    @Test
+    fun courseFourLevelsOpenInOrder() {
+        val upTo18 =
+            SightLevels.all
+                .take(18)
+                .map { it.skill }
+                .toSet()
+        assertEquals(18, SightLevels.open(upTo18))
+        assertEquals(18, SightLevels.open(upTo18 + Skills.C_ARPEGGIO.id))
+        assertEquals(19, SightLevels.open(upTo18 + Skills.PARALLEL_MOTION.id))
+        assertEquals(20, SightLevels.open(upTo18 + Skills.PARALLEL_MOTION.id + Skills.C_ARPEGGIO.id))
+        assertEquals(
+            21,
+            SightLevels.open(upTo18 + Skills.PARALLEL_MOTION.id + Skills.C_ARPEGGIO.id + Skills.KEY_OF_B_FLAT.id),
+        )
+        assertEquals(
+            22,
+            SightLevels.open(
+                upTo18 +
+                    Skills.PARALLEL_MOTION.id +
+                    Skills.C_ARPEGGIO.id +
+                    Skills.KEY_OF_B_FLAT.id +
+                    Skills.D_MINOR.id,
+            ),
+        )
     }
 
     @Test
