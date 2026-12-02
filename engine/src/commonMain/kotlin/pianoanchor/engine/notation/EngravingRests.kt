@@ -13,6 +13,12 @@ internal fun isCompound(time: TimeSignature): Boolean =
 internal fun beatTicks(time: TimeSignature): Int =
     if (isCompound(time)) NoteValue.DOTTED_QUARTER.ticks else NoteValue.QUARTER.ticks
 
+/** How far a beam may reach: a whole bar in 2/8 and 3/8 (at most three eighth beats), else one beat. */
+internal fun beamSpanTicks(time: TimeSignature): Int =
+    if (time.beatUnit == EIGHTH_BEAT_UNIT && time.beats <= MAX_WHOLE_BAR_BEAM_BEATS) time.barTicks else beatTicks(time)
+
+private const val MAX_WHOLE_BAR_BEAM_BEATS = 3
+
 /** Rests of [staff] between its chords (and to the passage end), cut at bar lines and aligned within the bar. */
 internal fun restsOn(
     staff: Staff,
@@ -62,7 +68,14 @@ private fun fillGap(
  * The rest values a gap is filled with, longest first. A half rest never fits in a compound beat and a dotted quarter
  * never fits in a simple one, so one list serves both.
  */
-private val REST_VALUES = listOf(NoteValue.HALF, NoteValue.DOTTED_QUARTER, NoteValue.QUARTER, NoteValue.EIGHTH)
+private val REST_VALUES =
+    listOf(
+        NoteValue.HALF,
+        NoteValue.DOTTED_QUARTER,
+        NoteValue.QUARTER,
+        NoteValue.EIGHTH,
+        NoteValue.SIXTEENTH,
+    )
 
 /**
  * Whether a rest of [value] may start [offset] ticks into its bar and end by [end]: aligned to its own length, and

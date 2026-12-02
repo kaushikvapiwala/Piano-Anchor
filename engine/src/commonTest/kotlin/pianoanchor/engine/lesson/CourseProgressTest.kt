@@ -26,12 +26,12 @@ class CourseProgressTest {
     private val firstPassage = Curriculum.passages.first { Skills.MIDDLE_C.id in it.skills }
 
     @Test
-    fun theCourseIsTheSeventySevenCoreSkillsInMapOrder() {
+    fun theCourseIsTheEightyOneCoreSkillsInMapOrder() {
         val course = CourseProgress.skills(Curriculum)
-        assertEquals(77, course.size)
+        assertEquals(81, course.size)
         assertTrue(course.all { it.track == Track.CORE })
         assertEquals(Skills.HAND_SHAPE, course.first())
-        assertEquals(Skills.MINOR_SONG, course.last())
+        assertEquals(Skills.FUR_ELISE, course.last())
     }
 
     @Test
@@ -90,7 +90,7 @@ class CourseProgressTest {
     fun everyPassageCleanGivesNull() {
         val all = Curriculum.passages.associate { waitClean(it.id) }
         val passed = CourseProgress.passed(Curriculum, all)
-        assertEquals(77, passed.size)
+        assertEquals(81, passed.size)
         assertNull(CourseProgress.next(Curriculum, passed))
     }
 

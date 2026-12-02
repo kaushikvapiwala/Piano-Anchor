@@ -41,6 +41,12 @@ internal const val STEM_WIDTH_DP = 1.5f
 /** Beam thickness in dp: SMuFL's engraving default of 0.5 staff spaces. */
 internal const val BEAM_THICKNESS_DP = STAFF_SPACE_DP / 2
 
+/** Gap between a beam and the second beam inside it, in dp: a quarter of a staff space. */
+internal const val BEAM_GAP_DP = STAFF_SPACE_DP / 4
+
+/** A sixteenth's stem is longer by one staff space (two half spaces) so the second beam clears the heads. */
+private const val SECOND_BEAM_EXTRA_HALF_SPACES = 2
+
 /** Distance from a notehead's centre to the centre of its augmentation dot, in dp. */
 private const val DOT_OFFSET_DP = 17f
 
@@ -120,23 +126,27 @@ internal data class StemShape(
 )
 
 /**
- * What a chord adds to its noteheads: its [stem] (null on a whole note), whether it has a [flag] at the stem's tip,
- * and its augmentation dots at [dotX], one at each of [dotPositions].
+ * What a chord adds to its noteheads: its [stem] (null on a whole note), how many [flags] hang at the stem's tip
+ * (0, 1 or 2), and its augmentation dots at [dotX], one at each of [dotPositions].
  */
 internal data class ChordShape(
     val stem: StemShape?,
-    val flag: Boolean,
+    val flags: Int,
     val dotX: Float,
     val dotPositions: List<Int>,
 )
 
-/** One horizontal beam of beam group [group], from [x1] to [x2] at staff position [position] (the stem tips). */
+/**
+ * One horizontal beam of beam group [group], from [x1] to [x2] at staff position [position] (the stem tips). A
+ * [level] of 1 is a second beam (or a stub of one), drawn inside the first, towards the noteheads.
+ */
 internal data class BeamShape(
     val group: Int,
     val x1: Float,
     val x2: Float,
     val position: Int,
     val up: Boolean,
+    val level: Int = 0,
 )
 
 /**
@@ -274,9 +284,10 @@ internal fun chordShapes(
     val positions = engraved.chords.map { chord -> chord.notes.map { it.pitch.staffPosition(engraved.key) } }
     val tips =
         engraved.chords.mapIndexed { i, chord ->
+            val extra = if (chord.beams == 2 || chord.flags == 2) SECOND_BEAM_EXTRA_HALF_SPACES else 0
             when (chord.stem) {
-                StemDirection.UP -> positions[i].max() + STEM_LENGTH_HALF_SPACES
-                StemDirection.DOWN -> positions[i].min() - STEM_LENGTH_HALF_SPACES
+                StemDirection.UP -> positions[i].max() + STEM_LENGTH_HALF_SPACES + extra
+                StemDirection.DOWN -> positions[i].min() - STEM_LENGTH_HALF_SPACES - extra
                 StemDirection.NONE -> 0
             }
         }
@@ -308,15 +319,18 @@ internal fun chordShapes(
                 }
             ChordShape(
                 stem = stem,
-                flag = chord.flag,
+                flags = chord.flags,
                 dotX = x + DOT_OFFSET_DP,
                 dotPositions = if (chord.value.dotted) positions[i].map { dotPosition(it) }.distinct() else emptyList(),
             )
         }
     val beams =
-        members.entries.sortedBy { it.key }.map { (group, indices) ->
+        members.entries.sortedBy { it.key }.flatMap { (group, indices) ->
             val stems = indices.mapNotNull { shapes[it].stem }
-            BeamShape(group, stems.minOf { it.x }, stems.maxOf { it.x }, groupTip.getValue(group), stems.first().up)
+            val tip = groupTip.getValue(group)
+            val up = stems.first().up
+            listOf(BeamShape(group, stems.minOf { it.x }, stems.maxOf { it.x }, tip, up)) +
+                secondBeams(group, indices, engraved, shapes, tip, up)
         }
     return shapes to beams
 }
@@ -343,4 +357,39 @@ private fun stretchWidths(
         scale = (available - held * MIN_GAP_DP) / rest
     }
     return lengths.map { maxOf(it * scale, MIN_GAP_DP) }
+}
+
+/**
+ * The second beams of one beam group: a segment across each run of two or more adjacent sixteenths, and a stub one
+ * notehead wide, on the side [EngravedChord.stubLeft] names, for a sixteenth that has no sixteenth beside it.
+ */
+private fun secondBeams(
+    group: Int,
+    indices: List<Int>,
+    engraved: Engraved,
+    shapes: List<ChordShape>,
+    tip: Int,
+    up: Boolean,
+): List<BeamShape> {
+    val runs = ArrayList<List<Int>>()
+    var run = ArrayList<Int>()
+    indices.forEach { index ->
+        if (engraved.chords[index].beams == 2) {
+            run += index
+        } else {
+            if (run.isNotEmpty()) runs += run
+            run = ArrayList()
+        }
+    }
+    if (run.isNotEmpty()) runs += run
+    return runs.map { sixteenths ->
+        val xs = sixteenths.map { shapes[it].stem!!.x }
+        if (sixteenths.size > 1) {
+            BeamShape(group, xs.first(), xs.last(), tip, up, level = 1)
+        } else if (engraved.chords[sixteenths.single()].stubLeft) {
+            BeamShape(group, xs.first() - NOTEHEAD_WIDTH_DP, xs.first(), tip, up, level = 1)
+        } else {
+            BeamShape(group, xs.first(), xs.first() + NOTEHEAD_WIDTH_DP, tip, up, level = 1)
+        }
+    }
 }

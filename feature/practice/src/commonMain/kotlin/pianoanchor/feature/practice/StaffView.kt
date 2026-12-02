@@ -98,10 +98,13 @@ private const val FLAT = "\uE260"
 private const val NATURAL = "\uE261"
 private const val FLAG_EIGHTH_UP = "\uE240"
 private const val FLAG_EIGHTH_DOWN = "\uE241"
+private const val FLAG_SIXTEENTH_UP = "\uE242"
+private const val FLAG_SIXTEENTH_DOWN = "\uE243"
 private const val REST_WHOLE = "\uE4E3"
 private const val REST_HALF = "\uE4E4"
 private const val REST_QUARTER = "\uE4E5"
 private const val REST_EIGHTH = "\uE4E6"
+private const val REST_SIXTEENTH = "\uE4E7"
 private const val AUGMENTATION_DOT = "\uE1E7"
 
 /** One Bravura em is four staff spaces (the SMuFL rule). */
@@ -373,7 +376,8 @@ internal class StaffPainter(
                     NoteValue.WHOLE -> REST_WHOLE to base + WHOLE_REST_ABOVE_BOTTOM
                     NoteValue.HALF -> REST_HALF to base + MIDDLE_ABOVE_BOTTOM
                     NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER to base + MIDDLE_ABOVE_BOTTOM
-                    else -> REST_EIGHTH to base + MIDDLE_ABOVE_BOTTOM
+                    NoteValue.EIGHTH -> REST_EIGHTH to base + MIDDLE_ABOVE_BOTTOM
+                    else -> REST_SIXTEENTH to base + MIDDLE_ABOVE_BOTTOM
                 }
             musicCentered(text, colors.staffLine, px(layout.restX[i]), y(position))
             if (rest.value.dotted) {
@@ -433,9 +437,10 @@ internal class StaffPainter(
             shape.stem?.let { stem ->
                 val x = px(stem.x)
                 drawLine(color, Offset(x, y(stem.fromPosition)), Offset(x, y(stem.tipPosition)), px(STEM_WIDTH_DP))
-                if (shape.flag) {
+                if (shape.flags > 0) {
                     val origin = Offset(x - px(STEM_WIDTH_DP) / 2, y(stem.tipPosition))
-                    music(if (stem.up) FLAG_EIGHTH_UP else FLAG_EIGHTH_DOWN, color, origin)
+                    val glyph = FLAG_GLYPHS.getValue(shape.flags to stem.up)
+                    music(glyph, color, origin)
                 }
             }
             shape.dotPositions.forEach { musicCentered(AUGMENTATION_DOT, color, px(shape.dotX), y(it)) }
@@ -448,7 +453,8 @@ internal class StaffPainter(
             val color = (statuses.firstOrNull { it != StepStatus.DONE } ?: StepStatus.DONE).color(colors)
             val thickness = px(BEAM_THICKNESS_DP)
             val half = px(STEM_WIDTH_DP) / 2
-            val edge = y(beam.position)
+            val inward = beam.level * px(BEAM_THICKNESS_DP + BEAM_GAP_DP)
+            val edge = y(beam.position) + if (beam.up) inward else -inward
             drawRect(
                 color,
                 topLeft = Offset(px(beam.x1) - half, if (beam.up) edge else edge - thickness),
@@ -610,3 +616,12 @@ internal fun LegendEntry(
         )
     }
 }
+
+/** The SMuFL flag for a (flag count, stem up) pair: 1 is an eighth, 2 a sixteenth. */
+private val FLAG_GLYPHS =
+    mapOf(
+        (1 to true) to FLAG_EIGHTH_UP,
+        (1 to false) to FLAG_EIGHTH_DOWN,
+        (2 to true) to FLAG_SIXTEENTH_UP,
+        (2 to false) to FLAG_SIXTEENTH_DOWN,
+    )

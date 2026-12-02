@@ -73,7 +73,7 @@ class EngravingTest {
 
         assertEquals(4, engraved.chords.size)
         assertTrue(engraved.chords.all { it.value == NoteValue.QUARTER && it.stem == StemDirection.UP })
-        assertTrue(engraved.chords.none { it.flag || it.beamGroup != null })
+        assertTrue(engraved.chords.none { it.flags > 0 || it.beamGroup != null })
         assertTrue(engraved.rests.isEmpty())
         assertEquals(KeySignature.C, engraved.key)
     }
@@ -84,7 +84,7 @@ class EngravingTest {
 
         assertEquals(chords[0].beamGroup, chords[1].beamGroup)
         assertNotEquals(null, chords[0].beamGroup)
-        assertTrue(chords.none { it.flag })
+        assertTrue(chords.none { it.flags > 0 })
         assertEquals(NoteValue.QUARTER, chords[2].value)
         assertEquals(NoteValue.HALF, chords[3].value)
         assertNull(chords[2].beamGroup)
@@ -94,7 +94,7 @@ class EngravingTest {
     fun eighthsSplitAcrossBeatsAreFlaggedNotBeamed() {
         val chords = engrave("C4q D4e E4q F4q G4e").chords
 
-        assertTrue(chords[1].flag && chords[4].flag)
+        assertTrue(chords[1].flags > 0 && chords[4].flags > 0)
         assertTrue(chords.all { it.beamGroup == null })
     }
 
@@ -111,7 +111,7 @@ class EngravingTest {
     fun anEighthAfterARestIsNotBeamedToThePreviousOne() {
         val chords = engrave("C4e re D4e re E4h").chords
 
-        assertTrue(chords.take(2).all { it.flag })
+        assertTrue(chords.take(2).all { it.flags > 0 })
     }
 
     @Test
@@ -129,7 +129,7 @@ class EngravingTest {
         assertEquals(NoteValue.DOTTED_QUARTER, chords[0].value)
         assertTrue(chords[0].value.dotted)
         assertEquals(NoteValue.EIGHTH, chords[1].value)
-        assertTrue(chords[1].flag)
+        assertTrue(chords[1].flags > 0)
         assertEquals(NoteValue.HALF, chords[2].value)
         assertEquals(NoteValue.DOTTED_HALF, engrave("E4h. rq").chords.single().value)
     }
@@ -192,18 +192,18 @@ class EngravingTest {
     }
 
     @Test
-    fun aGapShorterThanAnEighthGetsNoRest() {
-        val sixteenth = Q / 4
+    fun aGapShorterThanASixteenthGetsNoRest() {
+        val thirtySecond = Q / 8
         val steps =
             listOf(
-                Step(0, setOf(ScoreNote(MidiNote(60), sixteenth))),
-                Step(2 * sixteenth, setOf(ScoreNote(MidiNote(62), 4 * Q - 2 * sixteenth))),
+                Step(0, setOf(ScoreNote(MidiNote(60), thirtySecond))),
+                Step(2 * thirtySecond, setOf(ScoreNote(MidiNote(62), 4 * Q - 2 * thirtySecond))),
             )
 
         val engraved = Engraving.engrave(passage(steps))
 
         assertTrue(engraved.rests.isEmpty())
-        assertEquals(NoteValue.EIGHTH, engraved.chords[0].value)
+        assertEquals(NoteValue.SIXTEENTH, engraved.chords[0].value)
     }
 
     @Test
@@ -218,7 +218,7 @@ class EngravingTest {
                 .single()
                 .value,
         )
-        assertEquals(NoteValue.EIGHTH, NoteValue.fitting(1))
+        assertEquals(NoteValue.SIXTEENTH, NoteValue.fitting(1))
         assertNull(NoteValue.exact(2 * Q + 100))
         assertEquals(NoteValue.QUARTER, NoteValue.exact(Q))
     }
@@ -464,7 +464,7 @@ class EngravingTest {
         )
         assertNotEquals(chords[0].beamGroup, chords[3].beamGroup)
         assertNotEquals(null, chords[0].beamGroup)
-        assertTrue(chords.none { it.flag })
+        assertTrue(chords.none { it.flags > 0 })
     }
 
     @Test
@@ -472,7 +472,7 @@ class EngravingTest {
         val chords = engrave("C4e D4q E4e rq", sixEight).chords
 
         assertTrue(chords.take(3).all { it.beamGroup == null })
-        assertTrue(chords[0].flag && chords[2].flag)
+        assertTrue(chords[0].flags > 0 && chords[2].flags > 0)
     }
 
     @Test
@@ -512,9 +512,8 @@ class EngravingTest {
     fun threeEightBeamsNeverSpanTheBarLine() {
         val chords = engrave("C4e D4e E4e | F4e G4e A4e", TimeSignature(3, 8)).chords
 
-        assertEquals(chords[0].beamGroup, chords[1].beamGroup)
-        assertNull(chords[2].beamGroup)
-        assertEquals(chords[3].beamGroup, chords[4].beamGroup)
+        assertEquals(chords[0].beamGroup, chords[2].beamGroup)
+        assertEquals(chords[3].beamGroup, chords[5].beamGroup)
         assertNotEquals(chords[0].beamGroup, chords[3].beamGroup)
     }
 
@@ -600,8 +599,8 @@ class EngravingTest {
         val twelve = engrave("rq. rq. rq. C4q.", TimeSignature(12, 8)).rests
         assertEquals(3, twelve.size)
         val threeEight = engrave("C4e C4e C4e", TimeSignature(3, 8)).chords
-        assertEquals(threeEight[0].beamGroup, threeEight[1].beamGroup)
-        assertNull(threeEight[2].beamGroup)
+        assertEquals(1, threeEight.map { it.beamGroup }.distinct().size)
+        assertNotEquals(null, threeEight[0].beamGroup)
     }
 
     @Test
@@ -628,5 +627,98 @@ class EngravingTest {
         val engraved = Engraving.engrave(passage(notes.steps).copy(slurs = notes.slurs))
         assertEquals(listOf(EngravedSlur(0, 2 * Q, Staff.TREBLE)), engraved.slurs)
         assertTrue(engrave("C4w").slurs.isEmpty())
+    }
+
+    private val twoFour = TimeSignature(2, 4)
+    private val threeEight = TimeSignature(3, 8)
+
+    @Test
+    fun fourSixteenthsInABeatAreOneGroupWithTwoBeamsEach() {
+        val chords = engrave("C4s D4s E4s F4s rq", twoFour).chords
+
+        assertEquals(1, chords.mapNotNull { it.beamGroup }.distinct().size)
+        assertTrue(chords.take(4).all { it.beams == 2 && it.flags == 0 })
+        assertTrue(chords.take(4).none { it.stubLeft })
+    }
+
+    @Test
+    fun anEighthBeforeSixteenthsHasOneBeamAndTheSixteenthsTwo() {
+        val chords = engrave("C4e D4s E4s rq", twoFour).chords
+
+        assertEquals(listOf(1, 2, 2), chords.map { it.beams })
+        assertEquals(1, chords.mapNotNull { it.beamGroup }.distinct().size)
+    }
+
+    @Test
+    fun aSixteenthBetweenEighthsGetsAStubTowardsItsNeighbourInTheBeat() {
+        val chords = engrave("C4s D4e E4s F4q", twoFour).chords
+
+        assertEquals(listOf(2, 1, 2), chords.take(3).map { it.beams })
+        assertTrue(chords[2].stubLeft)
+        assertFalse(chords[0].stubLeft)
+    }
+
+    @Test
+    fun aSixteenthStubFacesRightAtTheStartOfABeat() {
+        val chords = engrave("C4q D4s E4e F4s", twoFour).chords
+
+        assertFalse(chords[1].stubLeft)
+        assertEquals(listOf(2, 1, 2), chords.drop(1).map { it.beams })
+        assertTrue(chords[3].stubLeft)
+    }
+
+    @Test
+    fun aLoneSixteenthHasTwoFlagsAndASixteenthRestIsEngraved() {
+        val chords = engrave("C4s rs re rq", twoFour).chords
+        assertEquals(2, chords.single().flags)
+        assertEquals(0, chords.single().beams)
+
+        val rests = engrave("rs C4s re rq", twoFour).rests
+        assertEquals(NoteValue.SIXTEENTH, rests.first().value)
+    }
+
+    @Test
+    fun aThreeEightBarBeamsAllSixSixteenthsAsOneGroup() {
+        val chords = engrave("E5s D#5s E5s B4s D5s C5s", threeEight).chords
+
+        assertEquals(6, chords.size)
+        assertEquals(1, chords.mapNotNull { it.beamGroup }.distinct().size)
+        assertTrue(chords.all { it.beams == 2 })
+    }
+
+    @Test
+    fun sixteenthsDoNotBeamAcrossABeatOfAQuarterMetre() {
+        val chords = engrave("C4s D4s E4s F4s G4s A4s B4s C5s rh", FOUR_FOUR).chords
+
+        assertEquals(2, chords.mapNotNull { it.beamGroup }.distinct().size)
+    }
+
+    @Test
+    fun theLastSixteenthOfAWholeBarBeamFacesItsStubLeft() {
+        val chords = engrave("C4e C4e D4s rs", threeEight).chords
+
+        assertEquals(1, chords.mapNotNull { it.beamGroup }.distinct().size)
+        assertTrue(chords[2].stubLeft)
+    }
+
+    @Test
+    fun sevenEighthsBeamByBeatNotAsOneBar() {
+        val chords = engrave("C4e C4e C4e C4e C4e C4e C4e", TimeSignature(7, 8)).chords
+
+        assertTrue(chords.mapNotNull { it.beamGroup }.distinct().size > 1)
+    }
+
+    @Test
+    fun aSixteenthGapGetsASixteenthRest() {
+        val steps =
+            listOf(
+                Step(0, setOf(ScoreNote(MidiNote(60), Q / 4))),
+                Step(Q / 2, setOf(ScoreNote(MidiNote(62), 4 * Q - Q / 2))),
+            )
+
+        assertEquals(
+            listOf(EngravedRest(Staff.TREBLE, Q / 4, NoteValue.SIXTEENTH)),
+            Engraving.engrave(passage(steps)).rests,
+        )
     }
 }

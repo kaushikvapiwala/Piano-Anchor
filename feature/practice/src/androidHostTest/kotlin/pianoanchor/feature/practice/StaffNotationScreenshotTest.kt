@@ -101,6 +101,23 @@ class StaffNotationScreenshotTest {
             rights = TEST_RIGHTS,
         )
 
+    private fun oneBar(
+        id: String,
+        text: String,
+    ) = Passage(
+        id = "test:$id",
+        title = "Sixteenths",
+        steps = NoteText.parse(text, TimeSignature(4, 4)),
+        timeSignature = TimeSignature(4, 4),
+        tempoBpm = 80,
+        rights = TEST_RIGHTS,
+    )
+
+    /** A bar of beamed sixteenths, a bar mixing eighths and sixteenths (with stubs), a lone sixteenth and a rest. */
+    private val beamedSixteenths = oneBar("sixteenths", "C4s D4s E4s F4s G4s A4s B4s C5s rh")
+    private val mixedSixteenths = oneBar("sixteenths-mixed", "C4e D4s E4s F4s G4e A4s B4h")
+    private val loneSixteenth = oneBar("sixteenth-lone", "E4s rs re rq D4q rq")
+
     /** Four bars over left-hand triads with the pedal changed in every bar. */
     private val pedalChanges =
         Passage(
@@ -256,18 +273,37 @@ class StaffNotationScreenshotTest {
     fun slurredEighthsAndStaccatoQuartersDrawTheirMarks() = capture("articulations", articulations)
 
     @Test
-    fun theScrollingStaffDrawsSlursAndStaccatoDots() {
-        val steps = articulations.steps.map { StepView(it.pitches, StepStatus.UPCOMING) }
+    fun theScrollingStaffDrawsSlursAndStaccatoDots() = captureScrolling("articulations", articulations)
+
+    @Test
+    fun sixteenthsDrawSecondBeamsStubsDoubleFlagsAndRests() {
+        capture("sixteenths", beamedSixteenths)
+        capture("sixteenths_mixed", mixedSixteenths)
+        capture("sixteenth_lone", loneSixteenth)
+    }
+
+    @Test
+    fun theScrollingStaffDrawsSixteenths() {
+        captureScrolling("sixteenths", beamedSixteenths)
+        captureScrolling("sixteenths_mixed", mixedSixteenths)
+        captureScrolling("sixteenth_lone", loneSixteenth)
+    }
+
+    private fun captureScrolling(
+        name: String,
+        passage: Passage,
+    ) {
+        val steps = passage.steps.map { StepView(it.pitches, StepStatus.UPCOMING) }
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
-            captureRoboImage("screenshots/StaffNotation_articulations_scrolling_$theme.png") {
+            captureRoboImage("screenshots/StaffNotation_${name}_scrolling_$theme.png") {
                 PianoAnchorTheme(darkTheme = dark) {
                     ScrollingStaff(
-                        articulations,
+                        passage,
                         steps,
                         ScrollRun.Wait(0),
                         bpm = 80,
-                        Modifier.fillMaxWidth().height(staffHeightDp(Engraving.engrave(articulations)).dp),
+                        Modifier.fillMaxWidth().height(staffHeightDp(Engraving.engrave(passage)).dp),
                         legend = false,
                         reduceMotion = true,
                     )

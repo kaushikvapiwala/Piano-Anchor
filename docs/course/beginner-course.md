@@ -346,7 +346,7 @@ The goal after about three months is technique and keys: scales with both hands 
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
 original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 to
-15 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
+16 are built.
 
 ### Unit 12: Scales hands together (technique)
 | # | Concept | Why here | Try |
@@ -423,17 +423,24 @@ original piece. Lantern Song replaces the drafted Joshua Fit the Battle of Jeric
 given reliably. Out of scope here: a sight-reading level, a placement piece, a later-day check and card scenes
 (follow-ups).
 
-### Unit 16: Classical pieces (closes course 4; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 78 | Phrasing | Slurs: join the notes, then lift at the end of the slur. |
-| 79 | Staccato | Short, detached notes. |
-| 80 | Minuet in G | Anna Magdalena Notebook, 1725, attributed to Christian Petzold; simplified. |
-| 81 | Ecossaise in G | Beethoven, WoO 23, about 1810; simplified. |
+### Unit 16: Classical pieces (closes course 4)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 78 | Phrasing | Slurs shape music into phrases, like breaths in speech. | The slurred phrase G4 A4 B4 C5 D5, joined (`Legato`). |
+| 79 | Staccato | Staccato makes music bounce and sparkle. | G4 G4 A4 A4 B4, short and detached at 72 BPM (`Staccato`). |
+| 80 | Minuet in G | One of the best-known early classical pieces. | The first passage, Minuet in G, in Use. |
+| 81 | Für Elise | Beethoven's famous theme, ending course 4. | The first passage, Für Elise, in Use. |
 
-Prerequisites: phrasing needs legato; staccato needs phrasing; the minuet needs phrasing, staccato and the G scale hands
-together; the ecossaise needs the minuet. Engine note: slurs and staccato marks are new notation, so judging and
-engraving them is a decision for this unit's grill.
+Prerequisites: phrasing needs legato and the minor-key song; staccato needs phrasing; the minuet needs phrasing,
+staccato and the G scale hands together; Für Elise needs the minuet.
+
+Passages: Slur and lift (4/4, 66 BPM, G) and Short and light (4/4, 72 BPM, G), original exercises; Minuet in G (3/4, 84
+BPM, 16 bars with five slurs in each half and staccato on the repeated Gs; Minuet in G major from the Notebook for Anna
+Magdalena Bach, 1725, attributed to Christian Petzold, public domain; the simplified left hand, slurs and staccato are
+our own arrangement); Für Elise (3/8, 60 BPM, A minor, with a two-sixteenth pickup; Beethoven, about 1810, public
+domain; simplified opening with held left-hand notes, our own arrangement). Für Elise replaces the drafted Ecossaise,
+whose exact notes could not be given reliably. It uses sixteenth notes (the engraving supports them since issue 505).
+Out of scope here: a sight-reading level, a placement piece, a later-day check and card scenes (follow-ups).
 
 Follow-ups: sight-reading levels 19 to 23; placement pieces for units 12 to 16; later-day checks for one technique
 skill and one key skill.
