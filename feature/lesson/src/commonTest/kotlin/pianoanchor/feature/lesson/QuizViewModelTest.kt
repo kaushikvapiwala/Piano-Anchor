@@ -20,6 +20,7 @@ import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteNames
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
@@ -288,6 +289,34 @@ class QuizViewModelTest {
                 0,
                 vm.state.value.progress
                     ?.wrongCount,
+            )
+        }
+
+    @Test
+    fun `a six-eight rhythm quiz clicks in dotted quarters`() =
+        runTest(dispatcher) {
+            val sixEight = TimeSignature(6, 8)
+            val rhythm =
+                Quiz(
+                    Skills.SIX_EIGHT.id,
+                    TryCheck.Rhythm(60, List(4) { 1440 }, 90, timeSignature = sixEight),
+                    QuizPrompt.TapRhythm(60, List(4) { 1440 }, sixEight),
+                )
+            val vm = viewModel(listOf(rhythm, three[0]))
+            val click = assertNotNull(metronome.running.value)
+            assertEquals(2, click.beatsPerBar)
+            assertEquals(1_000_000_000L, click.beatIntervalNanos)
+            advanceTimeBy(5_000)
+            runCurrent()
+            press(60)
+            repeat(3) {
+                piano.clock.advanceNanos(1_000_000_000)
+                press(60)
+            }
+            assertEquals(
+                true,
+                vm.state.value.progress
+                    ?.finished,
             )
         }
 

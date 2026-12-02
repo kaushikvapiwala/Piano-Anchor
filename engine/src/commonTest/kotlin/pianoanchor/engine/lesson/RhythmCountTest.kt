@@ -51,4 +51,17 @@ class RhythmCountTest {
 
     @Test
     fun `three-four wraps after three`() = assertEquals("1 2 3 1", rhythmCount(List(4) { 960 }, TimeSignature(3, 4)))
+
+    @Test
+    fun `two-two counts half-note beats and quarter half-beats`() {
+        assertEquals("1 2 & 1", rhythmCount(listOf(1920, 960, 960, 1920), TimeSignature(2, 2)))
+        assertEquals("1 (2) & 1", rhythmCount(listOf(2880, 960, 1920), TimeSignature(2, 2)))
+    }
+
+    @Test
+    fun `three-eight counts eighth-note beats and sixteenth half-beats`() {
+        assertEquals("1 2 3", rhythmCount(List(3) { 480 }, TimeSignature(3, 8)))
+        assertEquals("1 2 & 3", rhythmCount(listOf(480, 240, 240, 480), TimeSignature(3, 8)))
+        assertEquals("1 (2) 3 1", rhythmCount(listOf(960, 480, 480), TimeSignature(3, 8)))
+    }
 }

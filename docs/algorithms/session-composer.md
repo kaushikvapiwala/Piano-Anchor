@@ -42,7 +42,7 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
      second rides along as `Card.Song.alternative` (its own next rung, the song's minutes). A piece in progress is
      never displaced. The between-steps card offers it as "Or play: <title>"; the countdown, go now and a pedal tap
      keep the default, and "Or play" swaps the song step and rebuilds its play-along for the alternative. It is
-     offered only on the card before the song's Practise step (so only when a step comes before the song). Once
+     offered before the song's Practise step (between steps, and also when that Practise step opens the session). Once
      played, the alternative is in progress and stays first until it is finished or a piece applying a newer taught
      concept appears.
 

@@ -35,6 +35,9 @@ class LessonRhythmPrepTest {
             assertEquals(RhythmPrep.HOLD, state.rhythmPrep, skill.id)
             assertTrue(state.holdFirst, skill.id)
         }
+        val rest = stateOf(Skills.GRAND_STAFF_TURNS_RESTS)
+        assertEquals(RhythmPrep.TAP, rest.rhythmPrep)
+        assertFalse(rest.holdFirst)
         val plain = stateOf(Skills.MIDDLE_C)
         assertEquals(RhythmPrep.NONE, plain.rhythmPrep)
         assertFalse(plain.holdFirst)

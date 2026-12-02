@@ -144,7 +144,6 @@ public sealed class TryCheck {
     public data class Passage(
         val passageId: String,
         val usePassageId: String? = null,
-        val tapFirst: Boolean = false,
         override val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
     ) : TryCheck()
 }

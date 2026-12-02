@@ -56,8 +56,9 @@ private const val MAX_LEARNED_SHOWN = 3
 
 /**
  * The one-tap session: runs the day's [steps][SessionRunner] one after another. Each step is opened on [opens] (the
- * host navigates to the step's screen) and gets control back through [stepFinished]. Between two steps a card counts
- * down [Tunables.SESSION_NEXT_COUNTDOWN_S] seconds before the next step opens; [goNow] (or a tap of the sustain pedal,
+ * host navigates to the step's screen) and gets control back through [stepFinished]. Between two steps (and before
+ * step 0 when the opening step is a song with an alternative and a piano is Ready) a card counts down
+ * [Tunables.SESSION_NEXT_COUNTDOWN_S] seconds before the next step opens; [goNow] (or a tap of the sustain pedal,
  * which this ViewModel reads only while that card shows and `Settings.pedalControlOn` is set) opens it at once. After
  * the last step the [SessionFlowState.recap] shows what was played and learned. Finished steps are recorded in
  * [progress], so leaving with [exit] and starting again resumes at the first unfinished step.
@@ -122,9 +123,27 @@ public class SessionFlowViewModel(
                         progress.finishedOn(day)
                     }
                 val steps = SessionRunner.steps(session, skipped).filter { it.key() !in finished }
-                mutableState.value = SessionFlowState(steps, 0)
+                val firstAlternative = (steps.firstOrNull() as? SessionStep.Practise)?.card?.alternative
+                val offerFirstAlternative = firstAlternative != null && autoConnect.state.value.ready != null
+                mutableState.value = SessionFlowState(steps, if (offerFirstAlternative) -1 else 0)
                 learnedBefore = learnedNow()
-                if (steps.isEmpty()) showRecap() else open(0)
+                when {
+                    steps.isEmpty() -> {
+                        showRecap()
+                    }
+
+                    offerFirstAlternative -> {
+                        showBetween(
+                            steps.first(),
+                            Tunables.SESSION_NEXT_COUNTDOWN_S,
+                            paused = false,
+                        )
+                    }
+
+                    else -> {
+                        open(0)
+                    }
+                }
             }
     }
 

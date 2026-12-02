@@ -159,7 +159,7 @@ internal object TryChecks {
                 TryCheck.Passage(
                     "builtin:rest-steps",
                     usePassageId = "builtin:quiet-turns",
-                    tapFirst = true,
+                    rhythmPrep = RhythmPrep.TAP,
                 ),
             Skills.THREE_FOUR_TIME.id to passage(Skills.THREE_FOUR_TIME),
             Skills.HANDS_TOGETHER_HELD.id to

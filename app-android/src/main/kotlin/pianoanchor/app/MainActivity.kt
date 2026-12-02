@@ -225,7 +225,6 @@ internal sealed interface Destination {
         val check: Boolean = false,
         val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
         val tryLesson: Destination.Lesson? = null,
-        val tapFirst: Boolean = false,
     ) : Destination
 
     /**
@@ -616,7 +615,6 @@ private fun PracticeRoute(
                     guidedStep = practice.guidedStep,
                     check = practice.check,
                     rhythmPrep = practice.rhythmPrep,
-                    tapFirst = practice.tapFirst,
                     lessonTry = practice.tryLesson != null,
                 ),
             )
@@ -809,7 +807,7 @@ private fun QuizRoute(
     QuizScreen(state, QuizActions(onBack = { askLeave { leave() } }, onSkip = viewModel::skip, onDone = { leave() }))
 }
 
-private fun guidedTryDestination(
+internal fun guidedTryDestination(
     lesson: Destination.Lesson,
     check: TryCheck.Passage,
 ): Destination.Practice {
@@ -817,11 +815,11 @@ private fun guidedTryDestination(
     return Destination.Practice(
         lesson.device,
         check.passageId,
-        if (check.tapFirst) TempoRung.P70 else TempoRung.WAIT,
+        if (check.rhythmPrep != RhythmPrep.NONE) TempoRung.P70 else TempoRung.WAIT,
         from = back,
         guidedStep = true,
+        rhythmPrep = check.rhythmPrep,
         tryLesson = back,
-        tapFirst = check.tapFirst,
     )
 }
 
