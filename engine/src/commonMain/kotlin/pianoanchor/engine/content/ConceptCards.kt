@@ -459,7 +459,73 @@ internal object ConceptCards {
                 how =
                     "Start on the pickup; under each chord letter play its notes: " +
                         "a held chord, root and fifth, or a waltz bass.",
-                whenMet = "Now, to finish the course.",
+                whenMet = "Now, to finish the unit and course 3.",
+            ),
+            ConceptCard(
+                Skills.CONTRARY_MOTION.id,
+                what = "Both hands play the C scale at once, moving away from each other and back.",
+                why =
+                    "Mirrored hands use the same fingers at the same time, the easiest way to start " +
+                        "scales hands together.",
+                how =
+                    "Start an octave apart, thumbs on C; both thumbs pass under together, and both " +
+                        "third fingers cross over together.",
+                whenMet = "Now, before parallel motion.",
+            ),
+            ConceptCard(
+                Skills.PARALLEL_MOTION.id,
+                what = "Both hands play the C scale moving the same way, two octaves apart.",
+                why =
+                    "Most music moves the hands the same way; the thumbs no longer match, so each " +
+                        "hand keeps its own fingering.",
+                how =
+                    "Go slowly; say the finger numbers of the right hand, and watch where the left " +
+                        "hand's thumb passes.",
+                whenMet = "Now, in scales and runs.",
+            ),
+            ConceptCard(
+                Skills.G_SCALE_HANDS_TOGETHER.id,
+                what = "The G scale with both hands, two octaves apart, F sharp in both.",
+                why = "It moves hands-together scales into a key with a sharp.",
+                how = "Find both F sharps before you start; the fingering is the same as C.",
+                whenMet = "Now, in G-major pieces.",
+            ),
+            ConceptCard(
+                Skills.BOTH_HANDS_SONG.id,
+                what = "Joy to the World with the left hand doubling the falling scale.",
+                why = "The tune's first line is a C scale, so both hands play it as a song.",
+                how = "Play the first four bars hands separately, then together; then hold the chords.",
+                whenMet = "Now, to finish the unit.",
+            ),
+            ConceptCard(
+                Skills.TWO_OCTAVE_SCALE.id,
+                what = "The C scale up two octaves and back: the thumb passes under three times on the way up.",
+                why = "Longer runs need the thumb to pass under more than once.",
+                how =
+                    "1 2 3, thumb under to F, 1 2 3 4, thumb under to C; repeat, 5 on the top C. " +
+                        "Coming down, 3 and 4 cross over.",
+                whenMet = "Now, in scales and runs.",
+            ),
+            ConceptCard(
+                Skills.C_ARPEGGIO.id,
+                what = "C, E, G, C over two octaves: the chord's notes one at a time, climbing.",
+                why = "Arpeggios spread a chord across the keyboard, in accompaniments and pieces.",
+                how = "Fingers 1-2-3, thumb under to the next C, 1-2-3, then 5 on the top C; come down the same way.",
+                whenMet = "Now, before G and F.",
+            ),
+            ConceptCard(
+                Skills.G_AND_F_ARPEGGIOS.id,
+                what = "The same shape from G (G B D) and from F (F A C).",
+                why = "One shape, moved, gives the three main chords of C.",
+                how = "Keep the C arpeggio's fingering; only the starting key changes.",
+                whenMet = "Now, with G and F chords.",
+            ),
+            ConceptCard(
+                Skills.ARPEGGIO_PIECE.id,
+                what = "Rising Chords: each bar a chord rolled up and back over a held bass.",
+                why = "It turns the arpeggio into music.",
+                how = "Let each bar ring smoothly; change the left hand exactly on beat 1.",
+                whenMet = "Now, to finish the unit.",
             ),
         )
 }

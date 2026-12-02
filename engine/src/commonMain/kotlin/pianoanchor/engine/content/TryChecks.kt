@@ -52,6 +52,46 @@ private const val SIX_EIGHT_BPM = 90
 /** The G chord in root position below middle C: G2 B2 D3. */
 private val G_CHORD_LOW_KEYS = setOf(43, 47, 50)
 
+/** The C scale from C4 up to C6 and back (Unit 13). */
+private val TWO_OCTAVE_C =
+    listOf(
+        60,
+        62,
+        64,
+        65,
+        67,
+        69,
+        71,
+        72,
+        74,
+        76,
+        77,
+        79,
+        81,
+        83,
+        84,
+        83,
+        81,
+        79,
+        77,
+        76,
+        74,
+        72,
+        71,
+        69,
+        67,
+        65,
+        64,
+        62,
+        60,
+    )
+
+/** The C arpeggio from C4 up to C6 and back. */
+private val C_ARPEGGIO_RUN = listOf(60, 64, 67, 72, 76, 79, 84, 79, 76, 72, 67, 64, 60)
+
+/** The G arpeggio from G4 up to G6 and back. */
+private val G_ARPEGGIO_RUN = listOf(67, 71, 74, 79, 83, 86, 91, 86, 83, 79, 74, 71, 67)
+
 /** C3 G3 C3 G3: the alternating bass on root and fifth. */
 private val ALTERNATING_C = listOf(48, 55, 48, 55)
 
@@ -62,7 +102,7 @@ private const val PITCH_CLASS_B_FLAT = 10
 private val E_CHORD_KEYS = setOf(40, 44, 47)
 
 /**
- * The Try check of each of the 60 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 68 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -151,6 +191,14 @@ internal object TryChecks {
             Skills.KEY_OF_F.id to TryCheck.FindAll(PITCH_CLASS_B_FLAT, LOWEST_KEY..HIGHEST_KEY),
             Skills.A_MINOR.id to TryCheck.Chord(E_CHORD_KEYS),
             Skills.LEAD_SHEET_SONG.id to passage(Skills.LEAD_SHEET_SONG),
+            Skills.CONTRARY_MOTION.id to passage(Skills.CONTRARY_MOTION),
+            Skills.PARALLEL_MOTION.id to passage(Skills.PARALLEL_MOTION),
+            Skills.G_SCALE_HANDS_TOGETHER.id to passage(Skills.G_SCALE_HANDS_TOGETHER),
+            Skills.BOTH_HANDS_SONG.id to passage(Skills.BOTH_HANDS_SONG),
+            Skills.TWO_OCTAVE_SCALE.id to TryCheck.EvenSequence(TWO_OCTAVE_C, BEATS_PER_MINUTE),
+            Skills.C_ARPEGGIO.id to TryCheck.EvenSequence(C_ARPEGGIO_RUN, BEATS_PER_MINUTE),
+            Skills.G_AND_F_ARPEGGIOS.id to TryCheck.EvenSequence(G_ARPEGGIO_RUN, BEATS_PER_MINUTE),
+            Skills.ARPEGGIO_PIECE.id to passage(Skills.ARPEGGIO_PIECE),
         )
 
     private fun passage(skill: Skill): TryCheck =

@@ -179,7 +179,7 @@ class SongsViewModelTest {
             assertEquals(PieceStatus.NEW, vm.piece("four-chord-walk").status)
             assertEquals(PieceStatus.NEW, vm.piece("jingle-bells").status)
             assertEquals(PieceStatus.NEW, vm.piece("go-tell-aunt-rhody").status)
-            assertEquals(19, checkNotNull(vm.state.value.pieces).size)
+            assertEquals(21, checkNotNull(vm.state.value.pieces).size)
             assertFalse(vm.state.value.storageFailed)
         }
 

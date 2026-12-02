@@ -345,30 +345,47 @@ twelfth piece, the later-day check for chord symbols, and the card scenes for Un
 The goal after about three months is technique and keys: scales with both hands together, two octaves, arpeggios, and
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
-original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Every unit
-below is a draft until its own grill (the pilot's results come first, issue 354).
+original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 and
+13 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
 
-### Unit 12: Scales hands together (technique; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 61 | Contrary motion | The C scale with both hands mirrored, out from middle C and back. |
-| 62 | Parallel motion | The C scale with the hands an octave apart. |
-| 63 | The G scale hands together | The G scale, both hands. |
-| 64 | A song in both hands | Candidate: Joy to the World in full, both hands (Mason, 1839). |
+### Unit 12: Scales hands together (technique)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 61 | Contrary motion | Mirrored hands use the same fingers at the same time, the easiest way to start scales hands together. | Mirror scale, played in Use (no separate Try). |
+| 62 | Parallel motion | Most music moves the hands the same way; the thumbs no longer match, so each hand keeps its own fingering. | Side by side, played in Use (no separate Try). |
+| 63 | The G scale hands together | It moves hands-together scales into a key with a sharp. | G scale together, played in Use (no separate Try). |
+| 64 | A song in both hands | The tune's first line is a C scale, so both hands play it as a song. | Joy to the World, both hands, played in Use (no separate Try). |
 
-Prerequisites: contrary motion needs the C scale, the left-hand C scale and middle C position; parallel motion needs
-contrary motion; the G scale needs parallel motion and the G scale; the song needs both.
+Prerequisites: contrary motion needs the C scale, the left-hand C scale, middle C position and the lead-sheet song;
+parallel motion needs contrary motion; the G scale needs parallel motion and the G scale; the song needs parallel motion
+and the G scale together.
 
-### Unit 13: Two octaves and arpeggios (technique; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 65 | The two-octave C scale | The thumb passes under twice. |
-| 66 | The C arpeggio | C E G C, with the thumb under across the octave. |
-| 67 | G and F arpeggios | The same shape from G and from F. |
-| 68 | A piece of arpeggios | Candidate: the first bars of Bach's Prelude in C (BWV 846, 1722), simplified. |
+Passages (every Try is the concept's two-hand passage, judged in Wait mode like the waltz bass): Mirror scale (4/4,
+60 BPM; the right hand climbs C4 to C5 while the left descends from C3 to C2, then both return), Side by side (the same
+right hand over a left hand two octaves lower, C2 to C3), G scale together (in G, the same two octaves apart) and Joy
+to the World, both hands (66 BPM; public domain: Lowell Mason's 1839 arrangement of the tune "Antioch", words by Isaac
+Watts, 1719; the right hand as in Unit 7, the left hand doubling the falling scale two octaves below for four bars and
+then holding chords, which is our own). The first three are original exercises. The left hand stays below middle C (the
+staff split), and the lowest note is C2, the bottom key of a 61-key piano. Out of scope here: a sight-reading level, a
+placement piece, a later-day check and card scenes (follow-ups).
 
-Prerequisites: two octaves needs Unit 12; the arpeggio needs two octaves and broken chords; the G and F arpeggios need
-the C arpeggio; the piece needs both. Engine note: a two-octave keyboard on the key strip is new.
+### Unit 13: Two octaves and arpeggios (technique)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 65 | The two-octave C scale | Longer runs need the thumb to pass under more than once. | C4 to C6 and back evenly at 60 BPM (`EvenSequence`). |
+| 66 | The C arpeggio | Arpeggios spread a chord across the keyboard, in accompaniments and pieces. | C E G C E G C and back evenly at 60 BPM (`EvenSequence`). |
+| 67 | G and F arpeggios | One shape, moved, gives the three main chords of C. | The G arpeggio, G4 to G6 and back evenly at 60 BPM (`EvenSequence`); the F shape is practised in Use. |
+| 68 | A piece of arpeggios | It turns the arpeggio into music. | Rising Chords, played in Use (no separate Try). |
+
+Prerequisites: the two-octave scale needs the song in both hands; the arpeggio needs the two-octave scale and broken
+chords; the G and F arpeggios need the C arpeggio; the piece needs the G and F arpeggios.
+
+Passages: Two octaves up (right hand only, 60 BPM), Arpeggio steps and G and F shapes (60 BPM, a held open fifth in the
+left hand), all original exercises, and Rising Chords (4/4, 66 BPM, eight bars). Rising Chords replaces the drafted
+Bach Prelude: it is an original piece, each bar a right-hand broken chord in eighths, up and back down, over a held
+left-hand chord (C, A minor, F, G, C, F, G, C). The highest note of any check is G6 (MIDI 91), within a 61-key piano.
+The key strip shows whole octaves around a check's notes, so the G arpeggio shows three octaves. Out of scope here: a
+sight-reading level, a placement piece, a later-day check and card scenes (follow-ups).
 
 ### Unit 14: Keys of D and B-flat (keys; draft until its grill)
 | # | Concept | What it is |

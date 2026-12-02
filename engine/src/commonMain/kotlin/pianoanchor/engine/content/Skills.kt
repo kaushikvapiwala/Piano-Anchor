@@ -228,6 +228,37 @@ public object Skills {
     public val LEAD_SHEET_SONG: Skill =
         Skill("lead-sheet-song", "A lead-sheet song", setOf(A_MINOR.id, ALTERNATING_BASS.id, PICKUP.id))
 
+    /** The C scale with the hands mirrored: out from an octave apart and back. */
+    public val CONTRARY_MOTION: Skill =
+        Skill(
+            "contrary-motion",
+            "Contrary motion",
+            setOf(C_MAJOR_SCALE.id, LH_C_SCALE.id, MIDDLE_C_POSITION.id, LEAD_SHEET_SONG.id),
+        )
+
+    /** The C scale with both hands moving the same way, two octaves apart. */
+    public val PARALLEL_MOTION: Skill = Skill("parallel-motion", "Parallel motion", setOf(CONTRARY_MOTION.id))
+
+    /** The G scale with both hands, two octaves apart. */
+    public val G_SCALE_HANDS_TOGETHER: Skill =
+        Skill("g-scale-hands-together", "The G scale hands together", setOf(PARALLEL_MOTION.id, G_MAJOR_SCALE.id))
+
+    /** Joy to the World with the left hand doubling the tune's scale. */
+    public val BOTH_HANDS_SONG: Skill =
+        Skill("both-hands-song", "A song in both hands", setOf(PARALLEL_MOTION.id, G_SCALE_HANDS_TOGETHER.id))
+
+    /** The C scale over two octaves: the thumb passes under three times going up, finger 5 on the top C. */
+    public val TWO_OCTAVE_SCALE: Skill = Skill("two-octave-scale", "The two-octave C scale", setOf(BOTH_HANDS_SONG.id))
+
+    /** C E G C over two octaves, the thumb passing under at each octave. */
+    public val C_ARPEGGIO: Skill = Skill("c-arpeggio", "The C arpeggio", setOf(TWO_OCTAVE_SCALE.id, BROKEN_CHORDS.id))
+
+    /** The arpeggio shape from G and from F. */
+    public val G_AND_F_ARPEGGIOS: Skill = Skill("g-and-f-arpeggios", "G and F arpeggios", setOf(C_ARPEGGIO.id))
+
+    /** Rising Chords: broken chords up and down over a held left hand. */
+    public val ARPEGGIO_PIECE: Skill = Skill("arpeggio-piece", "A piece of arpeggios", setOf(G_AND_F_ARPEGGIOS.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

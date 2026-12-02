@@ -16,10 +16,10 @@ class Unit11Test {
     private val unit11 get() = Curriculum.units.first { it.id == "unit-11" }
 
     @Test
-    fun `unit 11 follows unit 10 and comes before More songs with five core skills`() {
+    fun `unit 11 follows unit 10 and comes before unit 12 with five core skills`() {
         val ids = Curriculum.units.map { it.id }
         assertEquals(ids.indexOf("unit-10") + 1, ids.indexOf("unit-11"))
-        assertEquals(ids.indexOf("unit-more-songs"), ids.indexOf("unit-11") + 1)
+        assertEquals(ids.indexOf("unit-12"), ids.indexOf("unit-11") + 1)
         assertEquals("Lead sheets", unit11.title)
         assertEquals(
             listOf("chord-symbols", "alternating-bass", "key-of-f", "a-minor", "lead-sheet-song"),

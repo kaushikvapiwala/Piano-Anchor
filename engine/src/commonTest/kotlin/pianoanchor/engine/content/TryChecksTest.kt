@@ -19,7 +19,7 @@ class TryChecksTest {
 
     @Test
     fun `every course skill has a check`() {
-        assertEquals(60, courseIds.size)
+        assertEquals(68, courseIds.size)
         courseIds.forEach { assertNotNull(Curriculum.tryCheck(it), it) }
         assertEquals(courseIds.toSet(), TryChecks.all.keys)
     }
@@ -27,7 +27,7 @@ class TryChecksTest {
     @Test
     fun `every passage check names a passage of its skill`() {
         val passageChecks = courseIds.filter { Curriculum.tryCheck(it) is TryCheck.Passage }
-        assertEquals(17, passageChecks.size)
+        assertEquals(22, passageChecks.size)
         passageChecks.forEach { id ->
             val check = Curriculum.tryCheck(id) as TryCheck.Passage
             val passage = Curriculum.passage(check.passageId)
