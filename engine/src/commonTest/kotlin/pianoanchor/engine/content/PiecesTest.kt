@@ -93,6 +93,7 @@ class PiecesTest {
                 "Pickups and 6/8",
                 "Lead sheets",
                 "Scales hands together",
+                "Two octaves and arpeggios",
                 "More songs",
             ),
             units,

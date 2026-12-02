@@ -31,6 +31,7 @@ public object Curriculum {
             UNIT_10,
             UNIT_11,
             UNIT_12,
+            UNIT_13,
             MORE_SONGS_UNIT,
         )
 
@@ -38,7 +39,7 @@ public object Curriculum {
     public val passages: List<Passage> = units.flatMap { it.passages }
 
     /**
-     * Every skill, with its prerequisites: the 64 course skills in map order, the "More songs" skills, then the ear
+     * Every skill, with its prerequisites: the 68 course skills in map order, the "More songs" skills, then the ear
      * skills (no passage, no unit).
      */
     public val graph: SkillGraph =
@@ -108,6 +109,10 @@ public object Curriculum {
                 Skills.PARALLEL_MOTION,
                 Skills.G_SCALE_HANDS_TOGETHER,
                 Skills.BOTH_HANDS_SONG,
+                Skills.TWO_OCTAVE_SCALE,
+                Skills.C_ARPEGGIO,
+                Skills.G_AND_F_ARPEGGIOS,
+                Skills.ARPEGGIO_PIECE,
                 Skills.MORE_INVERSIONS,
                 Skills.MORE_A_MINOR,
                 Skills.MORE_FOUR_CHORDS,

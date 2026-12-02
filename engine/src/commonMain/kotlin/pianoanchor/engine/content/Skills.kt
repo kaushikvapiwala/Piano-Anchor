@@ -247,6 +247,18 @@ public object Skills {
     public val BOTH_HANDS_SONG: Skill =
         Skill("both-hands-song", "A song in both hands", setOf(PARALLEL_MOTION.id, G_SCALE_HANDS_TOGETHER.id))
 
+    /** The C scale over two octaves: the thumb passes under twice each way. */
+    public val TWO_OCTAVE_SCALE: Skill = Skill("two-octave-scale", "The two-octave C scale", setOf(BOTH_HANDS_SONG.id))
+
+    /** C E G C over two octaves, the thumb passing under at each octave. */
+    public val C_ARPEGGIO: Skill = Skill("c-arpeggio", "The C arpeggio", setOf(TWO_OCTAVE_SCALE.id, BROKEN_CHORDS.id))
+
+    /** The arpeggio shape from G and from F. */
+    public val G_AND_F_ARPEGGIOS: Skill = Skill("g-and-f-arpeggios", "G and F arpeggios", setOf(C_ARPEGGIO.id))
+
+    /** Rising Chords: broken chords up and down over a held left hand. */
+    public val ARPEGGIO_PIECE: Skill = Skill("arpeggio-piece", "A piece of arpeggios", setOf(G_AND_F_ARPEGGIOS.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

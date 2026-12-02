@@ -497,5 +497,35 @@ internal object ConceptCards {
                 how = "Play the first four bars hands separately, then together; then hold the chords.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.TWO_OCTAVE_SCALE.id,
+                what = "The C scale up two octaves and back: the thumb passes under four times.",
+                why = "Longer runs need the thumb to pass under more than once.",
+                how =
+                    "After C D E, thumb under to F; after F G A B, thumb under to the next C; then " +
+                        "repeat. Keep the wrist level.",
+                whenMet = "Now, in scales and runs.",
+            ),
+            ConceptCard(
+                Skills.C_ARPEGGIO.id,
+                what = "C, E, G, C over two octaves: the chord's notes one at a time, climbing.",
+                why = "Arpeggios spread a chord across the keyboard, in accompaniments and pieces.",
+                how = "Fingers 1-2-3, thumb under to the next C, 1-2-3, then 5 on the top C; come down the same way.",
+                whenMet = "Now, before G and F.",
+            ),
+            ConceptCard(
+                Skills.G_AND_F_ARPEGGIOS.id,
+                what = "The same shape from G (G B D) and from F (F A C).",
+                why = "One shape, moved, gives the three main chords of C.",
+                how = "Keep the C arpeggio's fingering; only the starting key changes.",
+                whenMet = "Now, with G and F chords.",
+            ),
+            ConceptCard(
+                Skills.ARPEGGIO_PIECE.id,
+                what = "Rising Chords: each bar a chord rolled up and back over a held bass.",
+                why = "It turns the arpeggio into music.",
+                how = "Let each bar ring smoothly; change the left hand exactly on beat 1.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }

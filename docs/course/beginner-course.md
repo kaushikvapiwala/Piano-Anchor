@@ -369,16 +369,23 @@ then holding chords, which is our own). The first three are original exercises. 
 staff split), and the lowest note is C2, the bottom key of a 61-key piano. Out of scope here: a sight-reading level, a
 placement piece, a later-day check and card scenes (follow-ups).
 
-### Unit 13: Two octaves and arpeggios (technique; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 65 | The two-octave C scale | The thumb passes under twice. |
-| 66 | The C arpeggio | C E G C, with the thumb under across the octave. |
-| 67 | G and F arpeggios | The same shape from G and from F. |
-| 68 | A piece of arpeggios | Candidate: the first bars of Bach's Prelude in C (BWV 846, 1722), simplified. |
+### Unit 13: Two octaves and arpeggios (technique)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 65 | The two-octave C scale | Longer runs need the thumb to pass under more than once. | C4 to C6 and back evenly at 60 BPM (`EvenSequence`). |
+| 66 | The C arpeggio | Arpeggios spread a chord across the keyboard, in accompaniments and pieces. | C E G C E G C and back evenly at 60 BPM (`EvenSequence`). |
+| 67 | G and F arpeggios | One shape, moved, gives the three main chords of C. | The G arpeggio, G4 to G6 and back evenly at 60 BPM (`EvenSequence`); the F shape is practised in Use. |
+| 68 | A piece of arpeggios | It turns the arpeggio into music. | Rising Chords, played in Use (no separate Try). |
 
-Prerequisites: two octaves needs Unit 12; the arpeggio needs two octaves and broken chords; the G and F arpeggios need
-the C arpeggio; the piece needs both. Engine note: a two-octave keyboard on the key strip is new.
+Prerequisites: the two-octave scale needs the song in both hands; the arpeggio needs the two-octave scale and broken
+chords; the G and F arpeggios need the C arpeggio; the piece needs the G and F arpeggios.
+
+Passages: Two octaves up (right hand only, 60 BPM), Arpeggio steps and G and F shapes (60 BPM, a held open fifth in the
+left hand), all original exercises, and Rising Chords (4/4, 66 BPM, eight bars). Rising Chords replaces the drafted
+Bach Prelude: it is an original piece, each bar a right-hand broken chord in eighths, up and back down, over a held
+left-hand chord (C, A minor, F, G, C, F, G, C). The highest note of any check is G6 (MIDI 91), within a 61-key piano.
+The key strip shows whole octaves around a check's notes, so the G arpeggio shows three octaves. Out of scope here: a
+sight-reading level, a placement piece, a later-day check and card scenes (follow-ups).
 
 ### Unit 14: Keys of D and B-flat (keys; draft until its grill)
 | # | Concept | What it is |

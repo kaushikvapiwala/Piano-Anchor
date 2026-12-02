@@ -283,7 +283,7 @@ class LessonPedalTest {
     fun aPedalTapOnTheLastRecapIsDone() =
         runTest(dispatcher) {
             attempts.failing = true
-            val vm = viewModel(Skills.BOTH_HANDS_SONG, startAt = LessonStep.RECAP)
+            val vm = viewModel(Skills.ARPEGGIO_PIECE, startAt = LessonStep.RECAP)
             val exits = collectExits(vm)
 
             tapPedal()
