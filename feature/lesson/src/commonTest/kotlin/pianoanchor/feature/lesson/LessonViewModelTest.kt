@@ -20,6 +20,7 @@ import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.Skill
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
@@ -134,7 +135,8 @@ class LessonViewModelTest {
                 val state = vm.state.value
                 assertEquals(LessonStep.TRY, state.step)
                 assertEquals("builtin:rest-steps", state.guidedTry?.passageId)
-                assertEquals(true, state.guidedTry?.tapFirst)
+                assertEquals(RhythmPrep.TAP, state.guidedTry?.rhythmPrep)
+                assertEquals(RhythmPrep.TAP, state.rhythmPrep)
                 assertEquals("builtin:quiet-turns", state.usePassage?.id)
                 vm.tryIt()
                 assertEquals(LessonExit.TRY_IT, vm.exits.first())

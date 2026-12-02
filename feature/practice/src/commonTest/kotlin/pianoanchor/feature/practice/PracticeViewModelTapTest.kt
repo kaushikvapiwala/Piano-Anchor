@@ -113,7 +113,7 @@ class PracticeViewModelTapTest {
         player: PassagePlayer? = PassagePlayer(piano.device, piano, tone),
         guidedStep: Boolean = false,
         rhythmPrep: RhythmPrep = RhythmPrep.NONE,
-        tapFirst: Boolean = false,
+        lessonTry: Boolean = false,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
@@ -133,8 +133,7 @@ class PracticeViewModelTapTest {
             player = player,
             guidedStep = guidedStep,
             rhythmPrep = rhythmPrep,
-            tapFirst = tapFirst,
-            lessonTry = tapFirst,
+            lessonTry = lessonTry,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -227,7 +226,7 @@ class PracticeViewModelTapTest {
     @Test
     fun aCleanLessonTapMovesToPitchedWaitThenPreparesSeventyPercent() =
         runTap {
-            val vm = practice(guidedStep = true, tapFirst = true)
+            val vm = practice(guidedStep = true, rhythmPrep = RhythmPrep.TAP, lessonTry = true)
             assertEquals(TapPhase.Cue(), vm.state.value.tap)
             vm.skipTap()
             assertEquals(TapPhase.Cue(), vm.state.value.tap)

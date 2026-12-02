@@ -87,9 +87,9 @@ public data class SessionFlowActions(
 )
 
 /**
- * The session flow between its steps, landscape: the card that counts down to the next step, then the recap. Nothing
- * else shows while a step runs (its own screen is on top). Stateless. [reduceMotion] stops the ring from animating;
- * the number still counts.
+ * The session flow between its steps (and before step 0 when a song opens with an alternative), landscape: the card
+ * that counts down to the next step, then the recap. Nothing else shows while a step runs (its own screen is on top).
+ * Stateless. [reduceMotion] stops the ring from animating; the number still counts.
  */
 @Composable
 public fun SessionFlowScreen(

@@ -198,7 +198,6 @@ public class PracticeViewModel(
     private val climbs: Boolean = true,
     private val guidedStep: Boolean = false,
     private val check: Boolean = false,
-    tapFirst: Boolean = false,
     private val lessonTry: Boolean = false,
     private val autoConnect: PianoAutoConnect? = null,
     private val rhythmPrep: RhythmPrep = RhythmPrep.NONE,
@@ -207,7 +206,7 @@ public class PracticeViewModel(
 ) : ViewModel() {
     /** The passage in play: the piece, or the slice of a spot loop (which can start and end in place). */
     private var passage: Passage = passage
-    private var needsTap = tapFirst
+    private var needsTap = lessonTry && rhythmPrep == RhythmPrep.TAP
     private var leftHandLoop = false
     private val chordPilot = lessonTry && Skills.G_AND_F_CHORDS.id in passage.skills
     private val handsPilot = lessonTry && Skills.HANDS_TOGETHER_HELD.id in passage.skills

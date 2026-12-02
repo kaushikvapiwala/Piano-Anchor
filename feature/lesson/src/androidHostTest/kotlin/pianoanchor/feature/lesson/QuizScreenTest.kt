@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.lesson.ChordName
 import pianoanchor.engine.lesson.Quiz
@@ -70,6 +71,21 @@ class QuizScreenTest {
             setContent { PianoAnchorTheme { QuizScreen(quizState(rhythm, progress = early), QuizActions()) } }
             onNodeWithText("Tap C4 in this rhythm: 1 2 3 & 4").assertIsDisplayed()
             onNodeWithText("That one came early. Keep the taps even with the click.").assertIsDisplayed()
+        }
+
+    @Test
+    fun aSixEightRhythmQuizCountsAllSixEighths() =
+        runComposeUiTest {
+            val sixEight = TimeSignature(6, 8)
+            val lengths = listOf(960, 480, 960, 480, 1440)
+            val rhythm =
+                Quiz(
+                    "six-eight-swing",
+                    TryCheck.Rhythm(60, lengths, 90, timeSignature = sixEight),
+                    QuizPrompt.TapRhythm(60, lengths, sixEight),
+                )
+            setContent { PianoAnchorTheme { QuizScreen(quizState(rhythm), QuizActions()) } }
+            onNodeWithText("Tap C4 in this rhythm: 1 (2) 3 4 (5) 6 1").assertIsDisplayed()
         }
 
     @Test

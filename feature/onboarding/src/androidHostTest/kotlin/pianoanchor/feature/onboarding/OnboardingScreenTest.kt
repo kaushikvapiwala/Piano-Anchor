@@ -173,6 +173,7 @@ class OnboardingScreenTest {
         runComposeUiTest {
             show(OnboardingState(OnboardingStep.START_POINT, piano))
 
+            onNodeWithText("Play short pieces — we stop as soon as one is tricky.").assertExists()
             onNodeWithText("Test me").performScrollTo().performClick()
             onNodeWithText("Start from the beginning").performScrollTo().performClick()
             onNodeWithText("Unit 1 · Five-finger tunes").assertDoesNotExist()
