@@ -376,7 +376,7 @@ internal class StaffPainter(
                     NoteValue.WHOLE -> REST_WHOLE to base + WHOLE_REST_ABOVE_BOTTOM
                     NoteValue.HALF -> REST_HALF to base + MIDDLE_ABOVE_BOTTOM
                     NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER to base + MIDDLE_ABOVE_BOTTOM
-                    NoteValue.EIGHTH -> REST_EIGHTH to base + MIDDLE_ABOVE_BOTTOM
+                    NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> REST_EIGHTH to base + MIDDLE_ABOVE_BOTTOM
                     else -> REST_SIXTEENTH to base + MIDDLE_ABOVE_BOTTOM
                 }
             musicCentered(text, colors.staffLine, px(layout.restX[i]), y(position))

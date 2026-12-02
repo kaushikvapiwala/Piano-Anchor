@@ -10,7 +10,7 @@ Glyphs are Bravura (SMuFL), see `docs/ui/living-studio.md`.
 - A note below middle C (C4) goes to the bass staff, any other to the treble staff. A step with notes on both staves
   gives one chord per staff. The view draws only the staves that carry notes, so a one-hand piece stays clean and
   gets no rests on the empty staff.
-- A note's length picks its value exactly: whole, dotted half, half, dotted quarter, quarter, eighth, sixteenth. A length with no
+- A note's length picks its value exactly: whole, dotted half, half, dotted quarter, quarter, dotted eighth, eighth, sixteenth. A length with no
   value uses the longest value that fits (the sixteenth when shorter); no built-in passage needs this, and a content test
   checks every passage and one exercise per sight level. Notes of one chord on a staff share the shortest length's value.
 
@@ -34,13 +34,13 @@ quarter rest glyph with an augmentation dot right of it in the space above the m
 - Consecutive eighths on one staff with no rest between them and inside one beat (a quarter's span from the bar start,
   a dotted quarter's in compound metres, so 6/8 beams in threes) form a beam group: one horizontal beam at the stem ends, every stem pointing the way its farthest note says and
   ending at the same height. A lone eighth gets a flag.
-- Sixteenths beam with eighths under the same rules. In 2/8 and 3/8 a beam may
+- Sixteenths and dotted eighths beam with eighths under the same rules. In 2/8 and 3/8 a beam may
   span the whole bar (other eighth metres, such as 7/8, keep beat grouping), so Fur Elise's six sixteenths are one group. Every beamed sixteenth carries `beams == 2`; the
   second beam runs across each run of two or more adjacent sixteenths. A sixteenth with no sixteenth beside it gets a
   stub of that beam, one notehead wide, on the side of its neighbour (`stubLeft`): the last note of a group faces left, the first right, and a middle one
-  left when its left neighbour is in the same beat.
+  left when its left neighbour is in the same beat. A dotted eighth carries one beam (`beams == 1`) and a dot, so a dotted eighth followed by a sixteenth in one beat beams as one group with the sixteenth's stub facing left (`stubLeft`).
   Stems of chords with a second beam are one staff space longer so the inner beam clears the heads. A lone sixteenth
-  has two flags (`flags == 2`) and a sixteenth rest is drawn like the eighth rest.
+  has two flags (`flags == 2`), a lone dotted eighth has one flag (`flags == 1`) and a dot, and a sixteenth rest is drawn like the eighth rest.
 
 ## Dots and accidentals
 

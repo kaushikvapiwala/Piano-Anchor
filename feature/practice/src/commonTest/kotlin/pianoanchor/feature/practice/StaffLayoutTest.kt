@@ -554,4 +554,18 @@ class StaffLayoutTest {
         // E4 has its stem up, D5 and E5 point down.
         assertTrue(staffLayout(slurred("(E4q D5q E5q) F5q"), WIDE).slurs.single().above)
     }
+
+    @Test
+    fun `a dotted eighth and sixteenth place the dot and left-facing stub`() {
+        val layout = staffLayout(noteText("C4e. D4s rq rh"), WIDE)
+
+        val dotted = layout.chords[0]
+        assertEquals(listOf(-1), dotted.dotPositions) // C4 is on a ledger line (-2), dot sits in space above (-1)
+        assertNear(layout.noteX[0] + 17f, dotted.dotX)
+        assertTrue(layout.chords[1].dotPositions.isEmpty())
+
+        val stub = layout.beams.single { it.level == 1 }
+        assertNear(19f, stub.x2 - stub.x1)
+        assertNear(layout.chords[1].stem!!.x, stub.x2)
+    }
 }
