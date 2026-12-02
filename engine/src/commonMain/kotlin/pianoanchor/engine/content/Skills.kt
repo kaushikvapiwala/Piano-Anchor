@@ -291,6 +291,19 @@ public object Skills {
     /** Lantern Song, an original piece in D minor. */
     public val MINOR_SONG: Skill = Skill("minor-song", "A minor-key song", setOf(D_MINOR.id))
 
+    /** A slur: join the notes under it, then lift at its end. */
+    public val PHRASING: Skill = Skill("phrasing", "Phrasing", setOf(LEGATO_TOUCH.id, MINOR_SONG.id))
+
+    /** Short, detached notes, marked with a dot. */
+    public val STACCATO: Skill = Skill("staccato", "Staccato", setOf(PHRASING.id))
+
+    /** Minuet in G, with slurs and staccato. */
+    public val MINUET: Skill =
+        Skill("minuet", "Minuet in G", setOf(PHRASING.id, STACCATO.id, G_SCALE_HANDS_TOGETHER.id))
+
+    /** The opening of Für Elise. */
+    public val FUR_ELISE: Skill = Skill("fur-elise", "Für Elise", setOf(MINUET.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

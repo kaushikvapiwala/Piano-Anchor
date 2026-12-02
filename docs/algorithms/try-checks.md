@@ -1,6 +1,6 @@
 # Try checks
 
-Each of the 77 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
+Each of the 81 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
 every C, hold a note for two clicks. `TryRun` in the engine's lesson package turns live note events into progress for
 the lesson screen and, later, review quizzes. It is pure and immutable: every event returns the next run. The check
 data (`TryCheck`) is in `core/model`; the table of checks is `TryChecks.kt` in the engine's content package, read
@@ -157,7 +157,9 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | alternating-bass | C3 G3 C3 G3 evenly at 60 BPM (`EvenSequence`) |
 | key-of-f | find every B flat (`FindAll`) |
 | a-minor | the E chord (E2 G#2 B2) together (`Chord`) |
-| the twenty-four passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night; lead-sheet-song: Greensleeves; contrary-motion: Mirror scale; parallel-motion: Side by side; g-scale-hands-together: G scale together; both-hands-song: Joy to the World, both hands; arpeggio-piece: Rising Chords; d-song: Oh! Susanna; minor-song: Lantern Song) |
+| phrasing | the slurred phrase G4 A4 B4 C5 D5 joined (`Legato`) |
+| staccato | G4 G4 A4 A4 B4 short, one per click at 72 BPM (`Staccato`) |
+| the twenty-six passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night; lead-sheet-song: Greensleeves; contrary-motion: Mirror scale; parallel-motion: Side by side; g-scale-hands-together: G scale together; both-hands-song: Joy to the World, both hands; arpeggio-piece: Rising Chords; d-song: Oh! Susanna; minor-song: Lantern Song; minuet: Minuet in G; fur-elise: Für Elise) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 

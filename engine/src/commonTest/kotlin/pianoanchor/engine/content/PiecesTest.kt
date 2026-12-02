@@ -96,6 +96,7 @@ class PiecesTest {
                 "Two octaves and arpeggios",
                 "Keys of D and B-flat",
                 "Minor keys",
+                "Classical pieces",
                 "More songs",
             ),
             units,

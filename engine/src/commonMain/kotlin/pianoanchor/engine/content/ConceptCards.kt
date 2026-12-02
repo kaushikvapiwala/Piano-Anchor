@@ -590,5 +590,5 @@ internal object ConceptCards {
                 how = "Lean on the C sharp in bar 7 and let it rise to D.",
                 whenMet = "Now, to finish the unit.",
             ),
-        )
+        ) + UNIT_16_CARDS
 }

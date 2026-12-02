@@ -119,11 +119,19 @@ private val D_HARMONIC_MINOR = listOf(62, 64, 65, 67, 69, 70, 73, 74, 73, 70, 69
 /** The B-flat major scale from B-flat4 up to B-flat5 and back. */
 private val B_FLAT_SCALE = listOf(70, 72, 74, 75, 77, 79, 81, 82, 81, 79, 77, 75, 74, 72, 70)
 
+/** The slurred phrase G4 A4 B4 C5 D5. */
+private val PHRASING_RUN = listOf(67, 69, 71, 72, 74)
+
+/** G4 G4 A4 A4 B4, played short. */
+private val STACCATO_RUN = listOf(67, 67, 69, 69, 71)
+
+private const val STACCATO_BPM = 72
+
 /** The E major chord below middle C: E2 G#2 B2. */
 private val E_CHORD_KEYS = setOf(40, 44, 47)
 
 /**
- * The Try check of each of the 77 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 81 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -229,6 +237,10 @@ internal object TryChecks {
             Skills.HARMONIC_MINOR.id to TryCheck.EvenSequence(E_HARMONIC_MINOR, BEATS_PER_MINUTE),
             Skills.D_MINOR.id to TryCheck.EvenSequence(D_HARMONIC_MINOR, BEATS_PER_MINUTE),
             Skills.MINOR_SONG.id to passage(Skills.MINOR_SONG),
+            Skills.PHRASING.id to TryCheck.Legato(PHRASING_RUN),
+            Skills.STACCATO.id to TryCheck.Staccato(STACCATO_RUN, STACCATO_BPM),
+            Skills.MINUET.id to passage(Skills.MINUET),
+            Skills.FUR_ELISE.id to passage(Skills.FUR_ELISE),
         )
 
     private fun passage(skill: Skill): TryCheck =
