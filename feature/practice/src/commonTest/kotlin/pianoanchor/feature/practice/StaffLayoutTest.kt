@@ -514,4 +514,10 @@ class StaffLayoutTest {
         assertEquals(scroll.dots, scroll.asStaffLayout().dots)
         assertNear(scroll.noteX[0], scroll.slurs.single().x1)
     }
+
+    @Test
+    fun `a slur goes above when the stems under it are mixed`() {
+        // E4 has its stem up, D5 and E5 point down.
+        assertTrue(staffLayout(slurred("(E4q D5q E5q) F5q"), WIDE).slurs.single().above)
+    }
 }

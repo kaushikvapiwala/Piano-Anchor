@@ -74,4 +74,11 @@ class TryStaccatoTest {
         assertEquals(1, extra.progress.wrongCount)
         assertFalse(extra.progress.finished)
     }
+
+    @Test
+    fun `staccato a early press while the key is still held under the limit is early not long`() {
+        val run = TryRun(staccato).press(60, at = 0).press(62, at = 400)
+        assertEquals(TryTiming.EARLY, run.progress.timing)
+        assertEquals(1, run.progress.wrongCount)
+    }
 }

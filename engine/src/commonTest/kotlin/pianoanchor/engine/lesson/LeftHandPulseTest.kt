@@ -1,10 +1,13 @@
 package pianoanchor.engine.lesson
 
+import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.PlayedNote
+import pianoanchor.core.model.Slur
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.analysis.PerformanceAnalyser
 import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.testing.passageOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -66,5 +69,12 @@ class LeftHandPulseTest {
         assertTrue(left.steps.all { step -> step.notes.all { it.pitch.number < 60 } })
         assertTrue(left.steps.size < example.steps.size)
         assertEquals(example.steps.first { step -> step.notes.any { it.pitch.number < 60 } }, left.steps.first())
+    }
+
+    @Test
+    fun isolatingTheBassDropsTheSlurs() {
+        val both = passageOf(setOf(MidiNote(60), MidiNote(48)), setOf(MidiNote(62), MidiNote(50)))
+        val slurred = both.copy(slurs = listOf(Slur(0, TICKS_PER_QUARTER)))
+        assertTrue(LeftHandPulse.isolate(slurred).slurs.isEmpty())
     }
 }

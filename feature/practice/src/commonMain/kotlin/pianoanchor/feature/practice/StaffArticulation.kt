@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.engine.notation.Engraved
+import pianoanchor.engine.notation.EngravedChord
 import pianoanchor.engine.notation.Staff
 import pianoanchor.engine.notation.StemDirection
 
@@ -49,7 +50,7 @@ internal data class SlurShape(
 /**
  * The staccato dots and slur arcs of [engraved], over steps drawn at [noteX]. A dot sits on the notehead side opposite
  * the stem, centred on the head, half a space away (the next space when the head is in a space, so it is clear of the
- * line); a slur runs over the treble chords it joins: above when the first stem points down, else below.
+ * line); a slur runs over the treble chords it joins: below when every stem under it points up, else above.
  */
 internal fun articulationShapes(
     engraved: Engraved,
@@ -68,7 +69,7 @@ internal fun articulationShapes(
         engraved.slurs.filter { it.staff == Staff.TREBLE }.map { slur ->
             val chords =
                 engraved.chords.filter { it.staff == slur.staff && it.onsetTicks in slur.fromTicks..slur.toTicks }
-            val above = chords.first().stem != StemDirection.UP
+            val above = !chords.all { it.stem == StemDirection.UP }
             val positions = chords.flatMap { chord -> chord.notes.map { it.pitch.staffPosition(engraved.key) } }
             SlurShape(
                 x1 = noteX[chords.first().stepIndex],
@@ -102,13 +103,9 @@ internal fun StaffPainter.drawArticulations(
     drawSlurs(steps, visible, revealed)
 }
 
-private fun StaffPainter.isShown(
-    step: Int,
-    revealed: Set<ScoreNoteRef>?,
-) = revealed == null ||
-    engraved.chords.filter { it.stepIndex == step }.all { c ->
-        c.notes.all { ScoreNoteRef(step, it.pitch) in revealed }
-    }
+/** Whether every notehead of [chord] is revealed ([revealed] null: all are). */
+private fun EngravedChord.isRevealed(revealed: Set<ScoreNoteRef>?) =
+    revealed == null || notes.all { ScoreNoteRef(stepIndex, it.pitch) in revealed }
 
 private fun StaffPainter.drawDots(
     steps: List<StepView>,
@@ -118,7 +115,7 @@ private fun StaffPainter.drawDots(
 ) {
     layout.dots.forEach { dot ->
         val chord = engraved.chords[dot.chord]
-        if (dot.x !in visible || !isShown(chord.stepIndex, revealed)) return@forEach
+        if (dot.x !in visible || !chord.isRevealed(revealed)) return@forEach
         val ref = ScoreNoteRef(chord.stepIndex, chord.notes.first().pitch)
         val color = liveMarks[ref].color(steps[chord.stepIndex].status, colors)
         with(scope) { drawCircle(color, STACCATO_RADIUS_DP.dp.toPx(), Offset(dot.x.dp.toPx(), y(dot.position))) }
@@ -132,7 +129,8 @@ private fun StaffPainter.drawSlurs(
 ) {
     layout.slurs.forEach { slur ->
         if (slur.x2 < visible.start || slur.x1 > visible.endInclusive) return@forEach
-        if ((slur.firstStep..slur.lastStep).any { !isShown(it, revealed) }) return@forEach
+        val under = engraved.chords.filter { it.staff == Staff.TREBLE && it.stepIndex in slur.firstStep..slur.lastStep }
+        if (under.any { !it.isRevealed(revealed) }) return@forEach
         val statuses = (slur.firstStep..slur.lastStep).map { steps[it].status }
         val color = (statuses.firstOrNull { it != StepStatus.DONE } ?: StepStatus.DONE).color(colors)
         with(scope) {

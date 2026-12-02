@@ -224,7 +224,9 @@ public object LessonDemo {
             }
 
             passage.id == "builtin:change-on-the-beat" -> {
-                clickedPassage(passage, passageTones(passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS))))
+                // The tones ignore slurs, which a cut passage could leave pointing past its last step.
+                val cut = passage.copy(steps = passage.steps.take(CHORD_DEMO_STEPS), slurs = emptyList())
+                clickedPassage(passage, passageTones(cut))
             }
 
             check.usePassageId == null -> {

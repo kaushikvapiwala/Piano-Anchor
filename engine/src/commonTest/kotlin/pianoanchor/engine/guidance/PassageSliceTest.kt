@@ -4,6 +4,7 @@ import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ChordMark
 import pianoanchor.core.model.ChordQuality
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Slur
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.testing.passageOf
@@ -89,5 +90,18 @@ class PassageSliceTest {
     @Test
     fun `slice outside the passage is rejected`() {
         assertFailsWith<IllegalArgumentException> { passage.slice(BarRange(4, 5)) }
+    }
+
+    private val slurred =
+        passageOf(*Array(8) { setOf(MidiNote(60 + it)) }, id = "test:s").let {
+            it.copy(slurs = listOf(Slur(4 * TICKS_PER_QUARTER, 7 * TICKS_PER_QUARTER)))
+        }
+
+    @Test
+    fun `a slice keeps a slur inside it, rebased, and drops one outside`() {
+        assertEquals(listOf(Slur(0, 3 * TICKS_PER_QUARTER)), slurred.slice(BarRange(2, 2)).slurs)
+        assertEquals(emptyList(), slurred.slice(BarRange(1, 1)).slurs)
+        val partial = slurred.copy(slurs = listOf(Slur(2 * TICKS_PER_QUARTER, 6 * TICKS_PER_QUARTER)))
+        assertEquals(emptyList(), partial.slice(BarRange(2, 2)).slurs)
     }
 }

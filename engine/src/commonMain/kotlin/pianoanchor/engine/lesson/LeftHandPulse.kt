@@ -49,6 +49,7 @@ public object LeftHandPulse {
     public fun isolate(passage: Passage): Passage =
         passage.copy(
             id = "${passage.id}#left",
+            slurs = emptyList(),
             steps =
                 passage.steps.mapNotNull { step ->
                     val left = step.notes.filterTo(mutableSetOf()) { it.pitch.number < MidiNote.MIDDLE_C.number }

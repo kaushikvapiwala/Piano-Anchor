@@ -10,7 +10,7 @@ through `Curriculum.tryCheck(skillId)`.
 `TryProgress` carries `done` of `total` parts, the `expected` key (the next one to play, or null where no single key is
 next: any key, chords), the `lastWrong` key for the gentle hint, `finished`, `wrongCount` and `timing` (why the last attempt reset in time: `EARLY` or `LATE` for a rhythm, an even sequence or a pedal, `GAP` or `OVERLAP` for a legato, `LONG` for a staccato note held too long, else null, for the
 hint). Once finished, further
-events change nothing. A note-off is ignored except by a hold. Timing is not judged, except where it is the concept
+events change nothing. A note-off is ignored except by a hold, a legato, a staccato and a pedal hold. Timing is not judged, except where it is the concept
 itself (hold length, the beat-1 accent, the spacing of a rhythm's taps). `TryCheck.rhythmPrep` (`RhythmPrep`: `NONE`,
 `TAP`, `HOLD`) says whether the concept's Use step opens Practice with a tap or tap-and-hold preparation step;
 `holdFirst` is true when `rhythmPrep == RhythmPrep.HOLD` (set on `quarter-and-half`, `bass-clef-whole-note`, and

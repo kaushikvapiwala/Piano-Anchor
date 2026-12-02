@@ -125,6 +125,7 @@ private class Token(
     fun parseEvent(): Pair<Set<ScoreNote>, Int> {
         check(SLUR_OPEN !in body && SLUR_CLOSE !in body) { "a slur mark belongs directly before or after an event" }
         val text = body
+        check(!(text.startsWith(REST) && (opensSlur || closesSlur))) { "a slur mark cannot sit on a rest" }
         if (text.startsWith(REST)) return emptySet<ScoreNote>() to length(text.drop(1))
         val pitches = ArrayList<Int>()
         val lengthText: String

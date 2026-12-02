@@ -20,7 +20,7 @@ internal fun TryState.pressStaccato(
             wrong(note)
         }
 
-        holding -> {
+        holding && atMs - startMs >= holdLimitMs(staccato) -> {
             brokenStaccato(staccato, note, atMs)
         }
 
@@ -37,13 +37,16 @@ internal fun TryState.releaseStaccato(
     atMs: Long,
 ): TryState {
     if (!holding || note != staccato.notes[done - 1]) return this
-    val limit = (Tunables.TRY_STACCATO_MAX_HOLD_FRACTION * MS_PER_MINUTE / staccato.bpm).roundToLong()
-    return if (atMs - startMs < limit) {
+    return if (atMs - startMs < holdLimitMs(staccato)) {
         copy(holding = false, finished = done == staccato.notes.size)
     } else {
         brokenStaccato(staccato, null, atMs)
     }
 }
+
+/** The longest a staccato key may be held, in milliseconds. */
+private fun holdLimitMs(staccato: TryCheck.Staccato): Long =
+    (Tunables.TRY_STACCATO_MAX_HOLD_FRACTION * MS_PER_MINUTE / staccato.bpm).roundToLong()
 
 /** A staccato note held too long: back to the start, and a press of the first note ([note]) is already note 1. */
 private fun TryState.brokenStaccato(

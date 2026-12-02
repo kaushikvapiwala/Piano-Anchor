@@ -214,4 +214,10 @@ class NoteTextTest {
             chordPassage("s", "S", "(C4q D4q) E4q", 80, emptySet(), rights, timeSignature = THREE_FOUR)
         }
     }
+
+    @Test
+    fun `a slur mark on a rest is refused naming the token`() {
+        assertTrue(message("(rq C4q D4q E4q)").startsWith("token 1 '(rq'"))
+        assertTrue(message("(C4q D4q rq) E4q").contains("slur mark cannot sit on a rest"))
+    }
 }
