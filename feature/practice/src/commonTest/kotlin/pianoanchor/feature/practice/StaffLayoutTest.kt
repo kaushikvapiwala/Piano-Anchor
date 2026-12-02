@@ -467,4 +467,51 @@ class StaffLayoutTest {
         val piece = leadSheet(true, step(0, 4 * Q, e4), step(4 * Q, 4 * Q, g4), step(8 * Q, 4 * Q, c4))
         assertEquals(SINGLE_STAFF_HEIGHT_DP + SYMBOL_SPACE_DP, staffHeightDp(Engraving.engrave(piece)))
     }
+
+    private fun slurred(text: String): Passage {
+        val parsed = NoteText.parseWithPickup(text, TimeSignature(4, 4))
+        return passage(*parsed.steps.toTypedArray()).copy(slurs = parsed.slurs)
+    }
+
+    @Test
+    fun `a staccato quarter with the stem up gets its dot below the head`() {
+        val layout = staffLayout(slurred("E4q' C5q' D5h"), WIDE)
+        // E4 sits on the bottom line (position 0) with its stem up: one half space below it.
+        val low = layout.dots[0]
+        assertEquals(0, low.chord)
+        assertNear(layout.noteX[0], low.x)
+        assertEquals(-1, low.position)
+        // C5 is in a space (position 5) with its stem down: the next space above, clear of the line.
+        assertEquals(7, layout.dots[1].position)
+        assertEquals(2, layout.dots.size)
+        assertTrue(staffLayout(passage(*quarters(4)), WIDE).dots.isEmpty())
+    }
+
+    @Test
+    fun `a slur over four eighths gets one arc above for stems down`() {
+        val layout = staffLayout(slurred("(B4e C5e D5e E5e) D5h"), WIDE)
+        val arc = layout.slurs.single()
+        assertTrue(arc.above)
+        assertNear(layout.noteX[0], arc.x1)
+        assertNear(layout.noteX[3], arc.x2)
+        assertTrue(arc.position > 8)
+        assertEquals(0 to 3, arc.firstStep to arc.lastStep)
+    }
+
+    @Test
+    fun `a slur under stems that point up goes below`() {
+        val arc = staffLayout(slurred("(C4q D4q E4q) F4q"), WIDE).slurs.single()
+        assertEquals(false, arc.above)
+        assertTrue(arc.position < -2)
+    }
+
+    @Test
+    fun `the scrolling layout carries the same articulation`() {
+        val music = slurred("(G4e A4e B4e C5e) D5q' D5q'")
+        val scroll = scrollStaffLayout(music, quarterBpm = 60, viewWidthDp = WIDE)
+        assertEquals(1, scroll.slurs.size)
+        assertEquals(2, scroll.dots.size)
+        assertEquals(scroll.dots, scroll.asStaffLayout().dots)
+        assertNear(scroll.noteX[0], scroll.slurs.single().x1)
+    }
 }

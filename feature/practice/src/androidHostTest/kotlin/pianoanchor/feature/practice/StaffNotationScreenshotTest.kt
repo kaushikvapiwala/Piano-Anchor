@@ -142,6 +142,24 @@ class StaffNotationScreenshotTest {
             freeLeftHand = true,
         )
 
+    /** A bar of slurred eighths (stems down, arc above), then two staccato quarters and a slurred pair stems up. */
+    private val articulations =
+        NoteText
+            .parseWithPickup(
+                "(B4e C5e D5e E5e) D5q' D5q' | (C4q D4q) E4h",
+                TimeSignature(4, 4),
+            ).let { parsed ->
+                Passage(
+                    id = "test:articulations",
+                    title = "Articulations",
+                    steps = parsed.steps,
+                    timeSignature = TimeSignature(4, 4),
+                    tempoBpm = 80,
+                    rights = TEST_RIGHTS,
+                    slurs = parsed.slurs,
+                )
+            }
+
     private fun capture(
         name: String,
         passage: Passage,
@@ -233,6 +251,30 @@ class StaffNotationScreenshotTest {
 
     @Test
     fun pedalChangesAtFontScale2() = capture("pedal_changes_font2", pedalChanges, FONT_SCALE_LARGE)
+
+    @Test
+    fun slurredEighthsAndStaccatoQuartersDrawTheirMarks() = capture("articulations", articulations)
+
+    @Test
+    fun theScrollingStaffDrawsSlursAndStaccatoDots() {
+        val steps = articulations.steps.map { StepView(it.pitches, StepStatus.UPCOMING) }
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureRoboImage("screenshots/StaffNotation_articulations_scrolling_$theme.png") {
+                PianoAnchorTheme(darkTheme = dark) {
+                    ScrollingStaff(
+                        articulations,
+                        steps,
+                        ScrollRun.Wait(0),
+                        bpm = 80,
+                        Modifier.fillMaxWidth().height(staffHeightDp(Engraving.engrave(articulations)).dp),
+                        legend = false,
+                        reduceMotion = true,
+                    )
+                }
+            }
+        }
+    }
 
     @Test
     fun aLeadSheetDrawsChordSymbolsAboveTheStaff() = capture("lead_sheet", leadSheet)

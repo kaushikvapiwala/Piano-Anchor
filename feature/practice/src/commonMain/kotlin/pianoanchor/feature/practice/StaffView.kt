@@ -61,6 +61,8 @@ import pianoanchor.feature.practice.resources.practice_staff_grand
 import pianoanchor.feature.practice.resources.practice_staff_memory
 import pianoanchor.feature.practice.resources.practice_staff_pedal
 import pianoanchor.feature.practice.resources.practice_staff_pedal_each_bar
+import pianoanchor.feature.practice.resources.practice_staff_short
+import pianoanchor.feature.practice.resources.practice_staff_slurred
 import pianoanchor.feature.practice.resources.practice_staff_treble
 import pianoanchor.feature.practice.resources.practice_staff_waiting
 import pianoanchor.feature.practice.resources.practice_time_key
@@ -239,11 +241,11 @@ private class StaffCache {
  */
 @Suppress("TooManyFunctions") // One small function per symbol drawn.
 internal class StaffPainter(
-    private val scope: DrawScope,
+    internal val scope: DrawScope,
     val colors: PianoAnchorColors,
     private val measurer: TextMeasurer,
     private val notation: FontFamily,
-    private val engraved: Engraved,
+    internal val engraved: Engraved,
     val layout: StaffLayout,
     private val glyphs: MutableMap<Triple<String, Color, Float>, TextLayoutResult>,
 ) {
@@ -453,6 +455,7 @@ internal class StaffPainter(
                 size = Size(px(beam.x2) - px(beam.x1) + 2 * half, thickness),
             )
         }
+        drawArticulations(steps, liveMarks, visible, revealed)
     }
 
     /** Recall reveals noteheads independently. Chord stems and beams show after all their notes have been recalled. */
@@ -474,7 +477,7 @@ internal fun staffNameResource(engraved: Engraved): StringResource {
 /**
  * TalkBack's text for the staff: "Treble staff, 4/4. Notes C4, D4, E4. Waiting for D4." (or "… Done."); in a [timed]
  * run the cursor is read instead: "… Cursor on D4." A passage with pedal marks adds "Pedal changes each bar." when
- * every bar starts a span, else "With pedal."
+ * every bar starts a span, else "With pedal."; slurs add "Slurred notes." and staccato "Short notes."
  */
 @Composable
 internal fun staffDescription(
@@ -505,11 +508,15 @@ internal fun staffDescription(
             stringResource(template, staffName, timeText, names, waiting.notes.chordName())
         }
     val withChords = text + chordsText(engraved)
-    return when {
-        engraved.pedal.isEmpty() -> withChords
-        engraved.pedalEachBar -> "$withChords ${stringResource(Res.string.practice_staff_pedal_each_bar)}"
-        else -> "$withChords ${stringResource(Res.string.practice_staff_pedal)}"
-    }
+    val withPedal =
+        when {
+            engraved.pedal.isEmpty() -> withChords
+            engraved.pedalEachBar -> "$withChords ${stringResource(Res.string.practice_staff_pedal_each_bar)}"
+            else -> "$withChords ${stringResource(Res.string.practice_staff_pedal)}"
+        }
+    val slurred = if (engraved.slurs.isEmpty()) "" else " ${stringResource(Res.string.practice_staff_slurred)}"
+    val short = if (engraved.chords.any { it.staccato }) " ${stringResource(Res.string.practice_staff_short)}" else ""
+    return withPedal + slurred + short
 }
 
 /** The inner bar lines and the final double bar of [layout], spanning [staff] (top to bottom y). */

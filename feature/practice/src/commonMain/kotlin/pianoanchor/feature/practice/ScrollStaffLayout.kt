@@ -40,6 +40,8 @@ internal data class ScrollStaffLayout(
     val lineX: Float,
     val viewWidthDp: Float,
     val symbolX: List<Float> = emptyList(),
+    val dots: List<StaccatoDot> = emptyList(),
+    val slurs: List<SlurShape> = emptyList(),
 ) {
     /** The x of [tick], in dp from the passage's start. */
     fun x(tick: Double): Float = (tick * dpPerTick).toFloat()
@@ -49,7 +51,7 @@ internal data class ScrollStaffLayout(
 
     /** This layout as a [StaffLayout], for the painter that draws both. */
     fun asStaffLayout() =
-        StaffLayout(noteX, barLineX, finalBarX, hollow, keyWidth, restX, chords, beams, pedal, symbolX)
+        StaffLayout(noteX, barLineX, finalBarX, hollow, keyWidth, restX, chords, beams, pedal, symbolX, dots, slurs)
 }
 
 /**
@@ -81,6 +83,7 @@ internal fun scrollStaffLayout(
     fun x(tick: Int) = tick * dpPerTick
     val noteX = onsets.map(::x)
     val (chords, beams) = chordShapes(engraved, noteX)
+    val (dots, slurs) = articulationShapes(engraved, noteX)
     val barLineX =
         engraved.bars.drop(1).map { bar ->
             val tick = bar.startTicks
@@ -96,6 +99,8 @@ internal fun scrollStaffLayout(
         restX = engraved.rests.map { x(it.onsetTicks) },
         chords = chords,
         beams = beams,
+        dots = dots,
+        slurs = slurs,
         pedal =
             engraved.pedal.map { line ->
                 PedalShape(x(line.fromTicks), x(line.toTicks), line.changeTicks.map(::x))
