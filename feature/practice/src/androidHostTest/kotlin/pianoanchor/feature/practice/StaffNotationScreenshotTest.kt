@@ -117,6 +117,15 @@ class StaffNotationScreenshotTest {
     private val beamedSixteenths = oneBar("sixteenths", "C4s D4s E4s F4s G4s A4s B4s C5s rh")
     private val mixedSixteenths = oneBar("sixteenths-mixed", "C4e D4s E4s F4s G4e A4s B4h")
     private val loneSixteenth = oneBar("sixteenth-lone", "E4s rs re rq D4q rq")
+    private val dottedEighths =
+        Passage(
+            id = "test:dotted-eighths",
+            title = "Dotted eighths",
+            steps = NoteText.parse("C4e. D4s E4e. F4s | G4h", TimeSignature(2, 4)),
+            timeSignature = TimeSignature(2, 4),
+            tempoBpm = 80,
+            rights = TEST_RIGHTS,
+        )
 
     /** Four bars over left-hand triads with the pedal changed in every bar. */
     private val pedalChanges =
@@ -314,4 +323,10 @@ class StaffNotationScreenshotTest {
 
     @Test
     fun aLeadSheetDrawsChordSymbolsAboveTheStaff() = capture("lead_sheet", leadSheet)
+
+    @Test
+    fun dottedEighthsDrawDotsBeamsAndLeftStubs() = capture("dotted_eighths", dottedEighths)
+
+    @Test
+    fun theScrollingStaffDrawsDottedEighths() = captureScrolling("dotted_eighths", dottedEighths)
 }

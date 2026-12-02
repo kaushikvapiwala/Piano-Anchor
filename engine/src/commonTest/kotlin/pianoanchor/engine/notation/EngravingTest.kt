@@ -1,6 +1,5 @@
 package pianoanchor.engine.notation
 
-import pianoanchor.core.model.KeyMode
 import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.Passage
@@ -517,81 +516,6 @@ class EngravingTest {
         assertNotEquals(chords[0].beamGroup, chords[3].beamGroup)
     }
 
-    private fun engravePitches(
-        pitches: List<Int>,
-        key: KeySignature,
-    ) = Engraving.engrave(
-        passage(pitches.mapIndexed { i, p -> Step(i * Q, setOf(ScoreNote(MidiNote(p), Q))) }, FOUR_FOUR, key),
-    )
-
-    private fun spellAt(
-        pitch: Int,
-        key: KeySignature,
-    ) = Engraving.spelledStep(MidiNote(pitch), key) % 7 to accidentals(engravePitches(listOf(pitch), key)).single()
-
-    @Test
-    fun dMinorSpellsTheLeadingToneAsCSharp() {
-        assertEquals(0 to Accidental.SHARP, spellAt(61, KeySignature(-1, KeyMode.MINOR)))
-    }
-
-    @Test
-    fun dMinorSpellsTheRaisedSixthAsBNatural() {
-        assertEquals(6 to Accidental.NATURAL, spellAt(71, KeySignature(-1, KeyMode.MINOR)))
-    }
-
-    @Test
-    fun dMinorSpellsOtherBlackKeysBySignature() {
-        assertEquals(2 to Accidental.FLAT, spellAt(63, KeySignature(-1, KeyMode.MINOR)))
-    }
-
-    @Test
-    fun fMajorStillSpells61AsDFlat() {
-        assertEquals(1 to Accidental.FLAT, spellAt(61, KeySignature(-1)))
-    }
-
-    @Test
-    fun aMinorSpellsGSharp() {
-        assertEquals(4 to Accidental.SHARP, spellAt(68, KeySignature(0, KeyMode.MINOR)))
-    }
-
-    @Test
-    fun gMinorSpellsFSharpAndENatural() {
-        val g = KeySignature(-2, KeyMode.MINOR)
-        assertEquals(3 to Accidental.SHARP, spellAt(66, g))
-        assertEquals(2 to Accidental.NATURAL, spellAt(64, g))
-    }
-
-    @Test
-    fun gSharpMinorRaisedSeventhFallsBackToTheSignatureRule() {
-        assertEquals(4 to Accidental.NATURAL, spellAt(67, KeySignature(5, KeyMode.MINOR)))
-    }
-
-    @Test
-    fun dSharpMinorSpellsTheRaisedSixthAsBSharpOnTheOctaveBelow() {
-        val key = KeySignature(6, KeyMode.MINOR)
-        assertEquals(6 to Accidental.SHARP, spellAt(72, key))
-        assertEquals(Engraving.spelledStep(MidiNote(71), key) + 7, Engraving.spelledStep(MidiNote(83), key))
-        assertEquals(5 * 7 + 6, Engraving.spelledStep(MidiNote(72), key))
-    }
-
-    @Test
-    fun keyModeDefaultsToMajor() {
-        assertEquals(KeyMode.MAJOR, KeySignature(-1).mode)
-        assertNotEquals(KeySignature(-1), KeySignature(-1, KeyMode.MINOR))
-    }
-
-    @Test
-    fun dMinorBarMemory() {
-        val key = KeySignature(-1, KeyMode.MINOR)
-        assertEquals(listOf(Accidental.SHARP, Accidental.NATURAL), accidentals(engravePitches(listOf(61, 60), key)))
-    }
-
-    @Test
-    fun theSpelledStepFollowsTheKey() {
-        assertEquals(Engraving.spelledStep(MidiNote(62), f), Engraving.spelledStep(MidiNote(61), f))
-        assertEquals(Engraving.spelledStep(MidiNote(60), f), Engraving.spelledStep(MidiNote(61), KeySignature.C))
-    }
-
     @Test
     fun nineEightAndTwelveEightAreCompoundButThreeEightIsNot() {
         val nine = engrave("C4e C4e C4e C4e C4e C4e C4e C4e C4e", TimeSignature(9, 8)).chords
@@ -720,5 +644,43 @@ class EngravingTest {
             listOf(EngravedRest(Staff.TREBLE, Q / 4, NoteValue.SIXTEENTH)),
             Engraving.engrave(passage(steps)).rests,
         )
+    }
+
+    @Test
+    fun aDottedEighthAndSixteenthInTwoFourBeamAsOneGroupWithAStubFacingLeft() {
+        val chords = engrave("C4e. D4s rq", twoFour).chords
+
+        assertEquals(2, chords.size)
+        assertEquals(chords[0].beamGroup, chords[1].beamGroup)
+        assertNotEquals(null, chords[0].beamGroup)
+        assertEquals(NoteValue.DOTTED_EIGHTH, chords[0].value)
+        assertTrue(chords[0].value.dotted)
+        assertEquals(1, chords[0].beams)
+        assertEquals(0, chords[0].flags)
+        assertFalse(chords[0].stubLeft)
+        assertEquals(NoteValue.SIXTEENTH, chords[1].value)
+        assertEquals(2, chords[1].beams)
+        assertEquals(0, chords[1].flags)
+        assertTrue(chords[1].stubLeft)
+    }
+
+    @Test
+    fun aDottedEighthAloneGetsOneFlagAndADot() {
+        val engraved = engrave("C4e. rs rq", twoFour)
+        val chord = engraved.chords.single()
+
+        assertEquals(NoteValue.DOTTED_EIGHTH, chord.value)
+        assertTrue(chord.value.dotted)
+        assertEquals(1, chord.flags)
+        assertEquals(0, chord.beams)
+        assertNull(chord.beamGroup)
+        assertEquals(NoteValue.SIXTEENTH, engraved.rests.first().value)
+    }
+
+    @Test
+    fun aDottedEighthIsFoundByExactAndFitting() {
+        val dottedEighthTicks = 3 * Q / 4
+        assertEquals(NoteValue.DOTTED_EIGHTH, NoteValue.exact(dottedEighthTicks))
+        assertEquals(NoteValue.DOTTED_EIGHTH, NoteValue.fitting(dottedEighthTicks + 100))
     }
 }

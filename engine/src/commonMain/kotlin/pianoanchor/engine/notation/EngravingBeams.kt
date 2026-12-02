@@ -2,12 +2,15 @@ package pianoanchor.engine.notation
 
 internal fun flagsOf(value: NoteValue): Int =
     when (value) {
-        NoteValue.EIGHTH -> 1
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> 1
         NoteValue.SIXTEENTH -> 2
         else -> 0
     }
 
-/** Index runs (two or more) of consecutive eighths and sixteenths with no rest between them, inside one beam span. */
+/**
+ * Index runs (two or more) of consecutive eighths, dotted eighths and sixteenths with no rest between them, inside one
+ * beam span.
+ */
 internal fun beamRuns(
     written: List<Written>,
     barTicks: Int,
@@ -34,7 +37,8 @@ internal fun beamRuns(
     return runs
 }
 
-private fun NoteValue.beamable(): Boolean = this == NoteValue.EIGHTH || this == NoteValue.SIXTEENTH
+private fun NoteValue.beamable(): Boolean =
+    this == NoteValue.EIGHTH || this == NoteValue.DOTTED_EIGHTH || this == NoteValue.SIXTEENTH
 
 /** The beat a tick falls in, as (bar, beat within the bar), so a beat never spans a bar line. */
 private fun beatIn(

@@ -20,6 +20,7 @@ private const val EIGHTH_TICKS = TICKS_PER_QUARTER / 2
 private const val DOTTED_HALF_TICKS = HALF_TICKS + QUARTER_TICKS
 private const val SIXTEENTH_TICKS = TICKS_PER_QUARTER / 4
 private const val DOTTED_QUARTER_TICKS = QUARTER_TICKS + EIGHTH_TICKS
+private const val DOTTED_EIGHTH_TICKS = EIGHTH_TICKS + SIXTEENTH_TICKS
 
 /** A written note value, with its length in ticks; the rules are in `docs/algorithms/engraving.md`. */
 public enum class NoteValue(
@@ -31,6 +32,7 @@ public enum class NoteValue(
     HALF(HALF_TICKS, false),
     DOTTED_QUARTER(DOTTED_QUARTER_TICKS, true),
     QUARTER(QUARTER_TICKS, false),
+    DOTTED_EIGHTH(DOTTED_EIGHTH_TICKS, true),
     EIGHTH(EIGHTH_TICKS, false),
     SIXTEENTH(SIXTEENTH_TICKS, false),
     ;
@@ -59,9 +61,10 @@ public data class EngravedNote(
 /**
  * The notes of step [stepIndex] that sit on [staff], low to high, written as one [value] starting at [onsetTicks].
  * [stem] is the shared stem; [flags] counts the flags of a lone note (0, 1 for an eighth, 2 for a sixteenth);
- * [beamGroup] numbers the beam an eighth or sixteenth belongs to (null: none) and [beams] how many beams reach it
- * (0 unbeamed, 1 an eighth beam, 2 when a second, sixteenth beam does). A sixteenth with no sixteenth neighbour in its
- * group carries a stub of that second beam, on its left when [stubLeft] is true, else on its right.
+ * [beamGroup] numbers the beam an eighth, dotted eighth or sixteenth belongs to (null: none) and [beams] how many
+ * beams reach it (0 unbeamed, 1 an eighth or dotted-eighth beam, 2 when a second, sixteenth beam does). A sixteenth
+ * with no sixteenth neighbour in its group carries a stub of that second beam, on its left when [stubLeft] is true,
+ * else on its right.
  * [staccato] is true when every note of the chord is marked staccato.
  */
 public data class EngravedChord(
