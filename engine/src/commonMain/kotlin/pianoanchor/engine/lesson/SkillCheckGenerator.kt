@@ -22,6 +22,8 @@ public object SkillCheckGenerator {
             Skills.G_AND_F_CHORDS.id,
             Skills.HIGH_LEDGER_NOTES.id,
             Skills.CHORD_SYMBOLS.id,
+            Skills.C_ARPEGGIO.id,
+            Skills.KEY_OF_D.id,
         )
 
     /** The stable check for [skillId] and [day], when a suitable phrase is available. */
@@ -34,52 +36,50 @@ public object SkillCheckGenerator {
         val seed = SessionComposer.seed(day, skillId)
         return when (skillId) {
             Skills.HIGH_LEDGER_NOTES.id -> {
-                ledgerWalk(seed).copy(
-                    id = id,
-                    title = "Read notes above the treble staff",
-                    skills = setOf(skillId),
-                )
+                ledgerWalk(seed).asCheck(id, "Read notes above the treble staff", skillId)
             }
 
             Skills.CHORD_SYMBOLS.id -> {
-                firstLeadSheetPhrase(seed) { variant ->
-                    SightReadingGenerator.passage(LEAD_SHEET_SIGHT_LEVEL, variant).copy(
-                        id = id,
-                        title = "Play chords from symbols",
-                        skills = setOf(skillId),
-                    )
+                firstLeadSheetPhrase(seed) {
+                    SightReadingGenerator
+                        .passage(LEAD_SHEET_SIGHT_LEVEL, it)
+                        .asCheck(id, "Play chords from symbols", skillId)
                 }
             }
 
             Skills.G_AND_F_CHORDS.id -> {
-                firstChordPhrase(seed) { variant ->
-                    SightReadingGenerator.passage(CHORD_SIGHT_LEVEL, variant).copy(
-                        id = id,
-                        title = "Change chords on the beat",
-                        skills = setOf(skillId),
-                    )
+                firstChordPhrase(seed) {
+                    SightReadingGenerator
+                        .passage(CHORD_SIGHT_LEVEL, it)
+                        .asCheck(id, "Change chords on the beat", skillId)
                 }
             }
 
             Skills.HANDS_TOGETHER_HELD.id -> {
-                pulseCheck(seed).copy(
-                    id = id,
-                    title = "Keep a steady left hand",
-                    skills = setOf(skillId),
-                )
+                pulseCheck(seed).asCheck(id, "Keep a steady left hand", skillId)
+            }
+
+            Skills.C_ARPEGGIO.id -> {
+                arpeggioCheck(seed).asCheck(id, "Play an arpeggio over two octaves", skillId)
+            }
+
+            Skills.KEY_OF_D.id -> {
+                firstKeyOfDPhrase(seed) { keyOfDCheck(it).asCheck(id, "Read in the key of D", skillId) }
             }
 
             else -> {
-                firstRestPhrase(seed) { variant ->
-                    SightReadingGenerator.restCheck(variant).copy(
-                        id = id,
-                        title = "Keep the beat through a rest",
-                        skills = setOf(skillId),
-                    )
+                firstRestPhrase(seed) {
+                    SightReadingGenerator.restCheck(it).asCheck(id, "Keep the beat through a rest", skillId)
                 }
             }
         }
     }
+
+    private fun Passage.asCheck(
+        id: String,
+        title: String,
+        skillId: String,
+    ): Passage = copy(id = id, title = title, skills = setOf(skillId))
 
     /** The phrase a stored check [passageId] names, or null for any other id, an unknown skill or a bad day. */
     public fun passageOf(passageId: String): Passage? {
