@@ -22,6 +22,7 @@ import pianoanchor.feature.lesson.resources.lesson_try_repeat
 import pianoanchor.feature.lesson.resources.lesson_try_rhythm
 import pianoanchor.feature.lesson.resources.lesson_try_sequence
 import pianoanchor.feature.lesson.resources.lesson_try_soft_loud
+import pianoanchor.feature.lesson.resources.lesson_try_staccato
 import pianoanchor.feature.lesson.resources.lesson_try_stress
 import pianoanchor.feature.lesson.resources.lesson_try_wrong_any
 import pianoanchor.ui.shell.wrongKeyHintText
@@ -51,7 +52,7 @@ internal fun instruction(check: TryCheck?): String =
             stringResource(Res.string.lesson_try_find_all, pitchClassName(check.pitchClass))
         }
 
-        is TryCheck.Sequence, is TryCheck.EvenSequence -> {
+        is TryCheck.Sequence, is TryCheck.EvenSequence, is TryCheck.Staccato -> {
             sequenceInstruction(check)
         }
 
@@ -97,6 +98,10 @@ private fun sequenceInstruction(check: TryCheck): String =
     when (check) {
         is TryCheck.EvenSequence -> {
             stringResource(Res.string.lesson_try_even, check.notes.joinToString(" ") { MidiNote(it).name })
+        }
+
+        is TryCheck.Staccato -> {
+            stringResource(Res.string.lesson_try_staccato, check.notes.joinToString(" ") { MidiNote(it).name })
         }
 
         else -> {

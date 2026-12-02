@@ -8,7 +8,7 @@ through `Curriculum.tryCheck(skillId)`.
 
 ## Progress
 `TryProgress` carries `done` of `total` parts, the `expected` key (the next one to play, or null where no single key is
-next: any key, chords), the `lastWrong` key for the gentle hint, `finished`, `wrongCount` and `timing` (why the last attempt reset in time: `EARLY` or `LATE` for a rhythm, an even sequence or a pedal, `GAP` or `OVERLAP` for a legato, else null, for the
+next: any key, chords), the `lastWrong` key for the gentle hint, `finished`, `wrongCount` and `timing` (why the last attempt reset in time: `EARLY` or `LATE` for a rhythm, an even sequence or a pedal, `GAP` or `OVERLAP` for a legato, `LONG` for a staccato note held too long, else null, for the
 hint). Once finished, further
 events change nothing. A note-off is ignored except by a hold. Timing is not judged, except where it is the concept
 itself (hold length, the beat-1 accent, the spacing of a rhythm's taps). `TryCheck.rhythmPrep` (`RhythmPrep`: `NONE`,
@@ -62,6 +62,13 @@ itself (hold length, the beat-1 accent, the spacing of a rhythm's taps). `TryChe
   come up within `TRY_LEGATO_MAX_OVERLAP_MS` of that press, judged at its note-off, or at the next press if it is still
   down: else `OVERLAP` and the same reset. The pedal is not read. The run finishes when the last note goes down after a
   clean join; its own release is not judged.
+- **Staccato:** `Staccato(notes, bpm)`, at least two notes and a tempo above 0: notes in order, one per click. Presses
+  are judged like an even sequence (right note, in time with the click, through the shared timing helper), so a wrong key
+  waits and a timing miss restarts. Each key must also come up before `TRY_STACCATO_MAX_HOLD_FRACTION` of a beat (half
+  a beat by default) after it went down: judged at its note-off, or at the next press if the key is still down. A longer
+  hold fails the rep with `timing` = `LONG` (`wrongCount` + 1, `done` 0; the press counts as note 1 of a fresh attempt
+  when it is the first note). The run finishes when the last key comes up in time. The click is `TryPulse(bpm, 4)` and
+  the demo sounds each note for a quarter of a beat. Only the Try judges staccato: Practice runs never do.
 - **Pedal hold:** `PedalHold(chord)`, `total` 3. Part 1: every chord note goes down within `CHORD_CLUSTER_MS` while the
   pedal is down (pedal first, or pedal down within that window after the cluster's first note). Part 2: every chord key
   comes up with the pedal still down. Part 3: the pedal stays down `TRY_PEDAL_RING_MS` after the last key came up,

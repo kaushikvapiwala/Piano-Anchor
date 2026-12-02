@@ -12,6 +12,9 @@ private const val NOTES_PER_OCTAVE = 12
 private const val BEATS_PER_BAR = 4
 private const val MS_PER_MINUTE = 60_000L
 private const val PEDAL_DEMO_BPM = 60L
+
+/** A staccato demo note sounds for this part of a beat. */
+private const val STACCATO_DEMO_DIVISOR = 4
 private const val PEDAL_BEAT_MS = MS_PER_MINUTE / PEDAL_DEMO_BPM
 private const val PEDAL_CHANGE_BEATS = 2
 private const val LOW_C = 48
@@ -40,6 +43,7 @@ public data class Demo(
 )
 
 /** The demos of the Try checks (`docs/algorithms/try-checks.md`, "See"). Pure. */
+@Suppress("TooManyFunctions") // One small private builder per kind of check demo.
 public object LessonDemo {
     /** The demo that shows what [check] asks for. */
     public fun of(check: TryCheck): Demo =
@@ -76,8 +80,8 @@ public object LessonDemo {
                 clicked(check.bpm, rhythmPulse(check)) { beat -> rhythm(check, beat) }
             }
 
-            is TryCheck.EvenSequence -> {
-                clicked(check.bpm) { beat -> check.notes.mapIndexed { i, n -> Tone(note(n), i * beat, beat) } }
+            is TryCheck.EvenSequence, is TryCheck.Staccato -> {
+                evenDemo(check)
             }
 
             is TryCheck.Hold -> {
@@ -109,6 +113,21 @@ public object LessonDemo {
 
             is TryCheck.Legato, is TryCheck.PedalHold, is TryCheck.PedalChange -> {
                 pedalDemo(check)
+            }
+        }
+
+    /** One note to each click: a full beat for an even sequence, a quarter of a beat for a staccato one. */
+    private fun evenDemo(check: TryCheck): Demo =
+        when (check) {
+            is TryCheck.Staccato -> {
+                clicked(check.bpm) { beat ->
+                    check.notes.mapIndexed { i, n -> Tone(note(n), i * beat, beat / STACCATO_DEMO_DIVISOR) }
+                }
+            }
+
+            else -> {
+                val even = check as TryCheck.EvenSequence
+                clicked(even.bpm) { beat -> even.notes.mapIndexed { i, n -> Tone(note(n), i * beat, beat) } }
             }
         }
 

@@ -163,4 +163,12 @@ class LessonDemoTest {
         assertEquals(2, demo.clickBeatsPerBar)
         assertEquals(1000L, demo.tones.first().startMs)
     }
+
+    @Test
+    fun staccatoTonesLastAQuarterBeat() {
+        val demo = LessonDemo.of(TryCheck.Staccato(listOf(60, 62, 64), bpm = 60))
+        assertEquals(60, demo.clickBpm)
+        assertEquals(listOf(1000L, 2000L, 3000L), demo.tones.map { it.startMs })
+        assertEquals(listOf(250L, 250L, 250L), demo.tones.map { it.lengthMs })
+    }
 }

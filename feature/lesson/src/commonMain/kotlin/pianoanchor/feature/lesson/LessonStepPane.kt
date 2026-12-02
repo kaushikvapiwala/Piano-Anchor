@@ -70,6 +70,7 @@ import pianoanchor.feature.lesson.resources.lesson_try_pedal_hold_early
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_late
 import pianoanchor.feature.lesson.resources.lesson_try_pedal_start
 import pianoanchor.feature.lesson.resources.lesson_try_progress
+import pianoanchor.feature.lesson.resources.lesson_try_staccato_long
 import pianoanchor.feature.lesson.resources.lesson_use_play
 import pianoanchor.feature.lesson.resources.lesson_use_play_it
 import pianoanchor.ui.shell.PedalHintLine
@@ -279,7 +280,7 @@ internal fun timingLine(
                 when (check) {
                     is TryCheck.PedalChange -> Res.string.lesson_try_pedal_early
                     is TryCheck.PedalHold -> Res.string.lesson_try_pedal_hold_early
-                    is TryCheck.EvenSequence -> Res.string.lesson_try_even_early
+                    is TryCheck.EvenSequence, is TryCheck.Staccato -> Res.string.lesson_try_even_early
                     else -> Res.string.lesson_try_early
                 },
             )
@@ -289,7 +290,7 @@ internal fun timingLine(
             stringResource(
                 when (check) {
                     is TryCheck.PedalChange -> Res.string.lesson_try_pedal_late
-                    is TryCheck.EvenSequence -> Res.string.lesson_try_even_late
+                    is TryCheck.EvenSequence, is TryCheck.Staccato -> Res.string.lesson_try_even_late
                     else -> Res.string.lesson_try_late
                 },
             )
@@ -301,6 +302,10 @@ internal fun timingLine(
 
         TryTiming.OVERLAP -> {
             stringResource(Res.string.lesson_try_overlap)
+        }
+
+        TryTiming.LONG -> {
+            stringResource(Res.string.lesson_try_staccato_long)
         }
 
         null -> {
