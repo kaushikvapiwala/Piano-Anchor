@@ -8,10 +8,10 @@ import pianoanchor.core.model.Band
  * learner starts at that passage's unit. Pure: the same bands always give the same start unit.
  */
 public object PlacementTest {
-    /** The units the test covers: one passage each, Units 0 to 11. */
-    private const val UNITS: Int = 12
+    /** The units the test covers: one passage each, Units 0 to 16. */
+    private const val UNITS: Int = 17
 
-    /** The test passages' ids, one per unit 0..11, in order. Each must exist in Curriculum (content test). */
+    /** The test passages' ids, one per unit 0..16, in order. Each must exist in Curriculum (content test). */
     public val passageIds: List<String> =
         listOf(
             "builtin:all-the-cs",
@@ -26,6 +26,11 @@ public object PlacementTest {
             "builtin:daisy-bell",
             "builtin:silent-night",
             "builtin:greensleeves",
+            "builtin:joy-both-hands",
+            "builtin:rising-chords",
+            "builtin:oh-susanna",
+            "builtin:lantern-song",
+            "builtin:minuet-in-g",
         )
 
     /** True for GOOD and CLEAN. */
@@ -34,6 +39,6 @@ public object PlacementTest {
     /** After [bands] (in test order): the next passage index to play, or null when the test is over. */
     public fun next(bands: List<Band>): Int? = bands.size.takeIf { bands.all(::passes) && it < UNITS }
 
-    /** The unit the learner starts at (0..12; 12 = Units 0-11 placed) once [next] is null. */
+    /** The unit the learner starts at (0..17; 17 = Units 0-16 placed) once [next] is null. */
     public fun startUnit(bands: List<Band>): Int = bands.indexOfFirst { !passes(it) }.takeIf { it >= 0 } ?: bands.size
 }

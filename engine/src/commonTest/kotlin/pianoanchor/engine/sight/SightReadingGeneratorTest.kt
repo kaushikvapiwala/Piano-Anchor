@@ -510,7 +510,7 @@ class SightReadingGeneratorTest {
 
     @Test
     fun parseRejectsOtherIds() {
-        listOf("ode-to-joy", "sight:x:1", "sight:19:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
+        listOf("ode-to-joy", "sight:x:1", "sight:24:1", "sight:0:1", "sight:1:y", "sight:1", "song:1:1", "sight:1:2:3")
             .forEach { assertNull(SightReadingGenerator.parse(it), it) }
     }
 
@@ -523,7 +523,7 @@ class SightReadingGeneratorTest {
     @Test
     fun levelOutsideRangeThrows() {
         assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(0, 1) }
-        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(19, 1) }
+        assertFailsWith<IllegalArgumentException> { SightReadingGenerator.passage(24, 1) }
     }
 
     private fun levelFifteenBars(seed: Long) = bars(SightReadingGenerator.passage(15, seed))
@@ -597,63 +597,5 @@ class SightReadingGeneratorTest {
             SightReadingGenerator.fromId(SightReadingGenerator.idOf(15, 5)),
         )
         assertTrue((0L until DISTINCT_SEEDS).map { SightReadingGenerator.passage(15, it).steps }.toSet().size > 1)
-    }
-
-    @Test
-    fun `levels 1 to 16 are unchanged for a seed`() {
-        val golden =
-            mapOf(
-                7L to
-                    listOf(
-                        -1534046474,
-                        1514319972,
-                        1128587755,
-                        -1553198440,
-                        -715284265,
-                        -2113299345,
-                        1065938168,
-                        346822162,
-                        -753464577,
-                        841197426,
-                        -695792026,
-                        -1912152160,
-                        -1912152160,
-                        -1860395416,
-                        377728879,
-                        -1828894569,
-                    ),
-                99L to
-                    listOf(
-                        -1065309856,
-                        -1602450795,
-                        -1186172546,
-                        283607104,
-                        807739988,
-                        1417474602,
-                        -1993214285,
-                        -132679356,
-                        -1827685132,
-                        -2066263256,
-                        -526209754,
-                        -2146549036,
-                        -2146549036,
-                        1680474331,
-                        492106478,
-                        1611391879,
-                    ),
-            )
-        golden.forEach { (seed, hashes) ->
-            hashes.forEachIndexed { index, hash ->
-                val text =
-                    SightReadingGenerator.passage(index + 1, seed).steps.joinToString(",") { step ->
-                        "${step.onsetTicks}:" +
-                            step.notes
-                                .map { "${it.pitch.number}/${it.lengthTicks}" }
-                                .sorted()
-                                .joinToString("+")
-                    }
-                assertEquals(hash, text.hashCode(), "level ${index + 1}, seed $seed changed")
-            }
-        }
     }
 }

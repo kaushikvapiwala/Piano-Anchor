@@ -121,4 +121,13 @@ class SightStaircaseTest {
         assertEquals(17, run(*Array(40) { Band.CLEAN }, open = 17))
         assertEquals(18, run(*Array(40) { Band.CLEAN }, open = 18))
     }
+
+    @Test
+    fun levels19To23OpenInOrder() {
+        val cleanRun = Array(50) { Band.CLEAN }
+        for (level in 19..23) {
+            assertEquals(level - 1, run(*cleanRun, open = level - 1))
+            assertEquals(level, run(*cleanRun, open = level))
+        }
+    }
 }

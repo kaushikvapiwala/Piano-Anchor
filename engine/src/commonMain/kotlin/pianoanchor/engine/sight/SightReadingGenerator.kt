@@ -46,6 +46,11 @@ private const val SHIFT_LEVEL = 15
 private const val WALTZ_LEVEL = 16
 private const val SIX_EIGHT_LEVEL = 17
 private const val LEAD_SHEET_LEVEL = 18
+private const val DOUBLED_LEVEL = 19
+private const val BROKEN_CHORD_LEVEL = 20
+private const val OTHER_KEYS_LEVEL = 21
+private const val MINOR_KEYS_LEVEL = 22
+private const val ARTICULATED_LEVEL = 23
 
 /** The eight white keys C4 to C5 that level 14 walks along, and the first index above G4 (the A). */
 private val C_SCALE_KEYS = listOf(60, 62, 64, 65, 67, 69, 71, 72)
@@ -352,12 +357,15 @@ public object SightReadingGenerator {
     public const val ID_PREFIX: String = "$ID_NAME:"
 
     /**
-     * The exercise for [level] (1..18) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
+     * The exercise for [level] (1..23) and [seed]: id "sight:<level>:<seed>", SIGHT_BARS bars, rights ORIGINAL,
      * skills empty, piece false. Level 13 is, per seed, level 8's or level 12's exercise with one pedal span per bar;
      * level 14 is right hand only over the whole octave C4 to C5 in C; level 15 shifts from C position to G position;
      * level 16 is a G position tune in 3/4 over a waltz bass; level 17 is a C position tune in 6/8; level 18 is
-     * level 8's tune as a lead sheet with a free left hand; every other level has no pedal marks. Same inputs give an
-     * equal [Passage]. Throws [IllegalArgumentException] for a level outside 1..18.
+     * level 8's tune as a lead sheet with a free left hand; level 19 doubles level 2's tune two octaves below; level 20
+     * plays right-hand broken chords over held bass roots; level 21 reads D or B-flat position; level 22 reads E minor
+     * or D minor with the raised seventh; level 23 is a G-position 3/4 tune with slurs and staccato; every other level
+     * has no pedal marks. Same inputs give an equal [Passage]. Throws [IllegalArgumentException] for a level outside
+     * 1..23.
      */
     public fun passage(
         level: Int,
@@ -371,6 +379,11 @@ public object SightReadingGenerator {
             WALTZ_LEVEL -> waltzed(seed)
             SIX_EIGHT_LEVEL -> sixEight(seed)
             LEAD_SHEET_LEVEL -> leadSheet(seed)
+            DOUBLED_LEVEL -> doubled(seed)
+            BROKEN_CHORD_LEVEL -> brokenChords(seed)
+            OTHER_KEYS_LEVEL -> otherKeys(seed)
+            MINOR_KEYS_LEVEL -> minorKeys(seed)
+            ARTICULATED_LEVEL -> articulated(seed)
             else -> drawn(level, seed)
         }
     }

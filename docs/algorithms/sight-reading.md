@@ -7,7 +7,7 @@ exercises are generated from a seed and never repeat by design. The seed is stor
 
 ## Levels
 
-Eighteen levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
+Twenty-three levels, four bars each (`SIGHT_BARS`). A level opens when the learner has the skill that introduces its
 material, and levels open in order: if level 3 is closed, level 4 stays closed even if bass clef is learned.
 
 | Level | Opens with | Material |
@@ -30,6 +30,11 @@ material, and levels open in order: if level 3 is closed, level 4 stays closed e
 | 16 | waltz bass | a right-hand tune in G (G4 to D5) in 3/4 over a left-hand waltz bass on G and D7 |
 | 17 | 6/8 | a right-hand tune over C4 to G4 in 6/8: dotted quarters and quarter-eighth cells, key of C |
 | 18 | chord symbols | level 8's right-hand tune and C/F/G progression as a lead sheet with a free left hand |
+| 19 | parallel motion | both hands in C, the left doubling the right-hand walk two octaves below |
+| 20 | the C arpeggio | right-hand broken chords (eight eighths up and down) over a held left-hand root, C, F and G |
+| 21 | the key of B-flat | right-hand five-finger walk in D position (even seed) or B-flat position (odd seed) |
+| 22 | D minor | right-hand tune in E minor (even seed) or D minor (odd seed), closing with the raised seventh then the tonic |
+| 23 | staccato | right-hand tune in G in 3/4 with slurred odd `q q q` bars and staccato even `q q q` bars |
 
 Level 13 draws no new notes: its seed's first coin flip picks level 8 or level 12 and the exercise is that level's for the
 same seed, so the pedal line is the only new thing to read. The spans fill each bar and touch, so the pedal changes at
@@ -66,6 +71,29 @@ before.
 Level 18 turns level 8 into a lead sheet: it builds level 8 for the same seed, drops the written left-hand notes,
 copies the per-bar C/F/G progression into `chords`, and sets `freeLeftHand = true`. Chord fit judges the left hand and
 chord symbols draw above the staff. Levels 1 to 17 give the same exercise for a seed as before.
+
+Level 19 doubles level 2's tune in parallel two octaves apart: the right hand plays level 2's walk (C4 to G4, steps and
+skips of a third, starting and ending on C4, in level 1's quarters and halves), and the left hand plays the same notes
+24 semitones lower (C2 to G2) with equal lengths. Key of C, 4/4.
+
+Level 20 plays broken chords in 4/4, key of C. Bar chords come from C, F and G, with the first and last bar C. In each
+bar the right hand plays eight eighths up and back down the chord (`root, third, fifth, octave, octave, fifth, third, root`:
+C4 E4 G4 C5, F4 A4 C5 F5, or G4 B4 D5 G5) while the left hand holds the root as a whole note (C3, F2, or G2).
+
+Level 21 moves the five-finger walk into keys with two accidentals: even seeds play in D position (D4 to A4, two sharps)
+and odd seeds play in B-flat position (Bb4 to F5, two flats), using level 2's walk rules (steps and thirds, starting and
+ending on the tonic) and level 1's rhythm cells in 4/4.
+
+Level 22 reads harmonic minor in 4/4: even seeds in E minor (E4 to B4, one sharp, raised seventh D#4) and odd seeds in
+D minor (D4 to A4, one flat, raised seventh C#4). Bars 1 to 3 walk the five minor-position keys from the tonic in level 1's
+cells (ending near the tonic so the jump to the leading tone stays within a third), and bar 4 closes with the raised seventh
+as a quarter note followed by the tonic as a dotted half.
+
+Level 23 reads articulation marks in 3/4, key of G, right hand only (G4 to D5, level 16's tune cells without the waltz
+bass, starting and ending on G4). In each `q q q` bar, odd bars (1 and 3) carry a `Slur` from the first note to the third,
+and even bars (2 and 4) mark all three notes staccato. Every exercise has at least one slurred bar and one staccato bar
+(if a draw lacks either, one of those bars is set to `q q q`). Marks are drawn, not judged. Levels 19 to 23 each use
+their own seeded random so earlier levels are unchanged for a seed.
 
 Levels 9 and 10 stay in the right hand, C4 to G4, 4/4, with no left hand. Level 9 needs melody and chords as well as
 eighth notes, because the levels open in order. Their new rhythm cells (ticks; a quarter is 960):
