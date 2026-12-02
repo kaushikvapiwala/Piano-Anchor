@@ -97,7 +97,11 @@ private val ALTERNATING_C = listOf(48, 55, 48, 55)
 
 /** Pitch class of B flat (10 semitones above C). */
 private const val PITCH_CLASS_B_FLAT = 10
+
+/** Pitch class of C sharp (1 semitone above C). */
 private const val PITCH_CLASS_C_SHARP = 1
+
+/** Pitch class of E flat (3 semitones above C). */
 private const val PITCH_CLASS_E_FLAT = 3
 
 /** The D major scale from D4 up to D5 and back. */

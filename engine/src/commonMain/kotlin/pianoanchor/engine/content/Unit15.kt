@@ -70,7 +70,7 @@ internal val UNIT_15: CurriculumUnit =
                     title = "Lantern Song",
                     right =
                         "D4q E4q F4q G4q | A4h F4h | Bb4q A4q G4q F4q | E4h A4h | " +
-                            "D5q C5q Bb4q A4q | G4q Bb4q A4q G4q | F4q E4q D4q C#4q | D4w",
+                            "D5q C5q Bb4q A4q | G4q Bb4q A4q G4q | E4q F4q E4q C#4q | D4w",
                     left = "$DM_W | $DM_W | $GM_W | $A_W | $DM_W | $GM_W | $A_W | $DM_W",
                     tempoBpm = SONG_TEMPO_BPM,
                     skills = setOf(Skills.MINOR_SONG.id, Skills.D_MINOR.id),

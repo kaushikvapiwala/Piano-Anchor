@@ -70,6 +70,8 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Who's practising? | The picker of learners (`ProfilePickerScreen` in `:feature:today`): a large button per learner, the one who practised last first (`ProfileRepositoryPort.byLastActive`). Shown on every cold start with 2 or more learners; a tap makes that learner active. |
 | Learner day | A calendar date (`kotlinx.datetime.LocalDate`) in the learner's own time zone; a skill gets at most one review per learner day. Stored as ISO `yyyy-mm-dd` text (ADR 0022). |
 | Mode (major/minor) | Whether a key signature means its major key or its relative minor (`KeyMode`, `KeySignature.mode`, major by default). A minor key spells its raised 6th and 7th from the scale (`docs/algorithms/engraving.md`). |
+| Natural minor | A minor scale with the notes of its relative major, e.g. E minor from G major's notes (Unit 15, `Skills.NATURAL_MINOR`). |
+| Harmonic minor | A minor scale with its seventh raised a semitone, e.g. D sharp in E minor, so it leans back to the home note (Unit 15, `Skills.HARMONIC_MINOR`). |
 | Natural sign | The accidental (U+E261 in Bravura) that cancels a key signature's sharp for the rest of the bar, e.g. an F in G major. |
 | Note text | The compact text line a passage's notes are written in, e.g. `C4q D4q E4h`; parsed by `NoteText`. See `docs/algorithms/note-text.md`. |
 | Rest entry | A note immediately after a written rest in the same bar. The rest check names the first early, late, or missed entry. |
