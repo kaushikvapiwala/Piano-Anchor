@@ -40,8 +40,8 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Unit 12, scales hands together** (spec #491): contrary and parallel motion, the G scale hands together and Joy to the World in both hands.
-2. **Unit 13, two octaves and arpeggios** (spec #492) [#491]: the two-octave C scale, C, G and F arpeggios and Rising Chords.
+1. **Unit 14, keys of D and B-flat** (spec #495): the keys of D and B-flat, their scales and chords, and Oh! Susanna.
+2. **Unit 15, minor keys** (spec #496) [#495]: natural and harmonic minor, D minor and Lantern Song.
 
 ## Follow-ups from merged work
 
