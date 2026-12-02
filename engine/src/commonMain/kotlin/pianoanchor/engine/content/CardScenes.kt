@@ -811,7 +811,7 @@ internal object CardScenes {
             Skills.KEY_OF_F.id to keyOfF,
             Skills.A_MINOR.id to aMinor,
             Skills.LEAD_SHEET_SONG.id to leadSheetSong,
-        )
+        ) + COURSE_FOUR_SCENES
 }
 
 private const val POSITION_NOTE_MS = 300

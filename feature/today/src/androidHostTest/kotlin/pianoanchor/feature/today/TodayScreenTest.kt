@@ -331,6 +331,26 @@ class TodayScreenTest {
 
             onNodeWithText("Retry").assertIsDisplayed()
         }
+
+    @Test
+    fun courseFourSkillChecksShowTheirWarmUpLabels() =
+        runComposeUiTest {
+            val arpeggioCheck = Card.SkillCheck(Skills.C_ARPEGGIO.id, passage, 1)
+            val keyOfDCheck = Card.SkillCheck(Skills.KEY_OF_D.id, passage, 1)
+            val checkSession = Session(listOf(arpeggioCheck, keyOfDCheck), 0, 0, 0, 0, emptyList())
+            setContent {
+                PianoAnchorTheme {
+                    TodayScreen(
+                        TodayState(session = checkSession, steps = SessionRunner.steps(checkSession)),
+                        TodayActions(),
+                    )
+                }
+            }
+
+            onNodeWithText("Choose steps").performClick()
+            onNodeWithText("New music: play an arpeggio over two octaves").assertIsDisplayed()
+            onNodeWithText("New music: read in the key of D").assertIsDisplayed()
+        }
 }
 
 private const val LARGE_FONT_SCALE = 2f

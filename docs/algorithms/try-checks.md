@@ -246,3 +246,15 @@ halves. Each step or third keeps C6 reachable by the end. The last two notes are
 The later-day check for `chord-symbols` picks the first level-18 lead sheet (up to `SKILL_CHECK_SEED_TRIES`) whose
 progression contains both F and G chords, so the learner must read more than one change. Chord fit judges the free left
 hand and chord symbols draw above the staff.
+
+## C arpeggio
+
+The later-day check for `c-arpeggio` picks one of three chord shapes (C, F or G) from the day's seed and writes a
+two-octave right-hand arpeggio up and back (13 notes) in quarters, ending on a dotted half note padded to four 4/4 bars
+with a rest, in C major at the check tempo.
+
+## Key of D
+
+The later-day check for `key-of-d` draws a four-bar right-hand walk in D across C#4 to B4, starting and ending on D4
+with level 2's steps and thirds and level 1's rhythm cells, under a two-sharp key signature. It tries up to
+`SKILL_CHECK_SEED_TRIES` seeds until both C#4 and F#4 appear in the phrase.

@@ -111,4 +111,43 @@ class TodaySkillCheckTest : TodayViewModelFixture() {
             runCurrent()
             assertIs<Card.SkillCheck>(firstCard(vm))
         }
+
+    @Test
+    fun `c arpeggio and key of D follow once earlier checkable skills are transferred`() =
+        runTest(dispatcher) {
+            passTheWholeCourse()
+            val earlier =
+                listOf(
+                    Skills.GRAND_STAFF_TURNS_RESTS.id,
+                    Skills.HANDS_TOGETHER_HELD.id,
+                    Skills.G_AND_F_CHORDS.id,
+                    Skills.HIGH_LEDGER_NOTES.id,
+                    Skills.CHORD_SYMBOLS.id,
+                )
+            earlier.forEachIndexed { index, skill ->
+                playedOn(
+                    "2026-11-12",
+                    "clean-$index",
+                    Band.CLEAN,
+                    tempoBpm = 60,
+                    passageId = SkillChecks.idOf(skill, "2026-11-12"),
+                )
+            }
+
+            val arpeggioCheck = assertIs<Card.SkillCheck>(firstCard(viewModel()))
+            assertEquals(Skills.C_ARPEGGIO.id, arpeggioCheck.skillId)
+            assertEquals(SkillCheckGenerator.passage(Skills.C_ARPEGGIO.id, today), arpeggioCheck.passage)
+
+            playedOn(
+                "2026-11-12",
+                "clean-arpeggio",
+                Band.CLEAN,
+                tempoBpm = 60,
+                passageId = SkillChecks.idOf(Skills.C_ARPEGGIO.id, "2026-11-12"),
+            )
+
+            val keyOfDCheck = assertIs<Card.SkillCheck>(firstCard(viewModel()))
+            assertEquals(Skills.KEY_OF_D.id, keyOfDCheck.skillId)
+            assertEquals(SkillCheckGenerator.passage(Skills.KEY_OF_D.id, today), keyOfDCheck.passage)
+        }
 }
