@@ -228,6 +228,25 @@ public object Skills {
     public val LEAD_SHEET_SONG: Skill =
         Skill("lead-sheet-song", "A lead-sheet song", setOf(A_MINOR.id, ALTERNATING_BASS.id, PICKUP.id))
 
+    /** The C scale with the hands mirrored: out from an octave apart and back. */
+    public val CONTRARY_MOTION: Skill =
+        Skill(
+            "contrary-motion",
+            "Contrary motion",
+            setOf(C_MAJOR_SCALE.id, LH_C_SCALE.id, MIDDLE_C_POSITION.id, LEAD_SHEET_SONG.id),
+        )
+
+    /** The C scale with both hands moving the same way, two octaves apart. */
+    public val PARALLEL_MOTION: Skill = Skill("parallel-motion", "Parallel motion", setOf(CONTRARY_MOTION.id))
+
+    /** The G scale with both hands, two octaves apart. */
+    public val G_SCALE_HANDS_TOGETHER: Skill =
+        Skill("g-scale-hands-together", "The G scale hands together", setOf(PARALLEL_MOTION.id, G_MAJOR_SCALE.id))
+
+    /** Joy to the World with the left hand doubling the tune's scale. */
+    public val BOTH_HANDS_SONG: Skill =
+        Skill("both-hands-song", "A song in both hands", setOf(PARALLEL_MOTION.id, G_SCALE_HANDS_TOGETHER.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

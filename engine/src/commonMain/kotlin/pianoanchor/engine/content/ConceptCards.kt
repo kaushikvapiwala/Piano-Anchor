@@ -461,5 +461,41 @@ internal object ConceptCards {
                         "a held chord, root and fifth, or a waltz bass.",
                 whenMet = "Now, to finish the course.",
             ),
+            ConceptCard(
+                Skills.CONTRARY_MOTION.id,
+                what = "Both hands play the C scale at once, moving away from each other and back.",
+                why =
+                    "Mirrored hands use the same fingers at the same time, the easiest way to start " +
+                        "scales hands together.",
+                how =
+                    "Start an octave apart, thumbs on C; both thumbs pass under together, and both " +
+                        "third fingers cross over together.",
+                whenMet = "Now, before parallel motion.",
+            ),
+            ConceptCard(
+                Skills.PARALLEL_MOTION.id,
+                what = "Both hands play the C scale moving the same way, two octaves apart.",
+                why =
+                    "Most music moves the hands the same way; the thumbs no longer match, so each " +
+                        "hand keeps its own fingering.",
+                how =
+                    "Go slowly; say the finger numbers of the right hand, and watch where the left " +
+                        "hand's thumb passes.",
+                whenMet = "Now, in scales and runs.",
+            ),
+            ConceptCard(
+                Skills.G_SCALE_HANDS_TOGETHER.id,
+                what = "The G scale with both hands, two octaves apart, F sharp in both.",
+                why = "It moves hands-together scales into a key with a sharp.",
+                how = "Find both F sharps before you start; the fingering is the same as C.",
+                whenMet = "Now, in G-major pieces.",
+            ),
+            ConceptCard(
+                Skills.BOTH_HANDS_SONG.id,
+                what = "Joy to the World with the left hand doubling the falling scale.",
+                why = "The tune's first line is a C scale, so both hands play it as a song.",
+                how = "Play the first four bars hands separately, then together; then hold the chords.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }

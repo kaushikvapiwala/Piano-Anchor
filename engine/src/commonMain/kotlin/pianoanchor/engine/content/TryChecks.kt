@@ -62,7 +62,7 @@ private const val PITCH_CLASS_B_FLAT = 10
 private val E_CHORD_KEYS = setOf(40, 44, 47)
 
 /**
- * The Try check of each of the 60 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 64 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -151,6 +151,10 @@ internal object TryChecks {
             Skills.KEY_OF_F.id to TryCheck.FindAll(PITCH_CLASS_B_FLAT, LOWEST_KEY..HIGHEST_KEY),
             Skills.A_MINOR.id to TryCheck.Chord(E_CHORD_KEYS),
             Skills.LEAD_SHEET_SONG.id to passage(Skills.LEAD_SHEET_SONG),
+            Skills.CONTRARY_MOTION.id to passage(Skills.CONTRARY_MOTION),
+            Skills.PARALLEL_MOTION.id to passage(Skills.PARALLEL_MOTION),
+            Skills.G_SCALE_HANDS_TOGETHER.id to passage(Skills.G_SCALE_HANDS_TOGETHER),
+            Skills.BOTH_HANDS_SONG.id to passage(Skills.BOTH_HANDS_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =

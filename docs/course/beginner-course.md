@@ -348,16 +348,26 @@ pieces. The repertoire is public-domain tunes in our own simplified arrangements
 original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Every unit
 below is a draft until its own grill (the pilot's results come first, issue 354).
 
-### Unit 12: Scales hands together (technique; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 61 | Contrary motion | The C scale with both hands mirrored, out from middle C and back. |
-| 62 | Parallel motion | The C scale with the hands an octave apart. |
-| 63 | The G scale hands together | The G scale, both hands. |
-| 64 | A song in both hands | Candidate: Joy to the World in full, both hands (Mason, 1839). |
+### Unit 12: Scales hands together (technique)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 61 | Contrary motion | Mirrored hands use the same fingers at the same time, the easiest way to start scales hands together. | Mirror scale, played in Use (no separate Try). |
+| 62 | Parallel motion | Most music moves the hands the same way; the thumbs no longer match, so each hand keeps its own fingering. | Side by side, played in Use (no separate Try). |
+| 63 | The G scale hands together | It moves hands-together scales into a key with a sharp. | G scale together, played in Use (no separate Try). |
+| 64 | A song in both hands | The tune's first line is a C scale, so both hands play it as a song. | Joy to the World, both hands, played in Use (no separate Try). |
 
-Prerequisites: contrary motion needs the C scale, the left-hand C scale and middle C position; parallel motion needs
-contrary motion; the G scale needs parallel motion and the G scale; the song needs both.
+Prerequisites: contrary motion needs the C scale, the left-hand C scale, middle C position and the lead-sheet song;
+parallel motion needs contrary motion; the G scale needs parallel motion and the G scale; the song needs parallel motion
+and the G scale together.
+
+Passages (every Try is the concept's two-hand passage, judged in Wait mode like the waltz bass): Mirror scale (4/4,
+60 BPM; the right hand climbs C4 to C5 while the left descends from C3 to C2, then both return), Side by side (the same
+right hand over a left hand two octaves lower, C2 to C3), G scale together (in G, the same two octaves apart) and Joy
+to the World, both hands (66 BPM; public domain: Lowell Mason's 1839 arrangement of the tune "Antioch", words by Isaac
+Watts, 1719; the right hand as in Unit 7, the left hand doubling the falling scale two octaves below for four bars and
+then holding chords, which is our own). The first three are original exercises. The left hand stays below middle C (the
+staff split), and the lowest note is C2, the bottom key of a 61-key piano. Out of scope here: a sight-reading level, a
+placement piece, a later-day check and card scenes (follow-ups).
 
 ### Unit 13: Two octaves and arpeggios (technique; draft until its grill)
 | # | Concept | What it is |
