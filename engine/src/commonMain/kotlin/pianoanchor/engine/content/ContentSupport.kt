@@ -78,6 +78,7 @@ internal fun builtinPassage(
         pedal = pedal,
         pickupTicks = parsed.pickupTicks,
         freeLeftHand = freeLeftHand,
+        slurs = parsed.slurs,
     )
 }
 

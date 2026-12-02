@@ -62,4 +62,11 @@ class TryCheckTest {
         assertFailsWith<IllegalArgumentException> { TryCheck.PedalChange(listOf(setOf(48))) }
         assertFailsWith<IllegalArgumentException> { TryCheck.PedalChange(listOf(setOf(48), emptySet())) }
     }
+
+    @Test
+    fun `a staccato check needs two notes and a tempo`() {
+        TryCheck.Staccato(listOf(60, 62), 60).let { assertEquals(listOf(60, 62) to 60, it.notes to it.bpm) }
+        assertFailsWith<IllegalArgumentException> { TryCheck.Staccato(listOf(60), 60) }
+        assertFailsWith<IllegalArgumentException> { TryCheck.Staccato(listOf(60, 62), 0) }
+    }
 }

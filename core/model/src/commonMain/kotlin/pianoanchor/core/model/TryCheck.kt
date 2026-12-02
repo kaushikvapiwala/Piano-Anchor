@@ -95,6 +95,17 @@ public sealed class TryCheck {
         }
     }
 
+    /** Play [notes] in order, one per click at [bpm], each released before half a beat: short and detached. */
+    public data class Staccato(
+        val notes: List<Int>,
+        val bpm: Int,
+    ) : TryCheck() {
+        init {
+            require(notes.size >= 2) { "a staccato check needs at least two notes: $notes" }
+            require(bpm > 0) { "a staccato check needs a tempo above 0: $bpm" }
+        }
+    }
+
     /** Play [notes] together. */
     public data class Chord(
         val notes: Set<Int>,

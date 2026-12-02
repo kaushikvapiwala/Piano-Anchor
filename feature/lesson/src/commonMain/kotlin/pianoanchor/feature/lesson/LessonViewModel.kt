@@ -374,7 +374,7 @@ public class LessonViewModel(
                     )
                 }
 
-                mutableState.value.check is TryCheck.EvenSequence -> {
+                mutableState.value.check.let { it is TryCheck.EvenSequence || it is TryCheck.Staccato } -> {
                     null
                 }
 

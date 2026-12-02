@@ -22,6 +22,12 @@ Tokens are separated by whitespace (spaces, tabs or newlines).
   one token for numbering and may not repeat a pitch.
 - **Rest:** `r` and a length, e.g. `rq`.
 - **Bar line:** `|`, optional.
+- **Slur:** `(` written directly before an event opens a slur at that event's onset and `)` directly after an event
+  closes it at that event's onset, e.g. `(G4e A4e B4e C5e)` (a slur from the G to the C). A slur needs at least two
+  events, may not nest and may span bar lines, e.g. `(C4q D4q | E4q) F4q`. Slurs are marks: the parser returns them
+  (shifted with the notes after a pickup) and `Passage` checks they sit on treble-staff steps.
+- **Staccato:** `'` directly after the length (and dot) marks every note of the event, e.g. `G4q'` or `[E4 G4]q.'`.
+  The written length does not change.
 
 Each note, chord or rest starts where the previous one ended; the first starts at tick 0. A rest only moves later
 onsets: it produces no step, and the staff draws it as a rest (`docs/algorithms/engraving.md`).

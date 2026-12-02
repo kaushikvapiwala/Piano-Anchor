@@ -20,6 +20,7 @@ public fun tryPulseOf(check: TryCheck): TryPulse? =
         is TryCheck.Hold -> TryPulse(check.bpm, BEATS_PER_BAR)
         is TryCheck.StressBeatOne -> TryPulse(check.bpm, BEATS_PER_BAR)
         is TryCheck.EvenSequence -> TryPulse(check.bpm, BEATS_PER_BAR)
+        is TryCheck.Staccato -> TryPulse(check.bpm, BEATS_PER_BAR)
         is TryCheck.Rhythm -> rhythmPulse(check)
         else -> null
     }

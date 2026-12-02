@@ -1,6 +1,7 @@
 package pianoanchor.engine.content
 
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.Slur
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 import kotlin.test.Test
@@ -168,5 +169,55 @@ class NoteTextTest {
         assertTrue(message("[ C4]q").contains("unknown note name"))
         assertTrue(message("[C4 C4]q").contains("same pitch twice"))
         assertTrue(message("C4w [C4 E4").startsWith("token 2 '[C4 E4': chord is not closed"))
+    }
+
+    private fun parsed(text: String) = NoteText.parseWithPickup(text, FOUR_FOUR)
+
+    @Test
+    fun `a slur runs from its opening event to its closing event`() {
+        assertEquals(listOf(Slur(0, 2 * Q)), parsed("(C4q D4q E4q) F4q").slurs)
+        assertEquals(listOf(Slur(0, 4 * Q)), parsed("(C4q D4q E4q F4q | G4q) A4q B4q C5q").slurs)
+        assertEquals(listOf(Slur(0, Q)), parsed("([E4 G4]q C5q) D5h").slurs)
+    }
+
+    @Test
+    fun `a slur moves with the pickup`() {
+        val parsed = NoteText.parseWithPickup("G4q (A4q | B4q C5q) D5h", FOUR_FOUR)
+        assertEquals(listOf(Slur(3 * Q, 5 * Q)), parsed.slurs)
+    }
+
+    @Test
+    fun `a dot after a note marks it staccato`() {
+        val steps = NoteText.parse("C4q' D4q E4h", FOUR_FOUR)
+        assertEquals(listOf(true, false, false), steps.map { step -> step.notes.single().staccato })
+        assertEquals(Q, steps[0].notes.single().lengthTicks)
+        val chord = NoteText.parse("[E4 G4]q.'", ANY_LENGTH).single()
+        assertTrue(chord.notes.all { it.staccato && it.lengthTicks == Q + Q / 2 })
+    }
+
+    @Test
+    fun `unbalanced or nested slurs are refused naming the token`() {
+        assertTrue(message("(C4q (D4q) E4h)").startsWith("token 2 '(D4q)'"))
+        assertTrue(message("C4q) D4q E4h").startsWith("token 1 'C4q)'"))
+        assertTrue(message("(C4q D4q E4h").contains("never closed"))
+        assertTrue(message("(C4q) D4q E4h").contains("at least two notes"))
+        assertTrue(message("(C4q D4q(E4q E4h)").contains("slur mark belongs"))
+    }
+
+    @Test
+    fun `a chord passage takes the right hand slurs and refuses left hand slurs`() {
+        val rights = exerciseRights("test")
+        val passage =
+            chordPassage("s", "S", "C3h. ", 80, emptySet(), rights, right = "(C4q D4q) E4q", timeSignature = THREE_FOUR)
+        assertEquals(listOf(Slur(0, Q)), passage.slurs)
+        assertFailsWith<IllegalArgumentException> {
+            chordPassage("s", "S", "(C4q D4q) E4q", 80, emptySet(), rights, timeSignature = THREE_FOUR)
+        }
+    }
+
+    @Test
+    fun `a slur mark on a rest is refused naming the token`() {
+        assertTrue(message("(rq C4q D4q E4q)").startsWith("token 1 '(rq'"))
+        assertTrue(message("(C4q D4q rq) E4q").contains("slur mark cannot sit on a rest"))
     }
 }

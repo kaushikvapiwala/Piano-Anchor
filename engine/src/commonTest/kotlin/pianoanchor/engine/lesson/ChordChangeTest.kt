@@ -9,6 +9,7 @@ import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.PlayedNote
 import pianoanchor.core.model.ScoreNote
 import pianoanchor.core.model.ScoreNoteRef
+import pianoanchor.core.model.Slur
 import pianoanchor.core.model.Step
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TryCheck
@@ -17,6 +18,7 @@ import pianoanchor.engine.analysis.PerformanceAnalysis
 import pianoanchor.engine.analysis.TempoReference
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
+import pianoanchor.testing.passageOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -146,5 +148,11 @@ class ChordChangeTest {
         assertEquals(pianoanchor.core.model.RightsStatus.ORIGINAL, song.rights.status)
         assertEquals(8, song.steps.last().onsetTicks / song.timeSignature.barTicks + 1)
         assertTrue(song.chords.all { it.onsetTicks % (2 * TICKS_PER_QUARTER) == 0 })
+    }
+
+    @Test
+    fun aTransitionDropsTheSlurs() {
+        val slurred = passageOf(*Array(8) { setOf(MidiNote(60 + it)) }).copy(slurs = listOf(Slur(0, TICKS_PER_QUARTER)))
+        assertTrue(ChordChange.transition(slurred, 4 * TICKS_PER_QUARTER).slurs.isEmpty())
     }
 }

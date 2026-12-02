@@ -215,4 +215,50 @@ class PassageTest {
         val chords = listOf(ChordMark(0, 0, ChordQuality.MAJOR))
         assertTrue(passage().copy(freeLeftHand = true, chords = chords).freeLeftHand)
     }
+
+    private val fourQuarters = listOf(step(0, c4), step(960, e4), step(1920, g4), step(2880, e4))
+
+    @Test
+    fun `a slur must start and end on treble-staff steps`() {
+        val low = listOf(step(0, MidiNote(48)), step(960, c4), step(1920, e4))
+        assertFailsWith<IllegalArgumentException> { passage(low).copy(slurs = listOf(Slur(0, 1920))) }
+        assertFailsWith<IllegalArgumentException> { passage(low).copy(slurs = listOf(Slur(960, 1500))) }
+        assertEquals(listOf(Slur(960, 1920)), passage(low).copy(slurs = listOf(Slur(960, 1920))).slurs)
+        assertTrue(passage().slurs.isEmpty())
+    }
+
+    @Test
+    fun `slurs must not overlap`() {
+        val e =
+            assertFailsWith<IllegalArgumentException> {
+                passage(fourQuarters).copy(slurs = listOf(Slur(0, 1920), Slur(960, 2880)))
+            }
+        assertTrue("builtin:c" in e.message.orEmpty())
+        assertFailsWith<IllegalArgumentException> {
+            passage(fourQuarters).copy(slurs = listOf(Slur(1920, 2880), Slur(0, 960)))
+        }
+        assertEquals(2, passage(fourQuarters).copy(slurs = listOf(Slur(0, 960), Slur(960, 1920))).slurs.size)
+    }
+
+    @Test
+    fun `a slur past the end is refused`() {
+        assertFailsWith<IllegalArgumentException> {
+            passage(fourQuarters).copy(slurs = listOf(Slur(0, 7680)))
+        }
+    }
+
+    @Test
+    fun `a slur needs a start before its end`() {
+        assertFailsWith<IllegalArgumentException> { Slur(-1, 5) }
+        assertFailsWith<IllegalArgumentException> { Slur(5, 5) }
+    }
+
+    @Test
+    fun `a staccato note keeps its pitch and length`() {
+        val note = ScoreNote(c4, TICKS_PER_QUARTER, staccato = true)
+        assertTrue(note.staccato)
+        assertEquals(c4, note.pitch)
+        assertEquals(TICKS_PER_QUARTER, note.lengthTicks)
+        assertEquals(false, quarter(c4).staccato)
+    }
 }

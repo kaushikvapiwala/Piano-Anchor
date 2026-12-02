@@ -82,6 +82,7 @@ public object ChordChange {
             timeSignature = TRANSITION_METER,
             chords = emptyList(),
             pedal = emptyList(),
+            slurs = emptyList(),
             pickupTicks = 0,
         )
     }

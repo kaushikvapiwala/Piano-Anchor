@@ -86,6 +86,8 @@
     </string-array>
     <string name="practice_staff_pedal_each_bar">Pedal changes each bar.</string>
     <string name="practice_staff_pedal">With pedal.</string>
+    <string name="practice_staff_slurred">Slurred notes.</string>
+    <string name="practice_staff_short">Short notes.</string>
     <string name="practice_staff_chord_bar">Bar %1$s: chord %2$s.</string>
     <string name="practice_staff_chord_pickup">Pickup: chord %1$s.</string>
     <string name="practice_staff_treble">Treble staff</string>

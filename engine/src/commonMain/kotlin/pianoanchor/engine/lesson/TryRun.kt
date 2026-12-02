@@ -15,9 +15,9 @@ private const val MS_PER_EIGHTH_AT_ONE_BPM = 30_000.0
 
 /**
  * Why an attempt was reset: a rhythm tap came too [EARLY] or too [LATE] against the pattern; a legato note came after
- * a [GAP] or was held into the next too long ([OVERLAP]); a pedal was lifted too [EARLY] or changed too [LATE].
+ * a [GAP] or was held into the next too long ([OVERLAP]); a staccato note was held [LONG]; a pedal was lifted too [EARLY] or changed too [LATE].
  */
-public enum class TryTiming { EARLY, LATE, GAP, OVERLAP }
+public enum class TryTiming { EARLY, LATE, GAP, OVERLAP, LONG }
 
 /**
  * Progress of one Try: [done] of [total] parts, the [lastWrong] key pressed against [expected] (for the gentle hint),
@@ -91,7 +91,7 @@ public class TryRun private constructor(
         atMs: Long,
     ): TryRun = if (state.finished) this else TryRun(check, press(note, velocity, atMs))
 
-    /** The run after [note] came up at [atMs]; only a hold, a legato and a pedal hold care. */
+    /** The run after [note] came up at [atMs]; only a hold, a legato, a staccato and a pedal hold care. */
     public fun onNoteOff(
         note: Int,
         atMs: Long,
@@ -100,6 +100,7 @@ public class TryRun private constructor(
             state.finished -> this
             check is TryCheck.Hold -> release(check, note, atMs)
             check is TryCheck.Legato -> TryRun(check, state.releaseLegato(check, note, atMs))
+            check is TryCheck.Staccato -> TryRun(check, state.releaseStaccato(check, note, atMs))
             check is TryCheck.PedalHold -> TryRun(check, state.releaseHeld(note, atMs))
             else -> this
         }
@@ -138,33 +139,51 @@ public class TryRun private constructor(
 
     private fun total(): Int =
         when (check) {
-            is TryCheck.AnyKey, is TryCheck.PlayKey, is TryCheck.Hold -> 1
+            is TryCheck.AnyKey, is TryCheck.PlayKey, is TryCheck.Hold -> {
+                1
+            }
 
-            is TryCheck.FindAll -> targets(check).size
+            is TryCheck.FindAll -> {
+                targets(check).size
+            }
 
-            is TryCheck.Sequence -> check.notes.size
+            is TryCheck.Sequence, is TryCheck.Legato, is TryCheck.EvenSequence, is TryCheck.Staccato -> {
+                orderedNotes(check).size
+            }
 
-            is TryCheck.Legato -> check.notes.size
+            is TryCheck.PedalHold -> {
+                PEDAL_HOLD_PARTS
+            }
 
-            is TryCheck.PedalHold -> PEDAL_HOLD_PARTS
+            is TryCheck.PedalChange -> {
+                check.chords.size
+            }
 
-            is TryCheck.PedalChange -> check.chords.size
+            is TryCheck.Repeat -> {
+                check.times
+            }
 
-            is TryCheck.Repeat -> check.times
+            is TryCheck.SoftThenLoud -> {
+                2
+            }
 
-            is TryCheck.SoftThenLoud -> 2
+            is TryCheck.StressBeatOne -> {
+                check.bars * BEATS_PER_BAR
+            }
 
-            is TryCheck.StressBeatOne -> check.bars * BEATS_PER_BAR
+            is TryCheck.Rhythm -> {
+                check.lengths.size
+            }
 
-            is TryCheck.Rhythm -> check.lengths.size
+            is TryCheck.Chord -> {
+                check.notes.size
+            }
 
-            is TryCheck.EvenSequence -> check.notes.size
-
-            is TryCheck.Chord -> check.notes.size
-
-            is TryCheck.Passage -> throw IllegalArgumentException(
-                "a passage check is run by the practice screen, not TryRun",
-            )
+            is TryCheck.Passage -> {
+                throw IllegalArgumentException(
+                    "a passage check is run by the practice screen, not TryRun",
+                )
+            }
         }
 
     private fun expected(): Int? =
@@ -189,6 +208,8 @@ public class TryRun private constructor(
 
             is TryCheck.EvenSequence -> check.notes[state.done]
 
+            is TryCheck.Staccato -> check.notes.getOrNull(state.done)
+
             // No single next key: any key, or a chord (a passage is rejected by total() first).
             else -> null
         }
@@ -209,6 +230,10 @@ public class TryRun private constructor(
         when (check) {
             is TryCheck.EvenSequence -> {
                 single(note, check.notes[state.done]) { state.pressEven(check, note, atMs) }
+            }
+
+            is TryCheck.Staccato -> {
+                state.pressStaccato(check, note, atMs)
             }
 
             else -> {
@@ -269,7 +294,7 @@ public class TryRun private constructor(
                 single(note, check.note) { state.pressStress(total(), velocity) }
             }
 
-            is TryCheck.Rhythm, is TryCheck.EvenSequence -> {
+            is TryCheck.Rhythm, is TryCheck.EvenSequence, is TryCheck.Staccato -> {
                 pressTimedNote(check, note, atMs)
             }
 
@@ -283,6 +308,15 @@ public class TryRun private constructor(
             }
         }
 }
+
+/** The notes of a check that plays notes in order. */
+private fun orderedNotes(check: TryCheck): List<Int> =
+    when (check) {
+        is TryCheck.Sequence -> check.notes
+        is TryCheck.Legato -> check.notes
+        is TryCheck.Staccato -> check.notes
+        else -> (check as TryCheck.EvenSequence).notes
+    }
 
 private fun targets(find: TryCheck.FindAll): List<Int> = find.range.filter { it % NOTES_PER_OCTAVE == find.pitchClass }
 
@@ -361,9 +395,17 @@ private fun TryState.pressEven(
     even: TryCheck.EvenSequence,
     note: Int,
     atMs: Long,
+): TryState = pressEvenNotes(even.notes, even.bpm, note, atMs)
+
+/** [pressEven] for any run of [notes] at [bpm]; a staccato check judges its presses the same way. */
+internal fun TryState.pressEvenNotes(
+    notes: List<Int>,
+    bpm: Int,
+    note: Int,
+    atMs: Long,
 ): TryState {
-    val next = pressRhythm(List(even.notes.size) { TICKS_PER_QUARTER }, even.bpm, atMs)
-    return if (next.wrongCount > wrongCount && note != even.notes.first()) next.copy(done = 0) else next
+    val next = pressRhythm(List(notes.size) { TICKS_PER_QUARTER }, bpm, atMs)
+    return if (next.wrongCount > wrongCount && note != notes.first()) next.copy(done = 0) else next
 }
 
 /**

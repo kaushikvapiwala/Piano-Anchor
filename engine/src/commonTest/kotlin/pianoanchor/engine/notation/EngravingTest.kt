@@ -603,4 +603,30 @@ class EngravingTest {
         assertEquals(threeEight[0].beamGroup, threeEight[1].beamGroup)
         assertNull(threeEight[2].beamGroup)
     }
+
+    @Test
+    fun aStaccatoQuarterEngravesWithTheMark() {
+        val engraved = engrave("C4q' D4q E4q' F4q")
+        assertEquals(listOf(true, false, true, false), engraved.chords.map { it.staccato })
+    }
+
+    @Test
+    fun aChordIsStaccatoOnlyWhenAllItsNotesAre() {
+        val steps = listOf(Step(0, setOf(ScoreNote(MidiNote(60), 4 * Q, true), ScoreNote(MidiNote(64), 4 * Q))))
+        assertFalse(
+            Engraving
+                .engrave(passage(steps))
+                .chords
+                .single()
+                .staccato,
+        )
+    }
+
+    @Test
+    fun aSlurredPassageEngravesOneTrebleSlur() {
+        val notes = NoteText.parseWithPickup("(C4q D4q E4q) F4q", FOUR_FOUR)
+        val engraved = Engraving.engrave(passage(notes.steps).copy(slurs = notes.slurs))
+        assertEquals(listOf(EngravedSlur(0, 2 * Q, Staff.TREBLE)), engraved.slurs)
+        assertTrue(engrave("C4w").slurs.isEmpty())
+    }
 }

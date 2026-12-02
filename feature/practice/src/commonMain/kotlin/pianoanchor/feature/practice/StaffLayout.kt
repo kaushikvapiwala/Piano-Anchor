@@ -85,7 +85,8 @@ private const val HOLLOW_MIN_TICKS = 2 * TICKS_PER_QUARTER
  * Where the staff draws a passage, in dp from its left edge: each step's [noteX], the inner [barLineX], the
  * [finalBarX] double bar, per step the pitches drawn [hollow] (their chord's value is at least a half note), the width
  * [keyWidth] the key signature reserves after the clef, each rest's [restX] and the [chords], [beams] and [pedal] lines
- * to draw, in the order of the [Engraved] they were laid out from; [symbolX] is the left edge of each chord symbol.
+ * to draw, in the order of the [Engraved] they were laid out from; [symbolX] is the left edge of each chord symbol;
+ * [dots] and [slurs] are the staccato dots and slur arcs (`StaffArticulation.kt`).
  * Vertical places are staff positions (half spaces above E4).
  */
 internal data class StaffLayout(
@@ -99,6 +100,8 @@ internal data class StaffLayout(
     val beams: List<BeamShape> = emptyList(),
     val pedal: List<PedalShape> = emptyList(),
     val symbolX: List<Float> = emptyList(),
+    val dots: List<StaccatoDot> = emptyList(),
+    val slurs: List<SlurShape> = emptyList(),
 )
 
 /** One pedal line from [x1] to [x2] (dp) with a notch at each of [notchXs]. */
@@ -214,6 +217,7 @@ internal fun staffLayout(
             }
         }
     val (chords, beams) = chordShapes(engraved, noteX)
+    val (dots, slurs) = articulationShapes(engraved, noteX)
     val symbolX =
         engraved.chordSymbols.map { symbol ->
             val step = steps.indexOfFirst { it.onsetTicks == symbol.onsetTicks }
@@ -234,6 +238,8 @@ internal fun staffLayout(
         symbolX = symbolX,
         chords = chords,
         beams = beams,
+        dots = dots,
+        slurs = slurs,
         pedal =
             engraved.pedal.map { line ->
                 PedalShape(x(line.fromTicks), x(line.toTicks), line.changeTicks.map(::x))

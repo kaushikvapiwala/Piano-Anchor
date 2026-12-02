@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pianoanchor.core.model.LessonStep
+import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Skills
 import pianoanchor.ui.shell.PianoAnchorTheme
@@ -328,5 +329,15 @@ class LessonScreenTest {
             onNodeWithContentDescription("Back").performClick()
 
             assertEquals(1, back)
+        }
+
+    @Test
+    fun theStaccatoInstructionNamesTheNotesAndTheTooLongHint() =
+        runComposeUiTest {
+            var text = ""
+            setContent {
+                PianoAnchorTheme { text = instruction(TryCheck.Staccato(listOf(60, 62, 64, 65, 67), 72)) }
+            }
+            assertEquals("Play C4 D4 E4 F4 G4, one per click, short and light: let each key spring up.", text)
         }
 }

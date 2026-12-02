@@ -2,14 +2,16 @@ package pianoanchor.engine.content
 
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.ScoreNote
+import pianoanchor.core.model.Slur
 import pianoanchor.core.model.Step
 import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.core.model.TimeSignature
 
-/** Parsed notes with padded timing positions and the length of the pickup, if present. */
+/** Parsed notes with padded timing positions, the length of the pickup, if present, and the written [slurs]. */
 public data class ParsedNotes(
     val steps: List<Step>,
     val pickupTicks: Int,
+    val slurs: List<Slur> = emptyList(),
 )
 
 /** Parser for the note text a passage's notes are written in; the grammar is in `docs/algorithms/note-text.md`. */
@@ -35,6 +37,7 @@ public object NoteText {
         var position = 0
         var barStart = 0
         var pickupTicks = 0
+        val slurs = SlurTracker()
         for (token in tokens) {
             if (token.text == BAR_LINE) {
                 val length = position - barStart
@@ -45,11 +48,13 @@ public object NoteText {
                 }
                 barStart = position
             } else {
+                slurs.mark(token, position)
                 val (notes, length) = token.parseEvent()
                 if (notes.isNotEmpty()) steps += Step(position, notes)
                 position += length
             }
         }
+        slurs.requireClosed()
         val lastBar = position - barStart
         val incompleteTicks =
             when {
@@ -61,11 +66,41 @@ public object NoteText {
             incompleteTicks == 0,
         ) { "the last bar has $incompleteTicks ticks, expected $barTicks for $timeSignature" }
         require(steps.isNotEmpty()) { "note text has no notes, only rests" }
+        val shift = if (pickupTicks == 0) 0 else barTicks - pickupTicks
         return ParsedNotes(
-            if (pickupTicks == 0) steps else steps.map { it.copy(onsetTicks = it.onsetTicks + barTicks - pickupTicks) },
+            if (shift == 0) steps else steps.map { it.copy(onsetTicks = it.onsetTicks + shift) },
             pickupTicks,
+            slurs.shifted(shift),
         )
     }
+}
+
+/** Collects the slurs of a note text: `(` opens one at an event's onset, `)` closes it there. */
+private class SlurTracker {
+    private val slurs = ArrayList<Slur>()
+    private var start: Int? = null
+
+    /** Applies the slur marks of [token], an event at [position] ticks. */
+    fun mark(
+        token: Token,
+        position: Int,
+    ) {
+        if (token.opensSlur) {
+            token.check(start == null) { "a slur cannot start inside another slur" }
+            start = position
+        }
+        if (token.closesSlur) {
+            val opened = start ?: token.fail("')' closes a slur that was not opened")
+            token.check(opened != position) { "a slur needs at least two notes" }
+            slurs += Slur(opened, position)
+            start = null
+        }
+    }
+
+    fun requireClosed() = require(start == null) { "a slur opened at $start ticks is never closed with ')'" }
+
+    /** The slurs moved [shift] ticks later, as a pickup moves the steps. */
+    fun shifted(shift: Int): List<Slur> = slurs.map { Slur(it.startTicks + shift, it.endTicks + shift) }
 }
 
 /** A space-separated token (a chord with its spaces is one token) and its 1-based [index], for error messages. */
@@ -80,8 +115,17 @@ private class Token(
 
     fun fail(message: String): Nothing = throw IllegalArgumentException("token $index '$text': $message")
 
+    val opensSlur: Boolean = text.startsWith(SLUR_OPEN)
+    val closesSlur: Boolean = text.endsWith(SLUR_CLOSE)
+
+    /** The event without its slur marks. */
+    private val body: String = text.removePrefix(SLUR_OPEN.toString()).removeSuffix(SLUR_CLOSE.toString())
+
     /** The notes (none for a rest) and the length in ticks. */
     fun parseEvent(): Pair<Set<ScoreNote>, Int> {
+        check(SLUR_OPEN !in body && SLUR_CLOSE !in body) { "a slur mark belongs directly before or after an event" }
+        val text = body
+        check(!(text.startsWith(REST) && (opensSlur || closesSlur))) { "a slur mark cannot sit on a rest" }
         if (text.startsWith(REST)) return emptySet<ScoreNote>() to length(text.drop(1))
         val pitches = ArrayList<Int>()
         val lengthText: String
@@ -100,8 +144,9 @@ private class Token(
             lengthText = rest
         }
         check(pitches.toSet().size == pitches.size) { "the same pitch twice in a chord" }
-        val length = length(lengthText)
-        return pitches.mapTo(LinkedHashSet()) { ScoreNote(MidiNote(it), length) } to length
+        val staccato = lengthText.endsWith(STACCATO)
+        val length = length(lengthText.removeSuffix(STACCATO.toString()))
+        return pitches.mapTo(LinkedHashSet()) { ScoreNote(MidiNote(it), length, staccato) } to length
     }
 
     /** The MIDI pitch of the note name at the start of [name], and the text after it. */
@@ -129,7 +174,7 @@ private fun tokenize(text: String): List<Token> {
     while (parts.hasNext()) {
         var part = parts.next()
         val index = tokens.size + 1
-        while (part.startsWith(CHORD_OPEN) && CHORD_CLOSE !in part) {
+        while (part.removePrefix(SLUR_OPEN.toString()).startsWith(CHORD_OPEN) && CHORD_CLOSE !in part) {
             require(parts.hasNext()) { "token $index '$part': chord is not closed with ']'" }
             part += " " + parts.next()
         }
@@ -141,6 +186,9 @@ private fun tokenize(text: String): List<Token> {
 private const val BAR_LINE = "|"
 private const val REST = "r"
 private const val DOT = "."
+private const val SLUR_OPEN = '('
+private const val SLUR_CLOSE = ')'
+private const val STACCATO = '\''
 private const val CHORD_OPEN = '['
 private const val CHORD_CLOSE = ']'
 private const val SEMITONES = 12

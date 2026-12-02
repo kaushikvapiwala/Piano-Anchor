@@ -38,4 +38,9 @@ class TryPulseTest {
 
     @Test
     fun `a check without a click has no pulse`() = assertNull(tryPulseOf(TryCheck.Chord(setOf(60, 64))))
+
+    @Test
+    fun `a staccato check clicks at its tempo`() {
+        assertEquals(TryPulse(72, 4), tryPulseOf(TryCheck.Staccato(listOf(60, 62), 72)))
+    }
 }

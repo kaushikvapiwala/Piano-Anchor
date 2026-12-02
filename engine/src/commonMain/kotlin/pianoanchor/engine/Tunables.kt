@@ -1257,6 +1257,15 @@ public object Tunables {
     public const val TRY_LEGATO_MAX_OVERLAP_MS: Long = 150
 
     /**
+     * The longest a staccato note may be held, as a fraction of a beat: the key must come up before it.
+     *
+     * Why: a staccato note sounds for about half its value or less.
+     *
+     * Source: common teaching practice, the usual "half the written value" rule of thumb.
+     */
+    public const val TRY_STACCATO_MAX_HOLD_FRACTION: Double = 0.5
+
+    /**
      * How long, in milliseconds, the sound must ring on with the pedal down after the last key came up (the pedal
      * hold Try).
      *

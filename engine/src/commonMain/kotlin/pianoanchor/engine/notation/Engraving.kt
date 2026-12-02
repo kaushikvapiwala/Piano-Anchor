@@ -57,7 +57,7 @@ public data class EngravedNote(
 /**
  * The notes of step [stepIndex] that sit on [staff], low to high, written as one [value] starting at [onsetTicks].
  * [stem] is the shared stem; [flag] is true for a lone eighth; [beamGroup] numbers the beam an eighth belongs to
- * (null: none).
+ * (null: none). [staccato] is true when every note of the chord is marked staccato.
  */
 public data class EngravedChord(
     val stepIndex: Int,
@@ -68,6 +68,7 @@ public data class EngravedChord(
     val stem: StemDirection,
     val flag: Boolean,
     val beamGroup: Int?,
+    val staccato: Boolean = false,
 )
 
 /** A rest of [value] on [staff] starting at [onsetTicks]. */
@@ -85,6 +86,13 @@ public data class EngravedPedalLine(
     val fromTicks: Int,
     val toTicks: Int,
     val changeTicks: List<Int>,
+)
+
+/** A slur arc over [staff] from the chord at [fromTicks] to the chord at [toTicks]. */
+public data class EngravedSlur(
+    val fromTicks: Int,
+    val toTicks: Int,
+    val staff: Staff,
 )
 
 /** A numbered bar with its exact onset and written length, both in ticks. */
@@ -105,7 +113,7 @@ public data class EngravedChordSymbol(
  * A passage as symbols: [chords] by step then staff, [rests] by onset then staff, and the [key]. [pedal] are the
  * pedal lines, drawn under [pedalStaff]; [pedalEachBar] is true when every bar starts a pedal span. [bars] contains
  * the drawn interval of each bar in order. [chordSymbols] are the chord symbols of a lead sheet (a passage with a free
- * left hand), at each chord mark.
+ * left hand), at each chord mark. [slurs] are the slur arcs.
  */
 public data class Engraved(
     val chords: List<EngravedChord>,
@@ -116,6 +124,7 @@ public data class Engraved(
     val pedalStaff: Staff = Staff.BASS,
     val pedalEachBar: Boolean = false,
     val chordSymbols: List<EngravedChordSymbol> = emptyList(),
+    val slurs: List<EngravedSlur> = emptyList(),
 )
 
 /** Turns a passage's steps into the symbols a staff draws. Pure music-theory rules; no drawing. */
@@ -162,6 +171,7 @@ public object Engraving {
             pedalEachBar = passage.pedal.isNotEmpty() && bars.all { it.startTicks in starts },
             bars = bars,
             chordSymbols = if (passage.freeLeftHand) chordSymbols(passage, bars) else emptyList(),
+            slurs = passage.slurs.map { EngravedSlur(it.startTicks, it.endTicks, Staff.TREBLE) },
         )
     }
 }
@@ -173,6 +183,7 @@ internal class Written(
     val pitches: List<MidiNote>,
     val value: NoteValue,
     val lengthTicks: Int,
+    val staccato: Boolean,
 )
 
 /** The length of the longest note, in ticks. */
@@ -198,6 +209,7 @@ private fun chordsOn(
                         notes.fold(Int.MAX_VALUE) { shortest, note -> minOf(shortest, note.lengthTicks) },
                     ),
                 lengthTicks = notes.longest(),
+                staccato = notes.all { it.staccato },
             )
         }
     }
@@ -242,6 +254,7 @@ private fun finish(
             stem = stem,
             flag = lone && chord.value == NoteValue.EIGHTH,
             beamGroup = beamOf[index],
+            staccato = chord.staccato,
         )
     }
 }

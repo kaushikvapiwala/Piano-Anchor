@@ -97,7 +97,7 @@ internal fun keyRange(
                 listOf(check.range.first, check.range.last)
             }
 
-            is TryCheck.Sequence, is TryCheck.EvenSequence -> {
+            is TryCheck.Sequence, is TryCheck.EvenSequence, is TryCheck.Staccato -> {
                 orderedNotes(check)
             }
 
@@ -143,6 +143,7 @@ internal fun keyRange(
 private fun orderedNotes(check: TryCheck): List<Int> =
     when (check) {
         is TryCheck.EvenSequence -> check.notes
+        is TryCheck.Staccato -> check.notes
         else -> (check as TryCheck.Sequence).notes
     }
 
