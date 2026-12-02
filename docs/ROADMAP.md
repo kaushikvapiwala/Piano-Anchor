@@ -40,13 +40,6 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Sight levels 19 and 20** (spec #509) [#491, #492]: hands together and broken chords; Joy and Rising Chords in placement.
-2. **Sight levels 21 and 22** (spec #510) [#509, #495, #496]: D or B-flat, E or D minor; Oh! Susanna and Lantern Song in placement.
-3. **Sight level 23** (spec #511) [#510, #501]: slurs and staccato in 3/4; Minuet in G ends the placement test.
-4. **C arpeggio and key of D checks** (spec #512) [#492, #495]: later-day checks on new material.
-5. **Card scenes, Units 12 and 13** (spec #513) [#491, #492]: looping animations for concepts 61-68.
-6. **Card scenes, Units 14 to 16** (spec #514) [#513, #495, #496, #501]: looping animations for concepts 69-81.
-7. **Dotted eighth notes** (spec #515) [#505]: engrave and draw a dotted eighth beamed with its sixteenth.
 
 ## Follow-ups from merged work
 
