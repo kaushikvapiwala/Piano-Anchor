@@ -40,10 +40,6 @@ The task queue for `/next-task` (`.claude/skills/next-task/`): one item per sess
 Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR removes closed specs and adds follow-ups (`docs/agent-queue.md`). Dependencies in brackets, as spec issue numbers
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
-1. **Unit 11, lead sheets** (spec #428) [#425, #427, #424]: chord symbols, alternating bass, F, A minor and Greensleeves.
-2. **Sight level 18 and Greensleeves in placement** (spec #432) [#428, #431]: a lead sheet with a free left hand.
-3. **Chord-symbols check** (spec #434) [#432, #357, #366]: a later-day check on a new lead sheet.
-4. **Card scenes, Units 10 and 11** (spec #436) [#425, #428]: looping animations for concepts 52-60.
 
 ## Follow-ups from merged work
 
@@ -51,6 +47,7 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 - **Tap and hold (#475):** Use the shared rhythm preparation setting for the rest lesson's tap phase (#368).
 - **Chord fit (#473):** Add live chord-fit feedback and chord-change timing tolerance. Cover chords that start during a melody step and give the last Wait-mode chord time to finish. Check how an octave-low melody is treated at the hand split.
 - **Second song (#472):** Offer the alternative when the song opens the session.
+- **6/8 Try checks (#487):** Carry the metre through the tap-rhythm quiz (`QuizPrompt.TapRhythm`) when a 6/8 quiz is added; `rhythmCount` assumes a quarter beat in simple metres (2/2, 3/8).
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
