@@ -562,5 +562,33 @@ internal object ConceptCards {
                 how = "Count the pickup in; change to A7 exactly on beat 1.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.NATURAL_MINOR.id,
+                what = "E minor uses the notes of G major, starting and ending on E.",
+                why = "Minor keys give music a darker, sadder colour.",
+                how = "Play G major's notes from E to E; F sharp is the only black key.",
+                whenMet = "Now, in minor-key music.",
+            ),
+            ConceptCard(
+                Skills.HARMONIC_MINOR.id,
+                what = "Raise the seventh note: D sharp in E minor.",
+                why = "The raised seventh leans strongly back to the home note.",
+                how = "Play E minor, but sharpen every D; listen to the pull up to E.",
+                whenMet = "Now, in minor melodies and cadences.",
+            ),
+            ConceptCard(
+                Skills.D_MINOR.id,
+                what = "D minor: F major's notes from D, with C sharp raised.",
+                why = "It brings minor to a key with a flat.",
+                how = "One flat, B flat; raise C to C sharp near the end of phrases.",
+                whenMet = "Now, in D-minor pieces.",
+            ),
+            ConceptCard(
+                Skills.MINOR_SONG.id,
+                what = "Lantern Song, an original melody in D minor over held chords.",
+                why = "It puts the minor scale and its raised seventh into a song.",
+                how = "Lean on the C sharp in bar 7 and let it rise to D.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }

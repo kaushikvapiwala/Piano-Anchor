@@ -649,10 +649,10 @@ class LessonViewModelTest {
     @Test
     fun recapSaysTheCourseIsFinishedAtTheEnd() =
         runTest(dispatcher) {
-            passBefore(Skills.D_SONG)
-            pass(Skills.D_SONG)
+            passBefore(Skills.MINOR_SONG)
+            pass(Skills.MINOR_SONG)
 
-            val vm = viewModel(Skills.D_SONG, startAt = LessonStep.RECAP)
+            val vm = viewModel(Skills.MINOR_SONG, startAt = LessonStep.RECAP)
 
             assertNull(
                 vm.state.value.recap
@@ -663,7 +663,7 @@ class LessonViewModelTest {
                     ?.nextSkillId,
             )
             assertEquals(
-                Skills.D_SONG.title,
+                Skills.MINOR_SONG.title,
                 vm.state.value.recap
                     ?.learned,
             )

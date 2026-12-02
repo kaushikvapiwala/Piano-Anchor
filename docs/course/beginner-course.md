@@ -346,7 +346,7 @@ The goal after about three months is technique and keys: scales with both hands 
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
 original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 to
-14 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
+15 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
 
 ### Unit 12: Scales hands together (technique)
 | # | Concept | Why here | Try |
@@ -406,16 +406,22 @@ Stephen Foster, 1848, the verse tune only, over held D and A7 chords, our own ar
 drafted Simple Gifts, whose exact notes could not be given reliably. Out of scope here: a sight-reading level, a
 placement piece, a later-day check and card scenes (follow-ups).
 
-### Unit 15: Minor keys (keys; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 74 | Natural minor | E minor, from the notes of G major. |
-| 75 | Harmonic minor | The raised seventh, D sharp in E minor. |
-| 76 | D minor | From F major, with C sharp raised. |
-| 77 | A minor-key song | Candidate: Joshua Fit the Battle of Jericho (spiritual, 19th century), in D minor. |
+### Unit 15: Minor keys (keys)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 74 | Natural minor | Minor keys give music a darker, sadder colour. | E natural minor, E4 to E5 and back evenly at 60 BPM (`EvenSequence`). |
+| 75 | Harmonic minor | The raised seventh leans strongly back to the home note. | E harmonic minor (D sharp), E4 to E5 and back evenly at 60 BPM (`EvenSequence`). |
+| 76 | D minor | It brings minor to a key with a flat. | D harmonic minor (B flat, C sharp), D4 to D5 and back evenly at 60 BPM (`EvenSequence`). |
+| 77 | A minor-key song | It puts the minor scale and its raised seventh into a song. | Lantern Song, played in Use (no separate Try). |
 
-Prerequisites: natural minor needs A minor and the key of G; harmonic minor needs natural minor; D minor needs harmonic
-minor and the key of F; the song needs D minor.
+Prerequisites: natural minor needs A minor, the key of G and the song in D; harmonic minor needs natural minor; D minor
+needs harmonic minor and the key of F; the song needs D minor.
+
+Passages: E minor walk and Raised seventh (66 BPM, E minor), D minor steps (60 BPM, D minor), all original exercises
+over held chords below middle C, and Lantern Song (4/4, 72 BPM, eight bars in D minor over Dm, Gm and A chords), an
+original piece. Lantern Song replaces the drafted Joshua Fit the Battle of Jericho, whose exact notes could not be
+given reliably. Out of scope here: a sight-reading level, a placement piece, a later-day check and card scenes
+(follow-ups).
 
 ### Unit 16: Classical pieces (closes course 4; draft until its grill)
 | # | Concept | What it is |

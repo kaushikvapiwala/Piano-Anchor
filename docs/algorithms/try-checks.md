@@ -1,6 +1,6 @@
 # Try checks
 
-Each of the 73 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
+Each of the 77 course concepts ends its Try step with one small task the piano can check: play the glowing key, find
 every C, hold a note for two clicks. `TryRun` in the engine's lesson package turns live note events into progress for
 the lesson screen and, later, review quizzes. It is pure and immutable: every event returns the next run. The check
 data (`TryCheck`) is in `core/model`; the table of checks is `TryChecks.kt` in the engine's content package, read
@@ -135,6 +135,9 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | d-scale-and-chords | D4 to D5 and back, 15 notes evenly at 60 BPM (`EvenSequence`; the chords are practised in Use) |
 | key-of-b-flat | find every E flat (`FindAll`) |
 | b-flat-scale-and-chords | B-flat4 to B-flat5 and back, 15 notes evenly at 60 BPM (`EvenSequence`; the chords are practised in Use) |
+| natural-minor | E4 to E5 and back in E natural minor, 15 notes evenly at 60 BPM (`EvenSequence`) |
+| harmonic-minor | E4 to E5 and back with D sharp, 15 notes evenly at 60 BPM (`EvenSequence`) |
+| d-minor | D4 to D5 and back in D harmonic minor (B flat, C sharp), 15 notes evenly at 60 BPM (`EvenSequence`) |
 | middle-c-position | F3 to G4 by step, 9 notes (`Sequence`) |
 | hand-shift | C4 E4 G4, then G4 B4 D5: the hand moves up (`Sequence`) |
 | high-ledger-notes | play C6, not lit |
@@ -147,7 +150,7 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | alternating-bass | C3 G3 C3 G3 evenly at 60 BPM (`EvenSequence`) |
 | key-of-f | find every B flat (`FindAll`) |
 | a-minor | the E chord (E2 G#2 B2) together (`Chord`) |
-| the twenty-three passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night; lead-sheet-song: Greensleeves; contrary-motion: Mirror scale; parallel-motion: Side by side; g-scale-hands-together: G scale together; both-hands-song: Joy to the World, both hands; arpeggio-piece: Rising Chords; d-song: Oh! Susanna) |
+| the twenty-four passage concepts | their first passage (rhythm-song: Jingle Bells; melody-chords-in-g: Go Tell Aunt Rhody; pedal-song: Amazing Grace; legato-song: Evening song; scale-song: Joy to the World; shift-song: Twinkle, Twinkle; waltz-bass: Waltz in the bass; waltz-song: Daisy Bell; pickup: Up-beat start; six-eight-song: Silent Night; lead-sheet-song: Greensleeves; contrary-motion: Mirror scale; parallel-motion: Side by side; g-scale-hands-together: G scale together; both-hands-song: Joy to the World, both hands; arpeggio-piece: Rising Chords; d-song: Oh! Susanna; minor-song: Lantern Song) |
 
 The thresholds are `TRY_*` tunables in `Tunables.kt`, with the reasons beside each.
 

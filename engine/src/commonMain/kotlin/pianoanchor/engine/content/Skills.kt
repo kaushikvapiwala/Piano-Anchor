@@ -278,6 +278,19 @@ public object Skills {
     public val D_SONG: Skill =
         Skill("d-song", "A song in D", setOf(D_SCALE_AND_CHORDS.id, B_FLAT_SCALE_AND_CHORDS.id, PICKUP.id))
 
+    /** E minor from the notes of G major: the natural minor scale. */
+    public val NATURAL_MINOR: Skill =
+        Skill("natural-minor", "Natural minor", setOf(A_MINOR.id, KEY_OF_G.id, D_SONG.id))
+
+    /** The minor scale with its seventh raised: D sharp in E minor. */
+    public val HARMONIC_MINOR: Skill = Skill("harmonic-minor", "Harmonic minor", setOf(NATURAL_MINOR.id))
+
+    /** D minor, from F major's notes with C sharp raised. */
+    public val D_MINOR: Skill = Skill("d-minor", "D minor", setOf(HARMONIC_MINOR.id, KEY_OF_F.id))
+
+    /** Lantern Song, an original piece in D minor. */
+    public val MINOR_SONG: Skill = Skill("minor-song", "A minor-key song", setOf(D_MINOR.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(
