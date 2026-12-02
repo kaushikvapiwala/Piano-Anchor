@@ -259,6 +259,38 @@ public object Skills {
     /** Rising Chords: broken chords up and down over a held left hand. */
     public val ARPEGGIO_PIECE: Skill = Skill("arpeggio-piece", "A piece of arpeggios", setOf(G_AND_F_ARPEGGIOS.id))
 
+    /** Two sharps, F sharp and C sharp: the key of D. */
+    public val KEY_OF_D: Skill = Skill("key-of-d", "The key of D", setOf(KEY_OF_G.id, ARPEGGIO_PIECE.id))
+
+    /** The D major scale, and the D, G and A7 chords. */
+    public val D_SCALE_AND_CHORDS: Skill =
+        Skill("d-scale-and-chords", "The D scale and its chords", setOf(KEY_OF_D.id, G_MAJOR_SCALE.id))
+
+    /** Two flats, B flat and E flat: the key of B-flat. */
+    public val KEY_OF_B_FLAT: Skill =
+        Skill("key-of-b-flat", "The key of B-flat", setOf(KEY_OF_F.id, D_SCALE_AND_CHORDS.id))
+
+    /** The B-flat major scale, and the B-flat, E-flat and F chords. */
+    public val B_FLAT_SCALE_AND_CHORDS: Skill =
+        Skill("b-flat-scale-and-chords", "The B-flat scale and its chords", setOf(KEY_OF_B_FLAT.id))
+
+    /** Oh! Susanna in D, the melody over held chords. */
+    public val D_SONG: Skill =
+        Skill("d-song", "A song in D", setOf(D_SCALE_AND_CHORDS.id, B_FLAT_SCALE_AND_CHORDS.id, PICKUP.id))
+
+    /** E minor from the notes of G major: the natural minor scale. */
+    public val NATURAL_MINOR: Skill =
+        Skill("natural-minor", "Natural minor", setOf(A_MINOR.id, KEY_OF_G.id, D_SONG.id))
+
+    /** The minor scale with its seventh raised: D sharp in E minor. */
+    public val HARMONIC_MINOR: Skill = Skill("harmonic-minor", "Harmonic minor", setOf(NATURAL_MINOR.id))
+
+    /** D minor, from F major's notes with C sharp raised. */
+    public val D_MINOR: Skill = Skill("d-minor", "D minor", setOf(HARMONIC_MINOR.id, KEY_OF_F.id))
+
+    /** Lantern Song, an original piece in D minor. */
+    public val MINOR_SONG: Skill = Skill("minor-song", "A minor-key song", setOf(D_MINOR.id))
+
     /** Playing F and G in first inversion, so the left hand stays close to C. */
     public val MORE_INVERSIONS: Skill =
         Skill(

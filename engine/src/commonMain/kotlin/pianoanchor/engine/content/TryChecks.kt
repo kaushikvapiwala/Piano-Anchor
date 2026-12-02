@@ -98,11 +98,32 @@ private val ALTERNATING_C = listOf(48, 55, 48, 55)
 /** Pitch class of B flat (10 semitones above C). */
 private const val PITCH_CLASS_B_FLAT = 10
 
+/** Pitch class of C sharp (1 semitone above C). */
+private const val PITCH_CLASS_C_SHARP = 1
+
+/** Pitch class of E flat (3 semitones above C). */
+private const val PITCH_CLASS_E_FLAT = 3
+
+/** The D major scale from D4 up to D5 and back. */
+private val D_SCALE = listOf(62, 64, 66, 67, 69, 71, 73, 74, 73, 71, 69, 67, 66, 64, 62)
+
+/** E natural minor from E4 up to E5 and back. */
+private val E_NATURAL_MINOR = listOf(64, 66, 67, 69, 71, 72, 74, 76, 74, 72, 71, 69, 67, 66, 64)
+
+/** E harmonic minor (D sharp) from E4 up to E5 and back. */
+private val E_HARMONIC_MINOR = listOf(64, 66, 67, 69, 71, 72, 75, 76, 75, 72, 71, 69, 67, 66, 64)
+
+/** D harmonic minor (B flat, C sharp) from D4 up to D5 and back. */
+private val D_HARMONIC_MINOR = listOf(62, 64, 65, 67, 69, 70, 73, 74, 73, 70, 69, 67, 65, 64, 62)
+
+/** The B-flat major scale from B-flat4 up to B-flat5 and back. */
+private val B_FLAT_SCALE = listOf(70, 72, 74, 75, 77, 79, 81, 82, 81, 79, 77, 75, 74, 72, 70)
+
 /** The E major chord below middle C: E2 G#2 B2. */
 private val E_CHORD_KEYS = setOf(40, 44, 47)
 
 /**
- * The Try check of each of the 68 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
+ * The Try check of each of the 77 course skills (`docs/algorithms/try-checks.md`), keyed by skill id. Keyboard-wide
  * checks assume 88 keys (A0 to C8). Piece concepts check their first passage, the same one the Use step plays.
  */
 internal object TryChecks {
@@ -199,6 +220,15 @@ internal object TryChecks {
             Skills.C_ARPEGGIO.id to TryCheck.EvenSequence(C_ARPEGGIO_RUN, BEATS_PER_MINUTE),
             Skills.G_AND_F_ARPEGGIOS.id to TryCheck.EvenSequence(G_ARPEGGIO_RUN, BEATS_PER_MINUTE),
             Skills.ARPEGGIO_PIECE.id to passage(Skills.ARPEGGIO_PIECE),
+            Skills.KEY_OF_D.id to TryCheck.FindAll(PITCH_CLASS_C_SHARP, LOWEST_KEY..HIGHEST_KEY),
+            Skills.D_SCALE_AND_CHORDS.id to TryCheck.EvenSequence(D_SCALE, BEATS_PER_MINUTE),
+            Skills.KEY_OF_B_FLAT.id to TryCheck.FindAll(PITCH_CLASS_E_FLAT, LOWEST_KEY..HIGHEST_KEY),
+            Skills.B_FLAT_SCALE_AND_CHORDS.id to TryCheck.EvenSequence(B_FLAT_SCALE, BEATS_PER_MINUTE),
+            Skills.D_SONG.id to passage(Skills.D_SONG),
+            Skills.NATURAL_MINOR.id to TryCheck.EvenSequence(E_NATURAL_MINOR, BEATS_PER_MINUTE),
+            Skills.HARMONIC_MINOR.id to TryCheck.EvenSequence(E_HARMONIC_MINOR, BEATS_PER_MINUTE),
+            Skills.D_MINOR.id to TryCheck.EvenSequence(D_HARMONIC_MINOR, BEATS_PER_MINUTE),
+            Skills.MINOR_SONG.id to passage(Skills.MINOR_SONG),
         )
 
     private fun passage(skill: Skill): TryCheck =

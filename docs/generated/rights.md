@@ -95,6 +95,15 @@ and tempo) is original to Piano Anchor; the status says where the music comes fr
 | `builtin:arpeggio-steps` | Arpeggio steps | ORIGINAL | Piano Anchor, 2026 | An exercise on the C arpeggio over two octaves, written for Piano Anchor. | 2026-11-15 |
 | `builtin:g-and-f-shapes` | G and F shapes | ORIGINAL | Piano Anchor, 2026 | An exercise on the G and F arpeggio shapes, written for Piano Anchor. | 2026-11-15 |
 | `builtin:rising-chords` | Rising Chords | ORIGINAL | Piano Anchor, 2026 | Rising Chords, an original piece written for Piano Anchor. | 2026-11-15 |
+| `builtin:two-sharps` | Two sharps | ORIGINAL | Piano Anchor, 2026 | An exercise on reading F sharp and C sharp in the key of D, written for Piano Anchor. | 2026-11-15 |
+| `builtin:d-scale-chords` | D scale with chords | ORIGINAL | Piano Anchor, 2026 | An exercise on the D scale over D, G and A7, written for Piano Anchor. | 2026-11-15 |
+| `builtin:two-flats` | Two flats | ORIGINAL | Piano Anchor, 2026 | An exercise on reading B flat and E flat in the key of B-flat, written for Piano Anchor. | 2026-11-15 |
+| `builtin:b-flat-scale-chords` | B-flat scale with chords | ORIGINAL | Piano Anchor, 2026 | An exercise on the B-flat scale over B-flat, E-flat and F, written for Piano Anchor. | 2026-11-15 |
+| `builtin:oh-susanna` | Oh! Susanna | PUBLIC_DOMAIN | Oh! Susanna, words and music by Stephen Foster, 1848 | Published in 1848; Foster died in 1864, so it is in the public domain. This simplified verse melody and the left-hand chords are our own arrangement. | 2026-11-15 |
+| `builtin:e-minor-walk` | E minor walk | ORIGINAL | Piano Anchor, 2026 | An exercise on the notes of E natural minor, written for Piano Anchor. | 2026-11-15 |
+| `builtin:raised-seventh` | Raised seventh | ORIGINAL | Piano Anchor, 2026 | An exercise on the raised seventh of E harmonic minor, written for Piano Anchor. | 2026-11-15 |
+| `builtin:d-minor-steps` | D minor steps | ORIGINAL | Piano Anchor, 2026 | An exercise on the D harmonic minor scale over its chords, written for Piano Anchor. | 2026-11-15 |
+| `builtin:lantern-song` | Lantern Song | ORIGINAL | Piano Anchor, 2026 | Lantern Song, an original piece written for Piano Anchor. | 2026-11-15 |
 | `builtin:close-moves` | Close moves | ORIGINAL | Piano Anchor, 2026 | An exercise on moving between C, F and G with first inversions, the hand barely moving, written for Piano Anchor. | 2026-11-15 |
 | `builtin:minor-colour` | Minor colour | ORIGINAL | Piano Anchor, 2026 | An exercise on the A minor triad between C chords, written for Piano Anchor. | 2026-11-15 |
 | `builtin:when-the-saints-go-marching-in` | When the Saints Go Marching In | PUBLIC_DOMAIN | When the Saints Go Marching In, traditional American spiritual, 19th century or earlier | A traditional spiritual with no known author, 19th century or earlier, so any copyright has long expired. The melody and the left-hand chords are our own arrangement, not taken from any printed edition. | 2026-11-15 |

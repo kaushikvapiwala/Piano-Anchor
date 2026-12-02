@@ -268,6 +268,8 @@ class CurriculumTest {
                 "unit-11",
                 "unit-12",
                 "unit-13",
+                "unit-14",
+                "unit-15",
                 "unit-more-songs",
             ),
             Curriculum.units.map { it.id },
@@ -482,7 +484,7 @@ class CurriculumTest {
     @Test
     fun `More songs is the last unit and teaches the songs track`() {
         val more = Curriculum.units.last()
-        assertEquals(15, Curriculum.units.size)
+        assertEquals(17, Curriculum.units.size)
         assertEquals("unit-more-songs", more.id)
         assertEquals("More songs", more.title)
         assertEquals(listOf("more-inversions", "more-a-minor", "more-four-chords"), more.skills)

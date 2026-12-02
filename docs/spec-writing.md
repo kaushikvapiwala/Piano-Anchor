@@ -41,6 +41,8 @@ Only spec-writing sessions read this (an Opus session, or Codex at high effort).
 - **Data-flow check:** for every output (file, UI, request), an existing port or type carries the data it needs.
   For a schedule based on the last attempt, name the read that includes aided attempts and attempts with slips.
 - Done when: `fastCheck` green, listed tests pass, docs updated, PR conventions met
+- **Note text in specs:** a passage with a pickup still ends on a full bar (the parser refuses a short last bar), and
+  `pickupTicks` is in ticks (a quarter is 960). Add up every bar's lengths before posting.
 
 ## Public safety and approval
 Issues are public: facts go in in your own words. Decision-heavy specs: the owner approves the draft before
