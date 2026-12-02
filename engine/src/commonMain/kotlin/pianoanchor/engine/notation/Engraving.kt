@@ -18,6 +18,7 @@ private const val HALF_TICKS = WHOLE_TICKS / 2
 private const val QUARTER_TICKS = TICKS_PER_QUARTER
 private const val EIGHTH_TICKS = TICKS_PER_QUARTER / 2
 private const val DOTTED_HALF_TICKS = HALF_TICKS + QUARTER_TICKS
+private const val SIXTEENTH_TICKS = TICKS_PER_QUARTER / 4
 private const val DOTTED_QUARTER_TICKS = QUARTER_TICKS + EIGHTH_TICKS
 
 /** A written note value, with its length in ticks; the rules are in `docs/algorithms/engraving.md`. */
@@ -31,6 +32,7 @@ public enum class NoteValue(
     DOTTED_QUARTER(DOTTED_QUARTER_TICKS, true),
     QUARTER(QUARTER_TICKS, false),
     EIGHTH(EIGHTH_TICKS, false),
+    SIXTEENTH(SIXTEENTH_TICKS, false),
     ;
 
     public companion object {
@@ -38,7 +40,7 @@ public enum class NoteValue(
         public fun exact(ticks: Int): NoteValue? = entries.firstOrNull { it.ticks == ticks }
 
         /** The value for [ticks]: the exact one, else the longest that fits, else the shortest value. */
-        internal fun fitting(ticks: Int): NoteValue = entries.firstOrNull { it.ticks <= ticks } ?: EIGHTH
+        internal fun fitting(ticks: Int): NoteValue = entries.firstOrNull { it.ticks <= ticks } ?: SIXTEENTH
     }
 }
 
@@ -56,8 +58,11 @@ public data class EngravedNote(
 
 /**
  * The notes of step [stepIndex] that sit on [staff], low to high, written as one [value] starting at [onsetTicks].
- * [stem] is the shared stem; [flag] is true for a lone eighth; [beamGroup] numbers the beam an eighth belongs to
- * (null: none). [staccato] is true when every note of the chord is marked staccato.
+ * [stem] is the shared stem; [flags] counts the flags of a lone note (0, 1 for an eighth, 2 for a sixteenth);
+ * [beamGroup] numbers the beam an eighth or sixteenth belongs to (null: none) and [beams] how many beams reach it
+ * (0 unbeamed, 1 an eighth beam, 2 when a second, sixteenth beam does). A sixteenth with no sixteenth neighbour in its
+ * group carries a stub of that second beam, on its left when [stubLeft] is true, else on its right.
+ * [staccato] is true when every note of the chord is marked staccato.
  */
 public data class EngravedChord(
     val stepIndex: Int,
@@ -66,9 +71,11 @@ public data class EngravedChord(
     val value: NoteValue,
     val notes: List<EngravedNote>,
     val stem: StemDirection,
-    val flag: Boolean,
+    val flags: Int,
     val beamGroup: Int?,
     val staccato: Boolean = false,
+    val beams: Int = 0,
+    val stubLeft: Boolean = false,
 )
 
 /** A rest of [value] on [staff] starting at [onsetTicks]. */
@@ -142,6 +149,7 @@ public object Engraving {
     public fun engrave(passage: Passage): Engraved {
         val barTicks = passage.timeSignature.barTicks
         val beatTicks = beatTicks(passage.timeSignature)
+        val beamSpan = beamSpanTicks(passage.timeSignature)
         val lastNoteEnd = passage.steps.fold(0) { end, step -> maxOf(end, step.onsetTicks + step.notes.longest()) }
         val endTicks = (lastNoteEnd + barTicks - 1) / barTicks * barTicks
         val hasPickup = passage.pickupTicks > 0
@@ -159,7 +167,7 @@ public object Engraving {
         for (staff in Staff.entries) {
             val written = chordsOn(staff, passage)
             if (written.isEmpty()) continue
-            chords += finish(staff, written, passage.keySignature, barTicks, beatTicks, groups)
+            chords += finish(staff, written, passage.keySignature, barTicks, beatTicks, beamSpan, groups)
             rests += restsOn(staff, written, barTicks, passage.timeSignature, endTicks, firstTick)
         }
         return Engraved(
@@ -227,16 +235,21 @@ private fun finish(
     key: KeySignature,
     barTicks: Int,
     beatTicks: Int,
+    beamSpanTicks: Int,
     groups: BeamNumbers,
 ): List<EngravedChord> {
     val beamOf = HashMap<Int, Int>()
     val stemOf = HashMap<Int, StemDirection>()
-    beamRuns(written, barTicks, beatTicks).forEach { run ->
+    val beamsOf = HashMap<Int, Int>()
+    val stubLeft = HashSet<Int>()
+    beamRuns(written, barTicks, beamSpanTicks).forEach { run ->
         val number = groups.take()
         val direction = stemFor(staff, run.flatMap { written[it].pitches }, key)
-        run.forEach { index ->
+        run.forEachIndexed { at, index ->
             beamOf[index] = number
             stemOf[index] = direction
+            beamsOf[index] = if (written[index].value == NoteValue.SIXTEENTH) 2 else 1
+            if (stubFacesLeft(written, run, at, barTicks, beatTicks)) stubLeft += index
         }
     }
     val bars = AccidentalState(key, barTicks)
@@ -252,46 +265,14 @@ private fun finish(
             value = chord.value,
             notes = chord.pitches.map { EngravedNote(it, bars.accidentalFor(it, chord.onsetTicks)) },
             stem = stem,
-            flag = lone && chord.value == NoteValue.EIGHTH,
+            flags = if (lone) flagsOf(chord.value) else 0,
             beamGroup = beamOf[index],
             staccato = chord.staccato,
+            beams = beamsOf[index] ?: 0,
+            stubLeft = index in stubLeft,
         )
     }
 }
-
-/** Index runs (two or more) of consecutive eighths with no rest between them, all inside one beat. */
-private fun beamRuns(
-    written: List<Written>,
-    barTicks: Int,
-    beatTicks: Int,
-): List<List<Int>> {
-    val runs = ArrayList<List<Int>>()
-    var run = ArrayList<Int>()
-
-    fun close() {
-        if (run.size >= 2) runs += run
-        run = ArrayList()
-    }
-    written.forEachIndexed { index, chord ->
-        val previous = run.lastOrNull()?.let { written[it] }
-        val continues =
-            chord.value == NoteValue.EIGHTH &&
-                previous != null &&
-                previous.onsetTicks + previous.value.ticks == chord.onsetTicks &&
-                beatIn(previous.onsetTicks, barTicks, beatTicks) == beatIn(chord.onsetTicks, barTicks, beatTicks)
-        if (!continues) close()
-        if (chord.value == NoteValue.EIGHTH) run += index
-    }
-    close()
-    return runs
-}
-
-/** The beat a tick falls in, as (bar, beat within the bar), so a beat never spans a bar line. */
-private fun beatIn(
-    tick: Int,
-    barTicks: Int,
-    beatTicks: Int,
-): Pair<Int, Int> = tick / barTicks to tick % barTicks / beatTicks
 
 /** Up when the note farthest from the middle line is below it, down when it is on or above it. */
 private fun stemFor(

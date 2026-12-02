@@ -10,15 +10,15 @@ Glyphs are Bravura (SMuFL), see `docs/ui/living-studio.md`.
 - A note below middle C (C4) goes to the bass staff, any other to the treble staff. A step with notes on both staves
   gives one chord per staff. The view draws only the staves that carry notes, so a one-hand piece stays clean and
   gets no rests on the empty staff.
-- A note's length picks its value exactly: whole, dotted half, half, dotted quarter, quarter, eighth. A length with no
-  value uses the longest value that fits (the eighth when shorter); no built-in passage needs this, and a content test
+- A note's length picks its value exactly: whole, dotted half, half, dotted quarter, quarter, eighth, sixteenth. A length with no
+  value uses the longest value that fits (the sixteenth when shorter); no built-in passage needs this, and a content test
   checks every passage and one exercise per sight level. Notes of one chord on a staff share the shortest length's value.
 
 ## Rests
 
 Per staff, from the end of its last sounding note (or the bar start) to its next onset, or to the passage end (the
 last note's end rounded up to a bar). Gaps are cut at bar lines. A whole empty bar is a whole rest, whatever the metre.
-In simple metres any other gap is filled left to right with the longest of half, quarter and eighth that starts on a
+In simple metres any other gap is filled left to right with the longest of half, quarter, eighth and sixteenth that starts on a
 multiple of its own length inside the bar and still fits, so a quarter then a half fills three beats (never a dotted
 half rest). In compound metres (below) a rest never crosses a beat: a dotted quarter where the gap starts on a beat and
 fits, otherwise a quarter or eighth that starts on a multiple of its own length within the beat. The dotted rest is the
@@ -34,6 +34,12 @@ quarter rest glyph with an augmentation dot right of it in the space above the m
 - Consecutive eighths on one staff with no rest between them and inside one beat (a quarter's span from the bar start,
   a dotted quarter's in compound metres, so 6/8 beams in threes) form a beam group: one horizontal beam at the stem ends, every stem pointing the way its farthest note says and
   ending at the same height. A lone eighth gets a flag.
+- Sixteenths beam with eighths under the same rules. In a simple metre with an eighth beat unit (3/8, 2/8) a beam may
+  span the whole bar, so Fur Elise's six sixteenths are one group. Every beamed sixteenth carries `beams == 2`; the
+  second beam runs across each run of two or more adjacent sixteenths. A sixteenth with no sixteenth beside it gets a
+  stub of that beam, one notehead wide, on the side of its neighbour in the same beat (`stubLeft`), else to the right.
+  Stems of chords with a second beam are one staff space longer so the inner beam clears the heads. A lone sixteenth
+  has two flags (`flags == 2`) and a sixteenth rest is drawn like the eighth rest.
 
 ## Dots and accidentals
 

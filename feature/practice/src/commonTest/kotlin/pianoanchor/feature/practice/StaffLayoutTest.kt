@@ -300,7 +300,7 @@ class StaffLayoutTest {
     fun `a lone eighth is flagged at its stem tip`() {
         val layout = staffLayout(noteText("C4e re D4q E4h"), WIDE)
 
-        assertTrue(layout.chords[0].flag)
+        assertEquals(1, layout.chords[0].flags)
         assertEquals(-2 + 7, layout.chords[0].stem!!.tipPosition)
         assertTrue(layout.beams.isEmpty())
     }
@@ -314,7 +314,40 @@ class StaffLayoutTest {
         assertTrue(beam.up)
         assertNear(layout.chords[0].stem!!.x, beam.x1)
         assertNear(layout.chords[1].stem!!.x, beam.x2)
-        assertTrue(layout.chords.all { it.stem!!.tipPosition == 7 && !it.flag })
+        assertTrue(layout.chords.all { it.stem!!.tipPosition == 7 && it.flags == 0 })
+    }
+
+    @Test
+    fun `a lone sixteenth has two flags`() {
+        val layout = staffLayout(noteText("C4s rs re rq rh"), WIDE)
+
+        assertEquals(2, layout.chords[0].flags)
+        assertTrue(layout.beams.isEmpty())
+    }
+
+    @Test
+    fun `a second beam runs across adjacent sixteenths and their stems grow a staff space`() {
+        val layout = staffLayout(noteText("C4s D4s E4s F4s rq rh"), WIDE)
+
+        val (first, second) = layout.beams
+        assertEquals(0, first.level)
+        assertEquals(1, second.level)
+        assertEquals(first.position, second.position)
+        assertEquals(-2 + 7 + 2 + 3, first.position) // F4 is the highest head; stems grow two half spaces more
+        assertNear(first.x1, second.x1)
+        assertNear(first.x2, second.x2)
+        assertTrue(layout.chords.all { it.stem!!.tipPosition == first.position })
+    }
+
+    @Test
+    fun `a sixteenth between eighths gets a notehead-wide stub on the side of its neighbour`() {
+        val layout = staffLayout(noteText("C4q D4s E4e F4s rh"), WIDE)
+
+        val (rightStub, leftStub) = layout.beams.filter { it.level == 1 }
+        assertNear(19f, rightStub.x2 - rightStub.x1)
+        assertNear(layout.chords[1].stem!!.x, rightStub.x1)
+        assertNear(19f, leftStub.x2 - leftStub.x1)
+        assertNear(layout.chords[3].stem!!.x, leftStub.x2)
     }
 
     @Test
