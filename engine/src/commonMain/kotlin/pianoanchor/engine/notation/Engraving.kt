@@ -148,7 +148,6 @@ public object Engraving {
     /** Engraves [passage]; see `docs/algorithms/engraving.md` for every rule. */
     public fun engrave(passage: Passage): Engraved {
         val barTicks = passage.timeSignature.barTicks
-        val beatTicks = beatTicks(passage.timeSignature)
         val beamSpan = beamSpanTicks(passage.timeSignature)
         val lastNoteEnd = passage.steps.fold(0) { end, step -> maxOf(end, step.onsetTicks + step.notes.longest()) }
         val endTicks = (lastNoteEnd + barTicks - 1) / barTicks * barTicks
@@ -167,7 +166,7 @@ public object Engraving {
         for (staff in Staff.entries) {
             val written = chordsOn(staff, passage)
             if (written.isEmpty()) continue
-            chords += finish(staff, written, passage.keySignature, barTicks, beatTicks, beamSpan, groups)
+            chords += finish(staff, written, passage.keySignature, barTicks, beamSpan, groups)
             rests += restsOn(staff, written, barTicks, passage.timeSignature, endTicks, firstTick)
         }
         return Engraved(
@@ -234,7 +233,6 @@ private fun finish(
     written: List<Written>,
     key: KeySignature,
     barTicks: Int,
-    beatTicks: Int,
     beamSpanTicks: Int,
     groups: BeamNumbers,
 ): List<EngravedChord> {
@@ -249,7 +247,7 @@ private fun finish(
             beamOf[index] = number
             stemOf[index] = direction
             beamsOf[index] = if (written[index].value == NoteValue.SIXTEENTH) 2 else 1
-            if (stubFacesLeft(written, run, at, barTicks, beatTicks)) stubLeft += index
+            if (stubFacesLeft(written, run, at)) stubLeft += index
         }
     }
     val bars = AccidentalState(key, barTicks)

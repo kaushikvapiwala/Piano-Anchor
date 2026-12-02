@@ -21,7 +21,7 @@ last note's end rounded up to a bar). Gaps are cut at bar lines. A whole empty b
 In simple metres any other gap is filled left to right with the longest of half, quarter, eighth and sixteenth that starts on a
 multiple of its own length inside the bar and still fits, so a quarter then a half fills three beats (never a dotted
 half rest). In compound metres (below) a rest never crosses a beat: a dotted quarter where the gap starts on a beat and
-fits, otherwise a quarter or eighth that starts on a multiple of its own length within the beat. The dotted rest is the
+fits, otherwise a quarter, eighth or sixteenth that starts on a multiple of its own length within the beat. The dotted rest is the
 quarter rest glyph with an augmentation dot right of it in the space above the middle line.
 
 ## Stems, flags and beams
@@ -34,10 +34,11 @@ quarter rest glyph with an augmentation dot right of it in the space above the m
 - Consecutive eighths on one staff with no rest between them and inside one beat (a quarter's span from the bar start,
   a dotted quarter's in compound metres, so 6/8 beams in threes) form a beam group: one horizontal beam at the stem ends, every stem pointing the way its farthest note says and
   ending at the same height. A lone eighth gets a flag.
-- Sixteenths beam with eighths under the same rules. In a simple metre with an eighth beat unit (3/8, 2/8) a beam may
-  span the whole bar, so Fur Elise's six sixteenths are one group. Every beamed sixteenth carries `beams == 2`; the
+- Sixteenths beam with eighths under the same rules. In 2/8 and 3/8 a beam may
+  span the whole bar (other eighth metres, such as 7/8, keep beat grouping), so Fur Elise's six sixteenths are one group. Every beamed sixteenth carries `beams == 2`; the
   second beam runs across each run of two or more adjacent sixteenths. A sixteenth with no sixteenth beside it gets a
-  stub of that beam, one notehead wide, on the side of its neighbour in the same beat (`stubLeft`), else to the right.
+  stub of that beam, one notehead wide, on the side of its neighbour (`stubLeft`): the last note of a group faces left, the first right, and a middle one
+  left when its left neighbour is in the same beat.
   Stems of chords with a second beam are one staff space longer so the inner beam clears the heads. A lone sixteenth
   has two flags (`flags == 2`) and a sixteenth rest is drawn like the eighth rest.
 

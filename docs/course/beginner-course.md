@@ -346,7 +346,7 @@ The goal after about three months is technique and keys: scales with both hands 
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
 original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 to
-16 are built (the pilot's results come first, issue 354).
+16 are built.
 
 ### Unit 12: Scales hands together (technique)
 | # | Concept | Why here | Try |

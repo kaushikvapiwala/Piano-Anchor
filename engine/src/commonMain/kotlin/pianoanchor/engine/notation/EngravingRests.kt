@@ -13,9 +13,11 @@ internal fun isCompound(time: TimeSignature): Boolean =
 internal fun beatTicks(time: TimeSignature): Int =
     if (isCompound(time)) NoteValue.DOTTED_QUARTER.ticks else NoteValue.QUARTER.ticks
 
-/** How far a beam may reach: a whole bar in a simple metre with an eighth beat unit (3/8), else one beat. */
+/** How far a beam may reach: a whole bar in 2/8 and 3/8 (at most three eighth beats), else one beat. */
 internal fun beamSpanTicks(time: TimeSignature): Int =
-    if (time.beatUnit == EIGHTH_BEAT_UNIT && !isCompound(time)) time.barTicks else beatTicks(time)
+    if (time.beatUnit == EIGHTH_BEAT_UNIT && time.beats <= MAX_WHOLE_BAR_BEAM_BEATS) time.barTicks else beatTicks(time)
+
+private const val MAX_WHOLE_BAR_BEAM_BEATS = 3
 
 /** Rests of [staff] between its chords (and to the passage end), cut at bar lines and aligned within the bar. */
 internal fun restsOn(

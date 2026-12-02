@@ -322,6 +322,7 @@ class StaffLayoutTest {
         val layout = staffLayout(noteText("C4s rs re rq rh"), WIDE)
 
         assertEquals(2, layout.chords[0].flags)
+        assertEquals(-2 + 7 + 2, layout.chords[0].stem!!.tipPosition)
         assertTrue(layout.beams.isEmpty())
     }
 

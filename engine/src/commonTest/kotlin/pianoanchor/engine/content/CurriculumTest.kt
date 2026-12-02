@@ -1,6 +1,5 @@
 package pianoanchor.engine.content
 
-import pianoanchor.core.model.KeySignature
 import pianoanchor.core.model.PedalSpan
 import pianoanchor.core.model.RightsStatus
 import pianoanchor.core.model.Track

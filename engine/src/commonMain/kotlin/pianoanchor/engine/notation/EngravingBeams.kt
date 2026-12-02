@@ -44,20 +44,15 @@ private fun beatIn(
 ): Pair<Int, Int> = tick / barTicks to tick % barTicks / beatTicks
 
 /**
- * Whether the stub of the lone sixteenth at position [at] in beam [run] faces left: its left neighbour is in the same
- * beat. Every other beamed sixteenth (and any sixteenth beside another one) faces right.
+ * Whether the stub of the lone sixteenth at position [at] in beam [run] faces left: every note of a run but the first
+ * (a run never leaves its beat, or its 2/8 or 3/8 bar, so a neighbour is always in the same beat for the stub's
+ * purpose). The first faces right. A sixteenth beside another sixteenth has no stub.
  */
 internal fun stubFacesLeft(
     written: List<Written>,
     run: List<Int>,
     at: Int,
-    barTicks: Int,
-    beatTicks: Int,
 ): Boolean {
-    val chord = written[run[at]]
     val sixteenthAt = { position: Int -> run.getOrNull(position)?.let { written[it].value } == NoteValue.SIXTEENTH }
-    val before = written[run[maxOf(at - 1, 0)]]
-    val lone = chord.value == NoteValue.SIXTEENTH && !sixteenthAt(at - 1) && !sixteenthAt(at + 1)
-    return lone && at > 0 &&
-        beatIn(before.onsetTicks, barTicks, beatTicks) == beatIn(chord.onsetTicks, barTicks, beatTicks)
+    return written[run[at]].value == NoteValue.SIXTEENTH && at > 0 && !sixteenthAt(at - 1) && !sixteenthAt(at + 1)
 }

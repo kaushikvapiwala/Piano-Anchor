@@ -284,7 +284,7 @@ internal fun chordShapes(
     val positions = engraved.chords.map { chord -> chord.notes.map { it.pitch.staffPosition(engraved.key) } }
     val tips =
         engraved.chords.mapIndexed { i, chord ->
-            val extra = if (chord.beams == 2) SECOND_BEAM_EXTRA_HALF_SPACES else 0
+            val extra = if (chord.beams == 2 || chord.flags == 2) SECOND_BEAM_EXTRA_HALF_SPACES else 0
             when (chord.stem) {
                 StemDirection.UP -> positions[i].max() + STEM_LENGTH_HALF_SPACES + extra
                 StemDirection.DOWN -> positions[i].min() - STEM_LENGTH_HALF_SPACES - extra

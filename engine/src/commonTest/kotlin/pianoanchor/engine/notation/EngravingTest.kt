@@ -192,7 +192,7 @@ class EngravingTest {
     }
 
     @Test
-    fun aGapShorterThanAnEighthGetsNoRest() {
+    fun aGapShorterThanASixteenthGetsNoRest() {
         val thirtySecond = Q / 8
         val steps =
             listOf(
@@ -694,10 +694,31 @@ class EngravingTest {
     }
 
     @Test
-    fun aWholeBarBeamStubFacesRightWhenItsLeftNeighbourIsInAnotherBeat() {
+    fun theLastSixteenthOfAWholeBarBeamFacesItsStubLeft() {
         val chords = engrave("C4e C4e D4s rs", threeEight).chords
 
         assertEquals(1, chords.mapNotNull { it.beamGroup }.distinct().size)
-        assertFalse(chords[2].stubLeft)
+        assertTrue(chords[2].stubLeft)
+    }
+
+    @Test
+    fun sevenEighthsBeamByBeatNotAsOneBar() {
+        val chords = engrave("C4e C4e C4e C4e C4e C4e C4e", TimeSignature(7, 8)).chords
+
+        assertTrue(chords.mapNotNull { it.beamGroup }.distinct().size > 1)
+    }
+
+    @Test
+    fun aSixteenthGapGetsASixteenthRest() {
+        val steps =
+            listOf(
+                Step(0, setOf(ScoreNote(MidiNote(60), Q / 4))),
+                Step(Q / 2, setOf(ScoreNote(MidiNote(62), 4 * Q - Q / 2))),
+            )
+
+        assertEquals(
+            listOf(EngravedRest(Staff.TREBLE, Q / 4, NoteValue.SIXTEENTH)),
+            Engraving.engrave(passage(steps)).rests,
+        )
     }
 }
