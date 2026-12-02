@@ -94,6 +94,7 @@ class PiecesTest {
                 "Lead sheets",
                 "Scales hands together",
                 "Two octaves and arpeggios",
+                "Keys of D and B-flat",
                 "More songs",
             ),
             units,

@@ -345,8 +345,8 @@ twelfth piece, the later-day check for chord symbols, and the card scenes for Un
 The goal after about three months is technique and keys: scales with both hands together, two octaves, arpeggios, and
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
-original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 and
-13 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
+original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 to
+14 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
 
 ### Unit 12: Scales hands together (technique)
 | # | Concept | Why here | Try |
@@ -387,17 +387,24 @@ left-hand chord (C, A minor, F, G, C, F, G, C). The highest note of any check is
 The key strip shows whole octaves around a check's notes, so the G arpeggio shows three octaves. Out of scope here: a
 sight-reading level, a placement piece, a later-day check and card scenes (follow-ups).
 
-### Unit 14: Keys of D and B-flat (keys; draft until its grill)
-| # | Concept | What it is |
-|---|---|---|
-| 69 | The key of D | F sharp and C sharp. |
-| 70 | The D scale and its chords | The D scale, and the D, G and A7 chords. |
-| 71 | The key of B-flat | B flat and E flat. |
-| 72 | The B-flat scale and its chords | The B-flat scale, and the B-flat, E-flat and F chords. |
-| 73 | A song in D | Candidate: Simple Gifts (Joseph Brackett, 1848). |
+### Unit 14: Keys of D and B-flat (keys)
+| # | Concept | Why here | Try |
+|---|---|---|---|
+| 69 | The key of D | The key of D sits well for many folk songs and fiddle tunes. | Find every C sharp (`FindAll`). |
+| 70 | The D scale and its chords | A key's scale and chords are the notes and harmony its songs use. | D4 to D5 and back evenly at 60 BPM (`EvenSequence`); the chords (D, G, A7) are practised in Use. |
+| 71 | The key of B-flat | B-flat is a common key for songs and wind instruments. | Find every E flat (`FindAll`). |
+| 72 | The B-flat scale and its chords | It puts the two flats under the fingers. | B-flat4 to B-flat5 and back evenly at 60 BPM (`EvenSequence`); the chords (B-flat, E-flat, F) are practised in Use. |
+| 73 | A song in D | A lively tune that puts the key of D to use. | Oh! Susanna, played in Use (no separate Try). |
 
-Prerequisites: the key of D needs the key of G; the D scale needs the key of D and the G scale; the key of B-flat needs
-the key of F; the B-flat scale needs the key of B-flat; the song needs the D scale.
+Prerequisites: the key of D needs the key of G and the arpeggio piece; the D scale needs the key of D and the G scale;
+the key of B-flat needs the key of F and the D scale; the B-flat scale needs the key of B-flat; the song needs both
+scales and the pickup.
+
+Passages: Two sharps and Two flats (right hand only, 66 BPM), D scale with chords and B-flat scale with chords (60 BPM,
+held chords below middle C), all original exercises, and Oh! Susanna (4/4, 72 BPM, a two-eighth pickup; public domain:
+Stephen Foster, 1848, the verse tune only, over held D and A7 chords, our own arrangement). Oh! Susanna replaces the
+drafted Simple Gifts, whose exact notes could not be given reliably. Out of scope here: a sight-reading level, a
+placement piece, a later-day check and card scenes (follow-ups).
 
 ### Unit 15: Minor keys (keys; draft until its grill)
 | # | Concept | What it is |

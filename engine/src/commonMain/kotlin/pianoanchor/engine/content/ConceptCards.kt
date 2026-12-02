@@ -527,5 +527,40 @@ internal object ConceptCards {
                 how = "Let each bar ring smoothly; change the left hand exactly on beat 1.",
                 whenMet = "Now, to finish the unit.",
             ),
+            ConceptCard(
+                Skills.KEY_OF_D.id,
+                what = "Two sharps in the key signature: every F and every C is played sharp.",
+                why = "The key of D sits well for many folk songs and fiddle tunes.",
+                how = "Before playing, find the F sharps and C sharps you will need.",
+                whenMet = "Now, in D-major music.",
+            ),
+            ConceptCard(
+                Skills.D_SCALE_AND_CHORDS.id,
+                what = "The D scale, and its three main chords: D, G and A7.",
+                why = "A key's scale and chords are the notes and harmony its songs use.",
+                how = "Thumb on D, thumb under to G; the chords sit below middle C.",
+                whenMet = "Now, in songs in D.",
+            ),
+            ConceptCard(
+                Skills.KEY_OF_B_FLAT.id,
+                what = "Two flats in the key signature: every B and every E is played flat.",
+                why = "B-flat is a common key for songs and wind instruments.",
+                how = "Find the B flats and E flats before you start.",
+                whenMet = "Now, in B-flat music.",
+            ),
+            ConceptCard(
+                Skills.B_FLAT_SCALE_AND_CHORDS.id,
+                what = "The B-flat scale, and its chords: B-flat, E-flat and F.",
+                why = "It puts the two flats under the fingers.",
+                how = "Start with finger 2 on B flat; the thumb goes on C and on F.",
+                whenMet = "Now, in songs in B-flat.",
+            ),
+            ConceptCard(
+                Skills.D_SONG.id,
+                what = "Oh! Susanna in D, over held D and A7 chords.",
+                why = "A lively tune that puts the key of D to use.",
+                how = "Count the pickup in; change to A7 exactly on beat 1.",
+                whenMet = "Now, to finish the unit.",
+            ),
         )
 }
