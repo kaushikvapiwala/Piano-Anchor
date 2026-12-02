@@ -2,6 +2,7 @@ package pianoanchor.engine.lesson
 
 import pianoanchor.core.model.Rating
 import pianoanchor.core.model.RhythmPrep
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -87,6 +88,16 @@ class QuizMakerTest {
             assertEquals(lessonCheck.copy(rhythmPrep = RhythmPrep.NONE), make(id).check, id)
         }
         assertNull(QuizMaker.make(Skills.RHYTHM_SONG.id, emptySet(), Random(1)))
+    }
+
+    @Test
+    fun `tap rhythm check preserves six-eight time signature`() {
+        val sixEight = TimeSignature(6, 8)
+        val lengths = listOf(960, 480, 1440)
+        assertEquals(
+            TryCheck.Rhythm(60, lengths, Tunables.QUIZ_BPM, timeSignature = sixEight),
+            QuizMaker.check(QuizPrompt.TapRhythm(60, lengths, sixEight)),
+        )
     }
 
     @Test

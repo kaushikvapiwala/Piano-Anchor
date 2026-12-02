@@ -165,7 +165,6 @@ val appModule =
                 start.climbs,
                 guidedStep = start.guidedStep,
                 check = start.check,
-                tapFirst = start.tapFirst,
                 lessonTry = start.lessonTry,
                 autoConnect = get(),
                 rhythmPrep = start.rhythmPrep,

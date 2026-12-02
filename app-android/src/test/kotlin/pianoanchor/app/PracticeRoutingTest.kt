@@ -4,6 +4,8 @@ import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.RhythmPrep
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.TryCheck
+import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
@@ -58,5 +60,21 @@ class PracticeRoutingTest {
         val plain = lessonPracticeDestination(device, Skills.MIDDLE_C.id, Passages.CDE.id, RhythmPrep.NONE)
         assertEquals(TempoRung.WAIT, plain.rung)
         assertEquals(RhythmPrep.NONE, plain.rhythmPrep)
+    }
+
+    @Test
+    fun `a guided lesson Try carries rhythmPrep and opens timed when TAP`() {
+        val restCheck = Curriculum.tryCheck(Skills.GRAND_STAFF_TURNS_RESTS.id) as TryCheck.Passage
+        val rest = guidedTryDestination(Destination.Lesson(device, Skills.GRAND_STAFF_TURNS_RESTS.id), restCheck)
+        assertEquals(TempoRung.P70, rest.rung)
+        assertEquals(RhythmPrep.TAP, rest.rhythmPrep)
+        assertTrue(rest.guidedStep)
+        assertEquals(Destination.Lesson(device, Skills.GRAND_STAFF_TURNS_RESTS.id, LessonStep.TRY), rest.tryLesson)
+
+        val steadyCheck = Curriculum.tryCheck(Skills.HANDS_TOGETHER_HELD.id) as TryCheck.Passage
+        val steady = guidedTryDestination(Destination.Lesson(device, Skills.HANDS_TOGETHER_HELD.id), steadyCheck)
+        assertEquals(TempoRung.WAIT, steady.rung)
+        assertEquals(RhythmPrep.NONE, steady.rhythmPrep)
+        assertTrue(steady.guidedStep)
     }
 }

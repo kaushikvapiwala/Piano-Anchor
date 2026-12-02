@@ -76,7 +76,11 @@ internal fun quizPromptText(prompt: QuizPrompt): String =
         }
 
         is QuizPrompt.TapRhythm -> {
-            stringResource(Res.string.quiz_tap_rhythm, MidiNote(prompt.note).name, rhythmCount(prompt.lengths))
+            stringResource(
+                Res.string.quiz_tap_rhythm,
+                MidiNote(prompt.note).name,
+                rhythmCount(prompt.lengths, prompt.timeSignature),
+            )
         }
 
         is QuizPrompt.ChordOf -> {

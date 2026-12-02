@@ -208,7 +208,7 @@ check has `LESSON_TRY_LONG_NOTES` or more notes, or 1 for a check the app can't 
 key (or a hold released early) sets the count to 0 and the check goes on; a check finished with a wrong key doesn't
 count. The screen shows "Clean 2 of 3" beside the check's own progress (not when 1 is needed). Each finished check
 shows its tick for `LESSON_TRY_DONE_PAUSE_MS`, then the next check starts, or the lesson moves to Use after the last. An ordinary `Passage` check is part of Use. A passage with a separate Use passage opens a guided
-Try at Wait and prepares a 70 % take after a clean Wait run. With `tapFirst`, the learner first completes the any-key timing exercise before
+Try at Wait and prepares a 70 % take after a clean Wait run. When `rhythmPrep` is `RhythmPrep.TAP`, the learner first completes the any-key timing exercise before
 playing the pitches. Rest steps uses both options.
 
 ### Legato and pedal demos

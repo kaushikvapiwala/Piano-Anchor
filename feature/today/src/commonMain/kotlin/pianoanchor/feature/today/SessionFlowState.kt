@@ -6,8 +6,8 @@ import pianoanchor.engine.session.SessionStep
 
 /**
  * What the session flow shows: the [steps] of the run, the index [current] of the one running (or just finished,
- * while [between] shows), the card [between] two steps, and the [recap] once the last step is done. [pedalHint] is
- * true while a pedal tap would go to the next step.
+ * while [between] shows; -1 before step 0 when a song opens with an alternative), the card [between] steps, and the
+ * [recap] once the last step is done. [pedalHint] is true while a pedal tap would go to the next step.
  */
 public data class SessionFlowState(
     val steps: List<SessionStep>,

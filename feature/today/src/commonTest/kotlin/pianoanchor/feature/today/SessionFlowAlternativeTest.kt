@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** "Or play": the second taught song offered between the steps. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -163,6 +164,80 @@ class SessionFlowAlternativeTest : SessionFlowFixture() {
 
             assertEquals(hot.id, assertIs<TodayTarget.Practice>(targets.last()).passageId)
             vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `Or play offers and swaps when a song opens the session`() =
+        runTest(dispatcher) {
+            val song = songWithAlternative()
+            val alternative = checkNotNull(song.alternative)
+            val vm = flow()
+            val targets = opened(vm)
+
+            vm.start(Session(listOf(song), 0, 0, 8, 0, emptyList()), emptySet())
+            runCurrent()
+
+            assertTrue(targets.isEmpty())
+            assertEquals(-1, vm.state.value.current)
+            assertEquals(SessionStep.Practise(song, 4), assertNotNull(vm.state.value.between).next)
+
+            vm.playAlternative()
+            runCurrent()
+
+            assertEquals(
+                listOf(SessionStep.Practise(alternative, 4), SessionStep.PlayAlong(alternative, 4)),
+                vm.state.value.steps,
+            )
+            assertEquals(0, vm.state.value.current)
+            assertNull(vm.state.value.between)
+            assertEquals(mary.id, assertIs<TodayTarget.Practice>(targets.single()).passageId)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `opening with a song keeps the default when go now runs`() =
+        runTest(dispatcher) {
+            val song = songWithAlternative()
+            val vm = flow()
+            val targets = opened(vm)
+
+            vm.start(Session(listOf(song), 0, 0, 8, 0, emptyList()), emptySet())
+            runCurrent()
+            vm.goNow()
+            runCurrent()
+
+            assertEquals(0, vm.state.value.current)
+            assertNull(vm.state.value.between)
+            assertEquals(hot.id, assertIs<TodayTarget.Practice>(targets.single()).passageId)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `opening with a song without an alternative or without a piano starts right away`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            val targets = opened(vm)
+
+            vm.start(Session(listOf(Card.Song(hot, TempoRung.WAIT, 8)), 0, 0, 8, 0, emptyList()), emptySet())
+            runCurrent()
+
+            assertNull(vm.state.value.between)
+            assertEquals(hot.id, assertIs<TodayTarget.Practice>(targets.single()).passageId)
+            vm.exit()
+            runCurrent()
+
+            piano.unplug()
+            val noPiano = flow()
+            val noPianoTargets = opened(noPiano)
+            noPiano.start(Session(listOf(songWithAlternative()), 0, 0, 8, 0, emptyList()), emptySet())
+            runCurrent()
+
+            assertNull(noPiano.state.value.between)
+            assertEquals(listOf<TodayTarget>(TodayTarget.Pianos), noPianoTargets)
+            noPiano.exit()
             runCurrent()
         }
 }

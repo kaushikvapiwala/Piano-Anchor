@@ -1,11 +1,14 @@
 package pianoanchor.engine.lesson
 
 import pianoanchor.core.model.Rating
+import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Skills
 import kotlin.random.Random
+
+private val FOUR_FOUR = TimeSignature(4, 4)
 
 private const val NOTES_PER_OCTAVE = 12
 private const val MIDDLE_C = 60
@@ -48,7 +51,7 @@ private val FIXED: Map<String, QuizPrompt> =
 /** The quiz of a rhythm concept is its Try: the same note and lengths. */
 private fun tapRhythm(skillId: String): QuizPrompt {
     val rhythm = Curriculum.tryCheck(skillId) as TryCheck.Rhythm
-    return QuizPrompt.TapRhythm(rhythm.note, rhythm.lengths)
+    return QuizPrompt.TapRhythm(rhythm.note, rhythm.lengths, rhythm.timeSignature)
 }
 
 /** The three chords of the course. */
@@ -103,10 +106,11 @@ public sealed interface QuizPrompt {
         val note: Int,
     ) : QuizPrompt
 
-    /** Tap [note] in the rhythm [lengths] with the click. */
+    /** Tap [note] in the rhythm [lengths] with the click, counted in [timeSignature]. */
     public data class TapRhythm(
         val note: Int,
         val lengths: List<Int>,
+        val timeSignature: TimeSignature = FOUR_FOUR,
     ) : QuizPrompt
 
     /** Play the chord [name]. */
@@ -202,18 +206,52 @@ public object QuizMaker {
         }
     }
 
-    private fun check(prompt: QuizPrompt): TryCheck =
+    internal fun check(prompt: QuizPrompt): TryCheck =
         when (prompt) {
-            is QuizPrompt.PlayEvery -> TryCheck.FindAll(prompt.pitchClass, Tunables.QUIZ_RANGE)
-            is QuizPrompt.PlayKey -> TryCheck.PlayKey(prompt.note, lit = false)
-            is QuizPrompt.SkipUpFrom -> TryCheck.Sequence(listOf(prompt.note, whiteAbove(prompt.note, SKIP_WHITE_KEYS)))
-            is QuizPrompt.StepUpFrom -> TryCheck.Sequence(listOf(prompt.note, whiteAbove(prompt.note, 1)))
-            is QuizPrompt.HoldFor -> TryCheck.Hold(prompt.note, prompt.clicks, Tunables.QUIZ_BPM)
-            is QuizPrompt.ClickTimes -> TryCheck.Repeat(prompt.note, prompt.times, Tunables.QUIZ_BPM)
-            is QuizPrompt.SoftThenLoud -> TryCheck.SoftThenLoud(prompt.note)
-            is QuizPrompt.AccentBeatOne -> TryCheck.StressBeatOne(prompt.note, ACCENT_BARS, Tunables.QUIZ_BPM)
-            is QuizPrompt.TapRhythm -> TryCheck.Rhythm(prompt.note, prompt.lengths, Tunables.QUIZ_BPM)
-            is QuizPrompt.ChordOf -> TryCheck.Chord(chordNotes(prompt.name))
+            is QuizPrompt.PlayEvery -> {
+                TryCheck.FindAll(prompt.pitchClass, Tunables.QUIZ_RANGE)
+            }
+
+            is QuizPrompt.PlayKey -> {
+                TryCheck.PlayKey(prompt.note, lit = false)
+            }
+
+            is QuizPrompt.SkipUpFrom -> {
+                TryCheck.Sequence(listOf(prompt.note, whiteAbove(prompt.note, SKIP_WHITE_KEYS)))
+            }
+
+            is QuizPrompt.StepUpFrom -> {
+                TryCheck.Sequence(listOf(prompt.note, whiteAbove(prompt.note, 1)))
+            }
+
+            is QuizPrompt.HoldFor -> {
+                TryCheck.Hold(prompt.note, prompt.clicks, Tunables.QUIZ_BPM)
+            }
+
+            is QuizPrompt.ClickTimes -> {
+                TryCheck.Repeat(prompt.note, prompt.times, Tunables.QUIZ_BPM)
+            }
+
+            is QuizPrompt.SoftThenLoud -> {
+                TryCheck.SoftThenLoud(prompt.note)
+            }
+
+            is QuizPrompt.AccentBeatOne -> {
+                TryCheck.StressBeatOne(prompt.note, ACCENT_BARS, Tunables.QUIZ_BPM)
+            }
+
+            is QuizPrompt.TapRhythm -> {
+                TryCheck.Rhythm(
+                    prompt.note,
+                    prompt.lengths,
+                    Tunables.QUIZ_BPM,
+                    timeSignature = prompt.timeSignature,
+                )
+            }
+
+            is QuizPrompt.ChordOf -> {
+                TryCheck.Chord(chordNotes(prompt.name))
+            }
         }
 
     /** The white key [steps] white keys above the white key [note]. */
