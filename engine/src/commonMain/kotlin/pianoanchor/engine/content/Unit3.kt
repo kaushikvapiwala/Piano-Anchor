@@ -170,6 +170,7 @@ internal fun chordPassage(
             chords = chords,
             pedal = pedal,
         )
+    require(handChords.slurs.isEmpty()) { "passage $id: the left-hand text must not contain slurs" }
     val melody = right?.let { NoteText.parseWithPickup(it, timeSignature) }
     if (melody != null) {
         require(melody.pickupTicks == handChords.pickupTicks) {
@@ -183,5 +184,5 @@ internal fun chordPassage(
             .entries
             .sortedBy { it.key }
             .map { (onset, same) -> Step(onset, same.flatMapTo(LinkedHashSet()) { it.notes }) }
-    return handChords.copy(steps = steps)
+    return handChords.copy(steps = steps, slurs = melody?.slurs.orEmpty())
 }

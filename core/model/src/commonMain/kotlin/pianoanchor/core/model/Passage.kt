@@ -15,11 +15,16 @@ public const val MAX_TEMPO_BPM: Int = 300
 private val BEATS_RANGE = 1..32
 private val BEAT_UNITS = setOf(1, 2, 4, 8, 16)
 private const val QUARTERS_PER_WHOLE = 4
+private const val MIDDLE_C = 60
 
-/** One key of a step: its [pitch] and written length in ticks ([lengthTicks] > 0). */
+/**
+ * One key of a step: its [pitch] and written length in ticks ([lengthTicks] > 0). A [staccato] note is marked short
+ * and detached; the mark never changes [lengthTicks].
+ */
 public data class ScoreNote(
     val pitch: MidiNote,
     val lengthTicks: Int,
+    val staccato: Boolean = false,
 ) {
     init {
         require(lengthTicks > 0) { "note ${pitch.name} must have a positive length, was $lengthTicks ticks" }
@@ -112,6 +117,20 @@ public data class PedalSpan(
 }
 
 /**
+ * A slur over the treble-staff notes from the step at [startTicks] to the step at [endTicks]: play them joined
+ * ([startTicks] >= 0, [endTicks] > [startTicks]).
+ */
+public data class Slur(
+    val startTicks: Int,
+    val endTicks: Int,
+) {
+    init {
+        require(startTicks >= 0) { "a slur must not start before 0, was $startTicks" }
+        require(endTicks > startTicks) { "a slur must end after it starts, was $startTicks to $endTicks" }
+    }
+}
+
+/**
  * A piece of music to practise. [id] is stable (stored with attempts) and not blank; [steps] is not empty and
  * their onsets strictly increase. [tempoBpm] is the written tempo in quarter notes per minute
  * ([MIN_TEMPO_BPM]..[MAX_TEMPO_BPM]). [rights] says why it may ship. [skills] are the ids of the [Skill]s a run
@@ -120,7 +139,8 @@ public data class PedalSpan(
  * the play-along backing sounds (`docs/algorithms/play-along.md`): empty when the passage has none, else sorted by
  * strictly increasing onset. [pedal] is where the sustain pedal is held (marks: they don't affect the band, but gate
  * passing a pedal concept): sorted by start,
- * none overlapping (one may end where the next starts: a change), all within the passage.
+ * none overlapping (one may end where the next starts: a change), all within the passage. [slurs] are marks like
+ * the pedal: sorted by start, not overlapping, each starting and ending on a step with a note from middle C up.
  */
 public data class Passage(
     val id: String,
@@ -144,6 +164,7 @@ public data class Passage(
      * passage with no chord line (a loop's slice) judges no left-hand note: they are neutral.
      */
     val freeLeftHand: Boolean = false,
+    val slurs: List<Slur> = emptyList(),
 ) {
     init {
         require(id.isNotBlank()) { "passage id must not be blank" }
@@ -171,8 +192,24 @@ public data class Passage(
         require(pedal.isEmpty() || pedal.last().endTicks <= lengthTicks()) {
             "passage \"$id\": pedal span ${pedal.last()} runs past the end of the passage"
         }
+        validateSlurs()
         require(tempoBpm in MIN_TEMPO_BPM..MAX_TEMPO_BPM) {
             "passage \"$id\": tempo must be in $MIN_TEMPO_BPM..$MAX_TEMPO_BPM BPM, was $tempoBpm"
+        }
+    }
+
+    private fun validateSlurs() {
+        val trebleOnsets = steps.filter { step -> step.notes.any { it.pitch.number >= MIDDLE_C } }.map { it.onsetTicks }
+        slurs.zipWithNext().forEach { (a, b) ->
+            require(b.startTicks >= a.endTicks) {
+                "passage \"$id\": slurs must be sorted and not overlap, got $a then $b"
+            }
+        }
+        slurs.forEach { slur ->
+            require(slur.endTicks <= lengthTicks()) { "passage \"$id\": slur $slur runs past the end of the passage" }
+            require(slur.startTicks in trebleOnsets && slur.endTicks in trebleOnsets) {
+                "passage \"$id\": slur $slur must start and end on steps with a note from middle C up"
+            }
         }
     }
 
