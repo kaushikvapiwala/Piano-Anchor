@@ -345,8 +345,8 @@ twelfth piece, the later-day check for chord symbols, and the card scenes for Un
 The goal after about three months is technique and keys: scales with both hands together, two octaves, arpeggios, and
 keys up to two sharps and two flats with their relative minors. The course ends with short public-domain classical
 pieces. The repertoire is public-domain tunes in our own simplified arrangements, each with a rights record, plus
-original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Every unit
-below is a draft until its own grill (the pilot's results come first, issue 354).
+original exercises. The numbering continues after course 3 (concept 60), so Unit 12 opens with concept 61. Units 12 and
+13 are built; every later unit is a draft until its own grill (the pilot's results come first, issue 354).
 
 ### Unit 12: Scales hands together (technique)
 | # | Concept | Why here | Try |

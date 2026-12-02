@@ -459,7 +459,7 @@ internal object ConceptCards {
                 how =
                     "Start on the pickup; under each chord letter play its notes: " +
                         "a held chord, root and fifth, or a waltz bass.",
-                whenMet = "Now, to finish the course.",
+                whenMet = "Now, to finish the unit and course 3.",
             ),
             ConceptCard(
                 Skills.CONTRARY_MOTION.id,
@@ -499,11 +499,11 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.TWO_OCTAVE_SCALE.id,
-                what = "The C scale up two octaves and back: the thumb passes under four times.",
+                what = "The C scale up two octaves and back: the thumb passes under three times on the way up.",
                 why = "Longer runs need the thumb to pass under more than once.",
                 how =
-                    "After C D E, thumb under to F; after F G A B, thumb under to the next C; then " +
-                        "repeat. Keep the wrist level.",
+                    "1 2 3, thumb under to F, 1 2 3 4, thumb under to C; repeat, 5 on the top C. " +
+                        "Coming down, 3 and 4 cross over.",
                 whenMet = "Now, in scales and runs.",
             ),
             ConceptCard(

@@ -52,7 +52,7 @@ private const val SIX_EIGHT_BPM = 90
 /** The G chord in root position below middle C: G2 B2 D3. */
 private val G_CHORD_LOW_KEYS = setOf(43, 47, 50)
 
-/** C3 G3 C3 G3: the alternating bass on root and fifth. */
+/** The C scale from C4 up to C6 and back (Unit 13). */
 private val TWO_OCTAVE_C =
     listOf(
         60,
@@ -85,8 +85,14 @@ private val TWO_OCTAVE_C =
         62,
         60,
     )
+
+/** The C arpeggio from C4 up to C6 and back. */
 private val C_ARPEGGIO_RUN = listOf(60, 64, 67, 72, 76, 79, 84, 79, 76, 72, 67, 64, 60)
+
+/** The G arpeggio from G4 up to G6 and back. */
 private val G_ARPEGGIO_RUN = listOf(67, 71, 74, 79, 83, 86, 91, 86, 83, 79, 74, 71, 67)
+
+/** C3 G3 C3 G3: the alternating bass on root and fifth. */
 private val ALTERNATING_C = listOf(48, 55, 48, 55)
 
 /** Pitch class of B flat (10 semitones above C). */

@@ -70,8 +70,8 @@ internal val UNIT_12: CurriculumUnit =
                                     "are by Isaac Watts, 1719",
                             basis =
                                 "A tune arranged in 1839 with words from 1719, so it is in the public domain. " +
-                                    "This simplified melody and the left-hand chords are our own arrangement; " +
-                                    "the left-hand doubling is our own.",
+                                    "This simplified melody and the left hand (the doubled scale and the chords) " +
+                                    "are our own arrangement.",
                         ),
                     piece = true,
                 ),

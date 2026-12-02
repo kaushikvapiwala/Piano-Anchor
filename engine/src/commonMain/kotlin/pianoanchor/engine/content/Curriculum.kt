@@ -14,7 +14,8 @@ public object Curriculum {
      * 3 "Chords and songs", 4 "Eighth notes and the dotted quarter", 5 "G position and the key of G",
      * 6 "Legato and the pedal", 7 "Scales with thumb-under",
      * 8 "Moving the hand" (opens course 3),
-     * 9 "Broken chords and inversions", 10 "Pickups and 6/8", 11 "Lead sheets", then the optional "More songs".
+     * 9 "Broken chords and inversions", 10 "Pickups and 6/8", 11 "Lead sheets",
+     * 12 "Scales hands together" (opens course 4), 13 "Two octaves and arpeggios", then the optional "More songs".
      */
     public val units: List<CurriculumUnit> =
         listOf(

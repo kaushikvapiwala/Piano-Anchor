@@ -128,7 +128,7 @@ attempt as `pedalPresses` (tap runs save 0) and synced with it. Pedal marks don'
 | c-major-scale | C4 to C5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | g-major-scale | G4 to G5 with F#5 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
 | lh-c-scale | C3 to C4 and back, 15 notes evenly at 60 BPM (`EvenSequence`) |
-| two-octave-scale | C4 to C6 and back, 29 notes evenly at 60 BPM (`EvenSequence`; the thumb passes under twice each way) |
+| two-octave-scale | C4 to C6 and back, 29 notes evenly at 60 BPM (`EvenSequence`; the thumb passes under three times going up) |
 | c-arpeggio | C E G C E G C4 to C6 and back, 13 notes evenly at 60 BPM (`EvenSequence`) |
 | g-and-f-arpeggios | G B D G B D G4 to G6 and back, 13 notes evenly at 60 BPM (`EvenSequence`; the F shape is practised in Use) |
 | middle-c-position | F3 to G4 by step, 9 notes (`Sequence`) |

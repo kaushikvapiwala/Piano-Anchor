@@ -70,7 +70,7 @@ class Unit12Test {
         unit12.passages.dropLast(1).forEach { assertEquals(RightsStatus.ORIGINAL, it.rights.status, it.id) }
         val joy = Curriculum.passage("builtin:joy-both-hands")!!
         assertEquals(RightsStatus.PUBLIC_DOMAIN, joy.rights.status)
-        assertTrue(joy.rights.basis.contains("left-hand doubling is our own"))
+        assertTrue(joy.rights.basis.contains("the doubled scale and the chords"))
     }
 
     @Test
