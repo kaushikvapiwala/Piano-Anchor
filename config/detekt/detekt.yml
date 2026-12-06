@@ -9,6 +9,10 @@ style:
     excludes: ['**/*Test/**', '**/test/**']
   WildcardImport:
     active: true
+  StringShouldBeRawString:
+    # New in detekt 2.0.0-alpha.7. Escaped quotes and \n in short strings and regexes read fine; raw strings
+    # would need rewrites of 16 sites for no gain.
+    active: false
 complexity:
   TooManyFunctions:
     # detekt's default test excludes, plus testing/: its contract tests (one function per case) and fakes (whole
