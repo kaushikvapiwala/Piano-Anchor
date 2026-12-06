@@ -49,6 +49,7 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
+When and how they run, and how findings are filed: `docs/testing-plan.md`.
 
 - **Rest lesson pilot (#474):** With a beginner on BLE and USB, observe phone touches, misses at the first entry after a rest, repair completion, and the later-day check. Include a take started without a pedal.
 

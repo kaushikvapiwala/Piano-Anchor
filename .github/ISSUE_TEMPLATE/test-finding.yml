@@ -1,0 +1,68 @@
+name: Test finding
+description: A bug, UX, learning or question finding from a test session (docs/testing-plan.md)
+labels: [test-finding]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [bug, ux, learning, question, idea]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [blocker, major, minor]
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      placeholder: commit SHA or version, e.g. 98082379 or 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone, Android version, piano and connection
+      placeholder: e.g. Pixel 11 Pro, Android 17, Roland FRP-NUVOLA EX over Bluetooth MIDI
+  - type: input
+    id: state
+    attributes:
+      label: Learner state
+      placeholder: profile, unit, concept, step, mode and tempo rung
+  - type: textarea
+    id: steps
+    attributes:
+      label: Shortest steps to reproduce, and how many times it reproduced
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected, and the rule it comes from (spec issue, doc or file)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Log slice, video segment and offset, screenshot, UI dump, MIDI trace. Trim Bluetooth addresses.
+  - type: textarea
+    id: code
+    attributes:
+      label: Suspected code and fix hint
+      placeholder: file:line and what to change
+  - type: textarea
+    id: verdicts
+    attributes:
+      label: Verdicts
+      placeholder: "Claude: ... / Codex: ..."
