@@ -93,4 +93,20 @@ class CardAnimationTest {
             val dark = pixels("moving")
             assertFalse(lit.contentEquals(dark))
         }
+
+    @Test
+    fun aStillSceneShowsItsLabelsAndNeverAnimates() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val still = checkNotNull(Curriculum.scene(Skills.HAND_SHAPE.id))
+            setContent {
+                PianoAnchorTheme {
+                    Box(Modifier.size(320.dp, 250.dp).testTag("still")) { CardAnimation(still, reduceMotion = false) }
+                }
+            }
+            val first = pixels("still")
+            mainClock.advanceTimeBy(CARD_SCENE_MIDPOINT_MS.toLong())
+            assertContentEquals(first, pixels("still"))
+            onNodeWithContentDescription(still.description).assertIsDisplayed()
+        }
 }

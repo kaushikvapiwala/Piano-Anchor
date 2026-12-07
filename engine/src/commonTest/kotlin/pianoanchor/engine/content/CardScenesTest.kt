@@ -3,6 +3,7 @@ package pianoanchor.engine.content
 import pianoanchor.core.model.CARD_SCENE_CAPTION_MAX_CHARS
 import pianoanchor.core.model.CARD_SCENE_DESCRIPTION_MAX_CHARS
 import pianoanchor.core.model.CARD_SCENE_LOOP_MS
+import pianoanchor.core.model.CardStill
 import pianoanchor.core.model.SceneAction
 import pianoanchor.core.model.SceneHand
 import pianoanchor.engine.Tunables
@@ -239,6 +240,13 @@ class CardScenesTest {
         CardScenes.all.keys.forEach { assertNotNull(Curriculum.graph.byId(it), it) }
 
     @Test
+    fun `the hand shape card is a still picture with no cues`() {
+        val scene = checkNotNull(Curriculum.scene(Skills.HAND_SHAPE.id))
+        assertEquals(CardStill.HAND_SHAPE, scene.still)
+        assertTrue(scene.cues.isEmpty())
+    }
+
+    @Test
     fun `a skill without a scene gives none`() = assertNull(Curriculum.scene("no-such-skill"))
 
     @Test
@@ -246,7 +254,7 @@ class CardScenesTest {
         CardScenes.all.forEach { (id, scene) ->
             assertTrue(scene.description.isNotBlank(), id)
             val mid = CARD_SCENE_LOOP_MS / 2
-            assertTrue(scene.cues.any { mid > it.atMs && mid < it.atMs + it.lengthMs }, id)
+            assertTrue(scene.still != null || scene.cues.any { mid > it.atMs && mid < it.atMs + it.lengthMs }, id)
         }
 
     @Test

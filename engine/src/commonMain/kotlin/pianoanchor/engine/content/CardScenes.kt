@@ -2,6 +2,7 @@ package pianoanchor.engine.content
 
 import pianoanchor.core.model.CARD_SCENE_LOOP_MS
 import pianoanchor.core.model.CardScene
+import pianoanchor.core.model.CardStill
 import pianoanchor.core.model.SceneAction
 import pianoanchor.core.model.SceneAction.Caption
 import pianoanchor.core.model.SceneAction.Highlight
@@ -17,11 +18,7 @@ private const val BEAT_MS = 800
 private const val FIRST_BEAT_MS = 300
 private const val BEATS = 4
 private const val BEAT_CUE_MS = 600
-private const val FINGER_MS = 500
-private const val FIRST_FINGER_MS = 850
 private const val POSE_OVERLAP_MS = 150
-private const val POSE_FLAT_MS = 750
-private const val POSE_CURVED_AT_MS = POSE_FLAT_MS - POSE_OVERLAP_MS
 private const val CAPTION_END_MS = 3800
 private const val GROUP_MS = 800
 private const val C_MS = 400
@@ -216,16 +213,10 @@ internal object CardScenes {
     private val handShape =
         CardScene(
             SceneStage(60..67, hand = SceneHand.RIGHT),
-            listOf(
-                cue(0, POSE_FLAT_MS, SceneAction.HandPose(curved = false, overNote = MIDDLE_C)),
-                cue(
-                    POSE_CURVED_AT_MS,
-                    CARD_SCENE_LOOP_MS - POSE_CURVED_AT_MS,
-                    SceneAction.HandPose(curved = true, overNote = MIDDLE_C),
-                ),
-                cue(800, CAPTION_END_MS - 800, Caption("Curved, like a ball")),
-            ) + (1..5).map { cue(FIRST_FINGER_MS + (it - 1) * FINGER_MS, FINGER_MS, SceneAction.ShowFinger(it)) },
-            "A hand curves over the keys and fingers 1 to 5 light up in turn.",
+            emptyList(),
+            "Your right hand on C to G, seen from above: fingers curved, fingertips on the keys, " +
+                "thumb on its side, wrist level.",
+            CardStill.HAND_SHAPE,
         )
 
     private val middleC =

@@ -502,6 +502,9 @@ new kind of action extends the vocabulary in its own spec and this section; it n
 - **Time**: every loop lasts exactly 4000 ms, followed by a 600 ms rest with everything faded, then repeats. Every cue
   fades in and out over 150 ms with `FastOutSlowInEasing`; there is no other motion curve (the loop clock itself is
   linear). Cues start inside the loop and end by its end.
+- **Stills**: a pose the learner must copy (the Unit 0 hand shape) is a still picture, not a loop: `CardScene.still` set,
+  no cues, a swappable vector drawable with localized labels and leader lines over it (`CardStillView`). It never
+  animates, with or without reduced motion; at a large font the labels stack under the picture.
 - **Reduce motion** (system animations off): the frame at the middle of the loop (2000 ms), not animated. TalkBack
   reads the scene's description and nothing else of the stage.
 - **Stage**: 16:9. The keyboard is always the bottom 40% (white keys evenly across the width, black keys 60% as wide
@@ -703,6 +706,9 @@ new kind of action extends the vocabulary in its own spec and this section; it n
 - **Time**: every loop lasts exactly 4000 ms, followed by a 600 ms rest with everything faded, then repeats. Every cue
   fades in and out over 150 ms with `FastOutSlowInEasing`; there is no other motion curve (the loop clock itself is
   linear). Cues start inside the loop and end by its end.
+- **Stills**: a pose the learner must copy (the Unit 0 hand shape) is a still picture, not a loop: `CardScene.still` set,
+  no cues, a swappable vector drawable with localized labels and leader lines over it (`CardStillView`). It never
+  animates, with or without reduced motion; at a large font the labels stack under the picture.
 - **Reduce motion** (system animations off): the frame at the middle of the loop (2000 ms), not animated. TalkBack
   reads the scene's description and nothing else of the stage.
 - **Stage**: 16:9. The keyboard is always the bottom 40% (white keys evenly across the width, black keys 60% as wide

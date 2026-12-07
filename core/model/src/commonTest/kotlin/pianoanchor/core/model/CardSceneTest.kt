@@ -137,4 +137,16 @@ class CardSceneTest {
         invalid(cue(SceneAction.StaffNote(60)))
         invalid(cue(SceneAction.StaffNote(60, beats = 0)), stage = staffStage)
     }
+
+    @Test
+    fun `a still with cues is rejected`() {
+        assertFailsWith<IllegalArgumentException> {
+            CardScene(handStage, listOf(cue(SceneAction.ShowFinger(1))), "d", still = CardStill.HAND_SHAPE)
+        }
+    }
+
+    @Test
+    fun `a still without cues is fine`() {
+        CardScene(handStage, emptyList(), "d", still = CardStill.HAND_SHAPE)
+    }
 }

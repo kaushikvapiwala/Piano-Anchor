@@ -55,7 +55,8 @@ internal fun isBlackKey(note: Int): Boolean = note % SEMITONES in BLACK_PITCH_CL
 
 /**
  * A concept card's looping animation: [scene] on a 16:9 stage, one loop plus its rest, repeating. With [reduceMotion]
- * (system animations off) it holds the frame at the middle of the loop. TalkBack reads the scene's description.
+ * (system animations off) it holds the frame at the middle of the loop. A scene with a still shows that picture and
+ * never animates. TalkBack reads the scene's description.
  */
 @Composable
 internal fun CardAnimation(
@@ -63,7 +64,11 @@ internal fun CardAnimation(
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
-    if (reduceMotion) {
+    val still = scene.still
+    if (still != null) {
+        // A still never animates, so there is no clock to start, with or without reduced motion.
+        CardStillView(still, scene.description, modifier)
+    } else if (reduceMotion) {
         CardFrame(scene, { CARD_SCENE_MIDPOINT_MS }, modifier)
     } else {
         val clock =
