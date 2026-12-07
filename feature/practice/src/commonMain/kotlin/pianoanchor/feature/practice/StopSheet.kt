@@ -17,10 +17,12 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_stop_back
@@ -37,7 +39,8 @@ private val StopButtonHeight = 48.dp
 /**
  * The "What next?" sheet after Stop: "Try again" ([onTryAgain]), the way back ([onBack], worded by [StopSheet.exit])
  * and, when [onSkip] is not null, "Skip this step". A choice is required: tapping outside or dragging down does
- * nothing.
+ * nothing. System Back is the way back: the sheet hides itself on Back without asking `confirmValueChange`, so it
+ * calls [onBack] and comes back up if the screen stays (a session's leave guard declined).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +55,14 @@ internal fun StopSheetView(
             skipPartiallyExpanded = true,
             confirmValueChange = { it != SheetValue.Hidden },
         )
-    ModalBottomSheet(onDismissRequest = {}, sheetState = state) {
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(
+        onDismissRequest = {
+            onBack()
+            scope.launch { state.show() }
+        },
+        sheetState = state,
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()

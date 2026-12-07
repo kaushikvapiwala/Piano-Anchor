@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.test.espresso.Espresso
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -118,5 +119,31 @@ class PracticeScreenStopSheetTest {
             exit = StopExit.BACK
             waitForIdle()
             onNodeWithText("Back").assertIsDisplayed()
+        }
+
+    @Test
+    fun systemBackTakesTheWayBackAndTheSheetComesBackIfTheScreenStays() =
+        runComposeUiTest {
+            val calls = mutableListOf<String>()
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(
+                        start.copy(stopSheet = StopSheet(StopExit.TODAY, canSkip = false)),
+                        onBack = {},
+                        onSelectRung = {},
+                        onToggleClick = {},
+                        onRetrySave = {},
+                        onDiscard = {},
+                        onStopBack = { calls += "back" },
+                    )
+                }
+            }
+            onNodeWithText("Back to Today").assertIsDisplayed()
+
+            Espresso.pressBack()
+            waitForIdle()
+
+            assertEquals(listOf("back"), calls)
+            onNodeWithText("Back to Today").assertIsDisplayed()
         }
 }
