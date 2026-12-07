@@ -338,7 +338,7 @@ private fun rememberTags(
  * play line, starting from the offset last [drawn] (NaN before the first frame), so there is no jump.
  */
 @Composable
-private fun rememberWaitSlide(
+internal fun rememberWaitSlide(
     run: ScrollRun,
     layout: ScrollStaffLayout,
     drawn: FloatArray,

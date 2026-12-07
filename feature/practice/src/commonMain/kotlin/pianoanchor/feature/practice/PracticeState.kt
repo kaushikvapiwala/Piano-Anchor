@@ -17,6 +17,7 @@ import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.RestEntry
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.engine.matcher.pulseOf
 
 /**
  * What the wait-mode practice screen shows. [passage] is the music practised (title, rhythm and time signature for
@@ -198,12 +199,12 @@ public data class PracticeState(
         }
 
     /**
-     * Whether the prompt "Play each note as it reaches the plum line." shows: on a staff in a timed run from before it
-     * arms until the first written onset (never in Wait, nor on the Tap cue or slips view).
+     * Whether the prompt "Play each note as it reaches the plum line." shows: on a staff or note lane in a timed run
+     * from before it arms until the first written onset (never in Wait, nor on the Tap cue or slips view).
      */
     val showsLinePrompt: Boolean
         get() =
-            !memory && !staffHidden && rung != TempoRung.WAIT && !listening &&
+            !memory && rung != TempoRung.WAIT && !listening &&
                 tap !is TapPhase.Cue && tap !is TapPhase.Slips &&
                 when (phase) {
                     RunPhase.READY, RunPhase.PREPARED, RunPhase.COUNT_IN -> true
@@ -211,9 +212,18 @@ public data class PracticeState(
                     else -> false
                 }
 
-    /** With no staff, the lead-in pulses already clicked (one dot fills per click); null outside a timed lead-in. */
-    val leadInDots: Int?
-        get() = if (staffHidden && phase == RunPhase.COUNT_IN) countInPulses - countInLeft + 1 else null
+    /** The lead-in as the note lane shows it; null outside a timed lead-in of a run with no staff. */
+    internal val countInView: CountInView?
+        get() =
+            if (staffHidden && phase == RunPhase.COUNT_IN && countInLeft > 0) {
+                CountInView(
+                    click = countInPulses - countInLeft + 1,
+                    clicks = countInPulses,
+                    beatsLeftInBar = (countInLeft - 1) % pulseOf(passage.timeSignature).perBar + 1,
+                )
+            } else {
+                null
+            }
 
     /** Whether the Listen button shows: the run has not started and nothing is playing. */
     val showsListen: Boolean
@@ -503,4 +513,11 @@ public data class TapTimingOff(
 public data class TapReleaseOff(
     val step: Int,
     val short: Boolean,
+)
+
+/** The lead-in as the lane shows it: [click] of [clicks] has sounded; [beatsLeftInBar] is the ring's number. */
+internal data class CountInView(
+    val click: Int,
+    val clicks: Int,
+    val beatsLeftInBar: Int,
 )

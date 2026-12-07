@@ -169,6 +169,46 @@ class PracticeScreenScreenshotTest {
                 ),
         )
 
+    private val laneRun =
+        PracticeState
+            .start(checkNotNull(Curriculum.passage("builtin:twos-and-threes")))
+            .copy(staffHidden = true, hintLevel = HintLevel.OFF, hintVisible = false, rung = TempoRung.P60)
+
+    @Test
+    fun noteLaneCountInShowsTheClickAndTheRing() =
+        capture(
+            "lane_count_in",
+            laneRun.copy(
+                phase = RunPhase.COUNT_IN,
+                countInPulses = 8,
+                countInLeft = 5,
+                anchorNanos = LANE_ANCHOR,
+                quarterBpm = 36,
+            ),
+            nowNanos = { 0L },
+        )
+
+    @Test
+    fun noteLaneLastClickSaysPlayNext() =
+        capture(
+            "lane_play_next",
+            laneRun.copy(
+                phase = RunPhase.COUNT_IN,
+                countInPulses = 8,
+                countInLeft = 1,
+                anchorNanos = LANE_ANCHOR,
+                quarterBpm = 36,
+            ),
+            nowNanos = { 0L },
+        )
+
+    @Test
+    fun noteLaneLoopBracketsTheBars() =
+        capture(
+            "lane_loop",
+            laneRun.copy(spotLoop = SpotLoopState(BarRange(1, 2), TempoRung.P60)),
+        )
+
     @Test
     fun hearItFirst() =
         capture(
@@ -625,3 +665,6 @@ private fun stepView(
 
 /** Android API level the Robolectric tests run with (the newest Robolectric supports). */
 internal const val SDK = 36
+
+/** Tick 0 of the lane screenshots sounds 10 s after the frame clock's 0, so the frame sits inside the lead-in. */
+private const val LANE_ANCHOR = 10_000_000_000L

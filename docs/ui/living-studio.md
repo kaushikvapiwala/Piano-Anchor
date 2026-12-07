@@ -121,6 +121,15 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Save failed**: the error card "Couldn't save this run." with "Retry" (saves the same run again) and "Discard"
   (drops it and starts a fresh run on the same piano).
 
+### Note lane
+Where the staff is hidden (Unit 0), `NoteLane` replaces the empty area: one letter block per step, as long as the note
+sounds, scrolling to the plum play line on the same `ScrollRun` clock and `scrollStaffLayout` as the staff. The current
+block is plum, upcoming blocks grey, played blocks fade; live marks outline a block. Passages over one octave name
+the octave of every C and of notes outside C4-B4. The count-in is drawn on the line: "click n of N" above the lane and a
+ring of the meter's pulses left, which says "Play next" on the last click. A spot loop's bars are bracketed with "loop:
+bars a-b". With reduced motion the blocks stay still and the marker steps. Finger numbers and the goal strip are
+separate specs.
+
 ### Tempo runs
 
 The scrolling staff layout maps score ticks to distance at a constant scale. The play line sits one quarter of the

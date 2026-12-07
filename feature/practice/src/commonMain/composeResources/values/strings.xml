@@ -100,6 +100,13 @@
     <string name="practice_last_key_wrong">%1$s · waiting for %2$s</string>
     <string name="practice_next_key">Waiting for %1$s.</string>
     <string name="practice_next_key_done">Done.</string>
+    <string name="lane_count_in">Count-in · click %1$d of %2$d · play the first note on the line</string>
+    <string name="lane_play_next">Play next</string>
+    <string name="lane_rest">rest</string>
+    <string name="lane_hold">%1$s (hold)</string>
+    <string name="lane_loop">loop: bars %1$d–%2$d</string>
+    <string name="lane_play_line">play line</string>
+    <string name="lane_next">Next: %1$s</string>
     <string name="practice_play_line_prompt">Play each note as it reaches the plum line.</string>
     <string name="practice_listen">Listen</string>
     <string name="practice_skip">Skip</string>

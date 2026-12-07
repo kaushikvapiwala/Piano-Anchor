@@ -59,14 +59,11 @@ import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.rememberReduceMotion
 import pianoanchor.ui.shell.wrongKeyHintText
 
-private val HIDDEN_STAFF_HEIGHT = 72.dp
-
 /** The quarter-note tempo that scales the staff in Wait mode, where no rung sets one. */
-private const val DEFAULT_WAIT_BPM = 60
+internal const val DEFAULT_WAIT_BPM = 60
 
 /**
- * The staff or, in Unit 0, a short gap that only speaks: a polite live region reads which key comes next, since there
- * is no staff to describe it.
+ * The staff or, in Unit 0, the note lane, which draws the notes as letter blocks since there is no staff.
  */
 @Composable
 internal fun StaffArea(
@@ -75,7 +72,6 @@ internal fun StaffArea(
     reduceMotion: Boolean = rememberReduceMotion(),
     nowNanos: (() -> Long)? = null,
 ) {
-    val next = state.nextKeyDescription()
     val staffHeight = remember(state.passage) { staffHeightDp(Engraving.engrave(state.passage)).dp }
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp).fillMaxWidth()) {
         if (state.showsLinePrompt) {
@@ -87,17 +83,11 @@ internal fun StaffArea(
             )
         }
         Box(
-            Modifier.fillMaxWidth().height(if (state.staffHidden) HIDDEN_STAFF_HEIGHT else staffHeight),
+            Modifier.fillMaxWidth().height(staffHeight),
             contentAlignment = Alignment.Center,
         ) {
             if (state.staffHidden) {
-                Spacer(
-                    Modifier.fillMaxSize().semantics {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = next
-                    },
-                )
-                state.leadInDots?.let { LeadInDots(state.countInPulses, it) }
+                state.NoteLaneView(Modifier.fillMaxSize(), nowNanos, reduceMotion)
             } else if (state.check) {
                 // The check's score stands still: nothing scrolls, so nothing moves toward the notes.
                 StaffView(
@@ -156,33 +146,6 @@ internal fun PracticeState.scrollRun(): ScrollRun {
         }
     }
 }
-
-/** One small dot per lead-in pulse of a run with no staff; [filled] of them are filled, one more per click. */
-@Composable
-private fun LeadInDots(
-    pulses: Int,
-    filled: Int,
-) {
-    val on = MaterialTheme.colorScheme.primary
-    val off = MaterialTheme.colorScheme.outlineVariant
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(pulses) { i ->
-            Box(Modifier.size(12.dp).background(if (i < filled) on else off, CircleShape).testTag("lead-in-dot-$i"))
-        }
-    }
-}
-
-/** "Waiting for D4." or "Done."; empty while no step waits. */
-@Composable
-private fun PracticeState.nextKeyDescription(): String =
-    when {
-        !memory && waitingNotes.isNotEmpty() -> stringResource(Res.string.practice_next_key, waitingNotes.chordName())
-        steps.all { it.status == StepStatus.DONE } -> stringResource(Res.string.practice_next_key_done)
-        else -> ""
-    }
 
 /** The landmark line under the staff (a wrong key in wait mode) and the Listen or Skip button. */
 @Composable
