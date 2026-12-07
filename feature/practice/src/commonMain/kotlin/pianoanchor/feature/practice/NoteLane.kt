@@ -37,12 +37,9 @@ import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.MidiNote
-import pianoanchor.core.model.PITCH_CLASS_NAMES
 import pianoanchor.core.model.Passage
 import pianoanchor.core.model.ScoreNoteRef
-import pianoanchor.core.model.TICKS_PER_QUARTER
 import pianoanchor.engine.matcher.RunTimebase
-import pianoanchor.engine.notation.Engraving
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.lane_count_in
 import pianoanchor.feature.practice.resources.lane_hold
@@ -77,7 +74,7 @@ private val MARK_OUTLINE_WIDTH = 2.dp
  * The note lane: where practice hides the staff, [passage] as letter blocks that move to a plum play line on the
  * staff's own clock ([run], `scrollStaffLayout` and `scrollDp`), so what comes next and when to play it show.
  * [countIn] draws the lead-in on the line; [loop] brackets a spot loop's bars. With [reduceMotion] the blocks stay
- * still and the plum marker steps along them, as on the staff.
+ * still and the plum marker steps along them, as on the staff. The spoken "Next: …" comes from [nextFrom].
  */
 @Composable
 internal fun NoteLane(
@@ -91,6 +88,7 @@ internal fun NoteLane(
     nowNanos: (() -> Long)?,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
+    nextFrom: List<StepView> = steps,
 ) {
     val measurer = rememberTextMeasurer()
     val frame = remember { mutableLongStateOf(0L) }
@@ -99,16 +97,15 @@ internal fun NoteLane(
         while (ticking) withFrameNanos { frame.longValue = it }
     }
     val showOctave = remember(passage) { laneOctaveRule(passage) }
-    val next = nextDescription(passage, steps, showOctave)
+    val next = nextDescription(passage, nextFrom, showOctave)
     Column(modifier.clipToBounds().testTag(NOTE_LANE_TAG)) {
-        if (countIn != null) {
-            Text(
-                stringResource(Res.string.lane_count_in, countIn.click, countIn.clicks),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth().height(20.dp),
-            )
-        }
+        // The row stays when empty, so the blocks don't jump as the count-in starts and ends.
+        Text(
+            countIn?.let { stringResource(Res.string.lane_count_in, it.click, it.clicks) }.orEmpty(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.fillMaxWidth().height(20.dp),
+        )
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             LaneCanvas(
                 passage,
@@ -243,8 +240,11 @@ private fun DrawScope.drawLane(
             val line = scene.colors.staffLine.copy(alpha = 0.5f)
             drawLine(line, Offset(x, top), Offset(x, top + BLOCK_HEIGHT_DP.dp.toPx()))
         }
-        scene.rests.filter { it.x in visible }.forEach { drawRest(scene, it, top) }
-        scene.blocks.filter { it.x in visible }.forEach { drawBlock(scene, it, top, it.step == firstOpen) }
+        // A long block stays while any part of it is in view, not only its start.
+        scene.rests.filter { inView(it.x, it.width, visible) }.forEach { drawRest(scene, it, top) }
+        scene.blocks
+            .filter { inView(it.x, it.width, visible) }
+            .forEach { drawBlock(scene, it, top, it.step == firstOpen) }
         scene.texts.loop?.let {
             val y = top - LOOP_BRACKET_GAP_DP.dp.toPx()
             val end = layout.finalBarX.dp.toPx()
@@ -384,4 +384,6 @@ internal fun PracticeState.NoteLaneView(
     nowNanos = nowNanos,
     reduceMotion = reduceMotion,
     modifier = modifier,
+    // The live region follows the learner's steps, not the Listen demo, so TalkBack stays quiet over the sound.
+    nextFrom = steps,
 )

@@ -109,4 +109,14 @@ class NoteLaneTest {
         assertTrue(state.copy(phase = RunPhase.PLAYING, positionTicks = -10.0).showsLinePrompt)
         assertFalse(state.copy(phase = RunPhase.PLAYING, positionTicks = 10.0).showsLinePrompt)
     }
+
+    @Test
+    fun `a long block stays drawn while its start has scrolled out of view`() {
+        val view = 300f..700f
+
+        assertTrue(inView(x = 0f, width = 400f, visible = view))
+        assertTrue(inView(x = 650f, width = 100f, visible = view))
+        assertFalse(inView(x = 0f, width = 200f, visible = view))
+        assertFalse(inView(x = 750f, width = 100f, visible = view))
+    }
 }

@@ -98,7 +98,6 @@
     <string name="practice_keys_label">Live keys · play the piano</string>
     <string name="practice_last_key_correct">%1$s · correct, moving on</string>
     <string name="practice_last_key_wrong">%1$s · waiting for %2$s</string>
-    <string name="practice_next_key">Waiting for %1$s.</string>
     <string name="practice_next_key_done">Done.</string>
     <string name="lane_count_in">Count-in · click %1$d of %2$d · play the first note on the line</string>
     <string name="lane_play_next">Play next</string>

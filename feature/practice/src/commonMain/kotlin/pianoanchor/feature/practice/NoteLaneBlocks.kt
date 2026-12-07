@@ -36,6 +36,13 @@ internal data class LaneRest(
     val width: Float,
 )
 
+/** Whether a block or rest from [x] dp, [width] wide, has any part in [visible]: a long one stays while it sounds. */
+internal fun inView(
+    x: Float,
+    width: Float,
+    visible: ClosedFloatingPointRange<Float>,
+): Boolean = x <= visible.endInclusive && x + width >= visible.start
+
 /** The text on a lane block: letter (+ accidental), octave when [showOctave], chord letters low→high. */
 internal fun laneLabel(
     notes: List<MidiNote>,
