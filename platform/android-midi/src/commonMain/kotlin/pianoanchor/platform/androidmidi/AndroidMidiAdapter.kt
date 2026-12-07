@@ -344,14 +344,11 @@ private class LinkReceiver(
     ) {
         val log = rawLog ?: return
         if (nanoTime() >= synchronized(lock) { logUntil }) return
-        val end = minOf(bytes.size, offset + count)
+        val end = minOf(bytes.size, offset + count) // a bad range is clipped here and fails the flow in onBytes
         val hex =
-            (
-                maxOf(
-                    0,
-                    offset,
-                ) until end
-            ).joinToString(" ") { (bytes[it].toInt() and BYTE_MASK).toString(HEX_RADIX) }
+            (offset.coerceAtLeast(0) until end).joinToString(" ") {
+                (bytes[it].toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0')
+            }
         log("$timestampNanos $hex")
     }
 
