@@ -66,6 +66,7 @@ class FakePianoTest {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 piano.events(piano.device).toList(events)
             }
+            piano.press(c4) // while the port is still opening: dropped
             assertTrue(events.isEmpty())
             testScheduler.advanceTimeBy(51)
             testScheduler.runCurrent()

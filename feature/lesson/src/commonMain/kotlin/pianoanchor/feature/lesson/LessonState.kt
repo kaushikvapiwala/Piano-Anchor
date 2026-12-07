@@ -68,7 +68,10 @@ public data class LessonState(
     /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
     val listening: Boolean = false,
 ) {
-    /** True when the step shows "Tap the pedal to continue": a tap acts here and the piano is connected. */
+    /**
+     * True when the step shows "Tap the pedal to continue": a tap acts here, the piano is connected and
+     * its reader is open (`InputOpened`).
+     */
     val pedalHint: Boolean
         get() =
             pedalControl && listening && connection == LessonConnection.CONNECTED && step != LessonStep.TRY &&

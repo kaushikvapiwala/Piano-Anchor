@@ -62,6 +62,7 @@ class TodayPedalTest : TodayViewModelFixture() {
             runCurrent()
 
             assertTrue(vm.state.value.pedalHint)
+            vm.releasePiano()
         }
 
     @Test

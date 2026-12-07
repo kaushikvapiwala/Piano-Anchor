@@ -254,7 +254,7 @@ public class PracticeViewModel(
 
     private val guidedRunStart = GuidedRunStart(settings)
 
-    /** True when a fresh sustain tap can start a prepared guided run. */
+    /** True when a fresh sustain tap can start a prepared guided run (the piano's reader is open, `InputOpened`). */
     public val canStartPreparedRunWithPedal: StateFlow<Boolean> =
         guidedRunStart.pedalHint(state).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

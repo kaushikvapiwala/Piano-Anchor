@@ -238,7 +238,8 @@ class TodayScreenScreenshotTest {
     fun courseStripMidCourseWithAReviewDue() =
         capture(
             "path_mid_course",
-            state(threeSteps, pedalControl = true).copy(listening = true).copy(
+            state(threeSteps, pedalControl = true).copy(
+                listening = true,
                 path = path(5, 3, due = setOf(course[4].id), inProgress = setOf(course[5].id)),
             ),
         )

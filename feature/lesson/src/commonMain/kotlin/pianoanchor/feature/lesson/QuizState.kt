@@ -30,7 +30,10 @@ public data class QuizState(
     /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
     val listening: Boolean = false,
 ) {
-    /** True when the summary shows "Tap the pedal to continue": a pedal tap acts as Done and the piano is connected. */
+    /**
+     * True when the summary shows "Tap the pedal to continue": a pedal tap acts as Done, the piano is
+     * connected and its reader is open (`InputOpened`).
+     */
     val pedalHint: Boolean get() =
         pedalControl && listening && summary != null &&
             connection == LessonConnection.CONNECTED
