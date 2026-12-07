@@ -69,7 +69,7 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
   less; one inside a held note sits at its tick. The final double bar is 1.5 dp + 3 dp, 3 dp apart. At the 28 dp
   minimum a sharp can touch a bar line or the note before it, and ledger lines can join; built-in passages are
   far wider than that.
-- **Key strip**: "Live keys · play the piano" and the last key's verdict ("E4 · correct, moving on"), then two octaves from the C at or below the passage's lowest note. White keys 60 dp on a
+- **Key strip**: "Live keys · play the piano" and the last key's verdict ("E4 · correct, moving on"), then the keys from the C at or below the passage's lowest note to the B at or above its highest (at least two octaves). The strip scrolls by itself, 250 ms (instantly with reduced motion), until the keys waiting to be played are in view with one white key to spare; the learner can still scroll by hand. White keys 60 dp on a
   62 dp pitch, black keys 34×46 dp; the waiting step's keys carry an 18 dp amber band; held and flashing keys turn
   correct (blue) or wrong (grey, never red) with a 150 ms colour change; the flash lasts `KEY_FLASH_MS`. All Notes Off and All Sound Off clear every held and wrong key.
 - **Note names on keys** (practice and lesson strips; the quiz strip only for hints; `NoteNameRule` decides, the strip draws; see `docs/algorithms/note-names.md`): while
