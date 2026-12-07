@@ -53,16 +53,23 @@ private const val RIGHT_MARGIN = 4f
 
 /** The thumb label wraps before the wrist, which starts at x = 87. */
 private const val THUMB_LABEL_WIDTH = 76f
+
+/** That narrow, the thumb label needs a third line to show whole; three lines still end above the picture's bottom. */
+private const val THUMB_LABEL_MAX_LINES = 3
 private const val TILE_CORNER_DP = 12
 private val LEADER_WIDTH = 1.5.dp
 private val ANCHOR_RADIUS = 3.dp
 
-/** A label of a still: its [text], the [anchor] it points at and where the text starts (both in picture space). */
+/**
+ * A label of a still: its [text], the [anchor] it points at and where the text starts (both in picture space), with
+ * the [textWidth] and [maxLines] it wraps in.
+ */
 private class StillLabel(
     val text: StringResource,
     val anchor: Offset,
     val textAt: Offset,
     val textWidth: Float = STILL_WIDTH - textAt.x - RIGHT_MARGIN,
+    val maxLines: Int = LABEL_MAX_LINES,
 )
 
 private class StillArt(
@@ -76,7 +83,13 @@ private val HAND_SHAPE_ART =
         listOf(
             StillLabel(Res.string.card_hand_curve, Offset(149f, 124f), Offset(256f, 132f)),
             StillLabel(Res.string.card_hand_tips, Offset(110f, 92f), Offset(256f, 40f)),
-            StillLabel(Res.string.card_hand_thumb, Offset(29f, 140f), Offset(8f, 236f), THUMB_LABEL_WIDTH),
+            StillLabel(
+                Res.string.card_hand_thumb,
+                Offset(29f, 140f),
+                Offset(8f, 236f),
+                THUMB_LABEL_WIDTH,
+                THUMB_LABEL_MAX_LINES,
+            ),
             StillLabel(Res.string.card_hand_wrist, Offset(150f, 262f), Offset(256f, 252f)),
         ),
     )
@@ -148,7 +161,7 @@ internal fun CardStillView(
                     .offset(scale * it.textAt.x, scale * it.textAt.y)
                     .width(scale * it.textWidth),
                 style = labelStyle,
-                maxLines = LABEL_MAX_LINES,
+                maxLines = it.maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
