@@ -254,9 +254,11 @@
     <string name="practice_goal_clean_bar">Bar %1$s clean.</string>
     <string name="practice_goal_whole_timed">Now the whole piece at %1$s%.</string>
     <string name="practice_goal_whole_wait">Now the whole piece, at your own pace.</string>
-    <string name="practice_goal_chip_current">%1$s, current</string>
-    <string name="practice_goal_chip_ahead">%1$s</string>
-    <string name="practice_goal_chip_done">%1$s, done</string>
+    <string name="practice_goal_chip_current">current</string>
+    <string name="practice_goal_chip_ahead">not yet</string>
+    <string name="practice_goal_chip_done">done</string>
+    <string name="practice_goal_chip_done_label">✓ %1$s</string>
+    <string name="practice_goal_path_separator">›</string>
     <string name="practice_goal_notes">Notes</string>
     <string name="practice_goal_percent_words">%1$s percent</string>
     <string name="practice_goal_path">Practice path</string>

@@ -88,8 +88,8 @@ After a run, Results can offer to loop the stretch that went worst.
   the whole piece ("Play it" opens the full passage at the original rung) or keep looping (the streak restarts). Any
   loop that is not clean resets the streak.
 - **Auto loop.** A loop that the climb started (below) plays the whole piece again by itself once it is clean: a
-  banner "Bars 5–6 clean. The whole piece again." shows for `LADDER_BANNER_MS` while the full passage arms behind it at the rung
-  the run left. Back and "Keep looping" (a tap on the banner) stay available. A loop opened from Results or Songs
+  goal strip message "Bars 5–6 clean. Now the whole piece at 60%." shows for `LADDER_BANNER_MS` while the full passage arms behind it at the rung
+  the run left. Back and "Keep looping" (a tap on that message) stay available. A loop opened from Results or Songs
   keeps the card.
 - **Not a review.** An attempt with `spot` set is never a cold check (`LearnerModel.record` skips it), does not count
   for hint fading, and is left out of the run-number, recent-runs, clean-tempo and clean-wait-run queries of the attempt
@@ -104,17 +104,17 @@ The tempo ladder climbs on the practice screen itself, so the learner's hands st
 After a saved full run (practice or perform, outside a spot loop) the ViewModel counts the clean runs in a row on the
 rung and mode and asks `LadderClimb.after` with the run's band, that count (this run included) and, for a practice
 run with slips, its worst bars (`WeakSpot.of`, the helper Results use):
-- **Clean, fewer than `LADDER_CLEAN_RUNS` in a row:** a banner "Clean · 1 of 3" and the same rung arms again.
-- **Clean, enough in a row:** a banner "3 clean! Next: 70 % · 63 BPM" and the next faster rung arms; the count starts
+- **Clean, fewer than `LADDER_CLEAN_RUNS` in a row:** the goal strip says "Clean! 1 of 3 clean passes at 60%. Once more." and the same rung arms again.
+- **Clean, enough in a row:** the strip says "Clean at 60%. Next: 70%." and the next faster rung arms; the count starts
   again. At 100 % the ladder is done and Results open ("Ladder done": the practice screen tells Results, so a first clean run at 100 % does not say it).
-- **Not clean, a practice run with bars to loop:** a banner "Slips in bars 5–6. Let's loop them at 60 %." and, after
+- **Not clean, a practice run with bars to loop:** the strip says "Slips in bars 5–6. Loop them at 60%: 0 of 2 clean passes, then the whole piece at 70%." and, after
   `LADDER_BANNER_MS`, the spot loop on those bars one rung slower starts in place (at Wait it stays at Wait). Once
   the loop is clean it plays the whole piece again at the rung it left (see "Auto loop").
 - **Anything else** (a perform run with slips, a practice run with no bars to loop): Results open.
 
-Every run is saved as usual, so Songs and history see the climb. The banner shows for `LADDER_BANNER_MS` over the
-staff, then the next run arms (a timed rung waits its usual auto-start delay, a Wait rung is ready for the first key
-at once). A key pressed during the banner shortens the wait before the next run and, on a Wait rung, counts as the first note; the strip's message stays until the first written onset or accepted note. The count of
+Every run is saved as usual, so Songs and history see the climb. The change message shows in full in the goal strip
+under the header (never over the staff); after `LADDER_BANNER_MS` the next run arms (a timed rung waits its usual auto-start delay, a Wait rung is ready for the first key
+at once). A key pressed during that wait shortens the wait before the next run and, on a Wait rung, counts as the first note; the strip's message stays until the first written onset or accepted note. The count of
 clean runs resets on a run with slips, a rung or mode change and on leaving.
 
 Sight-reading, placement pieces, a lesson's unaided Use run and play-along keep their own run flow. In Today's

@@ -16,11 +16,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +38,7 @@ import pianoanchor.feature.practice.resources.practice_goal_again_wait
 import pianoanchor.feature.practice.resources.practice_goal_chip_ahead
 import pianoanchor.feature.practice.resources.practice_goal_chip_current
 import pianoanchor.feature.practice.resources.practice_goal_chip_done
+import pianoanchor.feature.practice.resources.practice_goal_chip_done_label
 import pianoanchor.feature.practice.resources.practice_goal_clean_bar
 import pianoanchor.feature.practice.resources.practice_goal_clean_bars
 import pianoanchor.feature.practice.resources.practice_goal_end
@@ -45,6 +48,7 @@ import pianoanchor.feature.practice.resources.practice_goal_loop_wait_bar
 import pianoanchor.feature.practice.resources.practice_goal_loop_wait_bars
 import pianoanchor.feature.practice.resources.practice_goal_notes
 import pianoanchor.feature.practice.resources.practice_goal_path
+import pianoanchor.feature.practice.resources.practice_goal_path_separator
 import pianoanchor.feature.practice.resources.practice_goal_percent_words
 import pianoanchor.feature.practice.resources.practice_goal_slips_bar
 import pianoanchor.feature.practice.resources.practice_goal_slips_bars
@@ -92,7 +96,7 @@ internal fun GoalStripBar(
                     .semantics { if (!strip.compact || messageOverride != null) liveRegion = LiveRegionMode.Polite }
                     .let {
                         if (tappable) {
-                            it.clickable(
+                            it.minimumInteractiveComponentSize().clickable(
                                 role = Role.Button,
                                 onClickLabel = keepLooping,
                                 onClick = onKeepLooping,
@@ -149,7 +153,13 @@ private fun PathRow(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         path.forEachIndexed { index, chip ->
-            if (index > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (index > 0) {
+                Text(
+                    stringResource(Res.string.practice_goal_path_separator),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
             PathChipView(chip, onSelectRung)
         }
     }
@@ -168,9 +178,9 @@ private fun PathChipView(
         chip.rung.percent?.let { stringResource(Res.string.practice_goal_percent_words, it.toString()) } ?: label
     val state =
         when (chip.state) {
-            PathState.DONE -> stringResource(Res.string.practice_goal_chip_done, spoken)
-            PathState.CURRENT -> stringResource(Res.string.practice_goal_chip_current, spoken)
-            PathState.AHEAD -> stringResource(Res.string.practice_goal_chip_ahead, spoken)
+            PathState.DONE -> stringResource(Res.string.practice_goal_chip_done)
+            PathState.CURRENT -> stringResource(Res.string.practice_goal_chip_current)
+            PathState.AHEAD -> stringResource(Res.string.practice_goal_chip_ahead)
         }
     val shape = RoundedCornerShape(12.dp)
     val (background, content) =
@@ -182,7 +192,7 @@ private fun PathChipView(
     val base =
         Modifier
             .semantics {
-                contentDescription = state
+                contentDescription = spoken
                 stateDescription = state
             }.background(background, shape)
             .border(1.dp, colors.outlineVariant, shape)
@@ -198,7 +208,13 @@ private fun PathChipView(
         }
     Box(modifier.padding(horizontal = 8.dp, vertical = 3.dp), contentAlignment = Alignment.Center) {
         Text(
-            if (chip.state == PathState.DONE) "✓ $label" else label,
+            if (chip.state ==
+                PathState.DONE
+            ) {
+                stringResource(Res.string.practice_goal_chip_done_label, label)
+            } else {
+                label
+            },
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = content,

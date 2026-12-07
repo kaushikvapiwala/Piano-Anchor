@@ -16,6 +16,7 @@ import pianoanchor.core.model.RunMode
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
+import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.matcher.ClimbStep
@@ -71,10 +72,12 @@ class PracticeViewModelClimbTest {
         rung: TempoRung = TempoRung.WAIT,
         mode: RunMode = RunMode.PRACTICE,
         guidedStep: Boolean = false,
+        climbs: Boolean = !guidedStep,
+        spot: BarRange? = null,
     ): PracticeViewModel =
         PracticeViewModel(
             piano.device,
-            Passages.CDE,
+            spot?.let { Passages.CDE.slice(it) } ?: Passages.CDE,
             piano,
             piano,
             attempts,
@@ -88,8 +91,10 @@ class PracticeViewModelClimbTest {
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
             rung,
             mode,
-            climbs = !guidedStep,
+            climbs = climbs,
             guidedStep = guidedStep,
+            spot = spot,
+            pieceId = Passages.CDE.id,
             analysisDispatcher = dispatcher,
         ) {
             "attempt-${++ids}"
@@ -138,6 +143,15 @@ class PracticeViewModelClimbTest {
     /** The lead and the count-in: two bars of 4/4 below 60 pulses a minute (a beat over a second), else one. */
     private fun countInMs(beatMs: Long) =
         Tunables.TEMPO_COUNT_IN_LEAD_MS + (if (beatMs > 1_000) COUNT_IN_BEATS else 4) * beatMs
+
+    @Test
+    fun `a spot loop shows the strip even where the run does not climb`() =
+        runClimbs {
+            val vm = practice(climbs = false, spot = BarRange(1, 1))
+
+            assertTrue(vm.state.value.stripEligible)
+            assertFalse(practice(climbs = false).state.value.stripEligible)
+        }
 
     @Test
     fun `clean guided Wait prepares first timed rung and explicit start is idempotent`() =

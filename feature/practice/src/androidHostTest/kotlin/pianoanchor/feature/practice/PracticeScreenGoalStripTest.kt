@@ -94,9 +94,10 @@ class PracticeScreenGoalStripTest {
         runComposeUiTest {
             show(stripped.copy(climbedFrom = setOf(TempoRung.WAIT)))
 
-            onNodeWithContentDescription("Notes, done").assertExists()
-            onNodeWithContentDescription("60 percent, current").assertExists()
-            onNodeWithContentDescription("70 percent").assertExists()
+            onNodeWithContentDescription("Notes").assert(stateIs("done"))
+            onNodeWithContentDescription("60 percent").assert(stateIs("current"))
+            onNodeWithContentDescription("70 percent").assert(stateIs("not yet"))
+            onAllNodesWithText("›").assertCountEquals(0) // separators are not spoken
         }
 
     @Test
@@ -105,9 +106,13 @@ class PracticeScreenGoalStripTest {
             var picked: TempoRung? = null
             show(stripped, onSelectRung = { picked = it })
 
+            onAllNodesWithText("70%").assertCountEquals(1)
             onNodeWithContentDescription("70 percent").performClick()
             assertEquals(TempoRung.P70, picked)
         }
+
+    private fun stateIs(description: String) =
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description)
 
     @Test
     fun stripChipsAreDisplayOnlyInALessonTry() =
