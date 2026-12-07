@@ -119,9 +119,14 @@ stopped by `onStop`, through one helper that Today, the session, Songs, Pianos a
   "Can't reach <name>. Is it switched on? If it was paired with another phone or reset, remove it in Bluetooth settings, then turn the
   piano off and on." with a button to Android's Bluetooth settings, and Today's chip reads "Can't reach <name>". The
   attempts go on.
-- **Background.** When the app goes to the background (`onStop`) the helper stops and disconnects every Bluetooth
-  piano it tried and every Bluetooth piano that is listed (Pianos and the onboarding connect through the same port),
-  so the phone, its settings and other apps can reach the piano. USB pianos are untouched. A practice run in progress
+- **Background.** When the app goes to the background (`onStop`) it waits `BACKGROUND_RELEASE_GRACE_MS` (30 s); coming
+  back sooner changes nothing (a glance at Recents or the notification shade keeps the piano). Only after the grace
+  period the helper stops and disconnects every Bluetooth piano it tried and every Bluetooth piano that is listed
+  (Pianos and the onboarding connect through the same port), so the phone, its settings and other apps can reach the
+  piano. While a system screen the app opened itself is showing (the Bluetooth permission dialogs, the file pickers
+  for Export fixture and Save Kit, Google's sign-in consent) no timer runs; it starts when the last one returns and
+  the app is still away (coming back to the app ends that hold, even if a screen never returned). Jumps to Android
+  settings do not count. USB pianos are untouched. A practice run in progress
   is a drop like any other (see "Resume after a drop"). Coming back starts the loop again. Forget stops the loop first, so it
   does not take the piano back as soon as it is let go.
 
