@@ -90,18 +90,23 @@ public sealed interface SceneAction {
     ) : SceneAction
 }
 
+/** A card that shows a still picture instead of a looping scene. */
+public enum class CardStill { HAND_SHAPE, }
+
 /**
  * A concept card's looping animation: the [stage], the [cues] in a loop of [CARD_SCENE_LOOP_MS] and the [description]
  * TalkBack reads. Throws [IllegalArgumentException] for a cue outside the loop, a note off the keyboard, a finger
  * outside 1-5, a long or overlapping caption, a blank or long description, or a staff or hand action on a stage
- * without that staff or hand.
+ * without that staff or hand. A scene with a [still] shows that picture instead of looping, so it has no cues.
  */
 public data class CardScene(
     val stage: SceneStage,
     val cues: List<SceneCue>,
     val description: String,
+    val still: CardStill? = null,
 ) {
     init {
+        require(still == null || cues.isEmpty()) { "a still card scene has no cues" }
         require(description.isNotBlank()) { "a card scene needs a description" }
         require(description.length <= CARD_SCENE_DESCRIPTION_MAX_CHARS) {
             "the description is longer than $CARD_SCENE_DESCRIPTION_MAX_CHARS characters"

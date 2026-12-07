@@ -1,7 +1,10 @@
 package pianoanchor.feature.lesson
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
@@ -31,12 +34,17 @@ class CardAnimationScreenshotTest {
     private fun capture(
         name: String,
         scene: CardScene,
+        fontScale: Float = 1f,
     ) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureRoboImage("screenshots/CardScene_${name}_$theme.png") {
                 PianoAnchorTheme(darkTheme = dark) {
-                    CardFrame(scene, { CARD_SCENE_MIDPOINT_MS }, Modifier.padding(8.dp))
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                        // Reduced motion holds the midpoint frame, and shows a still as it is.
+                        CardAnimation(scene, Modifier.padding(8.dp), reduceMotion = true)
+                    }
                 }
             }
         }
@@ -46,6 +54,10 @@ class CardAnimationScreenshotTest {
 
     @Test
     fun handShape() = skill(Skills.HAND_SHAPE.id)
+
+    @Test
+    fun handShapeAtLargeFont() =
+        capture("hand-shape_large_font", checkNotNull(Curriculum.scene(Skills.HAND_SHAPE.id)), fontScale = 2f)
 
     @Test
     fun middleC() = skill(Skills.MIDDLE_C.id)
@@ -142,13 +154,13 @@ class CardAnimationScreenshotTest {
 
     @Test
     fun leftHandMirrorsTheRight() {
-        val right = checkNotNull(Curriculum.scene(Skills.HAND_SHAPE.id))
         val cues =
-            right.cues.map {
-                val pose = it.action as? SceneAction.HandPose
-                if (pose == null) it else it.copy(action = pose.copy(overNote = 67))
-            }
-        capture("test_left_hand", right.copy(stage = right.stage.copy(hand = SceneHand.LEFT), cues = cues))
+            listOf(
+                SceneCue(0, 750, SceneAction.HandPose(curved = false, overNote = 67)),
+                SceneCue(600, 3400, SceneAction.HandPose(curved = true, overNote = 67)),
+                SceneCue(800, 3000, SceneAction.Caption("Curved, like a ball")),
+            ) + (1..5).map { SceneCue(850 + (it - 1) * 500, 500, SceneAction.ShowFinger(it)) }
+        capture("test_left_hand", CardScene(SceneStage(60..67, hand = SceneHand.LEFT), cues, "A test scene."))
     }
 
     @Test

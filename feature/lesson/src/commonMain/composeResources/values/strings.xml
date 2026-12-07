@@ -90,4 +90,8 @@
     <string name="lesson_recap_chord_change">You changed chords on the beat. Another day, a new progression checks it.</string>
     <string name="lesson_see_chord_change">Get ready… change!</string>
     <string name="lesson_try_chord_change">Practise the change out of time, then land each chord on the beat.</string>
+    <string name="card_hand_curve">Let fingers curve naturally</string>
+    <string name="card_hand_tips">Rest lightly on your fingertips</string>
+    <string name="card_hand_thumb">Side of thumb on C</string>
+    <string name="card_hand_wrist">Wrist in line with forearm</string>
 </resources>
