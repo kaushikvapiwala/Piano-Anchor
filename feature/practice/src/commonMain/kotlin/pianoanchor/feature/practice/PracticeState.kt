@@ -93,6 +93,7 @@ public data class PracticeState(
     val liveMarks: Map<ScoreNoteRef, LiveMark> = emptyMap(),
     val hintLevel: HintLevel = HintLevel.FULL,
     val hintVisible: Boolean = true,
+    val hintNameShown: Boolean = false,
     val mode: RunMode = RunMode.PRACTICE,
     val memoryOpen: Boolean = false,
     val memoryStuck: Boolean = false,
@@ -137,9 +138,17 @@ public data class PracticeState(
     /** Whether to hide the score and its cues until the learner recalls a note. */
     val memory: Boolean get() = mode == RunMode.MEMORY
 
-    /** Whether the learner can choose the key band for the current step. */
+    /**
+     * Whether the Hint button shows: a manual hint is allowed (not in Perform or Memory, sight-reading, unaided or tap
+     * runs) and tapping it adds a cue to a waiting step that is being played: not during the lead-in, not once the
+     * key glows by itself (Unit 0) or the band and the note name already show. Faded to Off, it shows.
+     */
     val showsHintButton: Boolean
-        get() = (mode == RunMode.PRACTICE || check) && !sightReading && !unaided && tap == null
+        get() {
+            val allowed = (mode == RunMode.PRACTICE || check) && !sightReading && !unaided && tap == null
+            val cueMissing = !(glowsNextKey && underway) && !(hintVisible && hintNameShown)
+            return allowed && underway && waitingNotes.isNotEmpty() && cueMissing
+        }
 
     /** Whether a mode is selectable for this take. */
     internal fun allows(mode: RunMode): Boolean =

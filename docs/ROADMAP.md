@@ -41,23 +41,21 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 
-1. **Keep the piano through brief trips away** (spec #525): 30 s grace and app-owned pickers hold the Bluetooth piano.
-2. **Reconnect in place, practice** (spec #539) [#525]: engine `awaitSamePiano`, shared dialog, Wait keeps its place.
-3. **Reconnect in place, lesson Try and quiz** (spec #540) [#539]: same dialog and timings.
-4. **Key strip follows the waiting keys** (spec #541): no off-screen targets.
-5. **Note lane with count-in** (spec #527) [#541]: pre-staff practice shows what and when to play.
-6. **Goal strip** (spec #528) [#527]: path and plain-words reasons for Wait, tempo and repair changes.
-7. **Hint bulb only when useful** (spec #542): hidden when it adds nothing.
-8. **Stop sheet** (spec #529): "Stopped. What next?" replaces End run.
-9. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
-10. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
-11. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
-12. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
-13. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
-14. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
-15. **First full take on Progress** (spec #536): milestone card before a comparison exists.
-16. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
-17. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
+1. **Reconnect in place, practice** (spec #539) [#525]: engine `awaitSamePiano`, shared dialog, Wait keeps its place.
+2. **Reconnect in place, lesson Try and quiz** (spec #540) [#539]: same dialog and timings.
+3. **Note lane with count-in** (spec #527) [#541]: pre-staff practice shows what and when to play.
+4. **Goal strip** (spec #528) [#527]: path and plain-words reasons for Wait, tempo and repair changes.
+5. **Hint bulb only when useful** (spec #542): hidden when it adds nothing.
+6. **Stop sheet** (spec #529): "Stopped. What next?" replaces End run.
+7. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
+8. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
+9. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
+10. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
+11. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
+12. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
+13. **First full take on Progress** (spec #536): milestone card before a comparison exists.
+14. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
+15. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
 
 ## Follow-ups from merged work
 

@@ -48,6 +48,12 @@ internal class PracticeHints(
         state.update { it.copy(hintVisible = true) }
     }
 
+    /** The Hint button: the key band and the next note's name, for the waiting step only. */
+    fun showWithName() {
+        show()
+        state.update { if (it.hintVisible) it.copy(hintNameShown = true) else it }
+    }
+
     /**
      * Works out the run's hint level and delay from the passage's stored attempts ([HintHistory]: a store that can't
      * be read gives the defaults for this start only).
@@ -76,7 +82,7 @@ internal class PracticeHints(
      */
     fun startStep(answered: Boolean = false) {
         timer?.cancel()
-        state.update { it.copy(hintVisible = runLevel == HintLevel.FULL) }
+        state.update { it.copy(hintVisible = runLevel == HintLevel.FULL, hintNameShown = false) }
         if (runLevel != HintLevel.DELAYED || answered) return
         timer =
             scope.launch {
