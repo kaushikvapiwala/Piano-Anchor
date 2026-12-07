@@ -45,7 +45,7 @@ import pianoanchor.feature.monitor.resources.monitor_instrument_model
 import pianoanchor.feature.monitor.resources.monitor_practice
 import pianoanchor.feature.monitor.resources.monitor_select_device
 import pianoanchor.feature.monitor.resources.monitor_status_connected
-import pianoanchor.feature.practice.resources.practice_climb_again
+import pianoanchor.feature.practice.resources.practice_goal_again_wait
 import pianoanchor.feature.practice.resources.practice_last_key_correct
 import pianoanchor.ui.shell.resources.nav_pianos
 import java.util.concurrent.CountDownLatch
@@ -200,10 +200,14 @@ class WalkingSkeletonEndToEndTest {
 
     private fun correct(note: MidiNote) = text(PracticeRes.string.practice_last_key_correct, note.name)
 
-    /** Waits for the "Clean · n of 3" banner a clean run leaves, which is shown over the staff. */
+    /** Waits for the goal strip message "Every note right! n of 3" a clean run leaves. */
     private fun assertCleanRun(cleanInARow: Int) {
         val banner =
-            text(PracticeRes.string.practice_climb_again, cleanInARow.toString(), Tunables.LADDER_CLEAN_RUNS.toString())
+            text(
+                PracticeRes.string.practice_goal_again_wait,
+                cleanInARow.toString(),
+                Tunables.LADDER_CLEAN_RUNS.toString(),
+            )
         awaitText(banner)
         compose.onNodeWithText(banner).assertIsDisplayed()
     }
