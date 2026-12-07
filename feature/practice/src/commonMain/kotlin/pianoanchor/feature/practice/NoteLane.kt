@@ -251,7 +251,14 @@ private fun DrawScope.drawLane(
             .filter { inView(it.x, it.width, visible) }
             .forEach { drawBlock(scene, it, top, it.step == firstOpen) }
         scene.texts.loop?.let {
-            val y = top - LOOP_BRACKET_GAP_DP.dp.toPx()
+            // Above the tallest finger stack, so the bracket line never crosses the numbers, but never so high
+            // that the lane's clip cuts off the bracket or its label (a short lane with a tall chord stack).
+            val stack = scene.fingers.values.maxOfOrNull { it.size } ?: 0
+            val y =
+                maxOf(
+                    top - LOOP_BRACKET_GAP_DP.dp.toPx() - fingerStackHeight(stack, scene.measurer),
+                    LOOP_LABEL_RISE_DP.dp.toPx(),
+                )
             val end = layout.finalBarX.dp.toPx()
             drawLine(scheme.primary, Offset(0f, y), Offset(end, y), strokeWidth = LANE_LINE_WIDTH.toPx())
             drawText(
