@@ -88,19 +88,8 @@ class PracticeStateTest {
     @Test
     fun `Full shows the fingers of every step still to play`() {
         assertEquals(mapOf(0 to listOf(3), 1 to listOf(3), 2 to listOf(3)), fingered.laneFingers)
-        val played =
-            fingered.copy(
-                steps =
-                    fingered.steps.mapIndexed { i, v ->
-                        if (i ==
-                            0
-                        ) {
-                            v.copy(status = StepStatus.DONE)
-                        } else {
-                            v
-                        }
-                    },
-            )
+        val firstDone = fingered.steps.mapIndexed { i, v -> if (i == 0) v.copy(status = StepStatus.DONE) else v }
+        val played = fingered.copy(steps = firstDone)
         assertEquals(setOf(1, 2), played.copy(currentStep = 1).laneFingers.keys)
     }
 

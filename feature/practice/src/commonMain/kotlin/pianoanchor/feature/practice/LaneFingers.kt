@@ -11,19 +11,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private const val FINGER_SP = 13
+
+/** The numbers grow with the font scale only up to 18 sp at scale 1, so they keep clear of the block letters. */
+private const val FINGER_MAX_DP = 18
 private const val FINGER_GAP_DP = 2
 private const val FINGER_INSET_DP = 8
 
-/** The [fingers] of a lane block stacked low to high above its [origin] (its top left), in [color]. */
+/** The [fingers] of a lane block stacked low to high above its [origin] (its top left), in [color], at most 18 sp. */
 internal fun DrawScope.drawFingers(
     fingers: List<Int>,
     origin: Offset,
     color: Color,
     measurer: TextMeasurer,
 ) {
+    val style = TextStyle(color, minOf(FINGER_SP.sp.toPx(), FINGER_MAX_DP.dp.toPx()).toSp(), FontWeight.Medium)
     var bottom = origin.y - FINGER_GAP_DP.dp.toPx()
     fingers.forEach { finger ->
-        val text = measurer.measure(finger.toString(), TextStyle(color, FINGER_SP.sp, FontWeight.Medium))
+        val text = measurer.measure(finger.toString(), style)
         bottom -= text.size.height
         drawText(text, topLeft = Offset(origin.x + FINGER_INSET_DP.dp.toPx(), bottom))
     }
