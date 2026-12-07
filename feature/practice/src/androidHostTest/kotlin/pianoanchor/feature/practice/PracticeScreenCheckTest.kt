@@ -26,7 +26,12 @@ class PracticeScreenCheckTest {
                         PracticeState
                             .start(
                                 Passages.CDE,
-                            ).copy(rung = TempoRung.P70, mode = RunMode.PERFORM, check = true),
+                            ).copy(
+                                rung = TempoRung.P70,
+                                mode = RunMode.PERFORM,
+                                check = true,
+                                phase = RunPhase.PLAYING,
+                            ),
                         {},
                         {},
                         {},
