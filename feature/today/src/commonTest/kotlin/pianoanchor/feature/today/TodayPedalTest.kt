@@ -52,6 +52,28 @@ class TodayPedalTest : TodayViewModelFixture() {
         }
 
     @Test
+    fun `a same-id metadata change does not restart the reader`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            val starts = collectStarts(vm)
+            val opens = piano.opens
+
+            piano.rename("Renamed piano")
+            runCurrent()
+            tapPedal()
+
+            assertEquals(
+                "Renamed piano",
+                vm.state.value.piano
+                    ?.device
+                    ?.name,
+            )
+            assertEquals(opens, piano.opens)
+            assertEquals(listOf(Unit), starts)
+            vm.releasePiano()
+        }
+
+    @Test
     fun `the hint waits until the piano is open`() =
         runTest(dispatcher) {
             piano.openDelayMs = OPEN_MS

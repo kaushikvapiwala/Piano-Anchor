@@ -230,7 +230,8 @@ public class TodayViewModel(
         mutableState
             // The piano is read only while the pedal control is on, so turning it off leaves the input closed.
             .map { current -> current.piano?.device?.takeIf { current.pedalControl } }
-            .distinctUntilChanged()
+            // Same piano, new metadata (a renamed device): keep reading, a restart would drop a tap.
+            .distinctUntilChanged { old, new -> old?.id == new?.id }
             .collectLatest { device ->
                 if (device != null) {
                     val detector = PedalTapDetector()

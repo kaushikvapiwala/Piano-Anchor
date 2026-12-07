@@ -263,6 +263,25 @@ class SessionFlowViewModelTest : SessionFlowFixture() {
         }
 
     @Test
+    fun `the between card hint waits until the piano is open`() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = flow()
+            started(vm)
+
+            vm.stepFinished()
+            runCurrent()
+            assertEquals(false, vm.state.value.pedalHint)
+
+            advanceTimeBy(OPEN_MS + 1)
+            runCurrent()
+
+            assertTrue(vm.state.value.pedalHint)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
     fun `the piano is not read with the pedal control off`() =
         runTest(dispatcher) {
             settings.update { it.copy(pedalControlOn = false) }
@@ -676,3 +695,5 @@ class SessionFlowViewModelTest : SessionFlowFixture() {
             runCurrent()
         }
 }
+
+private const val OPEN_MS = 50L

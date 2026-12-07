@@ -220,7 +220,7 @@ class FakePiano(
      * each getting a `LinkResumed` stamped now (as a real adapter does for a Bluetooth drop it rides out).
      */
     fun dropLink() {
-        if (device !in devices.value) return
+        if (!isListed()) return
         parser.reset()
         val resumed = LinkResumed(clock.nowNanos())
         collectors.filter { it.deviceId == device.id }.forEach {
@@ -237,7 +237,7 @@ class FakePiano(
         bytes: ByteArray,
         stampNanos: Long = clock.nowNanos(),
     ) {
-        if (device !in devices.value) return
+        if (!isListed()) return
         parser.feed(bytes, stampNanos).forEach { event ->
             collectors.filter { it.deviceId == device.id }.forEach { it.channel.trySend(event) }
         }
@@ -261,16 +261,26 @@ class FakePiano(
     /** Removes the wired device from both device lists and completes its open `events` flows. */
     fun unplug() = unlist(device)
 
+    /**
+     * Lists the wired device under [name], same id, as Android does when only its metadata changes: open `events`
+     * flows carry on and messages still arrive.
+     */
+    fun rename(name: String) = devices.update { all -> all.filterNot { it.id == device.id } + device.copy(name = name) }
+
     /** Lists the wired device again (starts plugged in). Parser state is reset. */
     fun plugIn() {
         parser.reset()
         list(device)
     }
 
-    private fun list(listed: MidiDevice) = devices.update { all -> if (listed in all) all else all + listed }
+    private fun list(listed: MidiDevice) =
+        devices.update { all -> if (all.any { it.id == listed.id }) all else all + listed }
+
+    /** The wired device is listed, under its own name or a [rename]d one. */
+    private fun isListed() = devices.value.any { it.id == device.id }
 
     private fun unlist(gone: MidiDevice) {
-        devices.update { all -> all - gone }
+        devices.update { all -> all.filterNot { it.id == gone.id } }
         collectors.filter { it.deviceId == gone.id }.forEach { it.channel.close() }
     }
 
