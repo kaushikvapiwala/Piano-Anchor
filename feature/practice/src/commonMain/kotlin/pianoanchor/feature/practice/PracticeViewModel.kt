@@ -247,7 +247,7 @@ public class PracticeViewModel(
                     unaided = unaided && spot == null && initialRung == TempoRung.WAIT,
                     backingOn = playsAlong,
                     check = check,
-                    stripEligible = climbs && !plain && !check && !playsAlong,
+                    stripEligible = (climbs || guidedStep || lessonTry) && !plain && !check && !playsAlong,
                     noteLabels = NoteLabels().takeIf { check },
                 ),
         )
@@ -819,6 +819,7 @@ public class PracticeViewModel(
 
             isGuidedWaitEligible() && attempt.band == Band.CLEAN -> {
                 val rung = if (lessonTry) TempoRung.P70 else checkNotNull(TempoRung.WAIT.above())
+                mutableState.update { it.copy(climbedFrom = it.climbedFrom + TempoRung.WAIT) }
                 prepareRun(rung, null)
             }
 

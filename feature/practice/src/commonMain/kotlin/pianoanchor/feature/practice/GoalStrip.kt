@@ -58,9 +58,12 @@ internal data class GoalStripView(
     val compact: Boolean,
 )
 
-/** The strip for [state], or null where it hides: checks, sight-reading, tap-only runs and Perform or Memory takes. */
+/**
+ * The strip for [state], or null where it hides: checks, sight-reading, tap-only runs, an unaided run (it never climbs)
+ * and Perform or Memory takes.
+ */
 internal fun goalStrip(state: PracticeState): GoalStripView? {
-    val shown = state.stripEligible && !state.check && !state.sightReading && state.tap == null
+    val shown = state.stripEligible && !state.check && !state.sightReading && !state.unaided && state.tap == null
     if (!shown || state.mode != RunMode.PRACTICE) return null
     val path =
         TempoRung.entries.map { rung ->

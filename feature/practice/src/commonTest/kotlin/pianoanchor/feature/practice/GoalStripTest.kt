@@ -2,12 +2,12 @@ package pianoanchor.feature.practice
 
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.RunMode
+import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -52,7 +52,7 @@ class GoalStripTest {
     fun `Again shows 1 of 3`() {
         val state = base.copy(climb = ClimbBanner(ClimbStep.Again(TempoRung.WAIT, 1), null))
 
-        assertEquals(GoalMessage.CleanAgain(TempoRung.WAIT, 1, 3), strip(state).message)
+        assertEquals(GoalMessage.CleanAgain(TempoRung.WAIT, 1, Tunables.LADDER_CLEAN_RUNS), strip(state).message)
     }
 
     @Test
@@ -62,8 +62,9 @@ class GoalStripTest {
         val first = base.copy(spotLoop = loop, climb = banner)
         val second = base.copy(spotLoop = loop.copy(cleanLoops = 1), climb = null)
 
-        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 0, 2, TempoRung.P60), strip(first).message)
-        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 1, 2, TempoRung.P60), strip(second).message)
+        val needed = Tunables.SPOT_LOOP_CLEAN_TARGET
+        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 0, needed, TempoRung.P60), strip(first).message)
+        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 1, needed, TempoRung.P60), strip(second).message)
         assertEquals(false, strip(first).compact)
         assertTrue(strip(second).compact)
     }
@@ -102,8 +103,9 @@ class GoalStripTest {
     }
 
     @Test
-    fun `hidden when the screen does not climb, in a tap run and in Perform or Memory`() {
+    fun `hidden when the screen does not climb, in a tap or unaided run and in Perform or Memory`() {
         assertNull(goalStrip(base.copy(stripEligible = false)))
+        assertNull(goalStrip(base.copy(unaided = true)))
         assertNull(goalStrip(base.copy(tap = TapPhase.Cue(hold = false))))
         assertNull(goalStrip(base.copy(mode = RunMode.PERFORM)))
         assertNull(goalStrip(base.copy(mode = RunMode.MEMORY)))
@@ -120,6 +122,5 @@ class GoalStripTest {
         assertEquals(PathState.CURRENT, states[TempoRung.P70])
         assertEquals(PathState.AHEAD, states[TempoRung.P85])
         assertEquals(PathState.AHEAD, states[TempoRung.P100])
-        assertNotNull(strip(state).path.firstOrNull())
     }
 }
