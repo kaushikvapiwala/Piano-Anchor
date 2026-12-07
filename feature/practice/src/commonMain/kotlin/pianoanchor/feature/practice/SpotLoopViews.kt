@@ -7,12 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.BarRange
-import pianoanchor.engine.Tunables
 import pianoanchor.feature.practice.resources.Res
 import pianoanchor.feature.practice.resources.practice_list_join
 import pianoanchor.feature.practice.resources.practice_spot_clean_bar
@@ -21,8 +19,6 @@ import pianoanchor.feature.practice.resources.practice_spot_keep_looping
 import pianoanchor.feature.practice.resources.practice_spot_play_it
 import pianoanchor.feature.practice.resources.practice_spot_result_clean
 import pianoanchor.feature.practice.resources.practice_spot_result_not_clean
-import pianoanchor.feature.practice.resources.practice_spot_subtitle_bar
-import pianoanchor.feature.practice.resources.practice_spot_subtitle_bars
 import pianoanchor.feature.practice.resources.practice_stuck_finish
 import pianoanchor.feature.practice.resources.practice_stuck_message
 import pianoanchor.feature.practice.resources.results_loop_bar
@@ -50,17 +46,6 @@ internal fun barsText(
 @Composable
 internal fun loopBarsLabel(bars: BarRange): String =
     barsText(bars, Res.string.results_loop_bar, Res.string.results_loop_bars)
-
-/** The practice subtitle of a spot loop: "Spot loop · bars 5–6 · clean 0 of 2". */
-@Composable
-internal fun spotSubtitle(loop: SpotLoopState): String =
-    barsText(
-        loop.bars,
-        Res.string.practice_spot_subtitle_bar,
-        Res.string.practice_spot_subtitle_bars,
-        loop.cleanLoops.toString(),
-        Tunables.SPOT_LOOP_CLEAN_TARGET.toString(),
-    )
 
 /** The short line after a loop: "Clean", or its slips ("2 wrong notes"); "Not clean" when only timing was off. */
 @Composable

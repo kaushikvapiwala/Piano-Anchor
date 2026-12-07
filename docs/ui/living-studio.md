@@ -187,11 +187,15 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   key, meter and bar lines. Correctly recalled notes appear on the staff, and wrong keys flash grey. On Wait, the
   "Back to Practice" prompt appears after a pause once the learner has played the first key. Songs uses a
   **Memorised** badge for a later-day clean recall.
-- **Climb banner** (`docs/algorithms/guidance.md`, "Ladder climb"): after a full run the next run arms by itself behind
-  a banner over the staff (a rounded card in the secondary-container colour, a polite live region): "Clean · 1 of 3",
-  "3 clean! Next: 70 % · 63 BPM" (TalkBack: "3 clean. Next: 70 percent, 63 BPM") or "Slips in bars 5–6. Let's loop them
-  at 60 %." before a spot loop. It stays `LADDER_BANNER_MS`; a key ends it early. The clean spot loop's banner "Bars 5–6
-  clean. The whole piece again." is tappable ("Keep looping"). A wrong or missed note never stops a run: wrong keys
+- **Goal strip** (`docs/algorithms/guidance.md`, "Ladder climb"; `GoalStrip.kt`): a fixed strip under the header (58 dp
+  full, 34 dp compact, surface-container colour, 1 dp divider) in runs that climb or loop. Left: the path chips "Notes ›
+  60% › 70% › 85% › 100%" (done = plum with a check, current = light plum; tappable, display-only in a lesson Try or
+  guided step; their states are spoken). The one sentence says the goal or why the mode changed: "Clean! 1 of 3 clean
+  passes at 60%. Once more.", "Clean at 60%. Next: 70%.", "Slips in bars 5–6. Loop them at 60%: 0 of 2 clean passes,
+  then the whole piece at 85%." The change message stays in full until the first written onset (timed), the first
+  accepted note (Wait) or Start / pedal (guided take), then the strip turns compact with the goal. A key during the
+  wait still shortens it (#343). The clean spot loop's message "Bars 5–6 clean. Now the whole piece at 70%." is
+  tappable ("Keep looping"). Repair lines of a guided take show in the same message slot. A wrong or missed note never stops a run: wrong keys
   flash grey, the run ends one beat after the last note and Results or the next run follow.
 - **Guided Wait-to-tempo handoff**: after a clean Wait take saves in Today's Practise step, the score and keys stay on
   screen and the first timed rung is selected. "Wait passed · Next: 60%" shows beside **Start count-in**. When pedal

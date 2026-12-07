@@ -126,8 +126,17 @@ public fun PracticeScreen(
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
             Column(Modifier.fillMaxSize()) {
-                TopBar(state, onBack, onSelectRung, onToggleClick, onHint, onSelectMode)
+                val strip = goalStrip(state)
+                TopBar(state, strip != null, onBack, onSelectRung, onToggleClick, onHint, onSelectMode)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                strip?.let {
+                    GoalStripBar(
+                        strip = it,
+                        onSelectRung = onSelectRung.takeUnless { state.rungsLocked },
+                        onKeepLooping = onKeepLooping,
+                        messageOverride = state.repair?.let { repair -> repairText(repair) },
+                    )
+                }
                 if (state.hasChords && !state.memory) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
                         BackingChip(state.backingOn, onToggleBacking)
@@ -144,7 +153,7 @@ public fun PracticeScreen(
                     onFinishForNow,
                     onOpenPianos,
                 )
-                StaffArea(state, onKeepLooping, reduceMotion, nowNanos)
+                StaffArea(state, reduceMotion, nowNanos)
                 PracticeStatusArea(
                     state = state,
                     onSelectMode = onSelectMode,
@@ -214,6 +223,7 @@ internal fun LinkResumedLine(modifier: Modifier = Modifier) {
 @Composable
 private fun TopBar(
     state: PracticeState,
+    hasStrip: Boolean,
     onBack: () -> Unit,
     onSelectRung: (TempoRung) -> Unit,
     onToggleClick: () -> Unit,
@@ -230,9 +240,7 @@ private fun TopBar(
         Column {
             Text(state.passage.title, fontFamily = displayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(
-                if (state.spotLoop != null) {
-                    spotSubtitle(state.spotLoop)
-                } else if (state.memory) {
+                if (state.memory) {
                     if (bpm == null) {
                         stringResource(Res.string.practice_mode_memory_wait)
                     } else {
@@ -251,7 +259,7 @@ private fun TopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        if (!state.lessonTry) TempoControls(state, onSelectRung, onSelectMode)
+        if (!state.lessonTry) TempoControls(state, hasStrip, onSelectRung, onSelectMode)
         if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(
@@ -269,15 +277,18 @@ private fun TopBar(
 @Composable
 private fun TempoControls(
     state: PracticeState,
+    hasStrip: Boolean,
     onSelectRung: (TempoRung) -> Unit,
     onSelectMode: (RunMode) -> Unit,
 ) {
     if (state.sightReading || state.check) return
-    TempoRung.entries.forEach { rung ->
-        val label =
-            rung.percent?.let { stringResource(Res.string.practice_tempo_percent, it.toString()) }
-                ?: stringResource(Res.string.practice_tempo_wait)
-        TempoChip(label, selected = rung == state.rung, done = rung in state.doneRungs) { onSelectRung(rung) }
+    if (!hasStrip) {
+        TempoRung.entries.forEach { rung ->
+            val label =
+                rung.percent?.let { stringResource(Res.string.practice_tempo_percent, it.toString()) }
+                    ?: stringResource(Res.string.practice_tempo_wait)
+            TempoChip(label, selected = rung == state.rung, done = rung in state.doneRungs) { onSelectRung(rung) }
+        }
     }
     if (state.spotLoop == null) ModeSwitch(state, onSelectMode)
 }

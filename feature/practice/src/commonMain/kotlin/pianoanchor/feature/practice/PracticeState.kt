@@ -44,8 +44,9 @@ import pianoanchor.engine.matcher.pulseOf
  * [spotLoop] is set while the screen loops a spot of the passage (`docs/algorithms/guidance.md`): [passage] is then
  * the slice.
  * A timed run never stops at a mistake: it ends one beat after the last note and the analyser grades the take.
- * [climb] is the banner over the staff after a full run (`docs/algorithms/guidance.md`, "Ladder climb"): "Clean · 1 of
- * 3", "3 clean! Next: 70 %" or the slips line before a spot loop; the next run arms behind it. [paused] is true
+ * [climb] is the goal strip's change message after a full run (`docs/algorithms/guidance.md`,
+ * "Ladder climb"): "Clean! 1 of 3 clean passes", "Clean at 60%. Next: 70%." or the slips line before a spot loop; the
+ * next run arms behind it. [paused] is true
  * after `Tunables.TEMPO_IDLE_TAKES_BEFORE_PAUSE` silent takes in a row: nothing arms until a key is played.
  * [finishedLadderDone] is set with [finishedAttemptId] when the top rung was clean enough times in a row.
  * [linkResumed] is true from the moment a timed run was restarted because the piano's link dropped and came back
@@ -126,6 +127,7 @@ public data class PracticeState(
     val check: Boolean = false,
     val lessonTry: Boolean = false,
     val stripEligible: Boolean = false,
+    val rungsLocked: Boolean = false,
     val climbedFrom: Set<TempoRung> = emptySet(),
 ) {
     init {
@@ -347,6 +349,7 @@ internal fun PracticeState.resetForRun(
         noteLabels = noteLabels,
         check = check,
         stripEligible = stripEligible,
+        rungsLocked = rungsLocked,
         climbedFrom = climbedFrom,
     )
 

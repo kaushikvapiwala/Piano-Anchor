@@ -153,8 +153,9 @@ import kotlin.time.Instant
  *
  * The tempo ladder climbs on this screen (`docs/algorithms/guidance.md`, "Ladder climb"): after a saved full practice
  * or perform run [LadderClimb] says what follows, and the run does not finish: a clean run arms the same rung again
- * ("Clean · 1 of 3") or, after `Tunables.LADDER_CLEAN_RUNS` in a row, the next rung ([PracticeState.climb] is the
- * banner, shown for `Tunables.LADDER_BANNER_MS`; a key ends it early). A practice run with slips banners the worst
+ * ("Clean! 1 of 3 clean passes") or, after `Tunables.LADDER_CLEAN_RUNS` in a row, the next rung
+ * ([PracticeState.climb] is the goal strip's change message; it stays until the next run's first judged or accepted
+ * note, or Start). A practice run with slips banners the worst
  * bars, then loops them in place one rung slower; once the loop is clean it banners and plays the whole piece again at
  * the rung it left, each behind a banner with the next run already armed. [PracticeState.finishedAttemptId] is set
  * only when Results should open: a perform run with slips,
@@ -247,7 +248,9 @@ public class PracticeViewModel(
                     unaided = unaided && spot == null && initialRung == TempoRung.WAIT,
                     backingOn = playsAlong,
                     check = check,
-                    stripEligible = (climbs || guidedStep || lessonTry) && !plain && !check && !playsAlong,
+                    stripEligible =
+                        (climbs || guidedStep || lessonTry || spot != null) && !plain && !check && !playsAlong,
+                    rungsLocked = guidedStep || lessonTry,
                     noteLabels = NoteLabels().takeIf { check },
                 ),
         )
@@ -526,7 +529,7 @@ public class PracticeViewModel(
     /** Starts the prepared guided take (pedal or the Start button); other states ignore this intent. */
     public fun startPreparedRun() {
         if (mutableState.value.phase == RunPhase.PREPARED && guidedRunStart.start()) {
-            mutableState.update { it.copy(phase = RunPhase.READY, repair = null) }
+            mutableState.update { it.copy(phase = RunPhase.READY, repair = null, climb = null) }
         }
     }
 
@@ -1183,10 +1186,8 @@ public class PracticeViewModel(
     private fun keyPressedInRun() {
         demo.cancel()
         idleTakes = 0
-        // The first key of the run also ends a climb banner (and a Wait run counts it as its first note).
-        if (!mutableState.value.played || mutableState.value.climb != null) {
-            mutableState.update { it.copy(played = true, climb = null) }
-        }
+        // A Wait run counts the first key as its first note. The strip's change message outlives it (`GoalStrip.kt`).
+        if (!mutableState.value.played) mutableState.update { it.copy(played = true) }
     }
 
     /**
@@ -1244,14 +1245,8 @@ public class PracticeViewModel(
                     }
                     end(ended) // a drop: after the completing note it grades the run, before it nothing is saved
                 }
-                if (mutableState.value.climb != null) {
-                    launch {
-                        delay(Tunables.LADDER_BANNER_MS)
-                        mutableState.update { it.copy(climb = null) }
-                    }
-                }
                 ended.await()
-                coroutineContext.cancelChildren() // the reader (closing the piano), a cap timer and the banner timer
+                coroutineContext.cancelChildren() // the reader (closing the piano) and a cap timer
             }
             memory.stopWaiting()
             if (!match.complete) return dropped()
@@ -1366,6 +1361,9 @@ public class PracticeViewModel(
             events += step.events
             val correct = step.events.none { it is WrongNote }
             memory.waitKey(ScoreNoteRef(stepBefore, event.note), correct, first, match.complete)
+            if (correct && mutableState.value.climb != null) {
+                mutableState.update { it.copy(climb = null) } // the strip's change message ends here
+            }
             mutableState.update { it.copy(steps = statuses(it.steps, match), currentStep = match.stepIndex) }
             val advanced = match.complete || match.stepIndex != stepBefore
             val needed = if (match.complete) emptySet() else passage.steps[match.stepIndex].pitches - match.pressed
@@ -1467,7 +1465,6 @@ public class PracticeViewModel(
                     ) {
                         withTimeoutOrNull(Tunables.LADDER_BANNER_MS) { bannerEnded.await() }
                     }
-                    mutableState.update { it.copy(climb = null) }
                     delay(Tunables.TEMPO_AUTO_START_DELAY_MS)
                     begin(scope)
                 }
@@ -1502,7 +1499,11 @@ public class PracticeViewModel(
 
                 else -> {
                     midi += event
-                    if (event is NoteOn) onNoteOn(event, judge)
+                    if (event is NoteOn) {
+                        // The first judged note (from the first written onset's window on) ends the change message.
+                        if (mutableState.value.climb != null) mutableState.update { it.copy(climb = null) }
+                        onNoteOn(event, judge)
+                    }
                     countPedal(event, judge)
                 }
             }

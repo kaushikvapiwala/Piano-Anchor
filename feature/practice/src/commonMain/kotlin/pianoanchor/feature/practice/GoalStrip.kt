@@ -35,13 +35,17 @@ internal sealed interface GoalMessage {
         val to: TempoRung,
     ) : GoalMessage
 
-    /** Slips in [bars]: loop them at [loopRung], [clean] of [needed] clean passes, then the whole at [fullRung]. */
+    /**
+     * Slips in [bars]: loop them at [loopRung], [clean] of [needed] clean passes, then the whole at [fullRung] (only
+     * when the loop is [auto]; a loop the learner opened with its bars ends on the "bars are clean" card instead).
+     */
     data class Fix(
         val bars: BarRange,
         val loopRung: TempoRung,
         val clean: Int,
         val needed: Int,
         val fullRung: TempoRung,
+        val auto: Boolean = true,
     ) : GoalMessage
 
     /** [bars] are clean: the whole piece plays again at [rung]. */
@@ -101,4 +105,5 @@ private fun changeMessage(
 private fun goalOfLoop(
     loop: SpotLoopState,
     loopRung: TempoRung,
-): GoalMessage = GoalMessage.Fix(loop.bars, loopRung, loop.cleanLoops, Tunables.SPOT_LOOP_CLEAN_TARGET, loop.fullRung)
+): GoalMessage =
+    GoalMessage.Fix(loop.bars, loopRung, loop.cleanLoops, Tunables.SPOT_LOOP_CLEAN_TARGET, loop.fullRung, loop.auto)

@@ -50,6 +50,7 @@ import pianoanchor.ui.shell.keyNameWithOctaveText
 internal fun PreparedRunStatus(
     rung: TempoRung,
     repair: RepairBanner?,
+    repairInStrip: Boolean,
     onStart: () -> Unit,
     pedalHint: Boolean,
     startKey: Int?,
@@ -62,10 +63,12 @@ internal fun PreparedRunStatus(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
-            Text(
-                if (repair == null) stringResource(Res.string.practice_wait_passed, tempo) else repairText(repair),
-                style = MaterialTheme.typography.labelLarge,
-            )
+            if (repair == null || !repairInStrip) {
+                Text(
+                    if (repair == null) stringResource(Res.string.practice_wait_passed, tempo) else repairText(repair),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             val hint =
                 when {
                     startKey != null && pedalHint -> {
@@ -100,7 +103,7 @@ internal fun PreparedRunStatus(
 
 /** The prepared status line of a guided repair take: "Slips in bars 5–6. Loop them at 60 %." and its kin. */
 @Composable
-private fun repairText(repair: RepairBanner): String {
+internal fun repairText(repair: RepairBanner): String {
     val percent = repair.percent.toString()
     return when (repair) {
         is RepairBanner.Slips -> {

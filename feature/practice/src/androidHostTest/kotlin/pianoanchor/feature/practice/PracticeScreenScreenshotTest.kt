@@ -345,11 +345,32 @@ class PracticeScreenScreenshotTest {
 
     @Test
     fun climbBannerAfterACleanRun() =
-        capture("climb_up", timed.copy(climb = ClimbBanner(ClimbStep.Up(TempoRung.P85), 68)))
+        capture("climb_up", timed.copy(stripEligible = true, climb = ClimbBanner(ClimbStep.Up(TempoRung.P85), 68)))
 
     @Test
     fun climbBannerAfterOneCleanRun() =
-        capture("climb_again", timed.copy(climb = ClimbBanner(ClimbStep.Again(TempoRung.P70, 1), 56)))
+        capture(
+            "climb_again",
+            timed.copy(stripEligible = true, climb = ClimbBanner(ClimbStep.Again(TempoRung.P70, 1), 56)),
+        )
+
+    @Test
+    fun goalStripCompact() =
+        capture("goal_strip_compact", timed.copy(stripEligible = true, climbedFrom = setOf(TempoRung.WAIT)))
+
+    @Test
+    fun goalStripFixInFull() {
+        val loop = SpotLoopState(BarRange(1, 2), TempoRung.P70, auto = true)
+        capture(
+            "goal_strip_fix",
+            timed.copy(
+                stripEligible = true,
+                rung = TempoRung.WAIT,
+                spotLoop = loop,
+                climb = ClimbBanner(ClimbStep.FixSpot(loop.bars, TempoRung.WAIT), null),
+            ),
+        )
+    }
 
     @Test
     fun countInShowsTheNumeralTwo() =

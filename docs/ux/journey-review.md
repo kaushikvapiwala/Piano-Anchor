@@ -87,7 +87,7 @@ anything.
 ## What a session feels like afterwards
 1. Open the app with the piano on: it connects with no tap. Today shows the path, and "you are here" holds today's
    session. A pedal tap starts it.
-2. A piece starts in Wait mode with the staff sliding note by note. After three clean runs a banner says "Next: tap the
+2. A piece starts in Wait mode with the staff sliding note by note. After three clean runs the goal strip says "Next: tap the
    rhythm". Tap it, then the notes arrive at the line at 60 %, then 70 %, 85 % and 100 %. Slips loop their bars and
    come back. No screen touch is needed.
 3. The next day, the session asks for the piece from memory. A clean run turns its node ★ on the path.

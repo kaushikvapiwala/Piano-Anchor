@@ -63,10 +63,23 @@ class GoalStripTest {
         val second = base.copy(spotLoop = loop.copy(cleanLoops = 1), climb = null)
 
         val needed = Tunables.SPOT_LOOP_CLEAN_TARGET
-        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 0, needed, TempoRung.P60), strip(first).message)
-        assertEquals(GoalMessage.Fix(bars, TempoRung.WAIT, 1, needed, TempoRung.P60), strip(second).message)
+        assertEquals(
+            GoalMessage.Fix(bars, TempoRung.WAIT, 0, needed, TempoRung.P60, auto = false),
+            strip(first).message,
+        )
+        assertEquals(
+            GoalMessage.Fix(bars, TempoRung.WAIT, 1, needed, TempoRung.P60, auto = false),
+            strip(second).message,
+        )
         assertEquals(false, strip(first).compact)
         assertTrue(strip(second).compact)
+    }
+
+    @Test
+    fun `an auto loop says the whole piece follows`() {
+        val state = base.copy(spotLoop = SpotLoopState(bars, TempoRung.P60, auto = true))
+
+        assertEquals(true, (strip(state).message as GoalMessage.Fix).auto)
     }
 
     @Test
