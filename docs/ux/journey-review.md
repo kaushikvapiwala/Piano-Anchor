@@ -54,6 +54,7 @@ count runs the opposite way to how musicians count, and nothing on screen shows 
 
 **Decision (#344).**
 - One scrolling staff for every rung, with a fixed play line at a quarter of the width and about 3 s visible ahead.
+- Unit 0 passages hide the staff and show a note lane instead: letter blocks on the same clock and play line, with the count-in on the line (#527). After Unit 0 the staff replaces it.
 - In Wait mode the staff slides to the waiting note.
 - The count-in counts up "1 2 3 4" (two bars below 60 BPM) and the first key glows.
 

@@ -4,6 +4,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 
 | Term | Meaning |
 |---|---|
+| Note lane | Where practice hides the staff (Unit 0), the passage as letter blocks that move to the plum play line on the staff's own clock, with the count-in drawn on that line (`NoteLane`, `CountInView`). |
 | Known piano | A Bluetooth piano the phone already knows without a scan: bonded to the phone with the BLE MIDI service in its cached services, or connected by this app before (`MidiDiscoveryPort.known()`). Pianos lists them under "Paired with this phone", and auto-connect tries them. |
 | Other paired device | A bonded Bluetooth LE or dual-mode device with an empty or unknown service cache, offered for an explicit "Try as piano" (`MidiDiscoveryPort.otherPaired()`); never auto-connected, validated by `connect`. |
 | Ready | The selected piano is listed by `MidiInputPort.inputDevices` (`AutoConnectState.Ready`); Today's chip, session flow and pedal starts read only this device, never another listed input. |

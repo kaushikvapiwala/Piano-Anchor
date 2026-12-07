@@ -686,7 +686,7 @@ class PracticeScreenTest {
             val state = mutableStateOf(unit0)
             setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
 
-            onNodeWithContentDescription("Waiting for C4.")
+            onNodeWithContentDescription("Next: C, D, E")
                 .assertExists()
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             state.value = unit0.copy(steps = unit0.steps.map { it.copy(status = StepStatus.DONE) })
@@ -694,7 +694,7 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun noStaffLeadInShowsOneDotPerPulse() =
+    fun noStaffLeadInShowsTheLaneWithTheCount() =
         runComposeUiTest {
             val state =
                 PracticeState
@@ -709,8 +709,9 @@ class PracticeScreenTest {
                     )
             setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
 
-            repeat(4) { onNodeWithTag("lead-in-dot-$it").assertIsDisplayed() }
-            onNodeWithTag("lead-in-dot-4").assertDoesNotExist()
+            onNodeWithTag("note-lane").assertIsDisplayed()
+            onNodeWithTag("lead-in-dot-0").assertDoesNotExist()
+            onNodeWithText("Count-in · click 3 of 4 · play the first note on the line").assertIsDisplayed()
             onNodeWithText("2").assertDoesNotExist()
         }
 
