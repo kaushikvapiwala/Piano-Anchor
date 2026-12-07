@@ -50,7 +50,6 @@ import pianoanchor.feature.practice.resources.practice_beat
 import pianoanchor.feature.practice.resources.practice_count_in
 import pianoanchor.feature.practice.resources.practice_discard
 import pianoanchor.feature.practice.resources.practice_disconnected
-import pianoanchor.feature.practice.resources.practice_end_run
 import pianoanchor.feature.practice.resources.practice_link_resumed
 import pianoanchor.feature.practice.resources.practice_mode_memory
 import pianoanchor.feature.practice.resources.practice_mode_memory_wait
@@ -66,6 +65,7 @@ import pianoanchor.feature.practice.resources.practice_paused
 import pianoanchor.feature.practice.resources.practice_ready_timed
 import pianoanchor.feature.practice.resources.practice_retry
 import pianoanchor.feature.practice.resources.practice_save_failed
+import pianoanchor.feature.practice.resources.practice_stop
 import pianoanchor.feature.practice.resources.practice_stuck
 import pianoanchor.feature.practice.resources.practice_stuck_action
 import pianoanchor.feature.practice.resources.practice_tempo_done
@@ -80,7 +80,7 @@ import pianoanchor.ui.shell.rememberReduceMotion
  * The practice screen (Living Studio mock, `docs/ui/living-studio.md`): top bar with the tempo ladder, the Hint
  * button and the click switch, the staff with the passage and a cursor, in a timed run the count-in and pulse line,
  * and the live key strip.
- * Stateless: see [PracticeViewModel]. [onBack] leaves the run (the back button, "End run" and the disconnected card's
+ * Stateless: see [PracticeViewModel]. [onBack] leaves the run (the back button and the disconnected card's
  * "Back to pianos"); [onSelectRung] picks a rung of the tempo ladder (discarding the run); [onToggleClick] mutes or
  * unmutes the metronome; [onToggleBacking] turns the "Chords + click" chip (shown when the passage has a chord line) on
  * or off; [onHint] shows the key band on the waiting step (the
@@ -95,6 +95,8 @@ import pianoanchor.ui.shell.rememberReduceMotion
  * [preparedPedalHint] tells the learner
  * when a pedal tap can start it too. While the piano is away ([PracticeState.recovery]) a banner says
  * "Reconnecting to <piano>…", with [onOpenPianos] (null: none) once `Tunables.RESUME_HELP_AFTER_MS` has passed.
+ * [onStop] is the header's Stop: the ViewModel stops the take and [PracticeState.stopSheet] shows the "What next?"
+ * sheet with [onTryAgain], [onStopBack] and, when not null, [onStopSkip].
  * [onStartTap] and [onSkipTap] drive the listen-and-tap step (`PracticeState.tap`).
  */
 @Composable
@@ -120,6 +122,10 @@ public fun PracticeScreen(
     onStartTap: () -> Unit = {},
     onSkipTap: () -> Unit = {},
     onOpenPianos: (() -> Unit)? = null,
+    onTryAgain: () -> Unit = {},
+    onStop: () -> Unit = onBack,
+    onStopBack: () -> Unit = onBack,
+    onStopSkip: (() -> Unit)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
     nowNanos: (() -> Long)? = null,
 ) {
@@ -127,7 +133,7 @@ public fun PracticeScreen(
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
             Column(Modifier.fillMaxSize()) {
                 val strip = goalStrip(state)
-                TopBar(state, strip != null, onBack, onSelectRung, onToggleClick, onHint, onSelectMode)
+                TopBar(state, strip != null, onBack, onStop, onSelectRung, onToggleClick, onHint, onSelectMode)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 strip?.let {
                     GoalStripBar(
@@ -171,6 +177,7 @@ public fun PracticeScreen(
                 )
             }
         }
+        state.stopSheet?.let { StopSheetView(it, onTryAgain, onStopBack, onStopSkip) }
     }
 }
 
@@ -225,6 +232,7 @@ private fun TopBar(
     state: PracticeState,
     hasStrip: Boolean,
     onBack: () -> Unit,
+    onStop: () -> Unit,
     onSelectRung: (TempoRung) -> Unit,
     onToggleClick: () -> Unit,
     onHint: () -> Unit,
@@ -263,12 +271,12 @@ private fun TopBar(
         if (state.showsHintButton) HintButton(onHint)
         ClickButton(state.clickOn, onToggleClick)
         Button(
-            onClick = onBack,
+            onClick = onStop,
             modifier = Modifier.height(36.dp),
             shape = RoundedCornerShape(18.dp),
             contentPadding = ButtonDefaults.ContentPadding,
         ) {
-            Text(stringResource(Res.string.practice_end_run), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.practice_stop), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

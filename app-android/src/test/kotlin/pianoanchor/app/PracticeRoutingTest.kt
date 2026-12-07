@@ -9,6 +9,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.content.Skills
 import pianoanchor.engine.matcher.TempoRung
+import pianoanchor.feature.practice.StopExit
 import pianoanchor.feature.today.TodayTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,5 +77,17 @@ class PracticeRoutingTest {
         assertEquals(TempoRung.WAIT, steady.rung)
         assertEquals(RhythmPrep.NONE, steady.rhythmPrep)
         assertTrue(steady.guidedStep)
+    }
+
+    @Test
+    fun `the Stop sheet's way back follows where practice was opened from`() {
+        val songs = Destination.Practice(device, from = Destination.Songs)
+        val lesson = lessonPracticeDestination(device, "unit-1", Passages.CDE.id, RhythmPrep.NONE)
+
+        assertEquals(StopExit.LESSON, lesson.stopExit())
+        assertEquals(StopExit.TODAY, practice.sessionDestination().stopExit())
+        assertEquals(StopExit.SONGS, songs.stopExit())
+        assertEquals(StopExit.BACK, songs.copy(from = Destination.Today).stopExit())
+        assertEquals(null, songs.copy(placement = true).stopExit())
     }
 }

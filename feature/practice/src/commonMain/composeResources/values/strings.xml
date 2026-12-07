@@ -61,7 +61,15 @@
     <string name="practice_last_key_wrong_timed">%1$s · wrong note</string>
     <string name="practice_announce_late">Late, %1$s ms</string>
     <string name="practice_announce_early">Early, %1$s ms</string>
-    <string name="practice_end_run">End run</string>
+    <string name="practice_stop">Stop</string>
+    <string name="practice_stop_title">Stopped. What next?</string>
+    <string name="practice_stop_unsaved">This take isn't saved.</string>
+    <string name="practice_stop_try_again">Try again</string>
+    <string name="practice_stop_back_lesson">Back to lesson</string>
+    <string name="practice_stop_back_today">Back to Today</string>
+    <string name="practice_stop_back_songs">Back to Songs</string>
+    <string name="practice_stop_back">Back</string>
+    <string name="practice_stop_skip">Skip this step</string>
     <string name="practice_legend_correct">correct</string>
     <string name="practice_legend_waiting">waiting for you</string>
     <string name="practice_staff_waiting">%1$s, %2$s. Notes %3$s. Waiting for %4$s.</string>
