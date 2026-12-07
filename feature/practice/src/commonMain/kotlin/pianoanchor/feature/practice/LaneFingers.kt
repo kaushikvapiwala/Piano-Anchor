@@ -24,7 +24,7 @@ internal fun DrawScope.drawFingers(
     color: Color,
     measurer: TextMeasurer,
 ) {
-    val style = TextStyle(color, minOf(FINGER_SP.sp.toPx(), FINGER_MAX_DP.dp.toPx()).toSp(), FontWeight.Medium)
+    val style = fingerStyle(color)
     var bottom = origin.y - FINGER_GAP_DP.dp.toPx()
     fingers.forEach { finger ->
         val text = measurer.measure(finger.toString(), style)
@@ -32,3 +32,17 @@ internal fun DrawScope.drawFingers(
         drawText(text, topLeft = Offset(origin.x + FINGER_INSET_DP.dp.toPx(), bottom))
     }
 }
+
+/** How far a stack of [count] finger numbers reaches above its block, gap included, as [drawFingers] draws it. */
+internal fun DrawScope.fingerStackHeight(
+    count: Int,
+    measurer: TextMeasurer,
+): Float =
+    if (count == 0) {
+        0f
+    } else {
+        FINGER_GAP_DP.dp.toPx() + count * measurer.measure("0", fingerStyle(Color.Unspecified)).size.height
+    }
+
+private fun DrawScope.fingerStyle(color: Color) =
+    TextStyle(color, minOf(FINGER_SP.sp.toPx(), FINGER_MAX_DP.dp.toPx()).toSp(), FontWeight.Medium)

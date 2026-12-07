@@ -24,17 +24,20 @@ internal fun BoxScope.FingerBadge(
     letter: String?,
     flat: String?,
     width: Dp,
+    keyHeight: Dp,
 ) {
     val lettersHeight = letter?.let { keyLettersHeight(it, flat, width) } ?: 0.dp
-    // Key letters sit at the key's bottom; the badge goes above them. On a short black key with two letters
-    // (sharp over flat) there is room only for a smaller badge.
-    val crowded = black && lettersHeight > 0.dp
+    // Key letters sit at the key's bottom; the badge goes above them. Where the rest of the key is too short for a
+    // full badge (a black key with sharp over flat), it shrinks.
+    val lift = maxOf(if (black) BLACK_BADGE_BOTTOM else WHITE_BADGE_BOTTOM, lettersHeight + LETTER_BOTTOM * 2)
+    val crowded = lift + FINGER_BADGE > keyHeight
     val diameter = if (crowded) CROWDED_BADGE else FINGER_BADGE
-    val lift = if (lettersHeight > 0.dp) lettersHeight + LETTER_BOTTOM * 2 else 0.dp
     Box(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = maxOf(if (black) BLACK_BADGE_BOTTOM else WHITE_BADGE_BOTTOM, lift))
+            // At a large font even the small badge may not fit above the letters: it overlaps their top,
+            // inside the key.
+            .padding(bottom = minOf(lift, keyHeight - diameter))
             .size(diameter)
             .background(MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center,

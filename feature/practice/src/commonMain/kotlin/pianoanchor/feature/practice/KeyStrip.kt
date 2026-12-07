@@ -270,7 +270,7 @@ private fun Key(
                 .then(outline(glow, black, accent, colors, shape))
                 .semantics { contentDescription = name },
     ) {
-        KeyContent(note, state, target, target && !lit && !glow, fill, colors, width, black, letterAlpha)
+        KeyContent(note, state, target, target && !lit && !glow, fill, colors, width to height, black, letterAlpha)
     }
 }
 
@@ -283,10 +283,11 @@ private fun BoxScope.KeyContent(
     banded: Boolean,
     fill: Color,
     colors: PianoAnchorColors,
-    width: Dp,
+    size: Pair<Dp, Dp>,
     black: Boolean,
     letterAlpha: State<Float>,
 ) {
+    val (width, height) = size
     val letter = state.keyLetter(note, target)?.let { keyNameText(it) }
     val flat = if (letter != null && black) NoteNameRule.flatLabel(note.number)?.let { keyNameText(it) } else null
     // The Hint button names each waiting key on its own band (a chord's keys each get theirs); key letters win.
@@ -306,7 +307,7 @@ private fun BoxScope.KeyContent(
         )
         if (hintNamed) HintName(note, colors)
     }
-    state.visibleFingers[note]?.let { FingerBadge(it, black, letter, flat, width) }
+    state.visibleFingers[note]?.let { FingerBadge(it, black, letter, flat, width, height) }
     if (letter != null) {
         KeyLetters(
             letter,
