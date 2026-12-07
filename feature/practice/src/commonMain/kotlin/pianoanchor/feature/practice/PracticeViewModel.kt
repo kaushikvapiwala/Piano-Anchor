@@ -247,6 +247,7 @@ public class PracticeViewModel(
                     unaided = unaided && spot == null && initialRung == TempoRung.WAIT,
                     backingOn = playsAlong,
                     check = check,
+                    stripEligible = climbs && !plain && !check && !playsAlong,
                     noteLabels = NoteLabels().takeIf { check },
                 ),
         )
@@ -1057,6 +1058,7 @@ public class PracticeViewModel(
 
             is ClimbStep.Up -> {
                 cleanInARow = 0
+                mutableState.update { it.copy(climbedFrom = it.climbedFrom + rung) }
                 start(step.to, mode, ClimbBanner(step, step.to.shownBpm(passage)))
                 true
             }

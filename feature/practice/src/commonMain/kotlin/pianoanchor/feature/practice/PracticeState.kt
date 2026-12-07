@@ -66,6 +66,8 @@ import pianoanchor.engine.matcher.pulseOf
  * A Today guided step repairs its slips in place (`docs/algorithms/guidance.md`, "Guided repair"): [repair] is the
  * line shown while the next take is [RunPhase.PREPARED], and [stuck] the card offered after
  * `Tunables.GUIDED_REPAIR_TRIES` loop takes in a row without a clean one.
+ * The goal strip (`GoalStrip.kt`) shows on a screen that climbs or loops ([stripEligible]); [climbedFrom] are the rungs
+ * the climb left upward on this screen.
  * When the piano drops, [connection] is [PracticeConnection.RECOVERING] and [recovery] names the piano waited for: the
  * partial take is discarded and the screen prepares the same passage, mode and rung once that piano is Ready again.
  */
@@ -123,6 +125,8 @@ public data class PracticeState(
     val preparedStartKey: Int? = null,
     val check: Boolean = false,
     val lessonTry: Boolean = false,
+    val stripEligible: Boolean = false,
+    val climbedFrom: Set<TempoRung> = emptySet(),
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -342,6 +346,8 @@ internal fun PracticeState.resetForRun(
         climb = climb,
         noteLabels = noteLabels,
         check = check,
+        stripEligible = stripEligible,
+        climbedFrom = climbedFrom,
     )
 
 /** Where a timed run is. Wait mode stays [READY]. */
