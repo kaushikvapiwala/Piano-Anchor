@@ -414,13 +414,15 @@ class PracticeViewModelClimbTest {
         }
 
     @Test
-    fun `the wait banner goes by itself`() =
+    fun `the wait message stays through the timeout and a wrong key until the first accepted note`() =
         runClimbs {
             val vm = practice()
             waitRun()
-            advance(bannerMs - 100)
+            advance(bannerMs + 500)
             assertNotNull(vm.banner())
-            advance(200)
+            press(f4)
+            assertNotNull(vm.banner())
+            press(c4)
             assertNull(vm.banner())
         }
 
@@ -442,20 +444,21 @@ class PracticeViewModelClimbTest {
             assertNull(vm.state.value.finishedAttemptId)
             assertEquals(3, (1..ids).count { attempts.get("attempt-$it") != null })
 
+            // The arming delay is over and the count-in runs, yet the message stays until the first written onset.
             advance(bannerMs + autoStartMs)
-            assertNull(vm.banner())
+            assertNotNull(vm.banner())
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
         }
 
     @Test
-    fun `a key during a timed banner ends it early`() =
+    fun `a key during a timed banner shortens the wait and the message stays`() =
         runClimbs {
             val vm = practice()
             repeat(3) { waitRun() }
             advance(500)
             press(c4)
 
-            assertNull(vm.banner())
+            assertNotNull(vm.banner())
             advance(autoStartMs)
             assertEquals(RunPhase.COUNT_IN, vm.state.value.phase)
         }

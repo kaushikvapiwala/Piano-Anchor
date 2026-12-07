@@ -114,7 +114,7 @@ run with slips, its worst bars (`WeakSpot.of`, the helper Results use):
 
 Every run is saved as usual, so Songs and history see the climb. The banner shows for `LADDER_BANNER_MS` over the
 staff, then the next run arms (a timed rung waits its usual auto-start delay, a Wait rung is ready for the first key
-at once). A key pressed during the banner ends it early and, on a Wait rung, counts as the first note. The count of
+at once). A key pressed during the banner shortens the wait before the next run and, on a Wait rung, counts as the first note; the strip's message stays until the first written onset or accepted note. The count of
 clean runs resets on a run with slips, a rung or mode change and on leaving.
 
 Sight-reading, placement pieces, a lesson's unaided Use run and play-along keep their own run flow. In Today's

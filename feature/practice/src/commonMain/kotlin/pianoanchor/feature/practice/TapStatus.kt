@@ -62,6 +62,7 @@ internal fun PracticeStatusArea(
             PreparedRunStatus(
                 state.rung,
                 state.repair,
+                goalStrip(state) != null,
                 onStartPreparedRun,
                 preparedPedalHint,
                 state.preparedStartKey,

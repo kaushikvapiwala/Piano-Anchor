@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -47,7 +46,6 @@ import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.NoteNameStage
-import pianoanchor.engine.matcher.ClimbStep
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.testing.TEST_RIGHTS
 import pianoanchor.ui.shell.PianoAnchorTheme
@@ -354,70 +352,6 @@ class PracticeScreenTest {
         }
 
     @Test
-    fun theClimbBannersReadAsSentences() =
-        runComposeUiTest {
-            val timed = PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60)
-            var state by mutableStateOf(timed)
-            setContent { PianoAnchorTheme { PracticeScreen(state, {}, {}, {}, {}, {}) } }
-            val banners =
-                listOf(
-                    ClimbBanner(ClimbStep.Again(TempoRung.P60, 1), 48) to "Clean · 1 of 3",
-                    ClimbBanner(ClimbStep.Up(TempoRung.P70), 56) to "3 clean! Next: 70 % · 56 BPM",
-                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.P60), 48) to
-                        "Slips in bars 5–6. Let's loop them at 60 %.",
-                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.P60), 48) to
-                        "Slip in bar 5. Let's loop it at 60 %.",
-                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.WAIT), null) to
-                        "Slips in bars 5–6. Let's loop them in wait mode.",
-                    ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.WAIT), null) to
-                        "Slip in bar 5. Let's loop it in wait mode.",
-                )
-            for ((banner, text) in banners) {
-                state = timed.copy(climb = banner)
-                onNodeWithText(text).assertExists()
-            }
-        }
-
-    @Test
-    fun theUpBannerIsSpokenInWords() =
-        runComposeUiTest {
-            show(
-                PracticeState
-                    .start(Passages.CDE)
-                    .copy(rung = TempoRung.P60, climb = ClimbBanner(ClimbStep.Up(TempoRung.P70), 56)),
-            )
-
-            onNodeWithContentDescription("3 clean. Next: 70 percent, 56 BPM").assertExists()
-        }
-
-    @Test
-    fun anAutoLoopThatIsCleanBannersTheWholePieceAndATapKeepsLooping() =
-        runComposeUiTest {
-            var kept = 0
-            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 6), TempoRung.P60), 48, wholeAgain = BarRange(5, 6))
-            show(
-                PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner),
-                onKeepLooping = { kept++ },
-            )
-
-            onNodeWithText("Bars 5–6 clean. The whole piece again.")
-                .assertHasClickAction()
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-                .performClick()
-            assertEquals(1, kept)
-            onNodeWithText("Play it").assertDoesNotExist()
-        }
-
-    @Test
-    fun aOneBarAutoLoopNamesTheBar() =
-        runComposeUiTest {
-            val banner = ClimbBanner(ClimbStep.FixSpot(BarRange(5, 5), TempoRung.P60), 48, wholeAgain = BarRange(5, 5))
-            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, climb = banner))
-
-            onNodeWithText("Bar 5 clean. The whole piece again.").assertExists()
-        }
-
-    @Test
     fun aPausedRunSaysSo() =
         runComposeUiTest {
             show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P60, paused = true))
@@ -473,18 +407,25 @@ class PracticeScreenTest {
     @Test
     fun aSpotLoopShowsItsProgressAndNoModeSwitch() =
         runComposeUiTest {
-            show(spot)
+            show(spot.copy(stripEligible = true))
 
-            onNodeWithText("Spot loop · bars 5–6 · clean 0 of 2").assertExists()
+            onNodeWithText("Slips in bars 5–6. Practise just those bars without clicks: 0 of 2 clean passes.")
+                .assertExists()
             onNodeWithContentDescription("Practice").assertDoesNotExist()
         }
 
     @Test
     fun aOneBarSpotLoopSaysBar() =
         runComposeUiTest {
-            show(spot.copy(spotLoop = SpotLoopState(BarRange(3, 3), TempoRung.WAIT, cleanLoops = 1)))
+            show(
+                spot.copy(
+                    stripEligible = true,
+                    spotLoop = SpotLoopState(BarRange(3, 3), TempoRung.WAIT, cleanLoops = 1),
+                ),
+            )
 
-            onNodeWithText("Spot loop · bar 3 · clean 1 of 2").assertExists()
+            onNodeWithText("Slip in bar 3. Practise just that bar without clicks: 1 of 2 clean passes.")
+                .assertExists()
         }
 
     @Test

@@ -126,6 +126,7 @@ public data class PracticeState(
     val check: Boolean = false,
     val lessonTry: Boolean = false,
     val stripEligible: Boolean = false,
+    val rungsLocked: Boolean = false,
     val climbedFrom: Set<TempoRung> = emptySet(),
 ) {
     init {
@@ -347,6 +348,7 @@ internal fun PracticeState.resetForRun(
         noteLabels = noteLabels,
         check = check,
         stripEligible = stripEligible,
+        rungsLocked = rungsLocked,
         climbedFrom = climbedFrom,
     )
 
