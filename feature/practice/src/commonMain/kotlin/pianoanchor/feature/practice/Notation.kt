@@ -16,15 +16,22 @@ private val BLACK_PITCH_CLASSES = setOf(1, 3, 6, 8, 10)
 private val BOTTOM_LINE = diatonicIndex(MidiNote(64))
 
 /**
- * The key strip's note numbers: two octaves from the C at or below [lowestNote], the passage's lowest note
- * (C4 → C4–B5), moved down an octave at a time where needed so they stay within MIDI's 0–127. Notes more than two
- * octaves above that C have no key (built-in passages fit).
+ * The key strip's note numbers: from the C at or below [lowestNote] to the B at or above [highestNote] (the passage's
+ * lowest and highest notes), at least two octaves (C4 and E4 → C4–B5). Moved down an octave at a time where needed so
+ * they stay within MIDI's 0–127.
  */
-internal fun keyStripRange(lowestNote: MidiNote): IntRange {
-    val lowest = lowestNote.number
-    val highestStart = MidiNote.RANGE.last + 1 - KEY_STRIP_OCTAVES * SEMITONES_PER_OCTAVE
-    val start = minOf(lowest, highestStart).let { it - it % SEMITONES_PER_OCTAVE }
-    return start until start + KEY_STRIP_OCTAVES * SEMITONES_PER_OCTAVE
+internal fun keyStripRange(
+    lowestNote: MidiNote,
+    highestNote: MidiNote = lowestNote,
+): IntRange {
+    val octave = SEMITONES_PER_OCTAVE
+    val minLength = KEY_STRIP_OCTAVES * octave
+    val firstC = lowestNote.number - lowestNote.number % octave
+    val lastB = highestNote.number - highestNote.number % octave + octave - 1
+    val end = maxOf(lastB, firstC + minLength - 1)
+    // Past the keyboard's top: slide the whole strip down by whole octaves.
+    val shift = maxOf(0, end - MidiNote.RANGE.last + octave - 1) / octave * octave
+    return (firstC - shift)..(end - shift)
 }
 
 /** Whether this is a black key. */
