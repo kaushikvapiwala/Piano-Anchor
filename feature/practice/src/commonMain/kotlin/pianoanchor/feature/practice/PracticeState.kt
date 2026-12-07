@@ -180,6 +180,23 @@ public data class PracticeState(
                     .orEmpty()
             }
 
+    /**
+     * The finger of each waiting key while the hint shows (`docs/algorithms/guidance.md`): none once faded, in a
+     * Perform or Memory take, in an unaided run, or for a note the passage gives no finger.
+     */
+    internal val visibleFingers: Map<MidiNote, Int>
+        get() {
+            if (!hintVisible || !fingersAllowed) return emptyMap()
+            val step = passage.steps.getOrNull(currentStep) ?: return emptyMap()
+            val waiting = waitingNotes
+            return step.notes
+                .filter { it.pitch in waiting }
+                .mapNotNull { n -> n.finger?.let { n.pitch to it } }
+                .toMap()
+        }
+
+    private val fingersAllowed: Boolean get() = showsVerdicts && !unaided && tap == null
+
     /** Keys that glow in the accent: those a wrong key points to and, in Unit 0, every next key at any hint level. */
     val glowKeys: Set<MidiNote> get() = if (glowsNextKey && underway) hintGlow + waitingNotes else hintGlow
 

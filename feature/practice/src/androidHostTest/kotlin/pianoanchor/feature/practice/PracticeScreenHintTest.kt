@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.Step
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.ui.shell.PianoAnchorTheme
@@ -43,5 +43,32 @@ class PracticeScreenHintTest {
 
             onNodeWithContentDescription("Show hint").assertDoesNotExist()
             onNodeWithText("C").assertExists() // the waiting key's own name, as the key letters spell it
+        }
+
+    @Test
+    fun aLitKeyNamesItsFinger() =
+        runComposeUiTest {
+            val passage =
+                Passages.CDE.let { p ->
+                    p.copy(
+                        steps =
+                            p.steps.map {
+                                Step(
+                                    it.onsetTicks,
+                                    it.notes
+                                        .map { n ->
+                                            n.copy(finger = 2)
+                                        }.toSet(),
+                                )
+                            },
+                    )
+                }
+            setContent {
+                PianoAnchorTheme {
+                    PracticeScreen(PracticeState.start(passage).copy(hintVisible = true), {}, {}, {}, {}, {})
+                }
+            }
+
+            onNodeWithContentDescription("C4, finger 2").assertExists()
         }
 }

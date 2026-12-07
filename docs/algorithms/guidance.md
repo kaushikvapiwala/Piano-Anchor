@@ -48,6 +48,12 @@ a timed cold open uses Perform.
 The amber key band follows `HintFading` on the Wait rung. On a timed rung the Hint button shows the band for the
 current step and marks the run as aided. Unit 0 uses its next-key glow on every rung.
 
+### Finger numbers
+A note's finger (1-5, from the note text) shows as a plum circle with the numeral on its lit key while the key band
+shows: always at Full, after the delay at Delayed, after the Hint button at Off. It never shows in a Perform or Memory
+take, an unaided run or a tap run, and an unfingered note shows nothing. The key's description reads "E4, finger 3".
+Numbers above upcoming notes in the lane and on the staff are still to come (#531).
+
 ### Memory mode
 A clean full run unlocks Memory. The staff keeps its clef, key, meter, bar lines and play line. Notes appear
 individually when the learner plays their pitches, with blue for an on-time note and orange for an early or late

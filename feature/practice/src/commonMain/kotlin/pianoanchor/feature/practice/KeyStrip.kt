@@ -54,6 +54,7 @@ import pianoanchor.feature.practice.resources.practice_announce_correct
 import pianoanchor.feature.practice.resources.practice_announce_early
 import pianoanchor.feature.practice.resources.practice_announce_late
 import pianoanchor.feature.practice.resources.practice_announce_wrong
+import pianoanchor.feature.practice.resources.practice_key_finger
 import pianoanchor.feature.practice.resources.practice_keys_label
 import pianoanchor.feature.practice.resources.practice_last_key_correct
 import pianoanchor.feature.practice.resources.practice_last_key_early
@@ -257,7 +258,8 @@ private fun Key(
         animationSpec = tween(KEY_COLOR_MS),
     )
     val shape = RoundedCornerShape(bottomStart = if (black) 7.dp else 10.dp, bottomEnd = if (black) 7.dp else 10.dp)
-    val name = note.name
+    val finger = state.visibleFingers[note]
+    val name = finger?.let { stringResource(Res.string.practice_key_finger, note.name, it) } ?: note.name
     Box(
         modifier =
             Modifier
@@ -304,6 +306,7 @@ private fun BoxScope.KeyContent(
         )
         if (hintNamed) HintName(note, colors)
     }
+    state.visibleFingers[note]?.let { FingerBadge(it, black) }
     if (letter != null) {
         KeyLetters(
             letter,
