@@ -182,6 +182,21 @@ class AndroidMidiAdapterHandoffTest {
             assertEquals(1, system.inputsClosed.get())
         }
 
+    @Test
+    fun rawBytesAreLoggedForThreeSecondsAfterAReaderStarts() =
+        runTest {
+            var now = 0L
+            val lines = mutableListOf<String>()
+            val logging =
+                AndroidMidiAdapter(system, CoroutineScope(Job()), rawLog = { lines += it }, nanoTime = { now })
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { logging.events(piano).collect {} }
+            system.deliver(PIANO.systemId, byteArrayOf(0xB0.toByte(), 64, 5))
+            now = 3_000_000_001L
+            system.deliver(PIANO.systemId, byteArrayOf(64, 0))
+            assertEquals(1, lines.size)
+            assertEquals("b0 40 05", lines.single().substringAfter(' '))
+        }
+
     private companion object {
         const val BLE_ADDRESS = "AA:BB:CC:DD:EE:01"
         val BLE_PIANO = MidiDevice("ble:$BLE_ADDRESS", "Acme MIDI", MidiTransport.BLUETOOTH)

@@ -77,7 +77,7 @@ import kotlin.uuid.Uuid
 /** Composition root: adapters bound to the ports the features need. No logic here. */
 val appModule =
     module {
-        single { AndroidMidiAdapter(androidContext(), get()) }
+        single { AndroidMidiAdapter(androidContext(), get(), logRawBytes = BuildConfig.DEBUG) }
         single<MidiInputPort> { get<AndroidMidiAdapter>() }
         single<MidiOutputPort> { get<AndroidMidiAdapter>() }
         single<MidiDiscoveryPort> { get<AndroidMidiAdapter>() }

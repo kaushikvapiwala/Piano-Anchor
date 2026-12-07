@@ -44,17 +44,20 @@ private const val TAG = "PianoAnchorMidi"
 /**
  * Creates the adapter over the system MIDI service of [context]; [settings] tells it the piano connected last, which
  * `known()` offers. It lives as long as the app: Bluetooth LE devices it connected are reopened after a drop in a
- * scope of its own.
+ * scope of its own. With [logRawBytes] (debug builds) the raw bytes of the first 3 s after each reader starts go to
+ * logcat under [TAG], to check running status on a device.
  */
 @ExcludeFromCoverage(GLUE)
 public fun AndroidMidiAdapter(
     context: Context,
     settings: SettingsRepositoryPort,
+    logRawBytes: Boolean = false,
 ): AndroidMidiAdapter =
     AndroidMidiAdapter(
         MidiManagerSystem(context),
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         lastPiano = settings::lastPianoOrNull,
+        rawLog = if (logRawBytes) ({ line -> Log.d(TAG, "raw $line") }) else null,
     )
 
 /**

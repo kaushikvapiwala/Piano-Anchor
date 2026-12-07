@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val STATUS_MIN = 0x80
 private const val BYTE_MASK = 0xFF
+private const val HEX_RADIX = 16
 
 /**
  * Driven adapter for both MIDI ports and Bluetooth LE discovery over Android's MIDI service: USB devices, Bluetooth
@@ -41,6 +42,8 @@ public class AndroidMidiAdapter internal constructor(
     private val system: MidiSystem,
     scope: CoroutineScope,
     private val lastPiano: suspend () -> MidiDevice? = { null },
+    private val rawLog: ((String) -> Unit)? = null,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : MidiInputPort,
     MidiOutputPort,
     MidiDiscoveryPort {
@@ -91,6 +94,7 @@ public class AndroidMidiAdapter internal constructor(
                             ?: if (resumed) return@flow else throw MidiDeviceUnavailableException(device.id)
                     val channel = Channel<MidiEvent>(Channel.UNLIMITED)
                     link.attach(channel)
+                    link.logRawFor(RAW_LOG_NANOS)
                     try {
                         if (resumed) emit(LinkResumed(stamper.resumedAt(System.nanoTime())))
                         emit(InputOpened(stamper.lastStampOrZero()))
@@ -120,7 +124,7 @@ public class AndroidMidiAdapter internal constructor(
         }
         existing?.close()
         stamper.newLink()
-        val link = LinkReceiver(target, stamper) { receivers.remove(id, it) }
+        val link = LinkReceiver(target, stamper, rawLog, nanoTime) { receivers.remove(id, it) }
         val handle = system.openInput(target, link::onBytes, link::onClosed)
         if (handle != null) {
             receivers[id] = link
@@ -294,9 +298,12 @@ private class Stamper {
 private class LinkReceiver(
     val target: SystemDevice,
     private val stamper: Stamper,
+    private val rawLog: ((String) -> Unit)?,
+    private val nanoTime: () -> Long,
     private val onGone: (LinkReceiver) -> Unit,
 ) {
     private val lock = Any()
+    private var logUntil = 0L
     private var handle: AutoCloseable? = null
     private var sink: Channel<MidiEvent>? = null
     private var closed = false
@@ -324,12 +331,34 @@ private class LinkReceiver(
 
     fun detach() = synchronized(lock) { sink = null }
 
+    /** Logs the raw bytes for the next [nanos] (debug builds only: [rawLog] is null elsewhere). */
+    fun logRawFor(nanos: Long) {
+        synchronized(lock) { logUntil = nanoTime() + nanos }
+    }
+
+    private fun logRaw(
+        bytes: ByteArray,
+        offset: Int,
+        count: Int,
+        timestampNanos: Long,
+    ) {
+        val log = rawLog ?: return
+        if (nanoTime() >= synchronized(lock) { logUntil }) return
+        val end = minOf(bytes.size, offset + count) // a bad range is clipped here and fails the flow in onBytes
+        val hex =
+            (offset.coerceAtLeast(0) until end).joinToString(" ") {
+                (bytes[it].toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0')
+            }
+        log("$timestampNanos $hex")
+    }
+
     fun onBytes(
         bytes: ByteArray,
         offset: Int,
         count: Int,
         timestampNanos: Long,
     ) {
+        logRaw(bytes, offset, count, timestampNanos)
         // A platform thread: a bad range fails the collector's flow instead of crashing that thread.
         try {
             val events = stamper.feed(bytes, offset, count, timestampNanos)
@@ -356,3 +385,5 @@ private class LinkReceiver(
         toClose?.close()
     }
 }
+
+private const val RAW_LOG_NANOS = 3_000_000_000L // how long after a reader starts the raw bytes are logged
