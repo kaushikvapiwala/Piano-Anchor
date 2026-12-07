@@ -1,6 +1,7 @@
 package pianoanchor.engine.midi
 
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
@@ -51,6 +52,7 @@ class MidiEncoderTest {
     @Test
     fun aResumedLinkIsNotAMessageAndHasNoBytes() {
         assertFailsWith<IllegalArgumentException> { MidiEncoder.encode(LinkResumed(t)) }
+        assertFailsWith<IllegalArgumentException> { MidiEncoder.encode(InputOpened(t)) }
     }
 
     @Test

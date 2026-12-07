@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -16,11 +17,13 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiTransport
+import pianoanchor.core.model.NoteOff
 import pianoanchor.core.model.NoteOn
 import pianoanchor.engine.Tunables
 import java.io.IOException
@@ -42,7 +45,7 @@ class AndroidMidiAdapterTest {
     private fun TestScope.collect(device: MidiDevice = piano): MutableList<MidiEvent> {
         val events = mutableListOf<MidiEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            adapter.events(device).collect { events.add(it) }
+            adapter.events(device).collect { if (it !is InputOpened) events.add(it) }
         }
         return events
     }
@@ -84,18 +87,18 @@ class AndroidMidiAdapterTest {
         }
 
     @Test
-    fun cancellingCollectionClosesTheDeviceAndAllowsReopening() =
+    fun cancellingCollectionKeepsTheLinkOpenAndAllowsAnotherReader() =
         runTest {
             val job =
                 backgroundScope.launch(
                     UnconfinedTestDispatcher(testScheduler),
                 ) { adapter.events(piano).collect {} }
             job.cancel()
-            assertEquals(1, system.inputsClosed.get())
+            assertEquals(0, system.inputsClosed.get())
             val events = collect()
             system.deliver(PIANO.systemId, NOTE_ON_C4)
             assertEquals(1, events.size)
-            assertEquals(2, system.inputsOpened.get())
+            assertEquals(1, system.inputsOpened.get())
         }
 
     @Test
@@ -417,7 +420,9 @@ class AndroidMidiAdapterTest {
                 ble.inputDevices.collect { listings += it.filter { device -> device == BLE_PIANO } }
             }
             val events = mutableListOf<MidiEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ble.events(BLE_PIANO).toList(events) }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                ble.events(BLE_PIANO).filter { it !is InputOpened }.toList(events)
+            }
             val first = system.devices.value.single { it.bluetoothAddress == BLE_ADDRESS }
             system.deliver(first.systemId, NOTE_ON_C4, timestampNanos = Long.MAX_VALUE / 2)
 
@@ -441,7 +446,9 @@ class AndroidMidiAdapterTest {
         runTest {
             val ble = connectedBleAdapter()
             val events = mutableListOf<MidiEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ble.events(BLE_PIANO).toList(events) }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                ble.events(BLE_PIANO).filter { it !is InputOpened }.toList(events)
+            }
             val first = system.devices.value.single { it.bluetoothAddress == BLE_ADDRESS }
             system.deliver(first.systemId, NOTE_ON_C4) // leaves "note on" as the running status
 
@@ -468,7 +475,7 @@ class AndroidMidiAdapterTest {
             val events = mutableListOf<MidiEvent>()
             var completed = false
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                ble.events(BLE_PIANO).toList(events)
+                ble.events(BLE_PIANO).filter { it !is InputOpened }.toList(events)
                 completed = true
             }
             system.bluetoothState = BluetoothUnavailableException.Reason.BLUETOOTH_OFF // no reopen by the app

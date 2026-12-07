@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
-import android.media.midi.MidiDeviceStatus
 import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
 import android.os.Handler
@@ -51,7 +50,6 @@ import pianoanchor.feature.practice.resources.practice_last_key_correct
 import pianoanchor.ui.shell.resources.nav_pianos
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import pianoanchor.feature.monitor.resources.Res as MonitorRes
 import pianoanchor.feature.practice.resources.Res as PracticeRes
 import pianoanchor.ui.shell.resources.Res as ShellRes
@@ -65,7 +63,6 @@ private const val NOTE_ON = 0x90
 private const val NOTE_OFF = 0x80
 private const val VELOCITY = 80
 private const val RELEASE_VELOCITY = 0
-private const val APP_READ_PORT = 0
 
 /**
  * How long the first note of a run waits for the screen before it is played again. A note sent in the instant
@@ -173,15 +170,11 @@ class WalkingSkeletonEndToEndTest {
     }
 
     /**
-     * [openPractice], waits until practice reads the piano (so no note is lost), then plays C-D-E. With no
-     * [openPractice] the screen is already armed for the next run: the first note is sent until it shows.
+     * [openPractice], then plays C-D-E. The adapter keeps the piano's port open across screens, so the first note is
+     * sent until the screen shows it. With no [openPractice] the screen is already armed for the next run.
      */
     private fun playCde(openPractice: (() -> Unit)?) {
-        if (openPractice != null) {
-            val opens = piano.appReadOpens
-            openPractice()
-            compose.waitUntil(UI_TIMEOUT_MS) { piano.appReadOpens > opens }
-        }
+        openPractice?.invoke()
         val notes = Passages.CDE.steps.flatMap { it.pitches }
         playFirst(notes.first())
         notes.drop(1).dropLast(1).forEach { note ->
@@ -258,49 +251,27 @@ private fun setVirtualPianoEnabled(enabled: Boolean) {
 }
 
 /**
- * The test's side of [VirtualPianoService]: plays notes into its control port and counts how often the app opens
- * the output port it reads ([appReadOpens]), from the device status the MIDI service reports.
+ * The test's side of [VirtualPianoService]: plays notes into its control port.
  */
 private class TestPiano(
     private val manager: MidiManager,
     private val info: MidiDeviceInfo,
 ) : AutoCloseable {
     private val handler = Handler(Looper.getMainLooper())
-    private val readOpens = AtomicInteger()
-    private var appReaders = 0
-    private val statusCallback =
-        object : MidiManager.DeviceCallback() {
-            override fun onDeviceStatusChanged(status: MidiDeviceStatus) {
-                if (status.deviceInfo.id != info.id) return
-                val readers = status.getOutputPortOpenCount(APP_READ_PORT)
-                if (readers > appReaders) readOpens.incrementAndGet()
-                appReaders = readers
-            }
-        }
     private val device: MidiDevice
     private val control: MidiInputPort
 
     /** The name Android lists the piano under. */
     val name: String = TEST_PIANO_NAME
 
-    /** How many times the app has opened the port it reads notes from since this was created. */
-    val appReadOpens: Int get() = readOpens.get()
-
     init {
-        @Suppress("DEPRECATION") // the executor overload needs API 33; minSdk is 31
-        manager.registerDeviceCallback(statusCallback, handler)
-        try {
-            val opened = openDevice()
-            control =
-                opened.openInputPort(TEST_PIANO_CONTROL_PORT) ?: run {
-                    opened.close()
-                    error("Control port is busy")
-                }
-            device = opened
-        } catch (e: IllegalStateException) {
-            manager.unregisterDeviceCallback(statusCallback)
-            throw e
-        }
+        val opened = openDevice()
+        control =
+            opened.openInputPort(TEST_PIANO_CONTROL_PORT) ?: run {
+                opened.close()
+                error("Control port is busy")
+            }
+        device = opened
     }
 
     /** A key press and release of [note]. */
@@ -310,7 +281,6 @@ private class TestPiano(
     }
 
     override fun close() {
-        manager.unregisterDeviceCallback(statusCallback)
         control.close()
         device.close()
     }

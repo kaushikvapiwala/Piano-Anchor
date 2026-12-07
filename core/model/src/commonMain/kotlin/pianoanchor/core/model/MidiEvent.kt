@@ -75,3 +75,11 @@ public data class SysEx(
 public data class LinkResumed(
     override val timestampNanos: Long,
 ) : MidiEvent
+
+/**
+ * The reader's input is open and this collector owns it: from here on, messages reach it. Emitted first by
+ * `MidiInputPort.events` and again after each [LinkResumed]. Readers that don't care ignore it.
+ */
+public data class InputOpened(
+    override val timestampNanos: Long,
+) : MidiEvent

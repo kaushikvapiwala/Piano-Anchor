@@ -40,6 +40,7 @@ internal class FakeMidiSystem(
 ) : MidiSystem {
     private val list = MutableStateFlow(initial.toList())
     private val inputs = ConcurrentHashMap<Int, OpenInput>()
+    private val lastCallbacks = ConcurrentHashMap<Int, () -> Unit>() // onClosed of the latest input, even once closed
     private val nextStamp = AtomicLong(0)
     private val sentBytes = CopyOnWriteArrayList<ByteArray>()
     private val advertising = MutableStateFlow(emptyList<BluetoothAdvertisement>())
@@ -50,6 +51,9 @@ internal class FakeMidiSystem(
 
     /** When false, closing a Bluetooth handle leaves the device listed (Android is slow to drop it). */
     var closingUnlists = true
+
+    /** When true, [openInput] tells the new input it is closed before it returns (the device went away at once). */
+    var inputsCloseAtOnce = false
 
     /** When true, only [openInput] fails (the device is listed but its port can't be opened). */
     var inputsFail = false
@@ -95,6 +99,8 @@ internal class FakeMidiSystem(
         if (!opensSucceed || inputsFail) return null
         inputsOpened.incrementAndGet()
         inputs[device.systemId] = OpenInput(onBytes, onClosed)
+        lastCallbacks[device.systemId] = onClosed
+        if (inputsCloseAtOnce) onClosed()
         return AutoCloseable {
             inputs.remove(device.systemId)
             inputsClosed.incrementAndGet()
@@ -200,6 +206,12 @@ internal class FakeMidiSystem(
         withContext(Dispatchers.Default) { inputs[systemId]?.onClosed?.invoke() }
         list.update { devices -> devices.filterNot { it.systemId == systemId } }
     }
+
+    /** Calls the latest input's `onClosed` of the device with [systemId] again, as a late platform callback does. */
+    fun tellClosedAgain(systemId: Int) = lastCallbacks[systemId]?.invoke()
+
+    /** Removes the device with [systemId] from the list without telling its input (Android was slow to say so). */
+    fun unlist(systemId: Int) = list.update { devices -> devices.filterNot { it.systemId == systemId } }
 
     fun plugIn(device: SystemDevice) = list.update { it + device }
 

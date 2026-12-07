@@ -1,6 +1,7 @@
 package pianoanchor.testing
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -10,6 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.BluetoothUnavailableException
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -40,6 +42,20 @@ class FakePianoTest {
             piano.unplug()
             piano.dropLink() // not connected: nothing to resume
             assertEquals(2, events.size)
+        }
+
+    @Test
+    fun eventsStartWithInputOpenedAndItFollowsLinkResumed() =
+        runTest {
+            val piano = FakePiano()
+            val events = mutableListOf<MidiEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                piano.events(piano.device).toList(events)
+            }
+            assertEquals(listOf<MidiEvent>(InputOpened(0)), events)
+            piano.dropLink()
+            assertEquals(listOf(InputOpened(0), LinkResumed(0), InputOpened(0)), events)
+            assertEquals(1, piano.opens)
         }
 
     @Test
@@ -248,7 +264,7 @@ class FakePianoTest {
     private fun TestScope.collect(piano: FakePiano): MutableList<MidiEvent> {
         val events = mutableListOf<MidiEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            piano.events(piano.device).collect { events.add(it) }
+            piano.events(piano.device).collect { if (it !is InputOpened) events.add(it) }
         }
         return events
     }
@@ -286,7 +302,9 @@ class FakePianoTest {
             piano.scan().first { ble in it }
             piano.connect(ble)
             val bleEvents = mutableListOf<MidiEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { piano.events(ble).toList(bleEvents) }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                piano.events(ble).filter { it !is InputOpened }.toList(bleEvents)
+            }
             piano.press(c4)
             assertTrue(bleEvents.isEmpty())
         }
