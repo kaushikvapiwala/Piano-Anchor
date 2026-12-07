@@ -196,7 +196,7 @@ class TodayScreenScreenshotTest {
         )
 
     @Test
-    fun heroWithThePedalHint() = capture("pedal_hint", state(threeSteps, pedalControl = true))
+    fun heroWithThePedalHint() = capture("pedal_hint", state(threeSteps, pedalControl = true).copy(listening = true))
 
     @Test
     fun allCaughtUp() = capture("all_caught_up", state(songOnly, greeting = Greeting.EVENING, week = week(4)))
@@ -239,6 +239,7 @@ class TodayScreenScreenshotTest {
         capture(
             "path_mid_course",
             state(threeSteps, pedalControl = true).copy(
+                listening = true,
                 path = path(5, 3, due = setOf(course[4].id), inProgress = setOf(course[5].id)),
             ),
         )

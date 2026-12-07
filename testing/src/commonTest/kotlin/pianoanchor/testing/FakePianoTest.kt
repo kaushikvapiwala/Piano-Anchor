@@ -59,6 +59,21 @@ class FakePianoTest {
         }
 
     @Test
+    fun inputOpenedWaitsForTheOpenDelay() =
+        runTest {
+            val piano = FakePiano().apply { openDelayMs = 50 }
+            val events = mutableListOf<MidiEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                piano.events(piano.device).toList(events)
+            }
+            piano.press(c4) // while the port is still opening: dropped
+            assertTrue(events.isEmpty())
+            testScheduler.advanceTimeBy(51)
+            testScheduler.runCurrent()
+            assertEquals(listOf<MidiEvent>(InputOpened(0)), events)
+        }
+
+    @Test
     fun openReadersCountsTheFlowsBeingCollected() =
         runTest(UnconfinedTestDispatcher()) {
             val piano = FakePiano()

@@ -157,3 +157,7 @@ An assigned key starts a prepared take or advances the between-steps card after 
 one second. It must sit at least three semitones outside the music's pitch range. In a rhythm task that accepts any
 key, the shortcut is off. A press held when readiness begins must be released before a new tap can count. The Start
 button remains available.
+
+The adapter keeps one receiver and one MIDI parser per link, so running status survives a handoff between screens.
+Every pedal hint ("Tap the pedal to ...") shows only while its screen is listening: after the reader's `InputOpened`
+event, and not after the reader ends.

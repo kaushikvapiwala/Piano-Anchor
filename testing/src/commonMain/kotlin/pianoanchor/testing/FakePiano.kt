@@ -99,6 +99,12 @@ class FakePiano(
     var opens: Int = 0
         private set
 
+    /**
+     * Virtual milliseconds an `events` flow takes to open: `InputOpened` comes after it and messages played meanwhile
+     * are dropped, as with a real port.
+     */
+    var openDelayMs: Long = 0
+
     /** How many `events` flows are open now (a real adapter allows one reader per input). */
     val openReaders: Int get() = collectors.size
 
@@ -110,9 +116,10 @@ class FakePiano(
     override fun events(device: MidiDevice): Flow<MidiEvent> =
         flow {
             requireListed(device)
+            opens++
+            if (openDelayMs > 0) delay(openDelayMs)
             val collector = Collector(device.id, Channel(Channel.UNLIMITED))
             collectors.add(collector)
-            opens++
             try {
                 emit(InputOpened(clock.nowNanos()))
                 for (event in collector.channel) emit(event)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
@@ -20,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.RunMode
@@ -259,10 +261,10 @@ public class SessionFlowViewModel(
     ) {
         val controls = startControls()
         val device = autoConnect.state.value.ready
-        val pedalHint = controls.pedalControlOn && device != null
-        mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = pedalHint) }
+        // The hint waits until the reader is open (InputOpened), so a tap it asks for is heard.
+        mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = false) }
         if (!paused) startCountdown()
-        if (device != null && (pedalHint || controls.startKey != null)) {
+        if (device != null && (controls.pedalControlOn || controls.startKey != null)) {
             pedalReader = viewModelScope.launch { readStartInputs(device, controls) }
         }
     }
@@ -290,18 +292,27 @@ public class SessionFlowViewModel(
         var previous: SessionStep? = null
         var keyIsSafe = false
         try {
-            input.events(device).takeWhile { autoConnect.state.value.ready == device }.collect { event ->
-                val next = mutableState.value.between?.next ?: return@collect
-                if (next != previous) {
-                    previous = next
-                    tap?.reset()
-                    keyIsSafe = controls.startKey?.let { keyIsSafeFor(next, it) } == true
+            input
+                .events(device)
+                .takeWhile { autoConnect.state.value.ready == device }
+                .onCompletion { mutableState.update { it.copy(pedalHint = false) } }
+                .collect { event ->
+                    if (event is InputOpened &&
+                        controls.pedalControlOn
+                    ) {
+                        mutableState.update { it.copy(pedalHint = it.between != null) }
+                    }
+                    val next = mutableState.value.between?.next ?: return@collect
+                    if (next != previous) {
+                        previous = next
+                        tap?.reset()
+                        keyIsSafe = controls.startKey?.let { keyIsSafeFor(next, it) } == true
+                    }
+                    val keyTapped = tap?.onEvent(event) == true
+                    val pedalTapped = controls.pedalControlOn && pedal.onEvent(event)
+                    val requested = (keyTapped && keyIsSafe) || pedalTapped
+                    if (requested && mutableState.value.between?.next == next) goNow()
                 }
-                val keyTapped = tap?.onEvent(event) == true
-                val pedalTapped = controls.pedalControlOn && pedal.onEvent(event)
-                val requested = (keyTapped && keyIsSafe) || pedalTapped
-                if (requested && mutableState.value.between?.next == next) goNow()
-            }
         } catch (_: MidiDeviceUnavailableException) {
             // The countdown continues after a piano disconnects.
         }

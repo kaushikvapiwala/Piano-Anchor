@@ -49,7 +49,9 @@ class QuizScreenScreenshotTest {
     fun summaryWithThePedalHint() =
         capture(
             "summary_pedal_hint",
-            quizState(everyFQuiz).copy(quiz = null, progress = null, summary = QuizSummary(3, 2), pedalControl = true),
+            quizState(
+                everyFQuiz,
+            ).copy(quiz = null, progress = null, summary = QuizSummary(3, 2), pedalControl = true, listening = true),
         )
 
     @Test

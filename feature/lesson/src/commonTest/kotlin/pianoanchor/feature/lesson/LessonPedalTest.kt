@@ -125,6 +125,19 @@ class LessonPedalTest {
         }
 
     @Test
+    fun theHintWaitsUntilThePianoIsOpen() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = viewModel()
+            assertFalse(vm.state.value.pedalHint)
+
+            wait(OPEN_MS + 1)
+
+            assertTrue(vm.state.value.pedalHint)
+            vm.close()
+        }
+
+    @Test
     fun aPedalTapOnWhyGoesToSeeAtOnce() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -429,3 +442,5 @@ class LessonPedalTest {
             vm.close()
         }
 }
+
+private const val OPEN_MS = 50L

@@ -20,6 +20,9 @@ internal class GuidedRunStart(
     private val settings: SettingsRepositoryPort,
 ) {
     private val pedalControlOn = MutableStateFlow(false)
+
+    /** Whether the piano's reader is open, so a pedal tap is heard: the hint waits for it. */
+    val listening = MutableStateFlow(false)
     private val detector = PedalTapDetector()
     private val startKey = MutableStateFlow<Int?>(null)
     private var keyTap: StartKeyTap? = null
@@ -28,8 +31,8 @@ internal class GuidedRunStart(
     private var mustRelease = false
 
     fun pedalHint(state: Flow<PracticeState>): Flow<Boolean> =
-        combine(pedalControlOn, state) { enabled, current ->
-            enabled && current.phase == RunPhase.PREPARED && current.passage.pedal.isEmpty()
+        combine(pedalControlOn, listening, state) { enabled, ears, current ->
+            enabled && ears && current.phase == RunPhase.PREPARED && current.passage.pedal.isEmpty()
         }
 
     fun keyHint(state: Flow<PracticeState>): Flow<Int?> =

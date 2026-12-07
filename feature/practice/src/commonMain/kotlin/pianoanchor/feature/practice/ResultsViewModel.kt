@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ErrorKind
 import pianoanchor.core.model.Finding
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Passage
@@ -120,15 +122,16 @@ public class ResultsViewModel(
     private var pedalReader: Job? = null
     private val pedalOn = MutableStateFlow(false)
     private val connected = MutableStateFlow(true)
+    private val listening = MutableStateFlow(false)
     private val pedalRequests = Channel<Unit>(Channel.BUFFERED)
 
     /** Emits when a pedal tap asks for the primary action ("Try again", or "Finish lesson" in a lesson). */
     public val pedalContinues: Flow<Unit> = pedalRequests.receiveAsFlow()
 
-    /** True when the results show "Tap the pedal to continue": a pedal tap acts, and the piano is connected. */
+    /** True when the results show "Tap the pedal to continue": a tap acts, and the piano is connected and open. */
     public val pedalHint: StateFlow<Boolean> =
-        combine(pedalOn, connected, state) { on, link, current ->
-            on && link && current is ResultsState.Ready && !current.pedalMarks
+        combine(pedalOn, connected, listening, state) { on, link, ears, current ->
+            on && link && ears && current is ResultsState.Ready && !current.pedalMarks
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
@@ -154,7 +157,8 @@ public class ResultsViewModel(
     private suspend fun readPedal() {
         val detector = PedalTapDetector()
         try {
-            input.events(device).collect { event ->
+            input.events(device).onCompletion { listening.value = false }.collect { event ->
+                if (event is InputOpened) listening.value = true
                 if (detector.onEvent(event) && pedalHint.value) {
                     // One request: the host leaves for the next screen.
                     pedalOn.value = false

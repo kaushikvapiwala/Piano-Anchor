@@ -54,9 +54,14 @@ public data class TodayState(
     val autoConnect: AutoConnectState = AutoConnectState.Idle,
     val pedalControl: Boolean = false,
     val path: List<PathUnit>? = null,
+    /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
+    val listening: Boolean = false,
 ) {
-    /** True when the Start button shows "Tap the pedal to continue": a piano is connected and a step is due. */
-    val pedalHint: Boolean get() = pedalControl && piano != null && steps.isNotEmpty() && !doneToday
+    /**
+     * True when the Start button shows "Tap the pedal to continue": a piano is connected, its reader is open
+     * (`InputOpened`) and a step is due.
+     */
+    val pedalHint: Boolean get() = pedalControl && listening && piano != null && steps.isNotEmpty() && !doneToday
 
     /** The cold-open card, if something is due. */
     val coldOpen: Card.ColdOpen? get() = session?.cards?.filterIsInstance<Card.ColdOpen>()?.firstOrNull()

@@ -14,11 +14,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
@@ -555,7 +557,8 @@ public class LessonViewModel(
 
     private suspend fun readPiano() {
         try {
-            input.events(device).collect { event ->
+            input.events(device).onCompletion { mutableState.update { it.copy(listening = false) } }.collect { event ->
+                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
                 // A press that began in a Try is not a tap on the next step.
                 if (mutableState.value.step == LessonStep.TRY) {
                     pedal.reset()
