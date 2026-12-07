@@ -1,7 +1,11 @@
 package pianoanchor.feature.practice
 
+import pianoanchor.core.model.HintLevel
+import pianoanchor.core.model.RunMode
+import pianoanchor.core.model.Step
 import pianoanchor.engine.content.Passages
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -49,5 +53,34 @@ class PracticeStateTest {
     @Test
     fun `the bulb is shown when the hint level faded to Off`() {
         assertTrue(running.copy(hintLevel = pianoanchor.core.model.HintLevel.OFF, hintVisible = false).showsHintButton)
+    }
+
+    private val fingered get() =
+        Passages.CDE.let { p ->
+            val steps = p.steps.map { Step(it.onsetTicks, it.notes.map { n -> n.copy(finger = 3) }.toSet()) }
+            PracticeState.start(p.copy(steps = steps)).copy(listening = false)
+        }
+
+    private val firstKey get() = fingered.waitingNotes.single()
+
+    @Test
+    fun `the waiting step's fingers show while the hint shows`() {
+        assertEquals(mapOf(firstKey to 3), fingered.copy(hintVisible = true).visibleFingers)
+    }
+
+    @Test
+    fun `no finger shows while the hint is faded`() {
+        assertEquals(emptyMap(), fingered.copy(hintLevel = HintLevel.DELAYED, hintVisible = false).visibleFingers)
+    }
+
+    @Test
+    fun `no finger shows in a Perform take or an unaided run`() {
+        assertEquals(emptyMap(), fingered.copy(mode = RunMode.PERFORM, hintVisible = true).visibleFingers)
+        assertEquals(emptyMap(), fingered.copy(unaided = true, hintVisible = true).visibleFingers)
+    }
+
+    @Test
+    fun `an unfingered note shows nothing`() {
+        assertEquals(emptyMap(), running.copy(hintVisible = true).visibleFingers)
     }
 }

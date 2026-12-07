@@ -103,6 +103,7 @@
     <string name="practice_staff_grand">Grand staff</string>
     <string name="practice_time_key">%1$s, in %2$s major</string>
     <string name="practice_time_signature">%1$s/%2$s</string>
+    <string name="practice_key_finger">%1$s, finger %2$d</string>
     <string name="practice_keys_label">Live keys · play the piano</string>
     <string name="practice_last_key_correct">%1$s · correct, moving on</string>
     <string name="practice_last_key_wrong">%1$s · waiting for %2$s</string>
