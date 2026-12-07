@@ -125,7 +125,8 @@ stopped by `onStop`, through one helper that Today, the session, Songs, Pianos a
   (Pianos and the onboarding connect through the same port), so the phone, its settings and other apps can reach the
   piano. While a system screen the app opened itself is showing (the Bluetooth permission dialogs, the file pickers
   for Export fixture and Save Kit, Google's sign-in consent) no timer runs; it starts when the last one returns and
-  the app is still away. Jumps to Android settings do not count. USB pianos are untouched. A practice run in progress
+  the app is still away (coming back to the app ends that hold, even if a screen never returned). Jumps to Android
+  settings do not count. USB pianos are untouched. A practice run in progress
   is a drop like any other (see "Resume after a drop"). Coming back starts the loop again. Forget stops the loop first, so it
   does not take the piano back as soon as it is let go.
 

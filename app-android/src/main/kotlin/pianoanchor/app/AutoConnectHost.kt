@@ -3,6 +3,8 @@ package pianoanchor.app
 import android.content.ActivityNotFoundException
 import androidx.activity.result.ActivityResultLauncher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.plus
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.engine.midi.BackgroundRelease
 import pianoanchor.engine.midi.PianoAutoConnect
@@ -17,7 +19,14 @@ class AutoConnectHost(
     private val autoConnect: PianoAutoConnect,
     private val scope: CoroutineScope,
 ) {
-    private val background = BackgroundRelease(scope, start = { autoConnect.start(scope) }, release = autoConnect::stop)
+    // Timer, start and release on the main thread, as forget() and the permission callbacks are: PianoAutoConnect's
+    // loop field is not shared across threads. The loop itself still runs in [scope].
+    private val background =
+        BackgroundRelease(
+            scope + Dispatchers.Main.immediate,
+            start = { autoConnect.start(scope) },
+            release = autoConnect::stop,
+        )
 
     /** The app came to the foreground. */
     fun onForeground() = background.onForeground()
