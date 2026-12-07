@@ -3,6 +3,7 @@ package pianoanchor.feature.practice
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -22,8 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.RunMode
@@ -66,6 +71,7 @@ import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.rememberLetterAlpha
 import pianoanchor.ui.shell.rememberReduceMotion
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val WHITE_KEY = 60.dp to 76.dp
 private val WHITE_PITCH = 62.dp
@@ -113,7 +119,7 @@ internal fun KeyStrip(
                 )
             }
         }
-        Keys(state, if (state.hintVisible) waiting else emptySet(), tall)
+        Keys(state, if (state.hintVisible) waiting else emptySet(), waiting, tall)
     }
 }
 
@@ -188,16 +194,20 @@ private fun LastKeyText(
 private fun Keys(
     state: PracticeState,
     waiting: Set<MidiNote>,
+    followed: Set<MidiNote>,
     tall: Boolean,
 ) {
     val colors = MaterialTheme.pianoAnchorColors
-    val notes = keyStripRange(state.steps.flatMap { it.notes }.minBy { it.number }).map(::MidiNote)
+    val all = state.steps.flatMap { it.notes }
+    val notes = keyStripRange(all.minBy { it.number }, all.maxBy { it.number }).map(::MidiNote)
     val whites = notes.filterNot { it.isBlack }
     val stripWidth = WHITE_PITCH * whites.size - (WHITE_PITCH - WHITE_KEY.first)
     val whiteHeight = if (tall) TALL_WHITE_HEIGHT else WHITE_KEY.second
     val blackHeight = if (tall) TALL_BLACK_HEIGHT else BLACK_KEY.second
     val letterAlpha = rememberLetterAlpha(state.noteLabels != null)
-    Box(Modifier.horizontalScroll(rememberScrollState()).size(stripWidth, whiteHeight)) {
+    val scroll = rememberScrollState()
+    FollowWaitingKeys(scroll, notes, followed)
+    Box(Modifier.horizontalScroll(scroll).size(stripWidth, whiteHeight)) {
         whites.forEachIndexed { i, note ->
             Key(
                 note,
@@ -369,3 +379,38 @@ private fun litColor(
         wrong -> colors.wrongKey
         else -> colors.correct
     }
+
+/** Scrolls the strip, when the keys waiting to be played change, until they are in view with a white key to spare. */
+@Composable
+private fun FollowWaitingKeys(
+    scroll: ScrollState,
+    notes: List<MidiNote>,
+    waiting: Set<MidiNote>,
+) {
+    val density = LocalDensity.current
+    val reduceMotion = rememberReduceMotion()
+    LaunchedEffect(waiting, notes) {
+        // Before the first layout the scroll state knows no viewport (and its maxValue is Int.MAX_VALUE).
+        val viewport = snapshotFlow { scroll.viewportSize }.first { it > 0 }.toFloat()
+        val whites = notes.filterNot { it.isBlack }
+        val pitch = with(density) { WHITE_PITCH.toPx() }
+        val keyWidth = with(density) { WHITE_KEY.first.toPx() }
+        val blackWidth = with(density) { BLACK_KEY.first.toPx() }
+        val xs =
+            waiting.filter { it in notes }.map { note ->
+                val left =
+                    if (note.isBlack) {
+                        pitch * whites.count { it.number < note.number } - (pitch - keyWidth) / 2 - blackWidth / 2
+                    } else {
+                        pitch * whites.indexOf(note)
+                    }
+                left..(left + if (note.isBlack) blackWidth else keyWidth)
+            }
+        followScroll(xs, scroll.value.toFloat(), viewport, pitch)?.let { target ->
+            val clamped = target.coerceIn(0f, scroll.maxValue.toFloat()).roundToInt()
+            if (reduceMotion) scroll.scrollTo(clamped) else scroll.animateScrollTo(clamped, tween(FOLLOW_SCROLL_MS))
+        }
+    }
+}
+
+private const val FOLLOW_SCROLL_MS = 250
