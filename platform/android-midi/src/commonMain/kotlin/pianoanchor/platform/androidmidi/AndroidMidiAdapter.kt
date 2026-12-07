@@ -124,7 +124,8 @@ public class AndroidMidiAdapter internal constructor(
         val handle = system.openInput(target, link::onBytes, link::onClosed)
         if (handle != null) {
             receivers[id] = link
-            link.opened(handle)
+            // Closed while opening: onGone ran before it was listed, so a later reader must not reuse it.
+            if (!link.opened(handle)) receivers.remove(id, link)
         }
         return link.takeIf { handle != null }
     }
@@ -300,13 +301,15 @@ private class LinkReceiver(
     private var sink: Channel<MidiEvent>? = null
     private var closed = false
 
-    fun opened(opened: AutoCloseable) {
+    /** Keeps [opened] to close later; closes it now and returns false if the port closed while opening. */
+    fun opened(opened: AutoCloseable): Boolean {
         val closeNow =
             synchronized(lock) {
                 handle = opened
                 closed
             }
         if (closeNow) opened.close()
+        return !closeNow
     }
 
     /** Messages go to [channel] from now on; a channel of a closed receiver ends at once. */

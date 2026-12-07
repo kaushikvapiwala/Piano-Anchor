@@ -118,6 +118,18 @@ class AndroidMidiAdapterHandoffTest {
         }
 
     @Test
+    fun theNextReaderOpensAFreshPortAfterOneClosedWhileOpening() =
+        runTest {
+            system.inputsCloseAtOnce = true
+            adapter.events(piano).toList()
+            system.inputsCloseAtOnce = false
+            val events = collect()
+            system.deliver(PIANO.systemId, NOTE_ON_C4)
+            assertEquals(1, events.size)
+            assertEquals(2, system.inputsOpened.get())
+        }
+
+    @Test
     fun aBadRangeWithNoReaderClosesTheLink() =
         runTest {
             backgroundScope
