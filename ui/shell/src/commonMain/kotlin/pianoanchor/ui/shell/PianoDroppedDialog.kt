@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import org.jetbrains.compose.resources.stringResource
@@ -31,6 +33,7 @@ import pianoanchor.ui.shell.resources.piano_dropped_usb
 private val MinButtonHeight = 48.dp
 private val SpinnerSize = 24.dp
 private val SmallSpinnerSize = 16.dp
+private val SmallStroke = 2.dp
 private const val STATIC_RING = 0.75f
 
 /**
@@ -54,13 +57,7 @@ public fun PianoDroppedDialog(
     AlertDialog(
         onDismissRequest = onBack,
         properties = DialogProperties(dismissOnClickOutside = false),
-        icon = {
-            if (reduceMotion) {
-                CircularProgressIndicator(progress = { STATIC_RING }, modifier = Modifier.size(SpinnerSize))
-            } else {
-                CircularProgressIndicator(modifier = Modifier.size(SpinnerSize))
-            }
-        },
+        icon = { Spinner(reduceMotion, SpinnerSize) },
         title = { Text(stringResource(Res.string.piano_dropped_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -89,7 +86,7 @@ public fun PianoDroppedDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (reconnecting) CircularProgressIndicator(Modifier.size(SmallSpinnerSize), strokeWidth = 2.dp)
+                        if (reconnecting) Spinner(reduceMotion, SmallSpinnerSize, SmallStroke)
                         Text(stringResource(Res.string.piano_dropped_reconnect))
                     }
                 }
@@ -106,4 +103,18 @@ public fun PianoDroppedDialog(
                 null
             },
     )
+}
+
+/** An indeterminate spinner, or a still ring under reduced motion. */
+@Composable
+private fun Spinner(
+    reduceMotion: Boolean,
+    size: Dp,
+    strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+) {
+    if (reduceMotion) {
+        CircularProgressIndicator(progress = { STATIC_RING }, modifier = Modifier.size(size), strokeWidth = strokeWidth)
+    } else {
+        CircularProgressIndicator(modifier = Modifier.size(size), strokeWidth = strokeWidth)
+    }
 }

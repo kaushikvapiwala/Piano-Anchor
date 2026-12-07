@@ -43,7 +43,7 @@ class PianoDroppedDialogTest {
         }
 
     @Test
-    fun opensPianosAndTheTipOnlyAfterTheOffer() =
+    fun hidesPianosAndTheTipBeforeTheOffer() =
         runComposeUiTest {
             show(offerPianos = false)
             onNodeWithText("Open Pianos").assertDoesNotExist()
