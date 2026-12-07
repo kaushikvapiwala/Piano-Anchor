@@ -530,7 +530,7 @@ public class PracticeViewModel(
     }
 
     /** Shows the key band on the waiting step, for that step only (the Hint button). */
-    public fun showHint(): Unit = hints.show()
+    public fun showHint(): Unit = hints.showWithName()
 
     /**
      * Switches the metronome on or off, also while a run is in progress: the pattern keeps its timing, so turning the

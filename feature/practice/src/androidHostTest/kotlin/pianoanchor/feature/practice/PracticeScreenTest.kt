@@ -233,7 +233,7 @@ class PracticeScreenTest {
     @Test
     fun practiceShowsTheHintButton() =
         runComposeUiTest {
-            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70))
+            show(PracticeState.start(Passages.CDE).copy(rung = TempoRung.P70, phase = RunPhase.PLAYING))
 
             onNodeWithContentDescription("Show hint").assertExists()
         }

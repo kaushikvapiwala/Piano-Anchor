@@ -71,6 +71,7 @@ private val WHITE_KEY = 60.dp to 76.dp
 private val WHITE_PITCH = 62.dp
 private val BLACK_KEY = 34.dp to 46.dp
 private val TARGET_BAND = 18.dp
+private val HINT_NAME_BAND = 24.dp
 private const val KEY_COLOR_MS = 150
 private const val GLOW_ALPHA = 0.55f
 
@@ -279,6 +280,7 @@ private fun BoxScope.KeyContent(
 ) {
     val letter = state.keyLetter(note, target)?.let { keyNameText(it) }
     val flat = if (letter != null && black) NoteNameRule.flatLabel(note.number)?.let { keyNameText(it) } else null
+    val hintName = state.hintName.takeIf { target }
     if (banded) {
         // A lettered band is as tall as its letters and their padding, so the letters sit wholly on the band.
         val bandTarget =
@@ -286,7 +288,7 @@ private fun BoxScope.KeyContent(
                 TARGET_BAND
             } else {
                 maxOf(TARGET_BAND, keyLettersHeight(letter, flat, width) + LETTER_BOTTOM * 2)
-            }
+            }.let { if (hintName != null) maxOf(it, HINT_NAME_BAND) else it }
         // Grows with the letters' fade-in, so the band never jumps a frame ahead of them.
         val bandHeight by animateDpAsState(bandTarget, keyLettersFade(rememberReduceMotion()))
         Box(
@@ -297,6 +299,15 @@ private fun BoxScope.KeyContent(
                 .height(bandHeight)
                 .background(colors.targetBand),
         )
+        if (hintName != null && letter == null) {
+            Text(
+                hintName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LETTER_BOTTOM),
+            )
+        }
     }
     if (letter != null) {
         KeyLetters(
