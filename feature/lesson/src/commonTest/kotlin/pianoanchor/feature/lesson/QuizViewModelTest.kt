@@ -418,6 +418,20 @@ class QuizViewModelTest {
     }
 
     @Test
+    fun `the hint waits until the piano is open`() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = viewModel()
+            assertEquals(false, vm.state.value.listening)
+
+            advanceTimeBy(OPEN_MS + 1)
+            runCurrent()
+
+            assertEquals(true, vm.state.value.listening)
+            vm.close()
+        }
+
+    @Test
     fun `a pedal tap during the summary asks for Done once`() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -508,3 +522,5 @@ class QuizViewModelTest {
             assertTrue(done.isEmpty())
         }
 }
+
+private const val OPEN_MS = 50L
