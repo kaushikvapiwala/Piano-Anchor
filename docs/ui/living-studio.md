@@ -788,3 +788,12 @@ Playing one take stops the other; leaving the tab stops playback. Goldens: `feat
 
 The **Start key** is off by default. In Settings, tap **Set** and press a key on the selected piano. The row names the
 saved note and octave. **Off** clears it.
+
+## Piano dropped dialog
+When the piano drops under a screen that needs it, `PianoDroppedDialog` (`ui/shell`) opens once the drop has lasted
+`RECONNECT_DIALOG_DELAY_MS` (2 s); shorter drops only show "Reconnecting…" on the header's piano chip. It is a Material 3
+alert dialog that a tap outside does not close: a spinner (a still ring under reduced motion), "Piano disconnected",
+"Reconnecting to <piano>…" and "Your place is kept. Keep your hands ready." A Bluetooth piano gets "Reconnect now"
+(disabled while an attempt runs); a USB piano gets "Plug the cable back in." instead. After `RESUME_HELP_AFTER_MS` it adds
+"Open Pianos" and "Not coming back? Turn the piano off and on." System Back calls `onBack`. Buttons are at least 48 dp.
+The screens' wiring (practice first, then lesson and quiz) follows the spec issue #539.
