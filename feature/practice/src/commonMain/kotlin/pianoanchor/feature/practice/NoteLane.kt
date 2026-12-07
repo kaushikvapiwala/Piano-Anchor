@@ -60,6 +60,9 @@ private const val BLOCK_HEIGHT_DP = 40f
 private const val RING_RADIUS_DP = 20f
 private const val PLAYED_ALPHA = 0.4f
 private const val LOOP_BRACKET_GAP_DP = 10
+
+/** One finger number's row above a block: 18 dp text cap and its 2 dp gap, rounded up. */
+private const val FINGER_ROW_DP = 20
 private const val LOOP_LABEL_RISE_DP = 16
 private const val BLOCK_CORNER_DP = 8
 private const val TICK_INSET_DP = 6
@@ -251,7 +254,9 @@ private fun DrawScope.drawLane(
             .filter { inView(it.x, it.width, visible) }
             .forEach { drawBlock(scene, it, top, it.step == firstOpen) }
         scene.texts.loop?.let {
-            val y = top - LOOP_BRACKET_GAP_DP.dp.toPx()
+            // Above the tallest finger stack, so the bracket line never crosses the numbers.
+            val stack = scene.fingers.values.maxOfOrNull { it.size } ?: 0
+            val y = top - (LOOP_BRACKET_GAP_DP + stack * FINGER_ROW_DP).dp.toPx()
             val end = layout.finalBarX.dp.toPx()
             drawLine(scheme.primary, Offset(0f, y), Offset(end, y), strokeWidth = LANE_LINE_WIDTH.toPx())
             drawText(

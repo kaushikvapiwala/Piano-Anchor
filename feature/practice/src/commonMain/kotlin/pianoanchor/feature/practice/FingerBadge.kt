@@ -11,26 +11,40 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import pianoanchor.ui.shell.keyLettersHeight
 
 /** The finger of a lit key (`docs/algorithms/guidance.md`): a plum circle with a white numeral above the key's cues. */
 @Composable
 internal fun BoxScope.FingerBadge(
     finger: Int,
     black: Boolean,
+    letter: String?,
+    flat: String?,
+    width: Dp,
 ) {
+    val lettersHeight = letter?.let { keyLettersHeight(it, flat, width) } ?: 0.dp
+    // Key letters sit at the key's bottom; the badge goes above them. On a short black key with two letters
+    // (sharp over flat) there is room only for a smaller badge.
+    val crowded = black && lettersHeight > 0.dp
+    val diameter = if (crowded) CROWDED_BADGE else FINGER_BADGE
+    val lift = if (lettersHeight > 0.dp) lettersHeight + LETTER_BOTTOM * 2 else 0.dp
     Box(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = if (black) BLACK_BADGE_BOTTOM else WHITE_BADGE_BOTTOM)
-            .size(FINGER_BADGE)
+            .padding(bottom = maxOf(if (black) BLACK_BADGE_BOTTOM else WHITE_BADGE_BOTTOM, lift))
+            .size(diameter)
             .background(MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             finger.toString(),
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = FINGER_BADGE_SP),
+            style =
+                MaterialTheme.typography.labelLarge.copy(
+                    fontSize = if (crowded) CROWDED_BADGE_SP else FINGER_BADGE_SP,
+                ),
             color = MaterialTheme.colorScheme.onPrimary,
         )
     }
@@ -40,3 +54,5 @@ private val FINGER_BADGE = 26.dp
 private val WHITE_BADGE_BOTTOM = 30.dp
 private val BLACK_BADGE_BOTTOM = 18.dp
 private val FINGER_BADGE_SP = 14.sp
+private val CROWDED_BADGE = 18.dp
+private val CROWDED_BADGE_SP = 11.sp

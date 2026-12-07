@@ -306,7 +306,7 @@ private fun BoxScope.KeyContent(
         )
         if (hintNamed) HintName(note, colors)
     }
-    state.visibleFingers[note]?.let { FingerBadge(it, black) }
+    state.visibleFingers[note]?.let { FingerBadge(it, black, letter, flat, width) }
     if (letter != null) {
         KeyLetters(
             letter,
