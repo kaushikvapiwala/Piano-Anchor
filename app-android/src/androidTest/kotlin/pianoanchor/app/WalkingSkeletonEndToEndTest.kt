@@ -7,6 +7,8 @@ import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -63,9 +65,8 @@ private const val VELOCITY = 80
 private const val RELEASE_VELOCITY = 0
 
 /**
- * How long the first note of a run waits for the screen before it is played again. A note sent before the screen
- * reads the piano is dropped, never delivered late (the app keeps the port open across screens, so there is no
- * port open to wait for).
+ * How long the first note of a run waits for the screen before it is played again. A note sent in the instant
+ * between the app opening the port and connecting its receiver is dropped, never delivered late.
  */
 private const val FIRST_NOTE_RETRY_MS = 2_000L
 
@@ -169,8 +170,8 @@ class WalkingSkeletonEndToEndTest {
     }
 
     /**
-     * [openPractice] (if any), then plays C-D-E. The first note is sent until it shows, as the screen may not read
-     * the piano yet: just opened, or armed for the next run behind the banner.
+     * [openPractice], then plays C-D-E. The adapter keeps the piano's port open across screens, so the first note is
+     * sent until the screen shows it. With no [openPractice] the screen is already armed for the next run.
      */
     private fun playCde(openPractice: (() -> Unit)?) {
         openPractice?.invoke()
@@ -183,7 +184,7 @@ class WalkingSkeletonEndToEndTest {
         piano.play(notes.last()) // the last note finishes the run: the climb banner follows
     }
 
-    /** Plays [note] until the screen shows it correct: the screen may start reading the piano just after it shows. */
+    /** Plays [note] until the screen shows it correct: the app may connect its receiver just after opening the port. */
     private fun playFirst(note: MidiNote) {
         val shown = correct(note)
         val deadline = SystemClock.uptimeMillis() + UI_TIMEOUT_MS
@@ -256,6 +257,7 @@ private class TestPiano(
     private val manager: MidiManager,
     private val info: MidiDeviceInfo,
 ) : AutoCloseable {
+    private val handler = Handler(Looper.getMainLooper())
     private val device: MidiDevice
     private val control: MidiInputPort
 
