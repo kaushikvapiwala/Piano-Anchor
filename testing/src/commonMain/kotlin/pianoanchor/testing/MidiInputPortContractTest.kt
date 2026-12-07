@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
@@ -52,6 +53,15 @@ abstract class MidiInputPortContractTest {
             val h = createHarness(this)
             h.unplug()
             assertFalse(h.device in h.port.inputDevices.first())
+        }
+
+    @Test
+    fun eventsStartWithInputOpened() =
+        runTest {
+            val h = createHarness(this)
+            val events = collect(h, keepInputOpened = true)
+            assertIs<InputOpened>(events.first())
+            assertEquals(1, events.size)
         }
 
     @Test
@@ -117,10 +127,14 @@ abstract class MidiInputPortContractTest {
             }
         }
 
-    protected fun TestScope.collect(h: InputHarness): MutableList<MidiEvent> {
+    /** Collects the device's events in the background; [InputOpened] is left out unless [keepInputOpened]. */
+    protected fun TestScope.collect(
+        h: InputHarness,
+        keepInputOpened: Boolean = false,
+    ): MutableList<MidiEvent> {
         val events = mutableListOf<MidiEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            h.port.events(h.device).collect { events.add(it) }
+            h.port.events(h.device).collect { if (keepInputOpened || it !is InputOpened) events.add(it) }
         }
         return events
     }

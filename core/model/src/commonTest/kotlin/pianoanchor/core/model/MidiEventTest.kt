@@ -76,6 +76,12 @@ class MidiEventTest {
     }
 
     @Test
+    fun inputOpenedCarriesOnlyItsTimestamp() {
+        assertEquals(42L, InputOpened(42).timestampNanos)
+        assertEquals(InputOpened(7), InputOpened(7))
+    }
+
+    @Test
     fun boundaryValuesAreAccepted() {
         assertEquals(15, NoteOn(0, 15, c4, 127).channel)
         assertEquals(1, NoteOn(0, 0, c4, 1).velocity)

@@ -18,11 +18,13 @@ public interface MidiInputPort {
     public val inputDevices: Flow<List<MidiDevice>>
 
     /**
-     * Opens [device] while collected and emits its messages in arrival order, each stamped in the
-     * `ClockPort` clock domain with non-decreasing timestamps. Messages that arrive while nobody collects
-     * are dropped. A dropped Bluetooth device that is reopened within the grace period keeps the flow open and
-     * emits [pianoanchor.core.model.LinkResumed]; the flow completes normally when the device stays gone.
-     * Cancelling the collector closes the device.
+     * Opens [device] while collected. The first element is [pianoanchor.core.model.InputOpened], emitted once the
+     * input is open and this collector owns it (and again after each `LinkResumed`); then its messages in arrival
+     * order, each stamped in the `ClockPort` clock domain with non-decreasing timestamps. Messages that arrive while
+     * nobody collects are dropped, but the adapter keeps parsing them so running status stays right.
+     * A dropped Bluetooth device that is reopened within the grace period keeps the flow open and emits
+     * [pianoanchor.core.model.LinkResumed]; the flow completes normally when the device stays gone.
+     * Cancelling the collector ends the flow; the link stays open until it drops or the device is released.
      * Fails with [MidiDeviceUnavailableException] if [device] is not listed when collection starts.
      */
     public fun events(device: MidiDevice): Flow<MidiEvent>

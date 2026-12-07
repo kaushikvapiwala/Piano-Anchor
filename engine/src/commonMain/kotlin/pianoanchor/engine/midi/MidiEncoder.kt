@@ -1,6 +1,7 @@
 package pianoanchor.engine.midi
 
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.NoteOff
@@ -20,6 +21,7 @@ public object MidiEncoder {
             is NoteOff -> channelMessage(NOTE_OFF, event.channel, event.note.number, event.velocity)
             is ControlChange -> channelMessage(CONTROL_CHANGE, event.channel, event.controller, event.value)
             is LinkResumed -> throw IllegalArgumentException("LinkResumed is not a MIDI message and has no bytes")
+            is InputOpened -> throw IllegalArgumentException("InputOpened is not a MIDI message and has no bytes")
             is SysEx -> (listOf(START_OF_SYSEX) + event.payload + END_OF_SYSEX).toBytes()
         }
 

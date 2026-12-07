@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.BluetoothUnavailableException
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -46,7 +47,8 @@ public class AndroidMidiAdapter internal constructor(
     private val listed: Flow<List<ListedDevice>> = system.devices.map(::identify)
     private val discovered = ConcurrentHashMap<String, String>() // Bluetooth address by device id, from scans
     private val senders = OpenSenders()
-    private val activeChannels = ConcurrentHashMap<String, Channel<MidiEvent>>() // open input's channel by device id
+    private val receivers = ConcurrentHashMap<String, LinkReceiver>() // open receiver by device id
+    private val stampers = ConcurrentHashMap<String, Stamper>() // one per device: stamps never go backwards
     private val bluetooth =
         BluetoothConnections(
             system,
@@ -54,7 +56,7 @@ public class AndroidMidiAdapter internal constructor(
             scope,
             release = { id ->
                 senders.closeOf(id)
-                activeChannels[id]?.close() // ends that device's events() flow, as a drop past the grace does
+                receivers.remove(id)?.close() // ends that device's events() flow, as a drop past the grace does
             },
         )
     private val dropGrace = DropGrace(system.devices, bluetooth.kept, scope)
@@ -70,8 +72,10 @@ public class AndroidMidiAdapter internal constructor(
         listed.map { all -> all.filter { it.system.inputPorts > 0 }.map { it.device } }
 
     /**
-     * Also fails with [IllegalStateException] while another collector has [device] open. A kept Bluetooth device
-     * that drops is waited for and reopened (see [reopened]); the flow then carries on after a `LinkResumed`.
+     * Also fails with [IllegalStateException] while another collector has [device] open. The link's receiver stays
+     * open after the collector ends (until the link drops or the device is released), so running status survives a
+     * handoff between screens. A kept Bluetooth device that drops is waited for and reopened (see [reopened]); the
+     * flow then carries on after a `LinkResumed`.
      */
     override fun events(device: MidiDevice): Flow<MidiEvent> =
         flow {
@@ -79,38 +83,51 @@ public class AndroidMidiAdapter internal constructor(
                 listed.first().outputOf(device) ?: throw MidiDeviceUnavailableException(device.id)
             check(openInputs.add(device.id)) { "MIDI device '${device.id}' is already open" }
             try {
-                val stamper = Stamper()
+                val stamper = stampers.getOrPut(device.id) { Stamper() }
                 var resumed = false
                 while (true) {
+                    val link =
+                        receiverFor(device.id, target, stamper)
+                            ?: if (resumed) return@flow else throw MidiDeviceUnavailableException(device.id)
                     val channel = Channel<MidiEvent>(Channel.UNLIMITED)
-                    activeChannels[device.id] = channel
-                    stamper.newLink()
-                    val handle =
-                        system.openInput(
-                            target,
-                            onBytes = { bytes, offset, count, timestamp ->
-                                // A platform thread: a bad range fails this flow instead of crashing that thread.
-                                try {
-                                    stamper.feed(bytes, offset, count, timestamp).forEach { channel.trySend(it) }
-                                } catch (e: IllegalArgumentException) {
-                                    channel.close(e)
-                                }
-                            },
-                            onClosed = { channel.close() },
-                        ) ?: if (resumed) return@flow else throw MidiDeviceUnavailableException(device.id)
-                    handle.use {
+                    link.attach(channel)
+                    try {
                         if (resumed) emit(LinkResumed(stamper.resumedAt(System.nanoTime())))
+                        emit(InputOpened(stamper.lastStampOrZero()))
                         for (event in channel) emit(event)
+                    } finally {
+                        link.detach()
                     }
                     if (device.id !in bluetooth.kept.value) return@flow
                     target = reopened(device, target) ?: return@flow
                     resumed = true
                 }
             } finally {
-                activeChannels.remove(device.id)
                 openInputs.remove(device.id)
             }
         }
+
+    /** The live receiver of [target] (opened now if needed, after a new link's parser reset); null if it won't open. */
+    private suspend fun receiverFor(
+        id: String,
+        target: SystemDevice,
+        stamper: Stamper,
+    ): LinkReceiver? {
+        val existing = receivers.remove(id) // a closed receiver removed itself
+        if (existing != null && existing.target == target) {
+            receivers[id] = existing
+            return existing
+        }
+        existing?.close()
+        stamper.newLink()
+        val link = LinkReceiver(target, stamper) { receivers.remove(id, it) }
+        val handle = system.openInput(target, link::onBytes, link::onClosed)
+        if (handle != null) {
+            receivers[id] = link
+            link.opened(handle)
+        }
+        return link.takeIf { handle != null }
+    }
 
     /** The system device that lists [device] again after [dead] closed, or null if not back within the grace. */
     private suspend fun reopened(
@@ -245,6 +262,10 @@ private class Stamper {
     @Synchronized
     fun newLink() = parser.reset()
 
+    /** The stamp of the latest message (0 before any), for a marker that must not move the clock. */
+    @Synchronized
+    fun lastStampOrZero(): Long = if (lastStamp == Long.MIN_VALUE) 0L else lastStamp
+
     /** The stamp for a message the adapter makes up at [nowNanos]; never before the last one. */
     @Synchronized
     fun resumedAt(nowNanos: Long): Long {
@@ -261,5 +282,74 @@ private class Stamper {
     ): List<MidiEvent> {
         lastStamp = maxOf(lastStamp, timestampNanos)
         return parser.feed(bytes, lastStamp, offset, count)
+    }
+}
+
+/**
+ * One open input port of a device: every byte goes through the device's [Stamper] (so running status is right even
+ * while no screen collects) and on to the collector attached now, if any. It lives until the link drops or the
+ * device is released, not as long as one collector.
+ */
+private class LinkReceiver(
+    val target: SystemDevice,
+    private val stamper: Stamper,
+    private val onGone: (LinkReceiver) -> Unit,
+) {
+    private val lock = Any()
+    private var handle: AutoCloseable? = null
+    private var sink: Channel<MidiEvent>? = null
+    private var closed = false
+
+    fun opened(opened: AutoCloseable) {
+        val closeNow =
+            synchronized(lock) {
+                handle = opened
+                closed
+            }
+        if (closeNow) opened.close()
+    }
+
+    /** Messages go to [channel] from now on; a channel of a closed receiver ends at once. */
+    fun attach(channel: Channel<MidiEvent>) {
+        val closeNow =
+            synchronized(lock) {
+                sink = channel
+                closed
+            }
+        if (closeNow) channel.close()
+    }
+
+    fun detach() = synchronized(lock) { sink = null }
+
+    fun onBytes(
+        bytes: ByteArray,
+        offset: Int,
+        count: Int,
+        timestampNanos: Long,
+    ) {
+        // A platform thread: a bad range fails the collector's flow instead of crashing that thread.
+        try {
+            val events = stamper.feed(bytes, offset, count, timestampNanos)
+            synchronized(lock) { sink }?.let { channel -> events.forEach { channel.trySend(it) } }
+        } catch (e: IllegalArgumentException) {
+            synchronized(lock) { sink }?.close(e) // first, so the collector sees the error and not a plain end
+            close()
+        }
+    }
+
+    /** The platform closed the port (the device went away). */
+    fun onClosed() = close()
+
+    /** Closes the port and ends the attached collector's flow. */
+    fun close() {
+        val (toClose, channel) =
+            synchronized(lock) {
+                val first = !closed
+                closed = true
+                if (first) handle to sink else null
+            } ?: return
+        onGone(this)
+        channel?.close()
+        toClose?.close()
     }
 }

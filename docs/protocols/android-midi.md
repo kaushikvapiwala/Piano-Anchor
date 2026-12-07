@@ -64,3 +64,11 @@ property, else its product name, else a generic "MIDI device".
   the platform seam, including the MIDI port contract tests.
 - The `MidiManager` glue is **not yet verified on hardware**. Its first check is the slice 1.4m owner test, over
   Bluetooth LE on a phone; USB is checked once a cable is available.
+
+## One receiver per link
+
+`AndroidMidiAdapter.events` keeps the device's output port open after its collector ends, until the link drops or
+the device is released. Every byte goes through one parser, so running status survives a handoff between screens;
+bytes that arrive while no screen collects are parsed and discarded. A real reconnect resets the parser. Each
+`events` flow starts with `InputOpened` (and emits it again after each `LinkResumed`), so a screen can show a hint
+such as "Tap the pedal" only while it is listening.

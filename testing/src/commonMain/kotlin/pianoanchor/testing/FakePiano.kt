@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.BluetoothUnavailableException
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -94,6 +95,10 @@ class FakePiano(
     /** Optional scripted reply: called for each [send]; non-null result is played back as incoming bytes. */
     var replyTo: (ByteArray) -> ByteArray? = { null }
 
+    /** How many `events` flows were opened so far, closed ones included. */
+    var opens: Int = 0
+        private set
+
     /** How many `events` flows are open now (a real adapter allows one reader per input). */
     val openReaders: Int get() = collectors.size
 
@@ -107,7 +112,9 @@ class FakePiano(
             requireListed(device)
             val collector = Collector(device.id, Channel(Channel.UNLIMITED))
             collectors.add(collector)
+            opens++
             try {
+                emit(InputOpened(clock.nowNanos()))
                 for (event in collector.channel) emit(event)
             } finally {
                 collectors.remove(collector)
@@ -209,7 +216,10 @@ class FakePiano(
         if (device !in devices.value) return
         parser.reset()
         val resumed = LinkResumed(clock.nowNanos())
-        collectors.filter { it.deviceId == device.id }.forEach { it.channel.trySend(resumed) }
+        collectors.filter { it.deviceId == device.id }.forEach {
+            it.channel.trySend(resumed)
+            it.channel.trySend(InputOpened(resumed.timestampNanos))
+        }
     }
 
     /**
