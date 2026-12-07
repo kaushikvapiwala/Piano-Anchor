@@ -18,7 +18,8 @@ private val BOTTOM_LINE = diatonicIndex(MidiNote(64))
 /**
  * The key strip's note numbers: from the C at or below [lowestNote] to the B at or above [highestNote] (the passage's
  * lowest and highest notes), at least two octaves (C4 and E4 → C4–B5). Moved down an octave at a time where needed so
- * they stay within MIDI's 0–127.
+ * they stay within MIDI's 0–127, so the strip ends on B8 (note 119) at most: notes above it have no key
+ * (built-in passages fit).
  */
 internal fun keyStripRange(
     lowestNote: MidiNote,

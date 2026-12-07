@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.RunMode
@@ -204,7 +206,7 @@ private fun Keys(
     val blackHeight = if (tall) TALL_BLACK_HEIGHT else BLACK_KEY.second
     val letterAlpha = rememberLetterAlpha(state.noteLabels != null)
     val scroll = rememberScrollState()
-    FollowWaitingKeys(scroll, notes, followed, stripWidth)
+    FollowWaitingKeys(scroll, notes, followed)
     Box(Modifier.horizontalScroll(scroll).size(stripWidth, whiteHeight)) {
         whites.forEachIndexed { i, note ->
             Key(
@@ -384,11 +386,12 @@ private fun FollowWaitingKeys(
     scroll: ScrollState,
     notes: List<MidiNote>,
     waiting: Set<MidiNote>,
-    stripWidth: Dp,
 ) {
     val density = LocalDensity.current
     val reduceMotion = rememberReduceMotion()
     LaunchedEffect(waiting, notes) {
+        // Before the first layout the scroll state knows no viewport (and its maxValue is Int.MAX_VALUE).
+        val viewport = snapshotFlow { scroll.viewportSize }.first { it > 0 }.toFloat()
         val whites = notes.filterNot { it.isBlack }
         val pitch = with(density) { WHITE_PITCH.toPx() }
         val keyWidth = with(density) { WHITE_KEY.first.toPx() }
@@ -403,7 +406,6 @@ private fun FollowWaitingKeys(
                     }
                 left..(left + if (note.isBlack) blackWidth else keyWidth)
             }
-        val viewport = with(density) { stripWidth.toPx() } - scroll.maxValue
         followScroll(xs, scroll.value.toFloat(), viewport, pitch)?.let { target ->
             val clamped = target.coerceIn(0f, scroll.maxValue.toFloat()).roundToInt()
             if (reduceMotion) scroll.scrollTo(clamped) else scroll.animateScrollTo(clamped, tween(FOLLOW_SCROLL_MS))
