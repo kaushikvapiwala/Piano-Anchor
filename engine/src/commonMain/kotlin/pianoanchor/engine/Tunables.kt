@@ -55,6 +55,16 @@ public object Tunables {
     public const val BLE_RECONNECT_MAX_MS: Long = 30_000
 
     /**
+     * How long the app may sit in the background before it lets the Bluetooth piano go, in milliseconds.
+     *
+     * Why: a glance at Recents, the notification shade or a quick reply must not drop the piano (session 1, U10), while
+     * a real exit still frees it for the phone and other apps within half a minute.
+     *
+     * Source: owner test session 1 (2026-12-06); the value is the spec's assumption, to tune on a device.
+     */
+    public const val BACKGROUND_RELEASE_GRACE_MS: Long = 30_000
+
+    /**
      * Total backoff waiting, in milliseconds, after which the adapter stops trying to reopen a dropped Bluetooth LE
      * MIDI device: no attempt starts once the waits since the drop would add up to more than this (the time the
      * attempts themselves take is not counted).

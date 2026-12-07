@@ -121,7 +121,7 @@ class MainActivity :
         // The phone sits on the music rest throughout: keep the screen on while the app is in the foreground.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
-        get<ActivityConsentLauncher>().attach(this)
+        get<ActivityConsentLauncher>().attach(this, get<AutoConnectHost>())
         setContent { PianoAnchorTheme { AppNavigation() } }
     }
 
@@ -1012,12 +1012,13 @@ private fun OnboardingRoute(
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) {
+            autoConnect.endExternal()
             autoConnect.onForeground()
             viewModel.scanBluetooth()
         }
     // Scan whatever the answer: without permission the adapter reports it and the search goes on over USB.
     LaunchedEffect(viewModel, state.step) {
-        if (state.step == OnboardingStep.CONNECT) askBluetooth.launch(BLUETOOTH_PERMISSIONS)
+        if (state.step == OnboardingStep.CONNECT) autoConnect.launchHolding(askBluetooth, BLUETOOTH_PERMISSIONS)
     }
     // "Add a learner" can be given up on the name step, before anything is created; a first launch has nowhere to go.
     if (cancelTo != null && state.step == OnboardingStep.NAME) BackHandler(onBack = onCancel)
@@ -1137,7 +1138,10 @@ private fun TodayRoute(
     val askBluetooth =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
-        ) { autoConnect.onForeground() }
+        ) {
+            autoConnect.endExternal()
+            autoConnect.onForeground()
+        }
     // Today reads the piano for the pedal: leave only once it is closed, so the next screen can open it (one reader).
     val release: (() -> Unit) -> Unit = { then ->
         if (viewModel.beginLeaving()) scope.launch { viewModel.releasePiano() }.invokeOnCompletion { then() }
@@ -1174,7 +1178,7 @@ private fun TodayRoute(
             onSongs = onSongs,
             onProgress = onProgress,
             onPianos = onPianos,
-            onAllowBluetooth = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
+            onAllowBluetooth = { autoConnect.launchHolding(askBluetooth, BLUETOOTH_PERMISSIONS) },
             onUsePiano = viewModel::use,
             onSettings = onSettings,
             onRetry = viewModel::refresh,
@@ -1367,6 +1371,7 @@ private fun MonitorRoute(
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) {
+            autoConnect.endExternal()
             autoConnect.onForeground() // auto-connect waits for the permission; a grant starts it again
             viewModel.scanBluetooth()
         }
@@ -1377,7 +1382,7 @@ private fun MonitorRoute(
         actions =
             MonitorActions(
                 onSelect = viewModel::select,
-                onScan = { askBluetooth.launch(BLUETOOTH_PERMISSIONS) },
+                onScan = { autoConnect.launchHolding(askBluetooth, BLUETOOTH_PERMISSIONS) },
                 onCheckPiano = viewModel::checkPiano,
                 onConnect = viewModel::connect,
                 onTryAsPiano = viewModel::tryAsPiano,
@@ -1385,8 +1390,8 @@ private fun MonitorRoute(
                 onForget = viewModel::forget,
                 onStartRecording = viewModel::startRecording,
                 onStopRecording = viewModel::stopRecording,
-                onExport = { export.launch(FIXTURE_FILE_NAME) },
-                onSaveKit = { saveKit.launch(KIT_FILE_NAME) },
+                onExport = { autoConnect.launchHolding(export, FIXTURE_FILE_NAME) },
+                onSaveKit = { autoConnect.launchHolding(saveKit, KIT_FILE_NAME) },
                 onOpenSettings = {
                     val appDetails = Uri.fromParts("package", context.packageName, null)
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appDetails))
@@ -1422,7 +1427,9 @@ private fun rememberSaveLauncher(
 ): ManagedActivityResultLauncher<String, Uri?> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val autoConnect: AutoConnectHost = koinInject()
     return rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
+        autoConnect.endExternal() // first: before any early return
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val written =

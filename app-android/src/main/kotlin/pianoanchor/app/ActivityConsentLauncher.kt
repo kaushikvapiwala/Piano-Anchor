@@ -1,6 +1,7 @@
 package pianoanchor.app
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -19,10 +20,17 @@ import pianoanchor.platform.androidnetwork.ConsentLauncher
 class ActivityConsentLauncher : ConsentLauncher {
     private var launcher: ActivityResultLauncher<IntentSenderRequest>? = null
     private var pending: CompletableDeferred<Intent?>? = null
+    private var host: AutoConnectHost? = null
 
-    fun attach(activity: ComponentActivity) {
+    /** Tells [host] while the consent screen is open, so the piano is held meanwhile. */
+    fun attach(
+        activity: ComponentActivity,
+        host: AutoConnectHost,
+    ) {
+        this.host = host
         launcher =
             activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+                host?.endExternal() // first: before anything else can return
                 pending?.complete(result.data)
                 pending = null
             }
@@ -32,7 +40,13 @@ class ActivityConsentLauncher : ConsentLauncher {
         val active = launcher ?: return null
         val answer = CompletableDeferred<Intent?>()
         pending = answer
-        active.launch(IntentSenderRequest.Builder(consent.intentSender).build())
+        host?.beginExternal()
+        try {
+            active.launch(IntentSenderRequest.Builder(consent.intentSender).build())
+        } catch (e: ActivityNotFoundException) {
+            host?.endExternal()
+            throw e
+        }
         return answer.await()
     }
 }
