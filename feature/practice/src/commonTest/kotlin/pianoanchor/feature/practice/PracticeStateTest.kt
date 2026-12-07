@@ -2,10 +2,8 @@ package pianoanchor.feature.practice
 
 import pianoanchor.engine.content.Passages
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PracticeStateTest {
@@ -30,12 +28,6 @@ class PracticeStateTest {
     fun `the bulb is hidden once the band and the name show`() {
         val state = running.copy(hintVisible = true, hintNameShown = true)
         assertFalse(state.showsHintButton)
-        assertEquals("C4", state.hintName)
-    }
-
-    @Test
-    fun `no name before the button asked for it`() {
-        assertNull(running.hintName)
     }
 
     @Test

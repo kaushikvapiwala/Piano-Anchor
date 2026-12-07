@@ -150,20 +150,6 @@ public data class PracticeState(
             return allowed && underway && waitingNotes.isNotEmpty() && cueMissing
         }
 
-    /** The name of the next note ("D4", a chord's names joined) once the Hint button asked for it; null otherwise. */
-    val hintName: String?
-        get() =
-            if (hintNameShown) {
-                waitingNotes
-                    .sortedBy { it.number }
-                    .joinToString(
-                        " ",
-                    ) { it.name }
-                    .ifEmpty { null }
-            } else {
-                null
-            }
-
     /** Whether a mode is selectable for this take. */
     internal fun allows(mode: RunMode): Boolean =
         when (mode) {

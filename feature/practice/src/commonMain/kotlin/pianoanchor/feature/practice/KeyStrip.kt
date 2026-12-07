@@ -65,7 +65,6 @@ import pianoanchor.ui.shell.KeyLetters
 import pianoanchor.ui.shell.PianoAnchorColors
 import pianoanchor.ui.shell.keyLetterColor
 import pianoanchor.ui.shell.keyLettersFade
-import pianoanchor.ui.shell.keyLettersHeight
 import pianoanchor.ui.shell.keyNameText
 import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.rememberLetterAlpha
@@ -76,8 +75,6 @@ import kotlin.math.roundToInt
 private val WHITE_KEY = 60.dp to 76.dp
 private val WHITE_PITCH = 62.dp
 private val BLACK_KEY = 34.dp to 46.dp
-private val TARGET_BAND = 18.dp
-private val HINT_NAME_BAND = 24.dp
 private const val KEY_COLOR_MS = 150
 private const val GLOW_ALPHA = 0.55f
 
@@ -85,7 +82,7 @@ private const val GLOW_ALPHA = 0.55f
 private val TALL_WHITE_HEIGHT = 240.dp
 private val TALL_BLACK_HEIGHT = 150.dp
 private val GLOW_BORDER = 3.dp
-private val LETTER_BOTTOM = 2.dp
+internal val LETTER_BOTTOM = 2.dp
 
 /** The test tag of a target key's band. */
 internal const val TARGET_BAND_TAG = "target-band"
@@ -290,15 +287,11 @@ private fun BoxScope.KeyContent(
 ) {
     val letter = state.keyLetter(note, target)?.let { keyNameText(it) }
     val flat = if (letter != null && black) NoteNameRule.flatLabel(note.number)?.let { keyNameText(it) } else null
-    val hintName = state.hintName.takeIf { target }
+    // The Hint button names each waiting key on its own band (a chord's keys each get theirs); key letters win.
+    val hintNamed = target && state.hintNameShown && letter == null
     if (banded) {
         // A lettered band is as tall as its letters and their padding, so the letters sit wholly on the band.
-        val bandTarget =
-            if (letter == null) {
-                TARGET_BAND
-            } else {
-                maxOf(TARGET_BAND, keyLettersHeight(letter, flat, width) + LETTER_BOTTOM * 2)
-            }.let { if (hintName != null) maxOf(it, HINT_NAME_BAND) else it }
+        val bandTarget = bandHeightFor(letter, flat, width, hintNamed)
         // Grows with the letters' fade-in, so the band never jumps a frame ahead of them.
         val bandHeight by animateDpAsState(bandTarget, keyLettersFade(rememberReduceMotion()))
         Box(
@@ -309,15 +302,7 @@ private fun BoxScope.KeyContent(
                 .height(bandHeight)
                 .background(colors.targetBand),
         )
-        if (hintName != null && letter == null) {
-            Text(
-                hintName,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LETTER_BOTTOM),
-            )
-        }
+        if (hintNamed) HintName(note, colors)
     }
     if (letter != null) {
         KeyLetters(

@@ -42,6 +42,6 @@ class PracticeScreenHintTest {
             }
 
             onNodeWithContentDescription("Show hint").assertDoesNotExist()
-            onNodeWithText("C4").assertExists()
+            onNodeWithText("C").assertExists() // the waiting key's own name, as the key letters spell it
         }
 }
