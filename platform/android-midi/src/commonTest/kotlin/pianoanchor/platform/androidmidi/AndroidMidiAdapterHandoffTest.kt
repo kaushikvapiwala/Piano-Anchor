@@ -188,4 +188,19 @@ class AndroidMidiAdapterHandoffTest {
         val NOTE_ON_C4 = byteArrayOf(0x90.toByte(), 60, 100)
         val SUSTAIN_DOWN = byteArrayOf(0xB0.toByte(), 64, 127)
     }
+
+    @Test
+    fun rawBytesAreLoggedForThreeSecondsAfterAReaderStarts() =
+        runTest {
+            var now = 0L
+            val lines = mutableListOf<String>()
+            val logging =
+                AndroidMidiAdapter(system, CoroutineScope(Job()), rawLog = { lines += it }, nanoTime = { now })
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { logging.events(piano).collect {} }
+            system.deliver(PIANO.systemId, SUSTAIN_DOWN)
+            now = 3_000_000_001L
+            system.deliver(PIANO.systemId, byteArrayOf(64, 0))
+            assertEquals(1, lines.size)
+            assertEquals("b0 40 7f", lines.single().substringAfter(' '))
+        }
 }
