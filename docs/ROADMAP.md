@@ -45,17 +45,16 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 2. **Reconnect in place, lesson Try and quiz** (spec #540) [#539]: same dialog and timings.
 3. **Note lane with count-in** (spec #527) [#541]: pre-staff practice shows what and when to play.
 4. **Goal strip** (spec #528) [#527]: path and plain-words reasons for Wait, tempo and repair changes.
-5. **Hint bulb only when useful** (spec #542): hidden when it adds nothing.
-6. **Stop sheet** (spec #529): "Stopped. What next?" replaces End run.
-7. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
-8. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
-9. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
-10. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
-11. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
-12. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
-13. **First full take on Progress** (spec #536): milestone card before a comparison exists.
-14. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
-15. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
+5. **Stop sheet** (spec #529): "Stopped. What next?" replaces End run.
+6. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
+7. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
+8. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
+9. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
+10. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
+11. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
+12. **First full take on Progress** (spec #536): milestone card before a comparison exists.
+13. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
+14. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
 
 ## Follow-ups from merged work
 
