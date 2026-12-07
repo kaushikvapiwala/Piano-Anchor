@@ -69,7 +69,10 @@ Session 1:
    reconnect. Then, separately, background the app mid-take and return. Expect a fresh count-in where timing matters,
    no Continue from the held pedal and no duplicate attempt.
 3. Unit 10's "Up-beat start" at 60% and 100%, over Bluetooth, then over USB (10 min): click, play line and judging agree.
-4. Full-path samples (10 min): Units 8 (moving the hand), 11 (chord symbols), 13 (two octaves), 16 (articulation).
+4. Pedal tap (5 min): 20 natural taps each on Today, Results and the lesson Recap, over Bluetooth, then USB. At least
+   19 of 20 act on the first press. On a debug build `adb logcat -s PianoAnchorMidi` shows the raw bytes for 3 s after
+   each screen starts reading, which tells whether the piano sends running status.
+5. Full-path samples (10 min): Units 8 (moving the hand), 11 (chord symbols), 13 (two octaves), 16 (articulation).
    Do the first lesson of each as a beginner.
 
 Sessions 2 to 4 cover the remaining units in order of what changes (new notation, new hand position, new key), plus

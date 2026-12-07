@@ -270,6 +270,21 @@ class ResultsPedalTest {
         }
 
     @Test
+    fun theFirstTapAfterALinkDropActs() =
+        runTest(dispatcher) {
+            val vm = results("a-1", attempt("a-1"))
+            val taps = collectContinues(vm)
+
+            piano.dropLink() // LinkResumed, then InputOpened: the hint stays and the next tap acts
+            runCurrent()
+            assertTrue(vm.pedalHint.value)
+            tapPedal()
+
+            assertEquals(1, taps.size)
+            vm.releasePiano()
+        }
+
+    @Test
     fun aPianoThatGoesAwayTakesThePedalHintWithIt() =
         runTest(dispatcher) {
             val vm = results("a-1", attempt("a-1"))
