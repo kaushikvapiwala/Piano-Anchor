@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -703,7 +702,13 @@ public class PracticeViewModel(
     private suspend fun awaitPiano() {
         val back =
             awaitSamePiano(checkNotNull(autoConnect).state, device, { opens() }) { view ->
-                mutableState.update { it.copy(recovery = Recovery(view.device, view.offerPianos, view.dialog)) }
+                mutableState.update {
+                    // Within one drop the help shown only grows: a wait restarted after Pianos keeps its dialog and
+                    // its Pianos offer (each drop starts from a quiet Recovery).
+                    val shown = it.recovery?.takeIf { old -> old.device.id == view.device.id }
+                    val offer = view.offerPianos || shown?.offerPianos == true
+                    it.copy(recovery = Recovery(view.device, offer, view.dialog || shown?.dialog == true))
+                }
             }
         resume(back)
     }

@@ -424,6 +424,33 @@ class PracticeViewModelRecoveryTest {
         }
 
     @Test
+    fun `the dialog flag waits for the reconnect dialog delay`() =
+        runRecovery {
+            val vm = practice()
+            drop()
+            advanceTimeBy(Tunables.RECONNECT_DIALOG_DELAY_MS - 1)
+            runCurrent()
+            assertEquals(Recovery(piano.device, offerPianos = false, dialog = false), vm.state.value.recovery)
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(Recovery(piano.device, offerPianos = false, dialog = true), vm.state.value.recovery)
+        }
+
+    @Test
+    fun `a wait restarted after Pianos keeps the dialog and the Pianos offer`() =
+        runRecovery {
+            val vm = practice()
+            drop()
+            advance(Tunables.RESUME_HELP_AFTER_MS)
+            assertTrue(vm.openPianos())
+
+            vm.pianosClosed()
+            runCurrent()
+
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
+        }
+
+    @Test
     fun `pianos open on top of the screen wait no more until they close`() =
         runRecovery {
             val vm = practice()
