@@ -149,6 +149,8 @@ class PracticeViewModelClimbTest {
 
             assertEquals(TempoRung.P60, vm.state.value.rung)
             assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertEquals(setOf(TempoRung.WAIT), vm.state.value.climbedFrom)
+            assertTrue(vm.state.value.stripEligible)
             assertNotNull(attempts.get("attempt-1"))
             assertNull(metronome.running.value)
             assertFalse(vm.canStartPreparedRunWithPedal.value)
@@ -435,6 +437,8 @@ class PracticeViewModelClimbTest {
                     ?.bpm,
             )
             assertEquals(TempoRung.P60, vm.state.value.rung)
+            assertEquals(setOf(TempoRung.WAIT), vm.state.value.climbedFrom)
+            assertTrue(vm.state.value.stripEligible)
             assertNull(vm.state.value.finishedAttemptId)
             assertEquals(3, (1..ids).count { attempts.get("attempt-$it") != null })
 
