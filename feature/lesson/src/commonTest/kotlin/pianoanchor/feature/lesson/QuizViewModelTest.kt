@@ -42,6 +42,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -418,6 +419,27 @@ class QuizViewModelTest {
     }
 
     @Test
+    fun `the hint waits until the piano is open`() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = viewModel()
+            assertEquals(false, vm.state.value.listening)
+
+            advanceTimeBy(OPEN_MS + 1)
+            runCurrent()
+
+            assertEquals(true, vm.state.value.listening)
+            toSummary(vm)
+            assertTrue(vm.state.value.pedalHint)
+            assertFalse(
+                vm.state.value
+                    .copy(listening = false)
+                    .pedalHint,
+            )
+            vm.close()
+        }
+
+    @Test
     fun `a pedal tap during the summary asks for Done once`() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -508,3 +530,5 @@ class QuizViewModelTest {
             assertTrue(done.isEmpty())
         }
 }
+
+private const val OPEN_MS = 50L
