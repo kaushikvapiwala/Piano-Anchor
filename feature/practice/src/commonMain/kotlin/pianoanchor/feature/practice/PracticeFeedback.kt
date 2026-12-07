@@ -85,6 +85,8 @@ internal fun StaffArea(
                     timed = timed,
                     memory = state.memory,
                     syllables = syllables,
+                    fingers = state.laneFingers,
+                    currentStep = state.currentStep,
                     nowNanos = nowNanos,
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().height(staffHeight),
