@@ -52,7 +52,9 @@ current step and marks the run as aided. Unit 0 uses its next-key glow on every 
 A note's finger (1-5, from the note text) shows as a plum circle with the numeral on its lit key while the key band
 shows: always at Full, after the delay at Delayed, after the Hint button at Off. It never shows in a Perform or Memory
 take, an unaided run or a tap run, and an unfingered note shows nothing. The key's description reads "E4, finger 3".
-Numbers above upcoming notes in the lane and on the staff are still to come (#531).
+In the note lane the finger also shows above its block, small and stacked low to high for a chord: at Full above every
+step still to play (the waiting step's in plum, the rest muted), at Delayed and Off above the waiting step only, once
+the key band shows. The same limits apply. Numbers on the staff are still to come (#531).
 
 ### Memory mode
 A clean full run unlocks Memory. The staff keeps its clef, key, meter, bar lines and play line. Notes appear

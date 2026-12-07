@@ -84,4 +84,40 @@ class PracticeStateTest {
     fun `an unfingered note shows nothing`() {
         assertEquals(emptyMap(), running.copy(hintVisible = true).visibleFingers)
     }
+
+    @Test
+    fun `Full shows the fingers of every step still to play`() {
+        assertEquals(mapOf(0 to listOf(3), 1 to listOf(3), 2 to listOf(3)), fingered.laneFingers)
+        val played =
+            fingered.copy(
+                steps =
+                    fingered.steps.mapIndexed { i, v ->
+                        if (i ==
+                            0
+                        ) {
+                            v.copy(status = StepStatus.DONE)
+                        } else {
+                            v
+                        }
+                    },
+            )
+        assertEquals(setOf(1, 2), played.copy(currentStep = 1).laneFingers.keys)
+    }
+
+    @Test
+    fun `Delayed and Off show only the waiting step's finger once the hint shows`() {
+        assertEquals(emptyMap(), fingered.copy(hintLevel = HintLevel.DELAYED, hintVisible = false).laneFingers)
+        assertEquals(
+            mapOf(0 to listOf(3)),
+            fingered.copy(hintLevel = HintLevel.DELAYED, hintVisible = true).laneFingers,
+        )
+        assertEquals(mapOf(0 to listOf(3)), fingered.copy(hintLevel = HintLevel.OFF, hintVisible = true).laneFingers)
+    }
+
+    @Test
+    fun `no lane finger shows in a Perform take, an unaided run or for an unfingered note`() {
+        assertEquals(emptyMap(), fingered.copy(mode = RunMode.PERFORM).laneFingers)
+        assertEquals(emptyMap(), fingered.copy(unaided = true).laneFingers)
+        assertEquals(emptyMap(), running.laneFingers)
+    }
 }

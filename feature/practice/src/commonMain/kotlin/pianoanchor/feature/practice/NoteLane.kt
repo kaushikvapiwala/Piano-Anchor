@@ -88,6 +88,7 @@ internal fun NoteLane(
     nowNanos: (() -> Long)?,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
+    fingers: Map<Int, List<Int>> = emptyMap(),
     nextFrom: List<StepView> = steps,
 ) {
     val measurer = rememberTextMeasurer()
@@ -116,6 +117,7 @@ internal fun NoteLane(
                 countIn,
                 loop,
                 liveMarks,
+                fingers,
                 reduceMotion,
                 { nowNanos?.invoke() ?: frame.longValue },
                 measurer,
@@ -153,6 +155,7 @@ private class LaneScene(
     val rests: List<LaneRest>,
     val labels: Map<Int, String>,
     val liveMarks: Map<ScoreNoteRef, LiveMark>,
+    val fingers: Map<Int, List<Int>>,
     val colors: PianoAnchorColors,
     val scheme: ColorScheme,
     val measurer: TextMeasurer,
@@ -176,6 +179,7 @@ private fun LaneCanvas(
     countIn: CountInView?,
     loop: BarRange?,
     liveMarks: Map<ScoreNoteRef, LiveMark>,
+    fingers: Map<Int, List<Int>>,
     reduceMotion: Boolean,
     frameNanos: () -> Long,
     measurer: TextMeasurer,
@@ -192,6 +196,7 @@ private fun LaneCanvas(
             remember(passage, layout) { laneRests(passage, layout) },
             laneLabelTexts(blocks, Res.string.lane_hold),
             liveMarks,
+            fingers,
             MaterialTheme.pianoAnchorColors,
             MaterialTheme.colorScheme,
             measurer,
@@ -319,6 +324,12 @@ private fun DrawScope.drawBlock(
         color = ink,
         topLeft = origin + Offset(TEXT_INSET_DP.dp.toPx(), (size.height - text.size.height) / 2),
     )
+    drawFingers(
+        scene.fingers[block.step].orEmpty(),
+        origin,
+        if (current) scheme.primary else scheme.onSurfaceVariant,
+        scene.measurer,
+    )
 }
 
 private fun LaneBlock.alpha(status: StepStatus): Float = if (status == StepStatus.DONE) PLAYED_ALPHA else 1f
@@ -384,6 +395,7 @@ internal fun PracticeState.NoteLaneView(
     nowNanos = nowNanos,
     reduceMotion = reduceMotion,
     modifier = modifier,
+    fingers = laneFingers,
     // The live region follows the learner's steps, not the Listen demo, so TalkBack stays quiet over the sound.
     nextFrom = steps,
 )
