@@ -195,6 +195,28 @@ public data class PracticeState(
                 .toMap()
         }
 
+    /**
+     * The fingers drawn above the lane's blocks, by step, low key first: every step still to play at Full, only the
+     * waiting step's once the hint shows at Delayed or Off. Same limits as [visibleFingers].
+     */
+    internal val laneFingers: Map<Int, List<Int>>
+        get() {
+            if (!hintVisible || !fingersAllowed) return emptyMap()
+            val to = if (hintLevel == HintLevel.FULL) passage.steps.size else currentStep + 1
+            return (currentStep until to)
+                .filter { steps.getOrNull(it)?.status != StepStatus.DONE }
+                .mapNotNull { i ->
+                    val fingers =
+                        passage.steps
+                            .getOrNull(i)
+                            ?.notes
+                            ?.sortedBy { it.pitch.number }
+                            ?.mapNotNull { it.finger }
+                            .orEmpty()
+                    fingers.takeIf { it.isNotEmpty() }?.let { i to it }
+                }.toMap()
+        }
+
     private val fingersAllowed: Boolean get() = showsVerdicts && !unaided && tap == null
 
     /** Keys that glow in the accent: those a wrong key points to and, in Unit 0, every next key at any hint level. */
