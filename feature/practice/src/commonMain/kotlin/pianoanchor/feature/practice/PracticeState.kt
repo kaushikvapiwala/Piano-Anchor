@@ -129,6 +129,7 @@ public data class PracticeState(
     val stripEligible: Boolean = false,
     val rungsLocked: Boolean = false,
     val climbedFrom: Set<TempoRung> = emptySet(),
+    val stopSheet: StopSheet? = null,
 ) {
     init {
         require(steps.size == passage.steps.size) {
@@ -352,6 +353,15 @@ internal fun PracticeState.resetForRun(
         rungsLocked = rungsLocked,
         climbedFrom = climbedFrom,
     )
+
+/** Where the "Back to ..." button of the Stop sheet goes: the origin of the practice screen. */
+public enum class StopExit { LESSON, TODAY, SONGS, BACK }
+
+/** The sheet after Stop: where Back goes and whether a skip is offered. */
+public data class StopSheet(
+    val exit: StopExit,
+    val canSkip: Boolean,
+)
 
 /** Where a timed run is. Wait mode stays [READY]. */
 public enum class RunPhase {

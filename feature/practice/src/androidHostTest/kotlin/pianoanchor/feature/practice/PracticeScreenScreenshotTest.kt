@@ -81,6 +81,10 @@ class PracticeScreenScreenshotTest {
     }
 
     @Test
+    fun stopSheetAfterStop() =
+        capture("stop_sheet", start.copy(stopSheet = StopSheet(StopExit.LESSON, canSkip = false)))
+
+    @Test
     fun repairAnEarlyEntryAfterARest() {
         val rest = checkNotNull(Curriculum.passage("builtin:rest-steps"))
         val state =

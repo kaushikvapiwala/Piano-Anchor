@@ -78,6 +78,7 @@ import pianoanchor.feature.practice.PracticeViewModel
 import pianoanchor.feature.practice.ResultsScreen
 import pianoanchor.feature.practice.ResultsState
 import pianoanchor.feature.practice.ResultsViewModel
+import pianoanchor.feature.practice.StopExit
 import pianoanchor.feature.practice.offersTryAgain
 import pianoanchor.feature.progress.ProgressActions
 import pianoanchor.feature.progress.ProgressScreen
@@ -277,6 +278,19 @@ internal fun Destination.Results.practiceOn(
     rung: TempoRung = this.rung,
     mode: RunMode = practice.mode,
 ): Destination.Practice = practice.copy(rung = rung, mode = mode, spot = null)
+
+/**
+ * Where the Stop sheet's "Back to ..." goes from this practice, by origin; null for a placement piece, which has no
+ * sheet (its Stop is the onboarding's "Stop here").
+ */
+internal fun Destination.Practice.stopExit(): StopExit? =
+    when {
+        placement -> null
+        fromLesson != null || tryLesson != null -> StopExit.LESSON
+        flowStep -> StopExit.TODAY
+        from == Destination.Songs -> StopExit.SONGS
+        else -> StopExit.BACK
+    }
 
 /** Opens a Today passage inside the session, carrying the handoff policy only for Practise. */
 internal fun TodayTarget.Practice.sessionDestination(): Destination.Practice =
@@ -657,6 +671,7 @@ private fun PracticeRoute(
         setPianosOpen = { pianosOpen = it },
         onBack = { askLeave { leave(onBack) } },
         onPlayWhole = { state.spotLoop?.let { loop -> leave { onPlayWhole(loop.fullRung) } } },
+        stopExit = practice.stopExit(),
         canOpenPianos = canOpenPianos,
     )
 }
@@ -671,6 +686,7 @@ private fun PracticeOrPianos(
     setPianosOpen: (Boolean) -> Unit,
     onBack: () -> Unit,
     onPlayWhole: () -> Unit,
+    stopExit: StopExit?,
     canOpenPianos: Boolean,
 ) {
     Box {
@@ -689,6 +705,7 @@ private fun PracticeOrPianos(
                 preparedPedalHint,
                 onBack = onBack,
                 onPlayWhole = onPlayWhole,
+                stopExit = stopExit,
                 // Only the top-level screen has Pianos to open (not the onboarding's placement test, whose Stop here
                 // would leave the overlay unclosed); the ViewModel says no when the piano is back already.
                 onOpenPianos =
@@ -730,6 +747,7 @@ private fun PracticeScreenOf(
     preparedPedalHint: Boolean,
     onBack: () -> Unit,
     onPlayWhole: () -> Unit,
+    stopExit: StopExit?,
     onOpenPianos: (() -> Unit)?,
 ) {
     PracticeScreen(
@@ -753,6 +771,11 @@ private fun PracticeScreenOf(
         onSkipTap = viewModel::skipTap,
         onOpenPianos = onOpenPianos,
         preparedPedalHint = preparedPedalHint,
+        // A placement piece has no sheet: its Stop leaves like back (the onboarding's "Stop here").
+        // Skip is offered nowhere yet: the lesson and session skips live in hosts that are not on screen here.
+        onStop = if (stopExit == null) onBack else ({ viewModel.stop(stopExit, canSkip = false) }),
+        onTryAgain = viewModel::tryAgainAfterStop,
+        onStopBack = onBack,
     )
 }
 

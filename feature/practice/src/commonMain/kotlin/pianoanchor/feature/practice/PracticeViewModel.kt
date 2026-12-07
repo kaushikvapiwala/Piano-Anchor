@@ -383,6 +383,30 @@ public class PracticeViewModel(
     }
 
     /**
+     * Stops the take without saving it (click, backing and any demo off, a pending count-in cancelled) and shows the
+     * "What next?" sheet. Nothing reads the piano until [tryAgainAfterStop] or a new choice, so a pedal tap does
+     * nothing.
+     */
+    public fun stop(
+        exit: StopExit,
+        canSkip: Boolean,
+    ) {
+        guidedRunStart.cancel()
+        recovery?.cancel()
+        preparedTake = null
+        flashTimer?.cancel()
+        hints.cancel()
+        memory.reset()
+        demo.cancel()
+        unsaved = null
+        run?.cancel()
+        mutableState.update { it.resetForRun(passage, it.rung, it.mode).copy(stopSheet = StopSheet(exit, canSkip)) }
+    }
+
+    /** Closes the Stop sheet and starts over on the same rung, like [restart]. */
+    public fun tryAgainAfterStop(): Unit = restart()
+
+    /**
      * Discards any run and goes to [rung], ready to start: wait mode as before, a timed rung arming itself. The
      * piano is reopened once the old run has closed it (one reader per input).
      */

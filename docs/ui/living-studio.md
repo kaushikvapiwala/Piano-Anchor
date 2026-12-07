@@ -49,7 +49,8 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 
 - **Top bar** 52 dp with a divider: back (44 dp), title (Space Grotesk 700, 16 sp) and "Wait mode" (Inter 11 sp),
   the tempo ladder (30 dp chips, radius 15, 1.5 dp border; the selected rung in plum, see Tempo runs) and
-  the "End run" pill (36 dp), which discards the run.
+  the "Stop" pill (36 dp): it stops the take at once (not saved) and opens a "Stopped. What next?" sheet with Try again
+  and a "Back to lesson / Today / Songs" button (a Skip button is planned, #529 follow-up). The sheet needs a choice: outside taps and drags do nothing.
 - **Staff** 196 dp: five 1.5 dp lines 16 dp apart per staff that carries notes (treble, bass, or both as a grand staff
   joined by a line at the left edge), each with its clef (Bravura, one em = 4 staff spaces = 64 dp, so it ignores the
   font scale), the key signature (sharps, 14 dp each; none for C) and the time signature (two numbers stacked,
@@ -157,7 +158,7 @@ right of the line. Dense passages expand the scale to keep at least 28 dp betwee
   itself behind the banner above instead. Back leaves at any time.
 - **Hint button**: a 44 dp lightbulb in the top bar, left of the click switch. A tap shows the band on the waiting step
   for that step only; TalkBack reads "Show hint".
-- **Click switch**: a 44 dp note glyph left of "End run", struck through while off; TalkBack reads "Click on" or
+- **Click switch**: a 44 dp note glyph left of "Stop", struck through while off; TalkBack reads "Click on" or
   "Click off". On by default and kept until the app closes.
 - **Chords + click chip** (passages with a chord line only): a filter chip on its own line under the top bar, right-aligned, selected while
   the chords play with the click. Off by default in normal practice and on in the session's play-along step; tapping
