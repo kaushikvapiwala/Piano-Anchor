@@ -43,17 +43,15 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 
 1. **Reconnect in place, practice** (spec #539) [#525]: engine `awaitSamePiano`, shared dialog, Wait keeps its place.
 2. **Reconnect in place, lesson Try and quiz** (spec #540) [#539]: same dialog and timings.
-3. **Goal strip** (spec #528) [#527]: path and plain-words reasons for Wait, tempo and repair changes.
-4. **Stop sheet** (spec #529): "Stopped. What next?" replaces End run.
-5. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
-6. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
-7. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
-8. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
-9. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
-10. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
-11. **First full take on Progress** (spec #536): milestone card before a comparison exists.
-12. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
-13. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
+3. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
+4. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
+5. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
+6. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
+7. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
+8. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
+9. **First full take on Progress** (spec #536): milestone card before a comparison exists.
+10. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
+11. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
 
 ## Follow-ups from merged work
 
