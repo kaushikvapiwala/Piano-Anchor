@@ -45,6 +45,21 @@ class FakePianoTest {
         }
 
     @Test
+    fun aRenameKeepsTheIdAndOpenReadersAndUnplugStillRemovesIt() =
+        runTest {
+            val piano = FakePiano()
+            val events = collect(piano)
+            piano.rename("Renamed")
+            assertEquals(listOf(piano.device.copy(name = "Renamed")), piano.inputDevices.first())
+            piano.press(c4)
+            assertEquals(listOf<MidiEvent>(NoteOn(0, 0, c4, 64)), events)
+            piano.plugIn() // already listed under its id: not listed twice
+            assertEquals(1, piano.inputDevices.first().size)
+            piano.unplug()
+            assertTrue(piano.inputDevices.first().isEmpty())
+        }
+
+    @Test
     fun eventsStartWithInputOpenedAndItFollowsLinkResumed() =
         runTest {
             val piano = FakePiano()
