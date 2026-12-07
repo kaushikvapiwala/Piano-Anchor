@@ -30,7 +30,7 @@ class ActivityConsentLauncher : ConsentLauncher {
         this.host = host
         launcher =
             activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-                host?.endExternal() // first: before anything else can return
+                host.endExternal() // first: before anything else can return
                 pending?.complete(result.data)
                 pending = null
             }

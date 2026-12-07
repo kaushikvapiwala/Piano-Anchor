@@ -2,6 +2,8 @@ package pianoanchor.engine.midi
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -29,6 +31,51 @@ class BackgroundReleaseTest {
             advanceTimeBy(2 * grace)
             runCurrent()
             assertEquals(listOf("start", "start"), log)
+        }
+
+    @Test
+    fun `coming back as the grace period ends skips the release that was due`() =
+        runTest {
+            val log = mutableListOf<String>()
+            val r = subject(log)
+            r.onBackground()
+            // Due at the same instant, after the timer: the timer has queued its release, which hasn't run yet.
+            backgroundScope.launch {
+                delay(grace)
+                r.onForeground()
+            }
+            advanceTimeBy(grace)
+            runCurrent()
+            assertEquals(listOf("start"), log)
+        }
+
+    @Test
+    fun `a system screen opened as the grace period ends skips the release that was due`() =
+        runTest {
+            val log = mutableListOf<String>()
+            val r = subject(log)
+            r.onBackground()
+            backgroundScope.launch {
+                delay(grace)
+                r.beginExternal()
+            }
+            advanceTimeBy(grace)
+            runCurrent()
+            assertEquals(emptyList(), log)
+        }
+
+    @Test
+    fun `a screen that never returned does not hold the piano after the app comes back`() =
+        runTest {
+            val log = mutableListOf<String>()
+            val r = subject(log)
+            r.beginExternal()
+            r.onBackground()
+            r.onForeground() // the picker's task went away; no result will come
+            r.onBackground()
+            advanceTimeBy(grace + 1)
+            runCurrent()
+            assertEquals(listOf("start", "release"), log)
         }
 
     @Test

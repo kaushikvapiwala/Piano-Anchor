@@ -19,8 +19,11 @@ class AutoConnectHost(
 ) {
     private val background = BackgroundRelease(scope, start = { autoConnect.start(scope) }, release = autoConnect::stop)
 
-    /** The app came to the foreground, or the Bluetooth permission was just answered. */
+    /** The app came to the foreground. */
     fun onForeground() = background.onForeground()
+
+    /** The Bluetooth permission was just answered: starts the loop now, as the app is already in front. */
+    fun start() = autoConnect.start(scope)
 
     /** The app left the foreground: the piano is let go after the grace period, unless a system screen is open. */
     fun onBackground() = background.onBackground()

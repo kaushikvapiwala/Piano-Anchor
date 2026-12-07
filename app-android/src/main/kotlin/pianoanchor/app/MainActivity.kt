@@ -125,7 +125,8 @@ class MainActivity :
         setContent { PianoAnchorTheme { AppNavigation() } }
     }
 
-    // The Bluetooth piano is held only while the app is in the foreground (docs/protocols/ble-midi.md).
+    // The Bluetooth piano is let go after a grace period in the background, never while a system screen the app
+    // opened is showing (docs/protocols/ble-midi.md).
     override fun onStart() {
         super.onStart()
         get<AutoConnectHost>().onForeground()
@@ -1013,7 +1014,7 @@ private fun OnboardingRoute(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) {
             autoConnect.endExternal()
-            autoConnect.onForeground()
+            autoConnect.start()
             viewModel.scanBluetooth()
         }
     // Scan whatever the answer: without permission the adapter reports it and the search goes on over USB.
@@ -1140,7 +1141,7 @@ private fun TodayRoute(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) {
             autoConnect.endExternal()
-            autoConnect.onForeground()
+            autoConnect.start()
         }
     // Today reads the piano for the pedal: leave only once it is closed, so the next screen can open it (one reader).
     val release: (() -> Unit) -> Unit = { then ->
@@ -1372,7 +1373,7 @@ private fun MonitorRoute(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) {
             autoConnect.endExternal()
-            autoConnect.onForeground() // auto-connect waits for the permission; a grant starts it again
+            autoConnect.start() // auto-connect waits for the permission; a grant starts it again
             viewModel.scanBluetooth()
         }
     val export = rememberSaveLauncher(FIXTURE_MIME_TYPE) { viewModel.exportJsonl() }
