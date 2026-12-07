@@ -128,25 +128,42 @@ private class Token(
         check(!(text.startsWith(REST) && (opensSlur || closesSlur))) { "a slur mark cannot sit on a rest" }
         if (text.startsWith(REST)) return emptySet<ScoreNote>() to length(text.drop(1))
         val pitches = ArrayList<Int>()
+        val fingers = ArrayList<Int?>()
         val lengthText: String
         if (text.startsWith(CHORD_OPEN)) {
             val close = text.indexOf(CHORD_CLOSE)
             check(close > 1) { "empty chord" }
             text.substring(1, close).split(' ').forEach {
-                val (pitch, rest) = pitchAt(it)
+                val (pitch, afterPitch) = pitchAt(it)
+                val (finger, rest) = fingerAt(afterPitch)
                 check(rest.isEmpty()) { "give a chord one length after ']', not '$rest' on '$it'" }
                 pitches += pitch
+                fingers += finger
             }
             lengthText = text.substring(close + 1)
         } else {
-            val (pitch, rest) = pitchAt(text)
+            val (pitch, afterPitch) = pitchAt(text)
+            val (finger, rest) = fingerAt(afterPitch)
             pitches += pitch
+            fingers += finger
             lengthText = rest
         }
         check(pitches.toSet().size == pitches.size) { "the same pitch twice in a chord" }
         val staccato = lengthText.endsWith(STACCATO)
         val length = length(lengthText.removeSuffix(STACCATO.toString()))
-        return pitches.mapTo(LinkedHashSet()) { ScoreNote(MidiNote(it), length, staccato) } to length
+        return pitches.indices.mapTo(LinkedHashSet()) {
+            ScoreNote(MidiNote(pitches[it]), length, staccato, fingers[it])
+        } to length
+    }
+
+    /** The finger written as `/n` at the start of [text] (null when absent), and the text after it. */
+    private fun fingerAt(text: String): Pair<Int?, String> {
+        if (!text.startsWith(FINGER_MARK)) return null to text
+        val digits = text.drop(1).takeWhile { it.isDigit() }
+        check(digits.isNotEmpty()) { "expected a finger number after '$FINGER_MARK'" }
+        val finger = digits.toIntOrNull()
+        check(finger != null && finger in MIN_FINGER..MAX_FINGER) { "finger must be $MIN_FINGER-$MAX_FINGER" }
+        return finger to text.substring(1 + digits.length)
     }
 
     /** The MIDI pitch of the note name at the start of [name], and the text after it. */
@@ -191,6 +208,9 @@ private const val SLUR_CLOSE = ')'
 private const val STACCATO = '\''
 private const val CHORD_OPEN = '['
 private const val CHORD_CLOSE = ']'
+private const val FINGER_MARK = '/'
+private const val MIN_FINGER = 1
+private const val MAX_FINGER = 5
 private const val SEMITONES = 12
 private const val MIN_OCTAVE = -1
 private const val MAX_OCTAVE = 9

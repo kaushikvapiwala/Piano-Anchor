@@ -28,6 +28,9 @@ Tokens are separated by whitespace (spaces, tabs or newlines).
   (shifted with the notes after a pickup) and `Passage` checks they sit on treble-staff steps.
 - **Staccato:** `'` directly after the length (and dot) marks every note of the event, e.g. `G4q'` or `[E4 G4]q.'`.
   The written length does not change.
+- **Finger:** `/n` (1-5) directly after the octave, before the length, e.g. `E4/3q`, `F#3/2h.` or, per note of a
+  chord, `[C4/1 E4/3 G4/5]q`. Optional per note: a passage may mix fingered and unfingered notes. A finger outside
+  1-5 fails with `token 4 'E4/7q': finger must be 1-5`.
 
 Each note, chord or rest starts where the previous one ended; the first starts at tick 0. A rest only moves later
 onsets: it produces no step, and the staff draws it as a rest (`docs/algorithms/engraving.md`).
