@@ -65,11 +65,13 @@ public data class LessonState(
     val check: TryCheck? = Curriculum.tryCheck(skill.id),
     /** True on a concept that uses the pedal as music: the card offers "No pedal on this piano". */
     val offersNoPedal: Boolean = false,
+    /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
+    val listening: Boolean = false,
 ) {
     /** True when the step shows "Tap the pedal to continue": a tap acts here and the piano is connected. */
     val pedalHint: Boolean
         get() =
-            pedalControl && connection == LessonConnection.CONNECTED && step != LessonStep.TRY &&
+            pedalControl && listening && connection == LessonConnection.CONNECTED && step != LessonStep.TRY &&
                 (step != LessonStep.RECAP || recap != null)
 
     /** The concept card's looping animation, or null while its unit has none. */

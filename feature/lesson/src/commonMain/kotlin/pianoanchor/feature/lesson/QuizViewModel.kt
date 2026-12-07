@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
@@ -229,7 +231,8 @@ public class QuizViewModel(
 
     private suspend fun readPiano() {
         try {
-            input.events(device).collect { event ->
+            input.events(device).onCompletion { mutableState.update { it.copy(listening = false) } }.collect { event ->
+                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
                 onPedal(event)
                 when (event) {
                     is NoteOn -> onNoteOn(event)

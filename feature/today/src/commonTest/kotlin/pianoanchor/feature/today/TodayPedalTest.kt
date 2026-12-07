@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -48,6 +49,19 @@ class TodayPedalTest : TodayViewModelFixture() {
 
             assertEquals(listOf(Unit), starts)
             vm.releasePiano()
+        }
+
+    @Test
+    fun `the hint waits until the piano is open`() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = viewModel()
+            assertFalse(vm.state.value.pedalHint)
+
+            advanceTimeBy(OPEN_MS + 1)
+            runCurrent()
+
+            assertTrue(vm.state.value.pedalHint)
         }
 
     @Test
@@ -191,3 +205,5 @@ class TodayPedalTest : TodayViewModelFixture() {
             other.releasePiano()
         }
 }
+
+private const val OPEN_MS = 50L

@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -216,6 +217,20 @@ class ResultsPedalTest {
         }
 
     @Test
+    fun theHintWaitsUntilThePianoIsOpen() =
+        runTest(dispatcher) {
+            piano.openDelayMs = OPEN_MS
+            val vm = results("a-1", attempt("a-1"))
+            assertFalse(vm.pedalHint.value)
+
+            advanceTimeBy(OPEN_MS + 1)
+            runCurrent()
+
+            assertTrue(vm.pedalHint.value)
+            vm.releasePiano()
+        }
+
+    @Test
     fun theResultsIgnoreThePedalWithTheSettingOff() =
         runTest(dispatcher) {
             settings.update { it.copy(pedalControlOn = false) }
@@ -306,3 +321,5 @@ class ResultsPedalTest {
 }
 
 private const val TIMED_BPM = 72
+
+private const val OPEN_MS = 50L

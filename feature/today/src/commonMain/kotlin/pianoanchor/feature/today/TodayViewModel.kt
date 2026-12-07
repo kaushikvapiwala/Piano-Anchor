@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
@@ -233,13 +235,18 @@ public class TodayViewModel(
                 if (device != null) {
                     val detector = PedalTapDetector()
                     try {
-                        input.events(device).collect { event ->
-                            val canStart = mutableState.value.pedalHint && !released && !pedalAsked
-                            if (detector.onEvent(event) && canStart) {
-                                pedalAsked = true
-                                pedalRequests.trySend(Unit)
+                        input
+                            .events(
+                                device,
+                            ).onCompletion { mutableState.update { it.copy(listening = false) } }
+                            .collect { event ->
+                                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
+                                val canStart = mutableState.value.pedalHint && !released && !pedalAsked
+                                if (detector.onEvent(event) && canStart) {
+                                    pedalAsked = true
+                                    pedalRequests.trySend(Unit)
+                                }
                             }
-                        }
                     } catch (_: MidiDeviceUnavailableException) {
                         // The piano is gone: the chip says so, and there is no pedal control.
                     }

@@ -126,7 +126,8 @@ class LessonScreenScreenshotTest {
     fun whyWithTheCardOpened() = capture("why_more_open", lessonState(LessonStep.WHY), moreOpen = true)
 
     @Test
-    fun whyWithThePedalHint() = capture("why_pedal_hint", lessonState(LessonStep.WHY).copy(pedalControl = true))
+    fun whyWithThePedalHint() =
+        capture("why_pedal_hint", lessonState(LessonStep.WHY).copy(pedalControl = true, listening = true))
 
     @Test
     fun seeWhileTheDemoSounds() = capture("see", lessonState(LessonStep.SEE, litKeys = setOf(62)).copy(playing = true))

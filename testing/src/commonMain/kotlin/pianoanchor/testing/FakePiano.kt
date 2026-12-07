@@ -99,6 +99,9 @@ class FakePiano(
     var opens: Int = 0
         private set
 
+    /** Virtual milliseconds an `events` flow takes to open: `InputOpened` comes after it, as with a real port. */
+    var openDelayMs: Long = 0
+
     /** How many `events` flows are open now (a real adapter allows one reader per input). */
     val openReaders: Int get() = collectors.size
 
@@ -114,6 +117,7 @@ class FakePiano(
             collectors.add(collector)
             opens++
             try {
+                if (openDelayMs > 0) delay(openDelayMs)
                 emit(InputOpened(clock.nowNanos()))
                 for (event in collector.channel) emit(event)
             } finally {

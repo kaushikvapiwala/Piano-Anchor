@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -30,6 +31,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiDevice
@@ -1454,7 +1456,8 @@ public class PracticeViewModel(
                                 if (preparedStart != null) {
                                     mutableState.update { it.copy(phase = RunPhase.PREPARED) }
                                 }
-                            }.collect { onEvent(it) }
+                            }.onCompletion { guidedRunStart.listening.value = false }
+                            .collect { onEvent(it) }
                     } catch (_: MidiDeviceUnavailableException) {
                         // Not listed (or gone) when the run opened it: same as a drop.
                     }
@@ -1533,6 +1536,10 @@ public class PracticeViewModel(
             when {
                 shortcut != null -> {
                     if (shortcut) startPreparedRun()
+                }
+
+                event is InputOpened -> {
+                    guidedRunStart.listening.value = true
                 }
 
                 event is LinkResumed -> {
