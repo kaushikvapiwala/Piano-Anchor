@@ -31,7 +31,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /** A run saves how many times the sustain pedal went down during it. */
@@ -185,6 +187,29 @@ class PracticeViewModelPedalTest {
         }
 
     @Test
+    fun `the pedal start hint of a prepared run waits until the piano is open again`() =
+        runPedal {
+            settings.update { it.copy(pedalControlOn = true) }
+            val vm = practice(TempoRung.P85)
+            repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
+            piano.openDelayMs = Tunables.RESUME_RETRY_MS + PROBE_MS + SLOW_OPEN_MS
+            piano.unplug()
+            runCurrent()
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+            piano.plugIn()
+            runCurrent()
+            advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+
+            advanceTimeBy(SLOW_OPEN_MS * 20)
+            runCurrent()
+
+            assertTrue(vm.canStartPreparedRunWithPedal.value)
+        }
+
+    @Test
     fun `a pedal pressed in the count-in and held counts as one press`() =
         runPedal {
             val vm = inCountIn()
@@ -217,3 +242,5 @@ class PracticeViewModelPedalTest {
         const val BEAT_MS = 882L
     }
 }
+
+private const val SLOW_OPEN_MS = 100L
