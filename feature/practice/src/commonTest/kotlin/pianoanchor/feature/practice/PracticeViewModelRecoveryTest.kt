@@ -302,12 +302,12 @@ class PracticeViewModelRecoveryTest {
             val vm = practice()
             drop()
             advance(Tunables.RESUME_HELP_AFTER_MS)
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
 
             vm.dropped()
 
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
         }
 
     @Test
@@ -421,6 +421,33 @@ class PracticeViewModelRecoveryTest {
             assertNull(vm.state.value.stuck)
             timedTake(vm, P70_BEAT_MS, listOf(c4, f4, e4))
             assertNotNull(vm.state.value.stuck)
+        }
+
+    @Test
+    fun `the dialog flag waits for the reconnect dialog delay`() =
+        runRecovery {
+            val vm = practice()
+            drop()
+            advanceTimeBy(Tunables.RECONNECT_DIALOG_DELAY_MS - 1)
+            runCurrent()
+            assertEquals(Recovery(piano.device, offerPianos = false, dialog = false), vm.state.value.recovery)
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(Recovery(piano.device, offerPianos = false, dialog = true), vm.state.value.recovery)
+        }
+
+    @Test
+    fun `a wait restarted after Pianos keeps the dialog and the Pianos offer`() =
+        runRecovery {
+            val vm = practice()
+            drop()
+            advance(Tunables.RESUME_HELP_AFTER_MS)
+            assertTrue(vm.openPianos())
+
+            vm.pianosClosed()
+            runCurrent()
+
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
         }
 
     @Test
@@ -577,7 +604,7 @@ class PracticeViewModelRecoveryTest {
             )
             advanceTimeBy(3_000)
             runCurrent()
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
 
             failOpens = false

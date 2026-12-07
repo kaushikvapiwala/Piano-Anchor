@@ -448,10 +448,14 @@ public enum class PracticeConnection {
     DISCONNECTED,
 }
 
-/** While [PracticeConnection.RECOVERING]: the [device] waited for, and whether the banner offers "Open Pianos" yet. */
+/**
+ * While [PracticeConnection.RECOVERING]: the [device] waited for, whether the banner offers "Open Pianos" yet and
+ * whether the wait has lasted long enough for the reconnect [dialog] (`Tunables.RECONNECT_DIALOG_DELAY_MS`).
+ */
 public data class Recovery(
     val device: MidiDevice,
     val offerPianos: Boolean,
+    val dialog: Boolean = false,
 )
 
 /**

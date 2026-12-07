@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -89,6 +88,7 @@ import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalPresses
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
+import pianoanchor.engine.midi.awaitSamePiano
 import pianoanchor.engine.midi.measureLinkLatencyNanos
 import pianoanchor.engine.midi.ready
 import pianoanchor.engine.playalong.Backing
@@ -694,28 +694,21 @@ public class PracticeViewModel(
     }
 
     /**
-     * Waits until [autoConnect] has the same piano Ready and it [opens], then [resume]s. The Ready may be stale (the
-     * drop is not on the list yet, or the reopen fails), so each Ready waits `Tunables.RESUME_RETRY_MS`, must still
-     * hold and must open; otherwise the wait goes on, under the one help deadline of the episode: after
-     * `Tunables.RESUME_HELP_AFTER_MS` from the drop the banner offers Pianos.
+     * Waits for the same piano ([awaitSamePiano]: Ready again, still Ready after `Tunables.RESUME_RETRY_MS` and it
+     * [opens]), showing the wait in [PracticeState.recovery], then [resume]s. After
+     * `Tunables.RECONNECT_DIALOG_DELAY_MS` the dialog flag is set; after `Tunables.RESUME_HELP_AFTER_MS` from the drop
+     * the banner offers Pianos.
      */
     private suspend fun awaitPiano() {
         val back =
-            coroutineScope {
-                val help =
-                    launch {
-                        delay(Tunables.RESUME_HELP_AFTER_MS)
-                        mutableState.update { it.copy(recovery = Recovery(device, offerPianos = true)) }
-                    }
-                val ready = checkNotNull(autoConnect).state
-                var found: MidiDevice?
-                do {
-                    ready.map { it.ready }.first { it?.id == device.id }
-                    delay(Tunables.RESUME_RETRY_MS)
-                    found = ready.value.ready?.takeIf { it.id == device.id && opens() }
-                } while (found == null)
-                help.cancel()
-                found
+            awaitSamePiano(checkNotNull(autoConnect).state, device, { opens() }) { view ->
+                mutableState.update {
+                    // Within one drop the help shown only grows: a wait restarted after Pianos keeps its dialog and
+                    // its Pianos offer (each drop starts from a quiet Recovery).
+                    val shown = it.recovery?.takeIf { old -> old.device.id == view.device.id }
+                    val offer = view.offerPianos || shown?.offerPianos == true
+                    it.copy(recovery = Recovery(view.device, offer, view.dialog || shown?.dialog == true))
+                }
             }
         resume(back)
     }

@@ -1650,6 +1650,15 @@ public object Tunables {
     public const val RESUME_HELP_AFTER_MS: Long = 15_000
 
     /**
+     * How long a dropped piano stays quiet (the header chip only) before the reconnect dialog opens, in milliseconds.
+     *
+     * Why: Android's link to some pianos drops for 1 to 3 s and comes back by itself; a dialog for those is noise.
+     *
+     * Source: docs/protocols/ble-midi.md "Riding out a brief drop"; owner decision 2026-12-06 (spec #539, board S4).
+     */
+    public const val RECONNECT_DIALOG_DELAY_MS: Long = 2_000
+
+    /**
      * How long, in milliseconds, the practice screen waits after its piano shows Ready again before it reopens the
      * piano, and between reopen attempts that fail.
      *
