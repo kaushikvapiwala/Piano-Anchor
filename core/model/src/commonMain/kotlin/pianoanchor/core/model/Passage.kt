@@ -16,17 +16,21 @@ private val BEATS_RANGE = 1..32
 private val BEAT_UNITS = setOf(1, 2, 4, 8, 16)
 private const val QUARTERS_PER_WHOLE = 4
 private const val MIDDLE_C = 60
+private val FINGERS = 1..5
 
 /**
  * One key of a step: its [pitch] and written length in ticks ([lengthTicks] > 0). A [staccato] note is marked short
- * and detached; the mark never changes [lengthTicks].
+ * and detached; the mark never changes [lengthTicks]. [finger] is the finger to play it with (1 = thumb .. 5), or null
+ * when the passage does not say.
  */
 public data class ScoreNote(
     val pitch: MidiNote,
     val lengthTicks: Int,
     val staccato: Boolean = false,
+    val finger: Int? = null,
 ) {
     init {
+        require(finger == null || finger in FINGERS) { "note ${pitch.name} finger must be in $FINGERS, was $finger" }
         require(lengthTicks > 0) { "note ${pitch.name} must have a positive length, was $lengthTicks ticks" }
     }
 }

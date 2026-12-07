@@ -187,6 +187,68 @@ class NoteTextTest {
     }
 
     @Test
+    fun `a fingered note keeps its finger`() {
+        assertEquals(
+            3,
+            NoteText
+                .parse("E4/3q rh rq", FOUR_FOUR)
+                .single()
+                .notes
+                .single()
+                .finger,
+        )
+    }
+
+    @Test
+    fun `a chord keeps each finger`() {
+        val notes = NoteText.parse("[C4/1 E4/3 G4/5]w", FOUR_FOUR).single().notes
+        assertEquals(mapOf(60 to 1, 64 to 3, 67 to 5), notes.associate { it.pitch.number to it.finger })
+    }
+
+    @Test
+    fun `unfingered notes have no finger`() {
+        assertEquals(
+            null,
+            NoteText
+                .parse("C4w", FOUR_FOUR)
+                .single()
+                .notes
+                .single()
+                .finger,
+        )
+    }
+
+    @Test
+    fun `a finger outside 1 to 5 is rejected`() {
+        for (text in listOf("E4/7w", "E4/0w", "E4/99999999999w")) {
+            val e = assertFailsWith<IllegalArgumentException> { NoteText.parse(text, FOUR_FOUR) }
+            assertTrue("finger must be 1-5" in e.message.orEmpty(), e.message)
+        }
+    }
+
+    @Test
+    fun `a finger mark without a number is rejected`() {
+        val e = assertFailsWith<IllegalArgumentException> { NoteText.parse("E4/w", FOUR_FOUR) }
+        assertTrue("expected a finger number" in e.message.orEmpty())
+    }
+
+    @Test
+    fun `finger works with dots, staccato and slurs`() {
+        val steps = NoteText.parse("F#3/2h. rq", FOUR_FOUR)
+        assertEquals(
+            2,
+            steps
+                .first()
+                .notes
+                .single()
+                .finger,
+        )
+        val slurred = NoteText.parse("(G4/1q' A4/2q) B4h", FOUR_FOUR)
+        assertEquals(listOf(1, 2, null), slurred.map { it.notes.single().finger })
+        assertTrue(slurred[0].notes.single().staccato)
+    }
+
+    @Test
     fun `a dot after a note marks it staccato`() {
         val steps = NoteText.parse("C4q' D4q E4h", FOUR_FOUR)
         assertEquals(listOf(true, false, false), steps.map { step -> step.notes.single().staccato })

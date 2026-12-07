@@ -14,6 +14,14 @@ class PassageTest {
     private val g4 = MidiNote(67)
     private val fourFour = TimeSignature(4, 4)
 
+    @Test
+    fun `a finger of 1 to 5 is kept and others are rejected`() {
+        assertEquals(5, ScoreNote(c4, TICKS_PER_QUARTER, finger = 5).finger)
+        for (bad in listOf(0, 6)) {
+            assertFailsWith<IllegalArgumentException> { ScoreNote(c4, TICKS_PER_QUARTER, finger = bad) }
+        }
+    }
+
     private fun quarter(pitch: MidiNote) = ScoreNote(pitch, TICKS_PER_QUARTER)
 
     private fun step(
