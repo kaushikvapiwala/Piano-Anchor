@@ -302,12 +302,12 @@ class PracticeViewModelRecoveryTest {
             val vm = practice()
             drop()
             advance(Tunables.RESUME_HELP_AFTER_MS)
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
 
             vm.dropped()
 
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
         }
 
     @Test
@@ -577,7 +577,7 @@ class PracticeViewModelRecoveryTest {
             )
             advanceTimeBy(3_000)
             runCurrent()
-            assertEquals(Recovery(piano.device, offerPianos = true), vm.state.value.recovery)
+            assertEquals(Recovery(piano.device, offerPianos = true, dialog = true), vm.state.value.recovery)
             assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
 
             failOpens = false
