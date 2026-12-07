@@ -42,6 +42,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -428,6 +429,13 @@ class QuizViewModelTest {
             runCurrent()
 
             assertEquals(true, vm.state.value.listening)
+            toSummary(vm)
+            assertTrue(vm.state.value.pedalHint)
+            assertFalse(
+                vm.state.value
+                    .copy(listening = false)
+                    .pedalHint,
+            )
             vm.close()
         }
 
