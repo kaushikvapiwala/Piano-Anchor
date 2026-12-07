@@ -74,8 +74,9 @@ class PracticeStateTest {
     }
 
     @Test
-    fun `no finger shows in a Perform take or an unaided run`() {
+    fun `no finger shows in a Perform or Memory take or an unaided run`() {
         assertEquals(emptyMap(), fingered.copy(mode = RunMode.PERFORM, hintVisible = true).visibleFingers)
+        assertEquals(emptyMap(), fingered.copy(mode = RunMode.MEMORY, hintVisible = true).visibleFingers)
         assertEquals(emptyMap(), fingered.copy(unaided = true, hintVisible = true).visibleFingers)
     }
 
