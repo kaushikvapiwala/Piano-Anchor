@@ -99,6 +99,33 @@ class ScrollingStaffTest {
     }
 
     @Test
+    fun fingersAboveNotesChangeTheStaffPixels() =
+        runComposeUiTest {
+            var fingers by mutableStateOf(emptyMap<Int, List<Int>>())
+            setContent {
+                PianoAnchorTheme {
+                    Box(Modifier.size(STAFF_WIDTH_DP.dp, STAFF_HEIGHT_DP.dp)) {
+                        ScrollingStaff(
+                            passage,
+                            steps,
+                            ScrollRun.Wait(0),
+                            bpm = 60,
+                            timed = false,
+                            fingers = fingers,
+                            currentStep = 0,
+                            nowNanos = { 0L },
+                            reduceMotion = true,
+                        )
+                    }
+                }
+            }
+            val before = staffPixels()
+            fingers = mapOf(0 to listOf(1), 1 to listOf(2, 3))
+            waitForIdle()
+            assertFalse(before.contentEquals(staffPixels()))
+        }
+
+    @Test
     fun drawsStillModeReadyEndedAndWait() {
         show(ScrollRun.Ready, reduceMotion = true)
         show(ScrollRun.Ended(tick = 960.0), reduceMotion = true)

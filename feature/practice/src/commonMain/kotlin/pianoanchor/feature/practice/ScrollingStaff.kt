@@ -104,6 +104,8 @@ internal fun ScrollingStaff(
     timed: Boolean = false,
     memory: Boolean = false,
     syllables: List<Pair<Int, String>> = emptyList(),
+    fingers: Map<Int, List<Int>> = emptyMap(),
+    currentStep: Int = 0,
     nowNanos: (() -> Long)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
@@ -124,6 +126,8 @@ internal fun ScrollingStaff(
             rememberTags(liveMarks, measurer, colors.timing, colors.correct),
             rememberSyllables(syllables, measurer, labelColor),
             remember(engraved) { placedNotes(engraved) },
+            fingers,
+            currentStep,
         )
     val glyphs = remember(measurer, notation) { HashMap<Triple<String, Color, Float>, TextLayoutResult>() }
     val frame = remember { mutableLongStateOf(0L) }
@@ -196,7 +200,7 @@ private fun ScrollingStaffCanvas(
                 }
             val painter = StaffPainter(this, colors, measurer, notation, scene.engraved, layout.asStaffLayout(), glyphs)
             painter.drawLines(0f, size.width)
-            drawScrolled(painter, scene, layout, scrollDp, scrollDp + lineXDp)
+            drawScrolled(painter, scene, layout, scrollDp, scrollDp + lineXDp, measurer)
             drawPinned(painter, layout, background, scene)
             playLine(lineXDp.dp.toPx(), primary)
         }
@@ -290,7 +294,7 @@ internal fun ScrollRun.position(
     }
 
 /** What the staff draws, measured once: the passage, its engraving and the live marks with their text. */
-private class StaffScene(
+internal class StaffScene(
     val passage: Passage,
     val steps: List<StepView>,
     val engraved: Engraved,
@@ -300,6 +304,8 @@ private class StaffScene(
     val tags: Map<ScoreNoteRef, TextLayoutResult>,
     val syllables: List<Pair<Int, TextLayoutResult>>,
     val placed: Map<ScoreNoteRef, Pair<Staff, Accidental?>>,
+    val fingers: Map<Int, List<Int>>,
+    val currentStep: Int,
 )
 
 /** The time signature's two numbers, measured once per colour and metre. */
@@ -361,6 +367,7 @@ private fun DrawScope.drawScrolled(
     layout: ScrollStaffLayout,
     scrollDp: Float,
     playLineDp: Float,
+    measurer: TextMeasurer,
 ) {
     val visible = layout.visibleRange(scrollDp)
     val colors = painter.colors
@@ -387,6 +394,7 @@ private fun DrawScope.drawScrolled(
             }
         }
         painter.drawStemsAndBeams(scene.steps, scene.liveMarks, visible, scene.liveMarks.keys.takeIf { scene.memory })
+        drawStaffFingers(painter, scene, layout, visible, measurer)
         drawSyllables(
             scene.syllables,
             scene.engraved.pedal.isNotEmpty(),
