@@ -286,7 +286,8 @@ notes need the whole note in the bass clef and the high ledger notes; the song n
 Passages: Thumbs on middle C (4/4, 72 BPM), Step up a position (4/4, 72 BPM), Above the staff and Below the staff (4/4,
 66 BPM), all original exercises, and Twinkle, Twinkle, Little Star (4/4, 84 BPM, public domain: sung to the French
 melody "Ah ! vous dirai-je, maman", printed in 1761, with Jane Taylor's words of 1806; this simplified melody and the
-left-hand chords are our own arrangement). Twinkle also carries the shifting skill, so playing it can pass that concept
+left-hand chords are our own arrangement: the middle phrases are played an octave higher, so the hand moves up a
+position and back). Twinkle also carries the shifting skill, so playing it can pass that concept
 as Amazing Grace does for legato. Sight-reading level 15 and Twinkle as the placement test's ninth piece are done.
 
 ### Unit 9: Broken chords and inversions (harmony)

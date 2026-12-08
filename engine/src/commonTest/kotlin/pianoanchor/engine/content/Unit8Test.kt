@@ -68,6 +68,28 @@ class Unit8Test {
         assertTrue(twinkle.rights.basis.contains("our own arrangement"))
     }
 
+    private val twinkleMelody
+        get() =
+            Curriculum.passage("builtin:twinkle-twinkle")!!.steps.mapNotNull { step ->
+                step.notes.firstOrNull { it.pitch.number >= MIDDLE_C }
+            }
+
+    @Test
+    fun `twinkle moves the hand an octave for the middle phrases`() {
+        val pitches = twinkleMelody.map { it.pitch.number }
+        val before = listOf(60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60)
+        val middleBefore = listOf(67, 67, 65, 65, 64, 64, 62, 67, 67, 65, 65, 64, 64, 62)
+        assertEquals(before + middleBefore.map { it + OCTAVE } + before, pitches)
+        assertTrue(pitches.max() - pitches.min() > OCTAVE)
+    }
+
+    @Test
+    fun `twinkle carries fingers at each position change`() {
+        val notes = twinkleMelody
+        assertEquals(5, notes[MIDDLE_PHRASE_START].finger)
+        assertEquals(1, notes[LAST_PHRASE_START].finger)
+    }
+
     @Test
     fun `the ledger checks ask for C6 and C2 unlit`() {
         assertEquals(TryCheck.PlayKey(84, lit = false), Curriculum.tryCheck("high-ledger-notes"))
@@ -90,3 +112,8 @@ class Unit8Test {
         assertEquals(67, pitches.max())
     }
 }
+
+private const val MIDDLE_C = 60
+private const val OCTAVE = 12
+private const val MIDDLE_PHRASE_START = 14
+private const val LAST_PHRASE_START = 28
