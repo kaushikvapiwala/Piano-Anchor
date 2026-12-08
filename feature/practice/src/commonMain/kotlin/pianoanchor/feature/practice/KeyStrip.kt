@@ -66,6 +66,7 @@ import pianoanchor.ui.shell.KeyLetters
 import pianoanchor.ui.shell.PianoAnchorColors
 import pianoanchor.ui.shell.keyLetterColor
 import pianoanchor.ui.shell.keyLettersFade
+import pianoanchor.ui.shell.keyLettersHeight
 import pianoanchor.ui.shell.keyNameText
 import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.rememberLetterAlpha
@@ -307,22 +308,7 @@ private fun BoxScope.KeyContent(
         )
         if (hintNamed) HintName(note, colors)
     }
-    state.visibleFingers[note]?.let { FingerBadge(it, black, letter, flat, width, height) }
-    if (letter != null) {
-        KeyLetters(
-            letter,
-            flat,
-            keyLetterColor(
-                if (banded) colors.targetBand else fill,
-                if (black) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-            width,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = LETTER_BOTTOM)
-                .graphicsLayer { alpha = letterAlpha.value },
-        )
-    }
+    KeyCues(state.visibleFingers[note], letter, flat, black, if (banded) colors.targetBand else fill, size, letterAlpha)
 }
 
 /**

@@ -128,8 +128,12 @@ sounds, scrolling to the plum play line on the same `ScrollRun` clock and `scrol
 block is plum, upcoming blocks grey, played blocks fade; live marks outline a block. Passages over one octave name
 the octave of every C and of notes outside C4-B4. The count-in is drawn on the line: "click n of N" above the lane and a
 ring of the meter's pulses left, which says "Play next" on the last click. A spot loop's bars are bracketed with "loop:
-bars a-b". With reduced motion the blocks stay still and the marker steps. Finger numbers and the goal strip are
-separate specs.
+bars a-b". With reduced motion the blocks stay still and the marker steps. The goal strip is a separate spec.
+Finger numbers stack above the blocks: the lane reserves room above them for the tallest stack in the passage (and
+for the loop bracket and its label when a spot loop is on) and centres the blocks in what is left, so no stack is
+clipped and the bracket always sits above the numbers. A passage with no fingers reserves nothing. On the key strip,
+a lit key's finger badge sits above its letters; a short black key too small for the crowded 18 dp badge above its
+letters (a large font) shows the badge and hides its letters.
 
 ### Tempo runs
 
