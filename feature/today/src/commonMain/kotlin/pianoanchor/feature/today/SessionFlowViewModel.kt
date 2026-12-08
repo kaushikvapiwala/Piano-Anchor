@@ -24,6 +24,7 @@ import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
+import pianoanchor.core.model.Rating
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.model.Settings
 import pianoanchor.core.model.StorageUnavailableException
@@ -35,6 +36,7 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.guidance.WeakSpot
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.lesson.CourseProgress
 import pianoanchor.engine.matcher.TapOffer
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.midi.PedalTapDetector
@@ -48,6 +50,7 @@ import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.Session
 import pianoanchor.engine.session.SessionRunner
 import pianoanchor.engine.session.SessionStep
+import pianoanchor.engine.session.passageHistories
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -93,6 +96,7 @@ public class SessionFlowViewModel(
     private var learnedBefore: Set<String> = emptySet()
     private var stepsDone = 0
     private var finishedPassages = emptyList<Card.PassageCard>()
+    private var results = emptyList<StepResult>()
     private var awaitingStep = false
     private var starting: Job? = null
 
@@ -111,6 +115,7 @@ public class SessionFlowViewModel(
         startedAt = clock.now()
         stepsDone = 0
         finishedPassages = emptyList()
+        results = emptyList()
         awaitingStep = false
         mutableState.value = SessionFlowState(emptyList(), 0)
         starting =
@@ -162,7 +167,13 @@ public class SessionFlowViewModel(
         val next = flow.steps.getOrNull(flow.current + 1)
         viewModelScope.launch {
             progress.flush()
-            if (next == null) showRecap() else showBetween(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false)
+            val result = resultOf(step)
+            result?.let { results = results + it }
+            if (next == null) {
+                showRecap()
+            } else {
+                showBetween(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false, result = result)
+            }
         }
     }
 
@@ -245,7 +256,7 @@ public class SessionFlowViewModel(
 
     private suspend fun open(index: Int) {
         releasePiano()
-        mutableState.update { it.copy(current = index, between = null, pedalHint = false) }
+        mutableState.update { it.copy(current = index, between = null, lastResult = null, pedalHint = false) }
         val device = autoConnect.state.value.ready
         awaitingStep = device != null
         val step = mutableState.value.steps[index]
@@ -258,11 +269,18 @@ public class SessionFlowViewModel(
         next: SessionStep,
         secondsLeft: Int,
         paused: Boolean,
+        result: StepResult? = null,
     ) {
         val controls = startControls()
         val device = autoConnect.state.value.ready
         // The hint waits until the reader is open (InputOpened), so a tap it asks for is heard.
-        mutableState.update { it.copy(between = Between(next, secondsLeft, paused), pedalHint = false) }
+        mutableState.update {
+            it.copy(
+                between = Between(next, secondsLeft, paused),
+                lastResult = result,
+                pedalHint = false,
+            )
+        }
         if (!paused) startCountdown()
         if (device != null && (controls.pedalControlOn || controls.startKey != null)) {
             pedalReader = viewModelScope.launch { readStartInputs(device, controls) }
@@ -351,10 +369,51 @@ public class SessionFlowViewModel(
                 stepsDone = stepsDone,
                 learned = newlyLearned(),
                 tip = weakestSpot(),
+                results = results,
             )
         progress.markCompleted(day)
         mutableState.update { it.copy(between = null, recap = recap, pedalHint = false) }
     }
+
+    /** What [step] achieved, read from the stores; null when there is nothing to say or a store is unreadable. */
+    private suspend fun resultOf(step: SessionStep): StepResult? =
+        try {
+            when (step) {
+                is SessionStep.WarmUp -> {
+                    val quizzes = (step.card as? Card.Quizzes)?.quizzes.orEmpty()
+                    val today = learner.reviewsOf(quizzes.map { it.skillId }.distinct()).filter { it.day == day }
+                    StepResult
+                        .WarmUp(today.size, today.count { it.rating == Rating.GOOD || it.rating == Rating.EASY })
+                        .takeIf { today.isNotEmpty() }
+                }
+
+                is SessionStep.Learn -> {
+                    val passed =
+                        CourseProgress.passed(
+                            Curriculum,
+                            attempts.passageHistories(Curriculum.passages),
+                            learner.placedSkills(),
+                        )
+                    StepResult.Learn(step.card.skill.title, step.card.skill.id in passed)
+                }
+
+                is SessionStep.PlayAlong -> {
+                    StepResult.PlayAlong(step.card.passage.title)
+                }
+
+                is SessionStep.Ear -> {
+                    val reviewed =
+                        learner.reviewsOf(step.card.skills.map { it.id }).filter { it.day == day }.map { it.skillId }
+                    StepResult.Ear(reviewed.distinct().size).takeIf { reviewed.isNotEmpty() }
+                }
+
+                else -> {
+                    null
+                }
+            }
+        } catch (_: StorageUnavailableException) {
+            null
+        }
 
     private suspend fun learnedNow(): Set<String> =
         try {

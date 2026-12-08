@@ -39,4 +39,5 @@ play-along step still ends when its run is saved. The weekly streak reads practi
 Amended 2026-12-08 (owner decision 2026-12-06 in #535): the full-screen countdown card between steps becomes a strip
 under the header (the path of today's steps, "Next: <step>", a small countdown ring, Pause or Resume, Skip step and
 Continue now) with a card below it that names the step just finished. The 10-second countdown, the pedal tap and the
-pause rules are unchanged.
+pause rules are unchanged. The card's result line is read from the stores when the step ends (the learner's reviews,
+the attempt history, the step's card); nothing new crosses navigation.

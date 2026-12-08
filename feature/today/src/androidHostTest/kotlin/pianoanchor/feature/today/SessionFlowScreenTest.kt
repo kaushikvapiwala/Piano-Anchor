@@ -3,6 +3,7 @@ package pianoanchor.feature.today
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -50,6 +51,49 @@ class SessionFlowScreenTest {
             setContent { PianoAnchorTheme { SessionFlowScreen(state, SessionFlowActions(), reduceMotion = true) } }
 
             onNodeWithText("Next: Play from memory: ${passage.title}").assertIsDisplayed()
+        }
+
+    private fun ComposeUiTest.shows(
+        result: StepResult?,
+        text: String,
+    ) {
+        val state = between().copy(lastResult = result)
+        setContent { PianoAnchorTheme { SessionFlowScreen(state, SessionFlowActions(), reduceMotion = true) } }
+        onNodeWithText(text).assertIsDisplayed()
+    }
+
+    @Test
+    fun theDoneCardReadsEachStepResult() {
+        runComposeUiTest { shows(StepResult.Learn("Hand shape", true), "Learned: Hand shape") }
+        runComposeUiTest { shows(StepResult.Learn("Hand shape", false), "Practised: Hand shape") }
+        runComposeUiTest { shows(StepResult.PlayAlong("Ode"), "Played along: Ode") }
+        runComposeUiTest { shows(StepResult.Ear(2), "Ear training · 2 skills") }
+        runComposeUiTest { shows(null, "✓ Learn done") }
+    }
+
+    @Test
+    fun aWarmUpCardShowsOneTickPerRecalledReview() =
+        runComposeUiTest {
+            shows(StepResult.WarmUp(3, 2), "Warm-up done · 3 reviews")
+            onNodeWithContentDescription("2 of 3 recalled").assertIsDisplayed()
+        }
+
+    @Test
+    fun theRecapListsTheStepResults() =
+        runComposeUiTest {
+            val recap = SessionRecap(5, 2, emptyList(), null, listOf(StepResult.Ear(2), StepResult.PlayAlong("Ode")))
+            setContent {
+                PianoAnchorTheme {
+                    SessionFlowScreen(
+                        SessionFlowState(steps, 1, recap = recap),
+                        SessionFlowActions(),
+                        reduceMotion = true,
+                    )
+                }
+            }
+
+            onNodeWithText("Ear training · 2 skills").assertIsDisplayed()
+            onNodeWithText("Played along: Ode").assertIsDisplayed()
         }
 
     @Test

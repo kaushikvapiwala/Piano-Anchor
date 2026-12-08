@@ -23,6 +23,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -38,6 +41,7 @@ import pianoanchor.feature.today.resources.recap_done
 import pianoanchor.feature.today.resources.recap_learned_none
 import pianoanchor.feature.today.resources.recap_learned_title
 import pianoanchor.feature.today.resources.recap_minutes
+import pianoanchor.feature.today.resources.recap_results_title
 import pianoanchor.feature.today.resources.recap_steps_title
 import pianoanchor.feature.today.resources.recap_time_title
 import pianoanchor.feature.today.resources.recap_tip_bar
@@ -45,6 +49,12 @@ import pianoanchor.feature.today.resources.recap_tip_bars
 import pianoanchor.feature.today.resources.recap_tip_none
 import pianoanchor.feature.today.resources.recap_tip_title
 import pianoanchor.feature.today.resources.recap_title
+import pianoanchor.feature.today.resources.session_result_ear
+import pianoanchor.feature.today.resources.session_result_learned
+import pianoanchor.feature.today.resources.session_result_play_along
+import pianoanchor.feature.today.resources.session_result_practised_skill
+import pianoanchor.feature.today.resources.session_result_recalled
+import pianoanchor.feature.today.resources.session_result_warmup
 import pianoanchor.feature.today.resources.session_song_alternative
 import pianoanchor.feature.today.resources.session_song_reason
 import pianoanchor.feature.today.resources.session_step_done
@@ -104,11 +114,16 @@ private fun DoneCard(
     ) {
         state.steps.getOrNull(state.current)?.let { finished ->
             OutlinedCard(shape = CardShape, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                Text(
-                    stringResource(Res.string.session_step_done, shortTitle(finished)),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(24.dp),
-                )
+                val result = state.lastResult
+                if (result == null) {
+                    Text(
+                        stringResource(Res.string.session_step_done, shortTitle(finished)),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(24.dp),
+                    )
+                } else {
+                    ResultLine(result, MaterialTheme.typography.headlineMedium, Modifier.padding(24.dp))
+                }
             }
         }
         (between.next.card as? Card.Song)?.reason?.let { reason ->
@@ -122,6 +137,49 @@ private fun DoneCard(
             OutlinedButton(onClick = actions.onPlayAlternative, modifier = Modifier.heightIn(min = TouchTarget)) {
                 Text(stringResource(Res.string.session_song_alternative, alternative.passage.title))
             }
+        }
+    }
+}
+
+/** The line of a step's [result]; a warm-up adds one tick per recalled review, described as "x of y recalled". */
+@Composable
+private fun ResultLine(
+    result: StepResult,
+    style: TextStyle,
+    modifier: Modifier,
+) {
+    when (result) {
+        is StepResult.WarmUp -> {
+            val recalled = stringResource(Res.string.session_result_recalled, result.recalled, result.reviews)
+            Column(modifier = modifier) {
+                Text(stringResource(Res.string.session_result_warmup, result.reviews), style = style)
+                if (result.recalled > 0) {
+                    Text(
+                        "✓".repeat(result.recalled),
+                        style = style,
+                        modifier = Modifier.semantics { contentDescription = recalled },
+                    )
+                }
+            }
+        }
+
+        is StepResult.Learn -> {
+            val res =
+                if (result.passed) {
+                    Res.string.session_result_learned
+                } else {
+                    Res.string.session_result_practised_skill
+                }
+            Text(stringResource(res, result.skillTitle), style = style, modifier = modifier)
+        }
+
+        is StepResult.PlayAlong -> {
+            val text = stringResource(Res.string.session_result_play_along, result.pieceTitle)
+            Text(text, style = style, modifier = modifier)
+        }
+
+        is StepResult.Ear -> {
+            Text(stringResource(Res.string.session_result_ear, result.skills), style = style, modifier = modifier)
         }
     }
 }
@@ -153,6 +211,10 @@ private fun RecapView(
                 }
                 for (skill in recap.learned) Text(skill.title, style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        if (recap.results.isNotEmpty()) {
+            Text(stringResource(Res.string.recap_results_title), style = MaterialTheme.typography.labelLarge)
+            for (result in recap.results) ResultLine(result, MaterialTheme.typography.bodyLarge, Modifier)
         }
         Text(stringResource(Res.string.recap_tip_title), style = MaterialTheme.typography.labelLarge)
         Text(tipText(recap.tip), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start)
