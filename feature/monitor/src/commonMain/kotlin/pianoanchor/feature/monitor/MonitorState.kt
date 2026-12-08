@@ -22,6 +22,8 @@ public data class MonitorState(
     val scanned: List<MidiDevice> = emptyList(),
     val scanning: Boolean = false,
     val selected: MidiDevice? = null,
+    /** True once the learner picked a piano themself; until then [selected] follows the ready piano. */
+    val userChose: Boolean = false,
     val connection: Connection = Connection.NONE,
     val log: List<LogLine> = emptyList(),
     val recording: Boolean = false,

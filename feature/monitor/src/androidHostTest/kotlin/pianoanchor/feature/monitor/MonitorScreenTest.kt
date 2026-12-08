@@ -37,6 +37,7 @@ import kotlin.time.Instant
 class MonitorScreenTest {
     /** The left pane is the first scrollable: a lazy list, so scroll to the item rather than to its node. */
     private fun androidx.compose.ui.test.ComposeUiTest.scrollLeftPaneToTheKitButton() {
+        onNodeWithText("Advanced", substring = true).performClick()
         onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Save contribution kit"))
     }
 
@@ -46,7 +47,46 @@ class MonitorScreenTest {
             setContent { PianoAnchorTheme { MonitorScreen(MonitorState(), MonitorActions()) } }
 
             onNodeWithText("Practice").assertExists()
+            onNodeWithText("Advanced", substring = true).performClick()
             onNodeWithText("Fine-tune timing").assertExists()
+        }
+
+    @Test
+    fun theTitleIsPianosAndAdvancedIsCollapsedUntilOpened() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { MonitorScreen(MonitorState(), MonitorActions()) } }
+
+            onNodeWithText("Note monitor").assertDoesNotExist()
+            onAllNodesWithText("Pianos").assertCountEquals(2)
+            onNodeWithText("Fine-tune timing").assertDoesNotExist()
+            onNodeWithText("Start recording").assertDoesNotExist()
+            onNodeWithText("Export fixture").assertDoesNotExist()
+            onNodeWithText("Practice").assertExists()
+            onNodeWithContentDescription("Advanced, collapsed").assertExists()
+
+            onNodeWithText("Advanced", substring = true).performClick()
+
+            onNodeWithContentDescription("Advanced, expanded").assertExists()
+            onNodeWithText("Fine-tune timing").assertExists()
+            onNodeWithText("Start recording").assertExists()
+            onNodeWithText("Export fixture").assertExists()
+        }
+
+    @Test
+    fun theBluetoothHintShowsOnlyForAConnectedBluetoothPiano() =
+        runComposeUiTest {
+            val ble = MidiDevice("ble:AA", "FP-30X", pianoanchor.core.model.MidiTransport.BLUETOOTH)
+            val usb = MidiDevice("usb:1", "Digital Piano", pianoanchor.core.model.MidiTransport.USB)
+            val hint = "Connected through Piano Anchor. Android's Bluetooth settings won't list it — that's normal."
+            var state by mutableStateOf(MonitorState(selected = usb, connection = Connection.CONNECTED))
+            setContent { PianoAnchorTheme { MonitorScreen(state, MonitorActions()) } }
+            onNodeWithText(hint).assertDoesNotExist()
+
+            state = MonitorState(selected = ble, connection = Connection.CONNECTING)
+            onNodeWithText(hint).assertDoesNotExist()
+
+            state = MonitorState(selected = ble, connection = Connection.CONNECTED)
+            onNodeWithText(hint).assertExists()
         }
 
     @Test
@@ -75,6 +115,7 @@ class MonitorScreenTest {
             }
 
             onNodeWithText("Practice").assertDoesNotExist()
+            onNodeWithText("Advanced", substring = true).performClick()
             onNodeWithText("Fine-tune timing").assertDoesNotExist()
         }
 
@@ -279,6 +320,7 @@ class MonitorScreenTest {
         runComposeUiTest {
             setContent { PianoAnchorTheme { MonitorScreen(MonitorState(), MonitorActions()) } }
 
+            onNodeWithText("Advanced", substring = true).performClick()
             onNodeWithText("Save contribution kit").assertIsNotEnabled()
         }
 

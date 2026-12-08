@@ -9,6 +9,7 @@ import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.InstrumentIdentity
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.time.Instant
@@ -22,7 +23,7 @@ import kotlin.time.Instant
 @Config(sdk = [SDK], qualifiers = "w915dp-h412dp-land-xxhdpi")
 class MonitorScreenScreenshotTest {
     private val usbPiano = MidiDevice(id = "usb-1", name = "Digital Piano (USB)")
-    private val blePiano = MidiDevice(id = "ble-1", name = "FP-30X")
+    private val blePiano = MidiDevice(id = "ble-1", name = "FP-30X", transport = MidiTransport.BLUETOOTH)
     private val seen = Instant.fromEpochSeconds(1_794_000_000)
     private val log =
         listOf(

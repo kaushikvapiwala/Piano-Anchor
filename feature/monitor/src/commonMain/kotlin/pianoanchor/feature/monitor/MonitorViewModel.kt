@@ -39,6 +39,7 @@ import pianoanchor.engine.kit.ContributionKit
 import pianoanchor.engine.kit.ContributionKitCodec
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.ready
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -99,6 +100,7 @@ public class MonitorViewModel(
                         choose = (connect as? AutoConnectState.Ambiguous)?.candidates.orEmpty(),
                     )
                 }
+                preselect(connect)
             }
         }
         viewModelScope.launch {
@@ -111,7 +113,18 @@ public class MonitorViewModel(
     }
 
     /** Shows [device]'s messages from now on, with a fresh log; stops (but keeps) a running recording. */
-    public fun select(device: MidiDevice): Unit = open(device, check = false)
+    public fun select(device: MidiDevice): Unit = open(device, check = false, chosen = true)
+
+    /**
+     * Selects the piano the automatic connect has ready, so the learner need not tap it. It follows `Ready` until the
+     * learner chooses a piano themself ([MonitorState.userChose]); it leaves a device that practice holds closed alone.
+     */
+    private fun preselect(connect: AutoConnectState) {
+        val device = connect.ready ?: return
+        val current = state.value
+        if (current.userChose || released != null || current.selected?.id == device.id) return
+        open(device, check = false, chosen = false)
+    }
 
     /**
      * Opens [device]'s session. The previous session is closed before the new one opens (an input has one reader).
@@ -120,6 +133,7 @@ public class MonitorViewModel(
     private fun open(
         device: MidiDevice,
         check: Boolean,
+        chosen: Boolean,
     ) {
         cancelCheck()
         val previous = session
@@ -129,6 +143,7 @@ public class MonitorViewModel(
         mutableState.update {
             it.copy(
                 selected = device,
+                userChose = it.userChose || chosen,
                 connection = Connection.NONE,
                 log = emptyList(),
                 recording = false,
@@ -159,7 +174,7 @@ public class MonitorViewModel(
     public suspend fun setDeviceOpen(open: Boolean) {
         if (!open) cancelCheck()
         if (open) {
-            released?.let(::select)
+            released?.let { open(it, check = false, chosen = false) }
             return
         }
         val device = state.value.selected ?: return
@@ -174,7 +189,8 @@ public class MonitorViewModel(
      * remembers it with `autoConnect.use` on its first Note On, or ends as [PianoCheck.NoNotes] after
      * `Tunables.FIRST_NOTE_CHECK_MS`. A remembered piano is only selected, never re-checked.
      */
-    public fun checkPiano(device: MidiDevice): Unit = open(device, check = device.id != state.value.lastPiano?.id)
+    public fun checkPiano(device: MidiDevice): Unit =
+        open(device, check = device.id != state.value.lastPiano?.id, chosen = true)
 
     /** Ends the first-note check without remembering anything. */
     public fun cancelCheck() {
@@ -261,6 +277,7 @@ public class MonitorViewModel(
             mutableState.update {
                 it.copy(
                     selected = device,
+                    userChose = true,
                     connection = Connection.CONNECTING,
                     log = emptyList(),
                     recording = false,
