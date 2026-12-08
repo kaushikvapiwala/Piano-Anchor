@@ -20,13 +20,14 @@ that judges it, and it feeds the existing grade: there is no new tile.
    in the melody does not shift later chords), else from the run's start. A note not in the chord at its tick is a
    wrong note with a ref of its own (the key played), so it counts on its own and spoils no melody note, and each span (chord mark to the
    next, or to the end) with no chord-tone onset counts as one incomplete chord. A bass note up to `CHORD_CLUSTER_MS`
-   before a chord change counts for the new chord (it fits that chord and fills its span), in the analysis and live. The left hand is never an "extra
+   before a chord change counts for the new chord (it fits that chord and fills its span; a tone both chords share fills both), in the analysis and live. The left hand is never an "extra
    note" against the melody. A take with no timebase to place the notes on (an untimed analysis) adds nothing.
    **Live verdicts.** The live judge (`TempoJudge`) uses the same rule (`ChordFit.fittingSpanNear`) for a left-hand
    note of a free-left-hand passage: `ChordTone` when it fits, `Wrong` when it does not, and `Neutral` when no chord
    sounds yet or comes within the allowance. The practice screen flashes a `ChordTone` correct without a live mark and
    shows no flash for `Neutral`. A left-hand note never consumes a melody note.
 4. **Before the first chord mark** (a pickup or count-in) a left-hand note is neutral: it is neither right nor wrong.
+   Within `CHORD_CLUSTER_MS` of that mark it already belongs to the first chord (rule 3).
 5. **Pedal.** The pedal never matters here.
 
 ## Chord tones

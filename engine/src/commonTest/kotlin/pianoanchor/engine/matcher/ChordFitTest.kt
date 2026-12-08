@@ -107,6 +107,12 @@ class ChordFitNearTest {
     @Test fun `an early F fills the F span`() =
         assertEquals(listOf(0), ChordFit.emptySpans(lead, listOf(53 to 3790), earlyTicks = 115))
 
+    @Test fun `a tone both chords share fills both spans just before the change`() =
+        assertEquals(emptyList(), ChordFit.emptySpans(lead, listOf(48 to 3790), earlyTicks = 115))
+
+    @Test fun `a misfit just before the change fills no span`() =
+        assertEquals(listOf(0, 1), ChordFit.emptySpans(lead, listOf(49 to 3790), earlyTicks = 115))
+
     @Test fun `ninety milliseconds at 80 BPM is 115 ticks`() = assertEquals(115, ChordFit.earlyTicks(781_250.0))
 
     @Test fun `a chord is near when it sounds or a mark is close after`() {

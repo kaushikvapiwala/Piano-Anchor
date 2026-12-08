@@ -11,7 +11,7 @@ public object Tunables {
      * Also: how early a bass note may come before a chord change and still count for it.
      *
      * Why: a chord is one physical gesture, so the window is absolute (not tempo-scaled, not widened
-     * for beginners).
+     * for beginners); a bass note that anticipates a change by less than one gesture belongs to it.
      *
      * Source: practice-mode scorers group chord tones within 50–90 ms; score-alignment research uses a
      * tighter 35 ms simultaneity threshold (Nakamura et al., ISMIR 2017). 90 ms suits beginners.

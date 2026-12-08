@@ -42,6 +42,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+/** Beat 3 of CDE: the chord comes after the first notes. */
+private const val LATE_CHORD_TICKS = 1920
+
 /**
  * The play-along backing of a timed run (`docs/algorithms/play-along.md`). CDE with a C chord over its bar, at 60 %: 48
  * BPM, a beat is 1250 ms, so bar 1 beat 1 sounds the lead plus one count-in bar after the run arms.
@@ -167,6 +170,33 @@ class PracticeViewModelBackingTest {
             assertEquals(KeyFlash(MidiNote(48), correct = true), vm.state.value.flash)
             assertTrue(
                 vm.state.value.liveMarks
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `a left-hand misfit in a free left hand flashes wrong`() =
+        runPractice {
+            val vm = practice(passage = chorded.copy(freeLeftHand = true))
+            arm(vm)
+            advance(countInMs)
+            press(MidiNote(49))
+
+            assertEquals(KeyFlash(MidiNote(49), correct = false), vm.state.value.flash)
+        }
+
+    @Test
+    fun `a left-hand note before the first chord gets no flash`() =
+        runPractice {
+            val late = chorded.copy(chords = listOf(ChordMark(LATE_CHORD_TICKS, 0, ChordQuality.MAJOR)))
+            val vm = practice(passage = late.copy(freeLeftHand = true))
+            arm(vm)
+            advance(countInMs)
+            press(MidiNote(48))
+
+            assertNull(vm.state.value.flash)
+            assertTrue(
+                vm.state.value.wrongKeys
                     .isEmpty(),
             )
         }

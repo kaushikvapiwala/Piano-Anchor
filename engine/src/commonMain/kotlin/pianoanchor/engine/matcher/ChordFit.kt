@@ -86,16 +86,22 @@ public object ChordFit {
 
     /**
      * The spans (by chord mark index) with no fitting left-hand onset among [onsets] (pitch to tick); an onset up to
-     * [earlyTicks] before a mark counts for it.
+     * [earlyTicks] before a mark counts for it, also when it fits the chord sounding (a tone both chords share).
      */
     public fun emptySpans(
         passage: Passage,
         onsets: List<Pair<Int, Int>>,
         earlyTicks: Int = 0,
-    ): List<Int> =
-        passage.chords.indices.filter { span ->
-            onsets.none { (pitch, tick) -> fittingSpanNear(passage, pitch, tick, earlyTicks) == span }
-        }
+    ): List<Int> {
+        val filled =
+            onsets.flatMapTo(HashSet()) { (pitch, tick) ->
+                listOfNotNull(
+                    fittingSpanNear(passage, pitch, tick, earlyTicks),
+                    nextMarkWithin(passage, tick, earlyTicks)?.takeIf { fitsSpan(passage, pitch, it) },
+                )
+            }
+        return passage.chords.indices.filter { it !in filled }
+    }
 }
 
 /** Whether this tick is after [from] and before [until] (null: no end). */

@@ -13,7 +13,6 @@ import pianoanchor.engine.NANOS_PER_MILLI
 import pianoanchor.engine.analysis.timingToleranceNanos
 import pianoanchor.engine.profile
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -132,11 +131,15 @@ public class TempoJudge(
     /**
      * Judges [event] against the nearest unjudged score note of its pitch whose written onset is within half the gap to
      * the step before and after it (the first and last step use their one neighbour; a lone step one beat).
+     *
+     * In a free-left-hand passage a note below [ChordFit.split] consumes no score note: it is [LiveVerdict.ChordTone]
+     * when it fits the chord at its tick (or the next one, up to [pianoanchor.engine.Tunables.CHORD_CLUSTER_MS] early),
+     * [LiveVerdict.Neutral] when no chord sounds or comes that soon, else [LiveVerdict.Wrong].
      */
     public fun onNoteOn(event: NoteOn): LiveVerdict {
         val t = event.timestampNanos - latencyOffsetNanos
         return if (event.note.number < leftHandBelow) {
-            leftHandVerdict(event.note, floor(timebase.tickAt(t)).toInt())
+            leftHandVerdict(event.note, timebase.tickAt(t).roundToInt())
         } else {
             melodyVerdict(event, t)
         }
