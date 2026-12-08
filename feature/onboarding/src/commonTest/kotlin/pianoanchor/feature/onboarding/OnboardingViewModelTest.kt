@@ -338,12 +338,18 @@ class OnboardingViewModelTest {
         runTest(dispatcher) {
             val vm = connectAndListen()
             passEcho(vm)
+            assertTrue(
+                vm.state.value.flashing
+                    .isNotEmpty(),
+            )
 
             piano.unplug()
             runCurrent()
 
             assertEquals(EchoPhase.PASSED, vm.state.value.echo)
             assertEquals(OnboardingStep.ECHO, vm.state.value.step)
+            assertEquals(emptyMap(), vm.state.value.flashing)
+            assertFalse(vm.state.value.pedalListening)
         }
 
     @Test

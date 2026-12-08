@@ -50,10 +50,8 @@ public fun echoProgress(played: List<NoteOn>): EchoProgress {
                 notes
                     .map { it.note.number % SEMITONES_PER_OCTAVE }
                     .zip(ECHO_PITCH_CLASSES)
-                    .takeWhile { (a, b) ->
-                        a ==
-                            b
-                    }.size
+                    .takeWhile { (heard, wanted) -> heard == wanted }
+                    .size
             Try(run, notes.getOrNull(run)?.takeIf { run < ECHO_PITCH_CLASSES.size }?.note)
         }
     // An attempt that still fits (no breaking note) beats one that doesn't; then the longer run wins.

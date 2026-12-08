@@ -436,13 +436,11 @@ public class OnboardingViewModel(
 
                         event is NoteOn -> {
                             val flash = onEchoNote(attempt, event)
-                            flashes.remove(event.note.onEchoKeyboard())?.cancel()
-                            flashes[event.note.onEchoKeyboard()] = launchFlash(event.note.onEchoKeyboard(), flash)
-                            if (state.value.echo ==
-                                EchoPhase.PASSED
-                            ) {
-                                mutableState.update { it.copy(pedalListening = opened) }
-                            }
+                            val key = event.note.onEchoKeyboard()
+                            flashes.remove(key)?.cancel()
+                            flashes[key] = launchFlash(key, flash)
+                            val passed = state.value.echo == EchoPhase.PASSED
+                            if (passed) mutableState.update { it.copy(pedalListening = opened) }
                         }
                     }
                 }
@@ -452,6 +450,8 @@ public class OnboardingViewModel(
         } catch (_: MidiDeviceUnavailableException) {
             // The piano dropped: the caller goes back to waiting for one.
         }
+        // The reader is closed: no key stays lit and a pedal tap no longer leaves the step.
+        mutableState.update { it.copy(flashing = emptyMap(), pedalListening = false) }
         return state.value.echo == EchoPhase.PASSED
     }
 
