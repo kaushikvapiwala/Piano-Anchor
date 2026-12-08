@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onCompletion
@@ -90,13 +93,14 @@ public class SessionFlowViewModel(
     /** Where the host goes next: the screen of the step to run, or Pianos when no piano is Ready. */
     public val opens: Flow<TodayTarget> = openings.receiveAsFlow()
 
-    private val leaves = Channel<Unit>(Channel.BUFFERED)
+    // Not buffered for later: a leave sent while no Results collects it is dropped, so it can't close a later Results.
+    private val leaves = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
      * The countdown reached zero, or [goNow] was called, while Results shows the strip: the host leaves Results, and
      * [stepFinished] then opens the next step.
      */
-    public val leaveResults: Flow<Unit> = leaves.receiveAsFlow()
+    public val leaveResults: Flow<Unit> = leaves.asSharedFlow()
 
     private var onResults = false
     private var countdown: Job? = null
@@ -126,6 +130,7 @@ public class SessionFlowViewModel(
         finishedPassages = emptyList()
         results = emptyList()
         awaitingStep = false
+        onResults = false
         mutableState.value = SessionFlowState(emptyList(), 0)
         starting =
             viewModelScope.launch {
@@ -207,12 +212,12 @@ public class SessionFlowViewModel(
         if (!awaitingStep || step == null || next == null) return
         onResults = true
         noteFinished(step)
+        // The strip shows at once, so a tap on Results (Try again, the pedal) already finds it to pause or go on.
+        mutableState.update { it.copy(between = Between(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false)) }
+        startCountdown()
         viewModelScope.launch {
             val result = settle(step)
-            mutableState.update {
-                it.copy(between = Between(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false), lastResult = result)
-            }
-            startCountdown()
+            mutableState.update { it.copy(lastResult = result) }
         }
     }
 
@@ -284,7 +289,7 @@ public class SessionFlowViewModel(
         val flow = mutableState.value
         if (flow.between == null) return
         if (onResults) {
-            leaves.trySend(Unit)
+            leaves.tryEmit(Unit)
             return
         }
         val index = flow.current + 1

@@ -94,6 +94,37 @@ class SessionFlowResultsTest : SessionFlowFixture() {
         }
 
     @Test
+    fun `the strip shows as soon as Results does, so a retry right away pauses it`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            started(vm)
+
+            vm.resultsShown()
+            vm.pauseCountdown()
+
+            assertEquals(true, assertNotNull(vm.state.value.between).paused)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
+    fun `a leave sent while no Results listens is not kept for a later one`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            started(vm)
+            vm.resultsShown()
+            runCurrent()
+            vm.goNow()
+            runCurrent()
+
+            val leaves = leaves(vm)
+
+            assertEquals(0, leaves.size)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
     fun `skip on Results skips the step after next`() =
         runTest(dispatcher) {
             val vm = flow()

@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
@@ -959,8 +960,13 @@ private fun ResultsRoute(
     val leave: (Destination) -> Unit = { to ->
         scope.launch { viewModel.releasePiano() }.invokeOnCompletion { go(to) }
     }
-    val askLeave = LocalLeaveGuard.current
+    val guard = LocalLeaveGuard.current
     val inSession = results.practice.flowStep
+    // The countdown to the next step stops while "Leave today's session?" asks, so it can't open the step under it.
+    val askLeave: (() -> Unit) -> Unit = { proceed ->
+        flow.pauseCountdown()
+        guard(proceed)
+    }
     // A lone practice run reaching Results ends a session of its own; a session step ends with the recap instead.
     val triggers: SyncTriggers = koinInject()
     LaunchedEffect(results) { if (!inSession) triggers.request() }
@@ -981,11 +987,9 @@ private fun ResultsRoute(
     // A tap of the sustain pedal does what the primary button does.
     // After a rest check that counted or has no takes left, "Try again" is not offered, so the pedal doesn't play it.
     val offersTryAgain = (state as? ResultsState.Ready)?.offersTryAgain != false
-    LaunchedEffect(viewModel, offersTryAgain, session) {
-        viewModel.pedalContinues.collect {
-            (session.onPedal ?: onFinishLesson ?: onTryAgain.takeIf { offersTryAgain })?.invoke()
-        }
-    }
+    // Read at each tap: the session's actions change every second while the strip counts down.
+    val onPedal by rememberUpdatedState(session.onPedal ?: onFinishLesson ?: onTryAgain.takeIf { offersTryAgain })
+    LaunchedEffect(viewModel) { viewModel.pedalContinues.collect { onPedal?.invoke() } }
     ResultsScreen(
         state,
         onBack = onBack,

@@ -134,10 +134,10 @@ public fun ResultsScreen(
     // Another run (Try again, a spot loop, a rung) leaves Results: the countdown to the next step pauses first.
     val retrying = { run: () -> Unit -> if (sessionStrip != null) onRetryInSession().also { run() } else run() }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.pianoAnchorColors.page) {
-        Column {
+        Column(modifier = Modifier.safeDrawingPadding()) {
             sessionStrip?.invoke()
             Column(
-                modifier = Modifier.safeDrawingPadding().padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
