@@ -99,8 +99,11 @@ import pianoanchor.ui.shell.pianoAnchorColors
  * The results screen (Living Studio mock, `docs/ui/living-studio.md`): the run's caption and headline, the Pitch
  * tile and "Try again". Stateless: see [ResultsViewModel]. [onBack] leaves for the pianos; [onTryAgain] practises
  * the passage again; [onFinishLesson], set only when the run started from a lesson, adds "Finish lesson" (back to
- * the lesson's recap); [onContinue], set only for a step of the one-tap session, makes "Continue" the primary button
- * (back to the session) and leaves "Try again" beside it; [onRetry] reads the run again after
+ * the lesson's recap); [sessionStrip], set only for a step of the one-tap session, draws the session strip on top
+ * (it counts down to the next step, so there is no "Continue") and [onRetryInSession] runs when "Try again", a spot
+ * loop or a rung starts another run, to pause that countdown; [onContinue], set only for the last step of a session
+ * (no strip then), makes "Continue" the primary button (back to the session) and leaves "Try again" beside it;
+ * [onRetry] reads the run again after
  * [ResultsState.Unavailable]; [onLoopBars] starts a spot loop on the bars of
  * [ResultsState.Ready.spot], offered as "Loop bars 5–6" under "Try again" when there are any. [onSlower] plays
  * [ResultsState.Ready.slowerRung] ("Slower: 60 %") and [onNext] [ResultsState.Ready.nextRung] ("Next: 70 %"), each an
@@ -122,54 +125,70 @@ public fun ResultsScreen(
     onSlower: (TempoRung) -> Unit = {},
     onFinishLesson: (() -> Unit)? = null,
     onContinue: (() -> Unit)? = null,
+    sessionStrip: (@Composable () -> Unit)? = null,
+    onRetryInSession: () -> Unit = {},
     pedalHint: Boolean = false,
     detailsOpen: Boolean = false,
     onPractiseRest: () -> Unit = {},
 ) {
+    // Another run (Try again, a spot loop, a rung) leaves Results: the countdown to the next step pauses first.
+    val retrying = { run: () -> Unit -> if (sessionStrip != null) onRetryInSession().also { run() } else run() }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.pianoAnchorColors.page) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BackButton(onClick = onBack)
-                if (state is ResultsState.Ready) Header(state)
-            }
-            // A session step that can't show its results still offers "Continue", so the session is never stuck.
-            val continueAction = onContinue?.let { CardAction(stringResource(Res.string.results_continue), it) }
-            when (state) {
-                ResultsState.Loading -> {
-                    // The read takes a moment: show the back button only, with no spinner (screenshots stay idle).
+        Column {
+            sessionStrip?.invoke()
+            Column(
+                modifier = Modifier.safeDrawingPadding().padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BackButton(onClick = onBack)
+                    if (state is ResultsState.Ready) Header(state)
                 }
+                // A session step that can't show its results still offers "Continue", so the session is never stuck.
+                val continueAction = onContinue?.let { CardAction(stringResource(Res.string.results_continue), it) }
+                when (state) {
+                    ResultsState.Loading -> {
+                        // The read takes a moment: show the back button only, with no spinner (screenshots stay idle).
+                    }
 
-                ResultsState.NotFound -> {
-                    MessageCard(
-                        stringResource(Res.string.results_not_found),
-                        *listOfNotNull(continueAction).toTypedArray(),
-                        CardAction(stringResource(Res.string.practice_back_to_pianos), onBack),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                    ResultsState.NotFound -> {
+                        MessageCard(
+                            stringResource(Res.string.results_not_found),
+                            *listOfNotNull(continueAction).toTypedArray(),
+                            CardAction(stringResource(Res.string.practice_back_to_pianos), onBack),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
 
-                ResultsState.Unavailable -> {
-                    MessageCard(
-                        stringResource(Res.string.results_unavailable),
-                        CardAction(stringResource(Res.string.practice_retry), onRetry),
-                        *listOfNotNull(continueAction).toTypedArray(),
-                        CardAction(stringResource(Res.string.practice_back_to_pianos), onBack),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                    ResultsState.Unavailable -> {
+                        MessageCard(
+                            stringResource(Res.string.results_unavailable),
+                            CardAction(stringResource(Res.string.practice_retry), onRetry),
+                            *listOfNotNull(continueAction).toTypedArray(),
+                            CardAction(stringResource(Res.string.practice_back_to_pianos), onBack),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
 
-                is ResultsState.Ready -> {
-                    Ready(
-                        state,
-                        ResultsActions(onTryAgain, onLoopBars, onNext, onSlower, onPractiseRest),
-                        onContinue ?: onFinishLesson,
-                        onContinue != null,
-                        pedalHint,
-                        detailsOpen,
-                    )
+                    is ResultsState.Ready -> {
+                        Ready(
+                            state,
+                            ResultsActions(
+                                { retrying(onTryAgain) },
+                                { bars -> retrying { onLoopBars(bars) } },
+                                { rung -> retrying { onNext(rung) } },
+                                { rung -> retrying { onSlower(rung) } },
+                                onPractiseRest,
+                            ),
+                            onContinue ?: onFinishLesson,
+                            onContinue != null,
+                            pedalHint,
+                            detailsOpen,
+                        )
+                    }
                 }
             }
         }

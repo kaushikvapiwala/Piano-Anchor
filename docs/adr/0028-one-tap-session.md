@@ -41,3 +41,10 @@ under the header (the path of today's steps, "Next: <step>", a small countdown r
 Continue now) with a card below it that names the step just finished. The 10-second countdown, the pedal tap and the
 pause rules are unchanged. The card's result line is read from the stores when the step ends (the learner's reviews,
 the attempt history, the step's card); nothing new crosses navigation.
+
+## Amendment: Results ends a session step with the strip
+
+A Practise or Sight-read step that ends on Results keeps Results on screen with the session strip on top, counting
+down to the next step; Results has no "Continue" button. "Try again" and a spot loop pause the countdown, and it
+starts again from the full countdown when Results returns. The end of the countdown, "Continue now" or a pedal tap
+leaves Results for the next step. After the last step there is no next one, so Results keeps "Continue" (to the recap).

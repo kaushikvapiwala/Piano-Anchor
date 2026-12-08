@@ -1,5 +1,6 @@
 package pianoanchor.feature.practice
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -169,6 +170,53 @@ class ResultsScreenTest {
 
             assertEquals(listOf("continue", "try again", "loop"), calls)
             onNodeWithText("Back to Today").assertDoesNotExist()
+        }
+
+    @Test
+    fun inTheSessionTheStripReplacesContinueAndAnotherRunPausesIt() =
+        runComposeUiTest {
+            val calls = mutableListOf<String>()
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(
+                        ready.copy(spot = BarRange(1, 2)),
+                        onBack = {},
+                        onTryAgain = { calls += "try again" },
+                        onRetry = {},
+                        onLoopBars = { calls += "loop" },
+                        sessionStrip = { Text("Next: Ear") },
+                        onRetryInSession = { calls += "pause" },
+                    )
+                }
+            }
+
+            onNodeWithText("Next: Ear").assertIsDisplayed()
+            onNodeWithText("Continue").assertDoesNotExist()
+            onNodeWithText("Try again").performClick()
+            onNodeWithText("Loop bars 1\u20132").performClick()
+
+            assertEquals(listOf("pause", "try again", "pause", "loop"), calls)
+        }
+
+    @Test
+    fun outsideTheSessionARunStartsWithoutPausingAnything() =
+        runComposeUiTest {
+            val calls = mutableListOf<String>()
+            setContent {
+                PianoAnchorTheme {
+                    ResultsScreen(
+                        ready,
+                        onBack = {},
+                        onTryAgain = { calls += "try again" },
+                        onRetry = {},
+                        onRetryInSession = { calls += "pause" },
+                    )
+                }
+            }
+
+            onNodeWithText("Try again").performClick()
+
+            assertEquals(listOf("try again"), calls)
         }
 
     @Test

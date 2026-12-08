@@ -100,6 +100,7 @@ import pianoanchor.feature.today.SessionFlowActions
 import pianoanchor.feature.today.SessionFlowScreen
 import pianoanchor.feature.today.SessionFlowViewModel
 import pianoanchor.feature.today.SessionProgress
+import pianoanchor.feature.today.SessionStripFor
 import pianoanchor.feature.today.TodayActions
 import pianoanchor.feature.today.TodayScreen
 import pianoanchor.feature.today.TodayTarget
@@ -478,7 +479,7 @@ private fun Navigation(
         }
 
         is Destination.Results -> {
-            ResultsRoute(current, home, go = { go(it) })
+            ResultsRoute(current, flow, home, go = { go(it) })
         }
     }
 }
@@ -943,6 +944,7 @@ private fun CalibrationRoute(
 @Composable
 private fun ResultsRoute(
     results: Destination.Results,
+    flow: SessionFlowViewModel,
     home: () -> Destination,
     go: (Destination) -> Unit,
 ) {
@@ -974,16 +976,14 @@ private fun ResultsRoute(
     val lesson = results.practice.fromLesson
     val onFinishLesson =
         lesson?.let { skillId -> { leave(Destination.Lesson(results.practice.device, skillId, LessonStep.RECAP)) } }
-    // The session marks the step finished when it gets control back.
-    val onContinue = if (inSession) ({ leave(home()) }) else null
+    val session = resultsSession(inSession, state is ResultsState.Loading, flow, pedalHint) { leave(home()) }
     BackHandler(onBack = onBack)
     // A tap of the sustain pedal does what the primary button does.
     // After a rest check that counted or has no takes left, "Try again" is not offered, so the pedal doesn't play it.
     val offersTryAgain = (state as? ResultsState.Ready)?.offersTryAgain != false
-    LaunchedEffect(viewModel, offersTryAgain) {
+    LaunchedEffect(viewModel, offersTryAgain, session) {
         viewModel.pedalContinues.collect {
-            (onContinue ?: onFinishLesson ?: onTryAgain.takeIf { offersTryAgain })
-                ?.invoke()
+            (session.onPedal ?: onFinishLesson ?: onTryAgain.takeIf { offersTryAgain })?.invoke()
         }
     }
     ResultsScreen(
@@ -994,8 +994,10 @@ private fun ResultsRoute(
         onNext = onRung,
         onSlower = onRung,
         onFinishLesson = onFinishLesson,
-        onContinue = onContinue,
-        pedalHint = pedalHint,
+        onContinue = session.onContinue,
+        sessionStrip = session.strip,
+        onRetryInSession = flow::pauseCountdown,
+        pedalHint = session.pedalHint,
         onPractiseRest = {
             (state as? ResultsState.Ready)?.check?.let { check ->
                 // Leaving the session for the lesson asks first, like back does.
@@ -1008,6 +1010,54 @@ private fun ResultsRoute(
                 leave(results.practice.copy(rung = it.rung, mode = RunMode.PRACTICE, spot = spot, check = false))
             }
         },
+    )
+}
+
+/** The strip's controls of [this] flow. */
+private fun SessionFlowViewModel.actions() =
+    SessionFlowActions(
+        onPause = ::pauseCountdown,
+        onResume = ::resumeCountdown,
+        onSkip = ::skipStep,
+        onGoNow = ::goNow,
+    )
+
+/**
+ * What Results shows and does for a session step: the [strip] that counts down to the next step (no "Continue"), or
+ * [onContinue] after the last step, which has no next one; [onPedal] is what a pedal tap does, [pedalHint] whether the
+ * primary button says so.
+ */
+private class ResultsSession(
+    val strip: (@Composable () -> Unit)?,
+    val onContinue: (() -> Unit)?,
+    val onPedal: (() -> Unit)?,
+    val pedalHint: Boolean,
+)
+
+/**
+ * The [flow] seen from the Results of a session step ([inSession]): the step is finished once the read is no longer
+ * [loading] (a read that can't show still counts down, so the session is never stuck). The end of the countdown,
+ * "Continue now" and a skip that drops the last step all [leaveToSession].
+ */
+@Composable
+private fun resultsSession(
+    inSession: Boolean,
+    loading: Boolean,
+    flow: SessionFlowViewModel,
+    pedalHint: Boolean,
+    leaveToSession: () -> Unit,
+): ResultsSession {
+    val flowState by flow.state.collectAsState()
+    LaunchedEffect(inSession, loading) { if (inSession && !loading) flow.resultsShown() }
+    LaunchedEffect(flow, inSession) { if (inSession) flow.leaveResults.collect { leaveToSession() } }
+    LaunchedEffect(flowState.recap != null) { if (inSession && flowState.recap != null) leaveToSession() }
+    val showStrip = inSession && flowState.between != null
+    val onContinue = if (inSession && !showStrip) leaveToSession else null
+    return ResultsSession(
+        strip = if (showStrip) ({ SessionStripFor(flowState.copy(pedalHint = pedalHint), flow.actions()) }) else null,
+        onContinue = onContinue,
+        onPedal = if (showStrip) flow::goNow else onContinue,
+        pedalHint = pedalHint && !showStrip,
     )
 }
 
