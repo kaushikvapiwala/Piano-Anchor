@@ -569,11 +569,13 @@ that piano. Onboarding step 2 is unchanged: it is a chooser and a check in one.
 
 The start screen, landscape, in three panes read left to right: a navigation rail (Today selected, Songs, Pianos,
 Settings gear; shared by Today and Songs as `AppNavRail`; every item has a text label), the plan (a scrolling column
-that takes the rest of the width) and a side pane about 280 dp wide (it scrolls too). The plan holds the storage
-error card (always first), the greeting and the session hero; the side pane holds the piano chip, the week card,
+that takes the rest of the width) and a side pane about 280 dp wide. The plan holds the storage
+error card (always first), the greeting and the session hero; the side pane holds the piano chip (fixed at its top,
+never scrolled away; "Bluetooth", not "BLE"), the week card,
 "Practised 9 of the last 16 days" and the update banner. The old per-card layout is gone (ADR 0028).
 
-- **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00) and the line
+- **Greeting**: by time of day ("Good morning" from 05:00, afternoon from 12:00, evening from 18:00; nothing shows
+  until the plan has loaded, so there is no wrong first greeting) and the line
   "Middle C is calling." naming the cold-open skill ("Ready when you are." with none).
 - **Piano chip**: name, USB or BLE and the latency offset when calibrated, e.g. "FP-30X · BLE · 18 ms" for the
   Ready piano; it follows `PianoAutoConnect`, which starts whenever the app comes to the foreground (no scan UI, no
@@ -584,10 +586,11 @@ error card (always first), the greeting and the session hero; the side pane hold
   "Can't reach <name>" after three failed opens (taps open Pianos, which explains the fix); "Allow Bluetooth" when the
   Bluetooth permission was never granted (the tap asks for it, the same request as Pianos; no prompt opens by itself).
 - TalkBack reads the plan first, then the side pane.
-- **Session hero**: one card, "Today · about 25 minutes", a segmented bar (one segment per step, as wide as its
-  minutes; the caption "5 steps, about 25 minutes" is what TalkBack reads), the **Start session** button and a text
+- **Session hero**: one card, "Today · about 25 minutes", a segmented bar showing progress (a filled segment for
+  the minutes finished, then one dimmed segment per step still to do, as wide as its minutes; empty at 0 min), the
+  caption "0 of 25 min" (TalkBack reads "0 of 25 minutes done, 5 steps"), the **Start session** button and a text
   button **Choose steps**. Start runs every step still to do today; with no piano connected it opens Pianos. With the
-  pedal control on and a piano connected the button carries "Tap the pedal to continue" and a pedal tap starts.
+  pedal control on and a piano connected the button carries "Tap the pedal to start" (to continue once a step is finished) and a pedal tap starts.
 - **Trim view** (Choose steps): the same card lists the steps, each with a switch (48 dp target, described as
   "Learn: Middle C, 9 minutes"), its title and minutes, a button "Start 4 steps · 21 min" (disabled at 0 steps) and
   "Back to the whole session". Switched-off steps are left out of that run only.

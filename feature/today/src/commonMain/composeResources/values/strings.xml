@@ -21,7 +21,7 @@
     <string name="today_piano_bluetooth_off">Bluetooth off</string>
     <string name="today_piano_bluetooth_off_description">Bluetooth off. Opens Pianos.</string>
     <string name="today_transport_usb">USB</string>
-    <string name="today_transport_ble">BLE</string>
+    <string name="today_transport_ble">Bluetooth</string>
     <string name="today_latency_ms">%1$s ms</string>
     <string name="today_chip_separator"> · </string>
     <string name="today_week_goal">%1$s of %2$s days this week</string>
@@ -33,7 +33,8 @@
     <string name="today_update_see">See release</string>
     <string name="today_update_dismiss">Not now</string>
     <string name="today_hero_title">Today · about %1$s minutes</string>
-    <string name="today_hero_bar_description">%1$s steps, about %2$s minutes</string>
+    <string name="today_hero_bar_description">%1$s of %2$s minutes done, %3$s steps</string>
+    <string name="today_hero_bar_caption">%1$s of %2$s min</string>
     <string name="today_action_start_session">Start session</string>
     <string name="today_action_choose_steps">Choose steps</string>
     <string name="today_done_title">Done for today</string>
@@ -81,7 +82,7 @@
     <string name="today_week_streak">%1$s-week streak</string>
     <string name="today_week_busy">Busy week?</string>
     <string name="today_week_pause">Pause this week</string>
-    <string name="today_week_pause_note">Paused weeks never break your streak.</string>
+    <string name="today_week_pause_note">Pausing a week keeps your streak. One pause comes back 4 weeks after you use it.</string>
     <string name="today_week_paused">This week is paused</string>
     <string name="today_week_pauses_left">%1$s of %2$s pauses left</string>
     <string name="today_week_pause_confirm_title">Pause this week?</string>

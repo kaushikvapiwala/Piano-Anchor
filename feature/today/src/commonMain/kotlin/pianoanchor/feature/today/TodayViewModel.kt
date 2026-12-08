@@ -292,25 +292,25 @@ public class TodayViewModel(
                     pedal = pedal,
                     skillCheck = dueCheck,
                 )
-            val path =
-                CoursePath.build(
-                    Curriculum,
-                    marks,
-                    plan.due.mapTo(HashSet()) { it.skillId },
-                    stored.lessonSteps.keys,
-                )
             val day = learnerDay(now, zone)
-            val finished = progress.finishedOn(day)
+            val (done, todo) = SessionRunner.steps(session).partition { it.key() in progress.finishedOn(day) }
             mutableState.update {
                 it.copy(
                     session = session,
-                    steps = SessionRunner.steps(session).filter { step -> step.key() !in finished },
+                    steps = todo,
+                    finishedMinutes = done.sumOf { it.minutes },
                     doneToday = progress.completedOn(day),
                     greeting = greetingAt(local.hour),
                     week = report.status,
                     practicedDays = days.count { day -> day in windowStart..today },
                     storageFailed = false,
-                    path = path,
+                    path =
+                        CoursePath.build(
+                            Curriculum,
+                            marks,
+                            plan.due.mapTo(HashSet()) { it.skillId },
+                            stored.lessonSteps.keys,
+                        ),
                 )
             }
         } catch (_: StorageUnavailableException) {

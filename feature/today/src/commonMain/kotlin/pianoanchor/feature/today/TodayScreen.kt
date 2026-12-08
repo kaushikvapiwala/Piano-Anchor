@@ -80,24 +80,26 @@ public fun TodayScreen(
                 Spacer(Modifier.height(16.dp))
             }
             Column(
-                modifier =
-                    Modifier
-                        .width(SidePaneWidth)
-                        .verticalScroll(rememberScrollState())
-                        .padding(end = 16.dp),
+                modifier = Modifier.width(SidePaneWidth).padding(end = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Outside the scrolling part, so scrolling never clips the chip.
                 PianoStatus(state, actions.onPianos, actions.onAllowBluetooth, actions.onUsePiano)
-                state.week?.let { WeekCard(it, actions.onPauseWeek) }
-                if (state.session != null) {
-                    Text(
-                        stringResource(Res.string.today_practice_days, state.practicedDays, PRACTICE_WINDOW_DAYS),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    state.week?.let { WeekCard(it, actions.onPauseWeek) }
+                    if (state.session != null) {
+                        Text(
+                            stringResource(Res.string.today_practice_days, state.practicedDays, PRACTICE_WINDOW_DAYS),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    state.update?.let { UpdateBanner(it, actions) }
+                    Spacer(Modifier.height(16.dp))
                 }
-                state.update?.let { UpdateBanner(it, actions) }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }

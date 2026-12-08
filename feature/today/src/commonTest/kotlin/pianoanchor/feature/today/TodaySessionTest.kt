@@ -48,6 +48,7 @@ class TodaySessionTest : TodayViewModelFixture() {
             val state = viewModel().state.value
 
             assertFalse(first in state.steps)
+            assertEquals(first.minutes, state.finishedMinutes)
             assertTrue(state.doneToday)
             assertFalse(state.pedalHint)
         }

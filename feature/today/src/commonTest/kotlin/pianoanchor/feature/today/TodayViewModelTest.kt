@@ -467,6 +467,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
         runTest(dispatcher) {
             val vm = viewModel()
             assertEquals(Greeting.MORNING, vm.state.value.greeting)
+            assertNull(TodayState().greeting)
             clock.advance(kotlin.time.Duration.parse("PT3H"))
             vm.refresh()
             runCurrent()

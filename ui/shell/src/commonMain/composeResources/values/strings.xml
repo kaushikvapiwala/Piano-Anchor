@@ -35,6 +35,7 @@
     <string name="hint_black_above">%1$s is the black key just right of %2$s.</string>
     <string name="hint_same_key">Same letter, other octave: try %1$s.</string>
     <string name="pedal_hint">Tap the pedal to continue</string>
+    <string name="pedal_hint_start">Tap the pedal to start</string>
     <string name="pedal_hint_description">%1$s. %2$s</string>
     <string name="note_letter_c">C</string>
     <string name="note_letter_d">D</string>
