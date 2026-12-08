@@ -46,3 +46,16 @@ the cold open never repeats it.
 ## Tunables
 `QUIZ_MAX_PER_DAY` (3, keeps the warm-up about a minute), `QUIZ_SECONDS` (20, the budget per quiz) and `QUIZ_RANGE`
 (48..84). Defined in `Tunables.kt`.
+
+## Note rounds
+Once `treble-clef` is passed, Today's warm-up adds one **note round** after the concept quizzes: `NOTE_ROUND_CARDS` (3)
+distinct staff notes (`QuizMaker.noteRound`), each shown on a mini staff, the learner plays that key. It is offered when
+`treble-clef` is due or no round was played for `NOTE_ROUND_GAP_DAYS` (2) days, and never twice a day. It counts as one
+warm-up item (one quiz's minutes) and replaces `treble-clef`'s concept quiz that day.
+
+- Notes are drawn at random from the white keys taught: C4-G4 (staff steps), A4-C5 (treble clef), A5-C6 once
+  `high-ledger-notes` is passed. Any other octave is a wrong key.
+- A wrong key shows "That's X. This one is Y." with the right key lit; the learner then plays the right key. No timer.
+- The first `NOTE_LANDMARK_ROUNDS` (3) rounds label middle C and treble G on the staff.
+- The round is **one review** of `treble-clef` after its last card (skipped any card AGAIN, any wrong key HARD, else
+  GOOD), attempt id `quiz:note-round-<day>`, which `LearnerModel.noteRoundDays` reads to count the rounds played.

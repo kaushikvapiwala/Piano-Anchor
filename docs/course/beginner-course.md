@@ -24,6 +24,9 @@ Book 1). They were read for their ideas and order only; no exercises, wording or
 - read music from landmark notes (middle C, treble G, bass F) and by distance (step, skip), not letter by letter;
 - hold sharps and flats until after reading has started.
 
+Reading practice starts with the treble clef (concept 13): from then on Today's warm-up adds a short *note round* of
+three staff-note cards (`docs/algorithms/quizzes.md`, "Note rounds").
+
 Neither book says why black keys exist. Piano Anchor does: every concept explains why it exists and why it comes
 now.
 

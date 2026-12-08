@@ -69,4 +69,13 @@ class LearnerRecordQuizTest {
             assertFailsWith<IllegalArgumentException> { model.recordQuiz("nope", Rating.GOOD, monday, "1") }
             assertEquals(emptyMap(), repository.states())
         }
+
+    @Test
+    fun `finds the days of note rounds`() =
+        runTest {
+            model.recordQuiz("treble-clef", Rating.GOOD, monday, "note-round-$monday")
+            model.recordQuiz("middle-c", Rating.GOOD, monday, "note-round-x")
+            model.recordQuiz("treble-clef", Rating.GOOD, monday.plus(3, DateTimeUnit.DAY), "other")
+            assertEquals(listOf(monday), model.noteRoundDays())
+        }
 }

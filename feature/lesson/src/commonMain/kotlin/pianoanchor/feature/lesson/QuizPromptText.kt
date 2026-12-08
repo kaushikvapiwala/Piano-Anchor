@@ -18,6 +18,17 @@ import pianoanchor.feature.lesson.resources.quiz_skip_up_from
 import pianoanchor.feature.lesson.resources.quiz_soft_loud
 import pianoanchor.feature.lesson.resources.quiz_step_up_from
 import pianoanchor.feature.lesson.resources.quiz_tap_rhythm
+import pianoanchor.feature.lesson.resources.staff_above
+import pianoanchor.feature.lesson.resources.staff_below
+import pianoanchor.feature.lesson.resources.staff_line_1
+import pianoanchor.feature.lesson.resources.staff_line_2
+import pianoanchor.feature.lesson.resources.staff_line_3
+import pianoanchor.feature.lesson.resources.staff_line_4
+import pianoanchor.feature.lesson.resources.staff_line_5
+import pianoanchor.feature.lesson.resources.staff_space_1
+import pianoanchor.feature.lesson.resources.staff_space_2
+import pianoanchor.feature.lesson.resources.staff_space_3
+import pianoanchor.feature.lesson.resources.staff_space_4
 
 private val FLAT_LETTERS = listOf("C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B")
 private val SHARP_LETTERS = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
@@ -35,6 +46,31 @@ internal fun spelledName(
 /** "C" for pitch class 0 ... "B" for 11: a note name without its octave. */
 internal fun letterName(pitchClass: Int): String = SHARP_LETTERS[pitchClass]
 
+private val LINE_NAMES =
+    listOf(
+        Res.string.staff_line_1,
+        Res.string.staff_line_2,
+        Res.string.staff_line_3,
+        Res.string.staff_line_4,
+        Res.string.staff_line_5,
+    )
+private val SPACE_NAMES =
+    listOf(Res.string.staff_space_1, Res.string.staff_space_2, Res.string.staff_space_3, Res.string.staff_space_4)
+
+/** Where [note] sits on the treble staff, in words: "second line", "third space", "below the staff". */
+@Composable
+internal fun staffWhere(note: Int): String {
+    val position = staffPosition(note)
+    val resource =
+        when {
+            position < TREBLE_LINES.first() -> Res.string.staff_below
+            position > TREBLE_LINES.last() -> Res.string.staff_above
+            position % 2 == 0 -> LINE_NAMES[position / 2]
+            else -> SPACE_NAMES[position / 2]
+        }
+    return stringResource(resource)
+}
+
 /** The instruction line of a quiz. */
 @Composable
 internal fun quizPromptText(prompt: QuizPrompt): String =
@@ -45,7 +81,7 @@ internal fun quizPromptText(prompt: QuizPrompt): String =
 
         is QuizPrompt.PlayKey -> {
             if (prompt.onStaff) {
-                stringResource(Res.string.quiz_play_key_staff)
+                stringResource(Res.string.quiz_play_key_staff, staffWhere(prompt.note))
             } else {
                 stringResource(Res.string.quiz_play_key, spelledName(prompt.note, prompt.flat))
             }

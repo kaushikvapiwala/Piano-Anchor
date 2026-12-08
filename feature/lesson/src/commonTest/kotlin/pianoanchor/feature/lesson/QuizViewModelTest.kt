@@ -396,6 +396,58 @@ class QuizViewModelTest {
             assertFailsWith<IllegalArgumentException> { viewModel(emptyList()) }
         }
 
+    private val round =
+        listOf(60, 62, 64).map {
+            Quiz(
+                Skills.TREBLE_CLEF.id,
+                TryCheck.PlayKey(it, lit = false),
+                QuizPrompt.PlayKey(it, onStaff = true),
+                round = true,
+            )
+        }
+
+    @Test
+    fun `a clean note round is one good review, the wrong octave is wrong`() =
+        runTest(dispatcher) {
+            val vm = viewModel(round)
+            press(72)
+            assertEquals(
+                1,
+                vm.state.value.progress
+                    ?.wrongCount,
+            )
+            pass(60)
+            pass(62)
+            pass(64)
+            val review = repository.reviews(Skills.TREBLE_CLEF.id).single()
+            assertEquals(Rating.HARD, review.rating)
+            assertEquals("quiz:note-round-$today", review.attemptId)
+            assertEquals(QuizSummary(1, 0), vm.state.value.summary)
+        }
+
+    @Test
+    fun `a note round with every key right is rated good once`() =
+        runTest(dispatcher) {
+            val vm = viewModel(round)
+            pass(60)
+            pass(62)
+            assertEquals(null, rating(Skills.TREBLE_CLEF.id))
+            pass(64)
+            assertEquals(Rating.GOOD, rating(Skills.TREBLE_CLEF.id))
+            assertEquals(QuizSummary(1, 1), vm.state.value.summary)
+        }
+
+    @Test
+    fun `a skipped card rates the whole round again`() =
+        runTest(dispatcher) {
+            val vm = viewModel(round)
+            vm.skip()
+            runCurrent()
+            pass(62)
+            pass(64)
+            assertEquals(Rating.AGAIN, rating(Skills.TREBLE_CLEF.id))
+        }
+
     private fun TestScope.tapPedal() {
         piano.play(byteArrayOf(0xB0.toByte(), 64, 127))
         piano.play(byteArrayOf(0xB0.toByte(), 64, 0))

@@ -14,9 +14,11 @@ import pianoanchor.core.model.SkillState
 import pianoanchor.core.model.Track
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.learner.DailyPlan
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.CourseProgress
+import pianoanchor.engine.lesson.NoteRound
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.QuizMaker
 import pianoanchor.engine.lesson.SkillChecks
@@ -136,6 +138,7 @@ public data class Session(
 
 private const val SEED_PRIME = 31L
 private const val SECONDS_PER_MINUTE = 60
+private const val NOTE_ROUND_SEED_ID = "note-round"
 
 /** The indices of the Sight-reading and Ear segments among the shares. */
 private const val SIGHT_SEGMENT = 3
@@ -158,6 +161,8 @@ public object SessionComposer {
      * A Sight-reading card follows the song when [sightLevel] is at least 1 (0 means closed) and [sightDoneToday] is
      * false: the exercise of that level seeded by [day]'s epoch day. The skills in [placed] (the onboarding's placement
      * test) count as taught: their concepts count as passed, so the lesson is the first concept after them.
+     * A note round of staff-note cards ends the Quizzes card when [noteRoundDays] (the days of earlier rounds; null
+     * for none offered) say one is due (`docs/algorithms/quizzes.md`).
      * A memory-ready piece last played on a learner day ([zone]) before [day] can be the Song card at WAIT. A Memory
      * run yesterday gives another piece a turn today. On a piano without a sustain pedal ([pedal] false) the lesson
      * skips the pedal concepts (`CourseProgress.next`).
@@ -177,12 +182,18 @@ public object SessionComposer {
         zone: TimeZone = TimeZone.UTC,
         skillCheck: Passage? = null,
         pedal: Boolean = true,
+        noteRoundDays: List<LocalDate>? = null,
     ): Session {
         val (dueEar, dueNotEar) = plan.due.partition { graph.byId(it.skillId)?.track == Track.EAR }
         val taught = CourseProgress.passed(curriculum, history, placed)
-        val quizzes = quizzes(dueNotEar, graph, taught, day, Tunables.QUIZ_MAX_PER_DAY - quizzesDone)
-        val quizzed = quizzes.map { it.skillId }.toSet()
-        val dueOther = dueNotEar.filter { it.skillId !in quizzed }
+        val round = noteRoundDays?.let { noteRound(plan, taught, day, it) }
+        // The round reviews the treble clef itself, so its concept quiz would only repeat it.
+        val roundSkills = listOfNotNull(round?.let { Skills.TREBLE_CLEF.id })
+        val conceptDue = dueNotEar.filter { it.skillId !in roundSkills }
+        val conceptQuizzes = quizzes(conceptDue, graph, taught, day, Tunables.QUIZ_MAX_PER_DAY - quizzesDone)
+        val quizzes = conceptQuizzes + round?.quizzes().orEmpty()
+        // A skill reviewed by a quiz or the round is not reviewed again by the cold open or the Review segment.
+        val dueOther = conceptDue.filter { due -> conceptQuizzes.none { it.skillId == due.skillId } }
         val lesson = lesson(curriculum, history, graph, placed, pedal)
         val cold = coldOpen(dueOther, curriculum, history, learned, lesson?.let { it.passage.id })
         val earSkills = dueEar.mapNotNull { graph.byId(it.skillId) } + plan.new.filter { it.track == Track.EAR }
@@ -204,7 +215,7 @@ public object SessionComposer {
             )
         val check = skillCheck?.asSkillCheckCard()
         val checkMinutes = check?.minutes ?: 0
-        val quizMinutes = quizMinutes(quizzes.size)
+        val quizMinutes = quizMinutes(conceptQuizzes.size + roundSkills.size)
         val minutes = split((budget.minutes - quizMinutes - checkMinutes).coerceAtLeast(0), shares)
         val (coldMinutes, lessonMinutes, songMinutes) = minutes
         val review = coldMinutes + quizMinutes + checkMinutes
@@ -233,6 +244,24 @@ public object SessionComposer {
             dueOther.filter { state -> state.skillId != cold?.let { it.skill.id } },
             sightMinutes,
         )
+    }
+
+    /**
+     * Today's note round, or null: before the treble clef is passed, once one was played on [day], and when the clef
+     * is neither due nor NOTE_ROUND_GAP_DAYS or more days since the last round ([played] are the days of earlier ones).
+     */
+    private fun noteRound(
+        plan: DailyPlan,
+        taught: Set<String>,
+        day: LocalDate,
+        played: List<LocalDate>,
+    ): NoteRound? {
+        val last = played.maxOrNull()
+        if (last == day) return null
+        val due =
+            last == null || plan.due.any { it.skillId == Skills.TREBLE_CLEF.id } ||
+                day.toEpochDays() - last.toEpochDays() >= Tunables.NOTE_ROUND_GAP_DAYS
+        return if (due) QuizMaker.noteRound(taught, played.size, Random(seed(day, NOTE_ROUND_SEED_ID))) else null
     }
 
     /** The quizzes of the most overdue due core skills that have one, at most [allowance]. */

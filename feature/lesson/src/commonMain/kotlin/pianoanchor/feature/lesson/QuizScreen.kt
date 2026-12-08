@@ -28,7 +28,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +46,10 @@ import pianoanchor.feature.lesson.resources.lesson_try_done
 import pianoanchor.feature.lesson.resources.lesson_try_progress
 import pianoanchor.feature.lesson.resources.lesson_try_wrong_any
 import pianoanchor.feature.lesson.resources.quiz_header
+import pianoanchor.feature.lesson.resources.quiz_landmark_c
+import pianoanchor.feature.lesson.resources.quiz_landmark_g
 import pianoanchor.feature.lesson.resources.quiz_not_saved
+import pianoanchor.feature.lesson.resources.quiz_note_wrong
 import pianoanchor.feature.lesson.resources.quiz_staff_description
 import pianoanchor.feature.lesson.resources.quiz_summary
 import pianoanchor.feature.lesson.resources.quiz_summary_one
@@ -65,6 +70,11 @@ private const val NOTEHEAD_WIDTH_UNITS = 3f
 private const val NOTEHEAD_HEIGHT_UNITS = 2.2f
 private const val NOTEHEAD_ANGLE = -18f
 private const val LEDGER_HALF_UNITS = 2.6f
+
+/** Staff positions of middle C (a ledger line below) and treble G (the second line). */
+private const val LABEL_OFFSET = 1.5f
+private const val MIDDLE_C_POSITION = -2
+private const val TREBLE_G_POSITION = 2
 
 /**
  * The review quizzes, landscape (`docs/ui/living-studio.md`, "Quiz"): a small "Quiz 2 of 3" header on the left, the
@@ -95,7 +105,7 @@ public fun QuizScreen(
                         )
                     }
                     val prompt = state.quiz?.prompt
-                    if (prompt is QuizPrompt.PlayKey && prompt.onStaff) MiniStaff(prompt.note)
+                    if (prompt is QuizPrompt.PlayKey && prompt.onStaff) MiniStaff(prompt.note, state.quiz.landmarks)
                 }
                 Column(
                     Modifier.weight(RIGHT_PANE_WEIGHT).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -153,7 +163,7 @@ private fun QuizPane(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        (wrongKeyText(progress) ?: timingLine(progress, state.quiz?.check))?.let {
+        (wrongKeyText(progress, state.quiz?.round == true) ?: timingLine(progress, state.quiz?.check))?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.bodyMedium,
@@ -183,10 +193,15 @@ private fun QuizPane(
 
 /** The line after a wrong key: the landmark hint when one key is next, else a plain "try again". */
 @Composable
-private fun wrongKeyText(progress: TryProgress): String? {
+private fun wrongKeyText(
+    progress: TryProgress,
+    noteRound: Boolean,
+): String? {
     val wrong = progress.lastWrong ?: return null
     val expected = progress.expected
-    return if (expected == null) {
+    return if (noteRound && expected != null) {
+        stringResource(Res.string.quiz_note_wrong, MidiNote(wrong).name, MidiNote(expected).name)
+    } else if (expected == null) {
         stringResource(Res.string.lesson_try_wrong_any, MidiNote(wrong).name)
     } else {
         wrongKeyHintText(wrongKeyHint(wrong, expected))
@@ -215,10 +230,18 @@ private fun SummaryPane(
 
 /** The treble staff with [note] on it (a notehead and ledger lines): "which key is this note?" */
 @Composable
-private fun MiniStaff(note: Int) {
+private fun MiniStaff(
+    note: Int,
+    landmarks: Boolean,
+) {
     val line = MaterialTheme.pianoAnchorColors.staffLine
     val accent = MaterialTheme.colorScheme.primary
     val description = stringResource(Res.string.quiz_staff_description, MidiNote(note).name)
+    val labelC = stringResource(Res.string.quiz_landmark_c)
+    val labelG = stringResource(Res.string.quiz_landmark_g)
+    val labels = if (landmarks) listOf(MIDDLE_C_POSITION to labelC, TREBLE_G_POSITION to labelG) else emptyList()
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = line)
     Canvas(Modifier.size(STAFF_WIDTH, STAFF_HEIGHT).semantics { contentDescription = description }) {
         val unit = size.height / STAFF_SPAN
 
@@ -234,6 +257,14 @@ private fun MiniStaff(note: Int) {
         ).forEach { drawLine(line, Offset(x - half, y(it)), Offset(x + half, y(it)), stroke) }
         val width = unit * NOTEHEAD_WIDTH_UNITS
         val height = unit * NOTEHEAD_HEIGHT_UNITS
+        labels.forEach { (at, text) ->
+            drawText(
+                measurer,
+                text,
+                Offset(x + half * LABEL_OFFSET, y(at) - labelStyle.fontSize.toPx() / 2),
+                labelStyle,
+            )
+        }
         rotate(NOTEHEAD_ANGLE, Offset(x, y(position))) {
             drawOval(accent, Offset(x - width / 2, y(position) - height / 2), Size(width, height))
         }

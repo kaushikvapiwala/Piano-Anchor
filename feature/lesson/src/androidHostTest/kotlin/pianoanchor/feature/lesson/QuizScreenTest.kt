@@ -46,7 +46,7 @@ class QuizScreenTest {
     fun aStaffQuizShowsTheNoteOnAMiniStaff() =
         runComposeUiTest {
             setContent { PianoAnchorTheme { QuizScreen(quizState(staffQuiz), QuizActions()) } }
-            onNodeWithText("Play the note on the staff").assertIsDisplayed()
+            onNodeWithText("Play the note on the staff: second line").assertIsDisplayed()
             onNodeWithContentDescription("A note on the staff: G4").assertIsDisplayed()
         }
 
@@ -171,5 +171,14 @@ class QuizScreenTest {
                 )
             setContent { PianoAnchorTheme { QuizScreen(quizState(quiz), QuizActions()) } }
             onNodeWithText("Play E♭4").assertIsDisplayed()
+        }
+
+    @Test
+    fun aNoteRoundNamesBothNotesAfterAWrongKey() =
+        runComposeUiTest {
+            val card = staffQuiz.copy(round = true, landmarks = true)
+            val wrong = TryRun(card.check).onNoteOn(65, 64, 0).progress
+            setContent { PianoAnchorTheme { QuizScreen(quizState(card, progress = wrong), QuizActions()) } }
+            onNodeWithText("That's F4. This one is G4.").assertIsDisplayed()
         }
 }
