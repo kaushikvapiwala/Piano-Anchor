@@ -5,10 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.feature.monitor.resources.Res
+import pianoanchor.feature.monitor.resources.monitor_advanced
 import pianoanchor.feature.monitor.resources.monitor_contribute_help
 import pianoanchor.feature.monitor.resources.monitor_contribute_title
 import pianoanchor.feature.monitor.resources.monitor_save_kit
@@ -24,6 +30,28 @@ internal fun ContributeBlock(
         Text(stringResource(Res.string.monitor_contribute_help), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(onClick = actions.onSaveKit, enabled = !state.recording && state.recordedCount > 0) {
             Text(stringResource(Res.string.monitor_save_kit))
+        }
+    }
+}
+
+/**
+ * "Advanced": the developer tools (fine-tune timing, recording and export, contribute a piano), collapsed each time
+ * the screen opens; the state is not saved.
+ */
+@Composable
+internal fun AdvancedSection(
+    state: MonitorState,
+    actions: MonitorActions,
+) {
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { open = !open }) {
+            Text(stringResource(Res.string.monitor_advanced) + if (open) " ▴" else " ▾")
+        }
+        if (open) {
+            CalibrateButton(state, actions)
+            RecordingControls(state, actions)
+            ContributeBlock(state, actions)
         }
     }
 }

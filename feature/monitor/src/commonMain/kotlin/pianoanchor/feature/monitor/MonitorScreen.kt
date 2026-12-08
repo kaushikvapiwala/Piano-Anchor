@@ -36,13 +36,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.engine.midi.AutoConnectState
 import pianoanchor.engine.midi.ready
 import pianoanchor.feature.monitor.resources.Res
 import pianoanchor.feature.monitor.resources.monitor_action_dismiss
 import pianoanchor.feature.monitor.resources.monitor_action_enable_bluetooth
 import pianoanchor.feature.monitor.resources.monitor_action_open_settings
-import pianoanchor.feature.monitor.resources.monitor_calibrate
+import pianoanchor.feature.monitor.resources.monitor_bluetooth_hint
 import pianoanchor.feature.monitor.resources.monitor_devices
 import pianoanchor.feature.monitor.resources.monitor_error_bluetooth_off
 import pianoanchor.feature.monitor.resources.monitor_error_bluetooth_permission
@@ -109,8 +110,7 @@ public fun MonitorScreen(
                         item { SustainPedalSwitch(instrument.sustainPedal, actions.onSetSustainPedal) }
                     }
                     item { PracticeButtons(state, actions) }
-                    item { RecordingControls(state, actions) }
-                    item { ContributeBlock(state, actions) }
+                    item { AdvancedSection(state, actions) }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(RIGHT_PANE_WEIGHT).fillMaxHeight(),
@@ -254,7 +254,13 @@ private fun StatusText(state: MonitorState) {
             state.connection == Connection.CONNECTED -> stringResource(Res.string.monitor_status_connected, name)
             else -> stringResource(Res.string.monitor_status_reconnecting, name)
         }
-    Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+    Column(modifier = Modifier.padding(top = 8.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+        val bluetooth = state.selected?.transport == MidiTransport.BLUETOOTH
+        if (bluetooth && state.connection == Connection.CONNECTED) {
+            Text(stringResource(Res.string.monitor_bluetooth_hint), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 /** The identified piano: its name, plus "model <family>/<model> · v<version>" when it answered. */
@@ -277,7 +283,7 @@ private fun InstrumentText(instrument: Instrument) {
 }
 
 @Composable
-private fun RecordingControls(
+internal fun RecordingControls(
     state: MonitorState,
     actions: MonitorActions,
 ) {

@@ -241,8 +241,8 @@ Landscape like practice, 915×412 dp, page colour and a card (radius 20) with pi
   as needed), Try again (outlined; a new 16-click run) and Cancel (outlined). Success shows the Accepted line and Done.
 
 Tap calibration is optional: a timed run measures the piano's link delay itself (`docs/algorithms/latency-calibration.md`)
-and shows nothing about it, so the practice screen has no calibrate card. The monitor's "Fine-tune timing" button (next to
-Practice, enabled while connected) opens this screen and returns to the monitor; a stored result is used instead of the
+and shows nothing about it, so the practice screen has no calibrate card. The monitor's "Fine-tune timing" button (under
+Advanced, enabled while connected) opens this screen and returns to the monitor; a stored result is used instead of the
 measurement.
 
 ## Results screen
@@ -524,11 +524,16 @@ new kind of action extends the vocabulary in its own spec and this section; it n
 ## Pianos screen
 
 Landscape: a header across the top (back arrow when it was opened from another screen, and the title; the settings gear
-lives on Today), then two panes. The left pane (about 45%) holds the error card, the devices list, the Scan button,
-the scanned pianos, the connection status, the practice, calibrate and record buttons and the contribution kit; the
+lives on Today; the title is "Pianos"), then two panes. The left pane (about 45%) holds the error card, the devices list, the Scan button,
+the scanned pianos, the connection status and the practice button, then a collapsed section "Advanced" (fine-tune
+timing, the record and export buttons and the contribution kit; collapsed every time the screen opens, not saved); the
 right pane (the rest) is the note log. Each pane scrolls on its own. When a Bluetooth scan ends with no piano found
 and none listed, a line under "No piano found" says pianos turn Bluetooth off when idle and need switching off and on
 again; it goes when a scan starts or a piano is listed.
+
+The piano the app has connected (auto-connect `Ready`) is selected on its own, until the learner picks a piano
+themself; their choice is never overridden. While the selected piano is connected over Bluetooth, a line under the
+status says "Connected through Piano Anchor. Android's Bluetooth settings won't list it — that's normal."
 
 Under the devices, a section "Paired with this phone" lists the known pianos that are not listed (bonded to the phone,
 or the remembered one), each with a "Connect" text button (TalkBack: "Connect FP-30X"). While its connect runs the row
@@ -731,8 +736,9 @@ new kind of action extends the vocabulary in its own spec and this section; it n
 ## Pianos screen
 
 Landscape: a header across the top (back arrow when it was opened from another screen, and the title; the settings gear
-lives on Today), then two panes. The left pane (about 45%) holds the error card, the devices list, the Scan button,
-the scanned pianos, the connection status, the practice, calibrate and record buttons and the contribution kit; the
+lives on Today; the title is "Pianos"), then two panes. The left pane (about 45%) holds the error card, the devices list, the Scan button,
+the scanned pianos, the connection status and the practice button, then a collapsed section "Advanced" (fine-tune
+timing, the record and export buttons and the contribution kit; collapsed every time the screen opens, not saved); the
 right pane (the rest) is the note log. Each pane scrolls on its own. When a Bluetooth scan ends with no piano found
 and none listed, a line under "No piano found" says pianos turn Bluetooth off when idle and need switching off and on
 again; it goes when a scan starts or a piano is listed.

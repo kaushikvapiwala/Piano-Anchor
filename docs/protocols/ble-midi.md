@@ -171,6 +171,9 @@ in memory (passage, mode, rung, spot loop, guided-repair counters; no new storag
   return after the background release comes back the same way.
 - A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 
+- Android's Bluetooth settings do not list a BLE MIDI link that an app opens without pairing (`dumpsys midi` still shows
+  it connected), so the Pianos screen says so under the status line while a Bluetooth piano is connected.
+
 ## Still unverified (owner test T8 on the real piano)
 - The scan and connect glue on a phone; whether the piano needs re-pairing after a drop; which error codes the
   scan reports in practice.

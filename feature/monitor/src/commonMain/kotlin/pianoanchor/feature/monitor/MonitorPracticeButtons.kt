@@ -11,7 +11,7 @@ import pianoanchor.feature.monitor.resources.Res
 import pianoanchor.feature.monitor.resources.monitor_calibrate
 import pianoanchor.feature.monitor.resources.monitor_practice
 
-/** Wait-mode practice and latency calibration of the selected piano, while it is connected. */
+/** Wait-mode practice with the selected piano, while it is connected. */
 @Composable
 internal fun PracticeButtons(
     state: MonitorState,
@@ -25,10 +25,22 @@ internal fun PracticeButtons(
                 Text(stringResource(Res.string.monitor_practice))
             }
         }
-        actions.onCalibrate?.let { onCalibrate ->
-            Button(onClick = { device?.let(onCalibrate) }, enabled = enabled) {
-                Text(stringResource(Res.string.monitor_calibrate))
-            }
+    }
+}
+
+/** "Fine-tune timing" (latency calibration) of the selected piano, while it is connected; lives under Advanced. */
+@Composable
+internal fun CalibrateButton(
+    state: MonitorState,
+    actions: MonitorActions,
+) {
+    val device = state.selected
+    actions.onCalibrate?.let { onCalibrate ->
+        Button(
+            onClick = { device?.let(onCalibrate) },
+            enabled = device != null && state.connection == Connection.CONNECTED,
+        ) {
+            Text(stringResource(Res.string.monitor_calibrate))
         }
     }
 }
