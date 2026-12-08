@@ -37,6 +37,7 @@ import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.NoteOff
 import pianoanchor.core.model.NoteOn
 import pianoanchor.core.model.Passage
@@ -46,6 +47,7 @@ import pianoanchor.core.model.ScoreNoteRef
 import pianoanchor.core.model.StorageUnavailableException
 import pianoanchor.core.model.Strictness
 import pianoanchor.core.model.StrictnessProfile
+import pianoanchor.core.model.SysEx
 import pianoanchor.core.model.WrongNote
 import pianoanchor.core.ports.AttemptRepositoryPort
 import pianoanchor.core.ports.CalibrationRepositoryPort
@@ -279,6 +281,12 @@ public class PracticeViewModel(
     /** The wait for the dropped piano, while [PracticeConnection.RECOVERING] and no Pianos screen is on top. */
     private var recovery: Job? = null
 
+    /** A "Reconnect now" attempt ([reconnectNow]), while one runs. */
+    private var reconnect: Job? = null
+
+    /** The Wait run that was playing when the piano dropped, with its notes matched so far; null if none had been. */
+    private var droppedWait: WaitRun? = null
+
     /** Whether the drop being waited out was a listen-and-tap run's: the screen then returns to the Tap cue. */
     private var tapDropped = false
     private val linkLatency = PracticeLinkLatency(device, calibration, input, output, time)
@@ -392,7 +400,7 @@ public class PracticeViewModel(
         canSkip: Boolean,
     ) {
         guidedRunStart.cancel()
-        recovery?.cancel()
+        endRecovery()
         preparedTake = null
         flashTimer?.cancel()
         hints.cancel()
@@ -438,7 +446,7 @@ public class PracticeViewModel(
         banner: ClimbBanner? = null,
     ) {
         guidedRunStart.cancel()
-        recovery?.cancel()
+        endRecovery()
         preparedTake = null
         val rung = if (plain) TempoRung.WAIT else wanted
         val practiceOnly = spot != null || plain || (requested == RunMode.MEMORY && (unaided || isUnitZero(passage)))
@@ -651,6 +659,7 @@ public class PracticeViewModel(
      * A run not yet saved is discarded.
      */
     public suspend fun close() {
+        reconnect?.cancelAndJoin()
         recovery?.cancelAndJoin()
         guidedRunStart.cancel()
         flashTimer?.cancel()
@@ -735,7 +744,8 @@ public class PracticeViewModel(
                     // its Pianos offer (each drop starts from a quiet Recovery).
                     val shown = it.recovery?.takeIf { old -> old.device.id == view.device.id }
                     val offer = view.offerPianos || shown?.offerPianos == true
-                    it.copy(recovery = Recovery(view.device, offer, view.dialog || shown?.dialog == true))
+                    val dialog = view.dialog || shown?.dialog == true
+                    it.copy(recovery = Recovery(view.device, offer, dialog, shown?.reconnecting == true))
                 }
             }
         resume(back)
@@ -752,11 +762,15 @@ public class PracticeViewModel(
     /**
      * The same piano is Ready again and opens: a timed rung is prepared behind the pedal or Start, a Wait rung is
      * ready for its first note, a dropped tap run goes back to the Tap cue; the old reader (if any) closes before the
-     * new one opens, and a fresh count-in follows.
+     * new one opens, and a fresh count-in follows. A Wait run that had matched notes carries on instead ([resumeWait]).
      */
+    @Suppress("ReturnCount") // one early exit per kind of resume
     private fun resume(back: MidiDevice) {
         recovery = null
+        reconnect?.cancel()
         val rung = mutableState.value.rung
+        val kept = droppedWait
+        if (kept != null) return resumeWait(kept)
         val percent = rung.percent ?: return start(rung, mutableState.value.mode)
         flashTimer?.cancel()
         hints.cancel()
@@ -779,12 +793,52 @@ public class PracticeViewModel(
     }
 
     /**
+     * A Wait run that had matched notes carries on at the step it was waiting for: the same run, the matched notes
+     * and the cursor kept, hints and their timers started again from that step, the new reader opening after the old.
+     */
+    private fun resumeWait(kept: WaitRun) {
+        droppedWait = null
+        hints.cancel()
+        kept.reopened()
+        mutableState.update { it.copy(connection = PracticeConnection.CONNECTED, recovery = null) }
+        relaunch { kept.play() }
+    }
+
+    /**
+     * "Reconnect now" (Bluetooth pianos only): asks [PianoAutoConnect.connectChosen] for the dropped piano once. Does
+     * nothing unless the screen is RECOVERING, the piano is not USB, and no attempt is running. A failure or a piano
+     * that is still not Ready changes nothing visible; the automatic wait keeps going.
+     */
+    public fun reconnectNow() {
+        val waiting = mutableState.value.recovery?.takeIf { recovery != null } ?: return // not under Pianos
+        if (waiting.device.transport == MidiTransport.USB || waiting.reconnecting) return
+        mutableState.update { it.copy(recovery = waiting.copy(reconnecting = true)) }
+        reconnect =
+            viewModelScope.launch {
+                try {
+                    checkNotNull(autoConnect).connectChosen(waiting.device)
+                } catch (_: Exception) {
+                    // The automatic wait goes on; a failed attempt shows nothing.
+                } finally {
+                    mutableState.update { it.copy(recovery = it.recovery?.copy(reconnecting = false)) }
+                }
+            }
+    }
+
+    private fun endRecovery() {
+        reconnect?.cancel()
+        recovery?.cancel()
+        droppedWait = null
+    }
+
+    /**
      * Pianos opens on top of this screen: stops waiting (no reader may open under it); [pianosClosed] waits again. The
      * checkpoint is kept. Returns false, and does nothing, when the screen is not waiting (the piano is back already):
      * the host must not open Pianos then, as the screen reads the piano.
      */
     public fun openPianos(): Boolean {
         val waiting = recovery?.takeIf { mutableState.value.connection == PracticeConnection.RECOVERING }
+        reconnect?.cancel()
         waiting?.cancel()
         if (waiting != null) recovery = null
         return waiting != null
@@ -1254,8 +1308,42 @@ public class PracticeViewModel(
         /** The sustain-pedal presses since the run opened (the tail included). */
         val pedalPresses = PedalPresses().apply { seed(guidedRunStart.sustainDown) }
 
-        /** Where notes still sounding end: the cap, or the moment the tail ended otherwise. */
+        /** Where notes still sounding end: the cap, or the moment the tail ended otherwise (the drop, after one). */
         private var endNanos = 0L
+
+        /**
+         * How long the piano was away, over all drops: later events move back by it, so the run reads on from the
+         * drop and the gap counts as no pause (hesitation) and no held note.
+         */
+        private var awayNanos = 0L
+
+        /** This event [nanos] later (earlier when negative). */
+        private fun MidiEvent.shiftedBy(nanos: Long): MidiEvent {
+            if (nanos == 0L) return this
+            val t = timestampNanos + nanos
+            return when (this) {
+                is NoteOn -> copy(timestampNanos = t)
+                is NoteOff -> copy(timestampNanos = t)
+                is ControlChange -> copy(timestampNanos = t)
+                is SysEx -> copy(timestampNanos = t)
+                is LinkResumed -> copy(timestampNanos = t)
+                is InputOpened -> copy(timestampNanos = t)
+            }
+        }
+
+        /** The run's own clock: [time] without the gaps the piano was away. */
+        private fun now() = time.nowNanos() - awayNanos
+
+        /**
+         * A new reader is about to open after a drop: keys that were down at the drop will not send their release, so
+         * they end at the drop; the pedal may have moved meanwhile, and a chord half played starts again.
+         */
+        fun reopened() {
+            PlayedNotes.sounding(midi).forEach { midi += NoteOff(endNanos, 0, it, 0) }
+            awayNanos = time.nowNanos() - endNanos
+            pedalPresses.seed(false)
+            match = match.copy(pressed = emptySet(), windowStartNanos = null)
+        }
 
         suspend fun play() {
             hints.startStep()
@@ -1273,7 +1361,10 @@ public class PracticeViewModel(
                 coroutineContext.cancelChildren() // the reader (closing the piano) and a cap timer
             }
             memory.stopWaiting()
-            if (!match.complete) return dropped()
+            if (!match.complete) {
+                droppedWait = this.takeIf { startedAt != null && recoverable }
+                return dropped()
+            }
             save(
                 Grader.attempt(
                     id = newId(),
@@ -1291,18 +1382,19 @@ public class PracticeViewModel(
 
         private fun end(
             ended: CompletableDeferred<Unit>,
-            at: Long = time.nowNanos(),
+            at: Long = now(),
         ) {
             if (ended.complete(Unit)) endNanos = at
         }
 
         private fun onEvent(
-            event: MidiEvent,
+            received: MidiEvent,
             scope: CoroutineScope,
             ended: CompletableDeferred<Unit>,
         ) {
-            guidedRunStart.trackSustain(event)
-            guidedRunStart.keyEvent(event)
+            guidedRunStart.trackSustain(received)
+            guidedRunStart.keyEvent(received)
+            val event = received.shiftedBy(-awayNanos)
             if (!ended.isCompleted && event is ControlChange && event.controller == SUSTAIN_CONTROLLER) {
                 pedalPresses.onPedal(event.value)
             }
@@ -1366,7 +1458,7 @@ public class PracticeViewModel(
             val capNanos =
                 midi.last().timestampNanos + Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS.milliseconds.inWholeNanoseconds
             scope.launch {
-                delay((capNanos - time.nowNanos()).coerceAtLeast(0).nanoseconds)
+                delay((capNanos - now()).coerceAtLeast(0).nanoseconds)
                 end(ended, capNanos)
             }
         }

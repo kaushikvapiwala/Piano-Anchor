@@ -166,9 +166,11 @@ in memory (passage, mode, rung, spot loop, guided-repair counters; no new storag
   Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) from the drop the banner also offers "Open Pianos", which
   sits on top of the screen so back returns to the same checkpoint.
 - Once the piano opens it prepares the same rung: a timed rung opens one new reader and waits for the pedal or Start
-  and then counts in afresh, a Wait rung waits for its first note, a dropped listen-and-tap take returns to the Tap cue
+  and then counts in afresh, a Wait rung that had matched notes carries on at the step it was waiting for (same run, matched notes kept, hints restarted from that step; the time the piano was away is cut out of the take, so it counts as no pause and no held note, and a chord half played at the drop is played again; before the first note it starts afresh), a dropped listen-and-tap take returns to the Tap cue
   (no reader until the learner taps). A pedal that was held when the link dropped needs a release first. The foreground
   return after the background release comes back the same way.
+- "Reconnect now" (Bluetooth pianos only; the dialog's button) calls `PianoAutoConnect.connectChosen` once for the
+  dropped piano. A failure changes nothing visible; the automatic wait goes on. It ends when the piano is back.
 - A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 
 - Android's Bluetooth settings do not list a BLE MIDI link that an app opens without pairing (`dumpsys midi` still shows
