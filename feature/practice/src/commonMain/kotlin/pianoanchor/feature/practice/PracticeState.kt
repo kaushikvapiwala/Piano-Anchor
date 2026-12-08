@@ -524,6 +524,8 @@ public data class Recovery(
     val device: MidiDevice,
     val offerPianos: Boolean,
     val dialog: Boolean = false,
+    /** A "Reconnect now" attempt is running: the dialog's button is disabled. */
+    val reconnecting: Boolean = false,
 )
 
 /**

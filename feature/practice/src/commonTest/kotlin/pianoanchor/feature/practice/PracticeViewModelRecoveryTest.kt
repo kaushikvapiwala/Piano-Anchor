@@ -1,5 +1,7 @@
 package pianoanchor.feature.practice
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +21,7 @@ import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.RunMode
+import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
@@ -51,16 +54,36 @@ import kotlin.time.Instant
  * the partial take is discarded, the screen waits for the same piano and prepares the same passage, mode and rung.
  * CDE is written at 80 BPM: at 85 % a beat is 882 ms, at 70 % 1071 ms.
  */
+@Suppress("LargeClass") // one harness for the whole drop-and-resume story
 @OptIn(ExperimentalCoroutinesApi::class)
 class PracticeViewModelRecoveryTest {
     private val dispatcher = StandardTestDispatcher()
     private val clock = FakeClock(5_000_000_000)
-    private val piano = FakePiano(clock).apply { inputOnly = true }
+    private var piano = FakePiano(clock).apply { inputOnly = true }
     private val attempts = FakeAttemptRepository()
     private val settings = FakeSettingsRepository()
     private val metronome = FakeMetronome(clock)
     private val learner = LearnerModel(Curriculum.graph, FakeLearnerRepository())
-    private val autoConnect = PianoAutoConnect(piano, piano, settings)
+    private var connectGate: CompletableDeferred<Unit>? = null
+    private var failConnect = false
+    private var connectCalls = 0
+    private var connectCancelled = false
+    private val discovery by lazy {
+        object : MidiDiscoveryPort by piano {
+            override suspend fun connect(device: MidiDevice) {
+                connectCalls++
+                if (failConnect) throw MidiDeviceUnavailableException(device.id)
+                try {
+                    connectGate?.await()
+                } catch (e: CancellationException) {
+                    connectCancelled = true
+                    throw e
+                }
+                piano.connect(device)
+            }
+        }
+    }
+    private val autoConnect by lazy { PianoAutoConnect(discovery, piano, settings) }
     private val c4 = MidiNote(60)
     private val d4 = MidiNote(62)
     private val e4 = MidiNote(64)
@@ -78,11 +101,12 @@ class PracticeViewModelRecoveryTest {
 
     /** The piano, but its readers can be made to fail to open while it stays listed (a Ready that is stale). */
     private var failOpens = false
-    private val input =
+    private val input by lazy {
         object : MidiInputPort by piano {
             override fun events(device: MidiDevice): Flow<MidiEvent> =
                 if (failOpens) flow { throw MidiDeviceUnavailableException(device.id) } else piano.events(device)
         }
+    }
 
     private fun TestScope.practice(
         rung: TempoRung = TempoRung.P85,
@@ -255,9 +279,121 @@ class PracticeViewModelRecoveryTest {
             assertEquals(PracticeConnection.CONNECTED, state.connection)
             assertNull(state.recovery)
             assertEquals(TempoRung.WAIT, state.rung)
-            assertEquals(0, state.currentStep)
+            assertEquals(1, state.currentStep)
             assertEquals(RunPhase.READY, state.phase)
             assertEquals(1, piano.openReaders)
+        }
+
+    private fun TestScope.tap(note: MidiNote) {
+        piano.press(note)
+        runCurrent()
+        piano.release(note)
+        runCurrent()
+    }
+
+    @Test
+    fun `a Wait drop at step 2 resumes at step 2`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            advance(300)
+            tap(c4)
+            piano.press(d4) // still held when the link drops
+            runCurrent()
+            assertEquals(2, vm.state.value.currentStep)
+            drop()
+            comeBack()
+
+            assertEquals(2, vm.state.value.currentStep)
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+            assertNull(attempts.get("attempt-1"))
+            tap(e4)
+            advance(Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS)
+            assertNotNull(attempts.get("attempt-1")) // the same run, graded as one take
+        }
+
+    @Test
+    fun `a Wait drop before the first note starts at step 0`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            advance(300)
+            drop()
+            comeBack()
+
+            assertEquals(0, vm.state.value.currentStep)
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+        }
+
+    private fun TestScope.reconnectingVm(): PracticeViewModel {
+        val vm = practice(TempoRung.WAIT)
+        drop()
+        return vm
+    }
+
+    @Test
+    fun `reconnectNow asks connectChosen once and shows reconnecting`() =
+        runRecovery {
+            val vm = reconnectingVm()
+            connectGate = CompletableDeferred()
+            vm.reconnectNow()
+            runCurrent()
+
+            assertEquals(1, connectCalls)
+            assertTrue(checkNotNull(vm.state.value.recovery).reconnecting)
+            vm.reconnectNow() // one runs already
+            runCurrent()
+            assertEquals(1, connectCalls)
+
+            checkNotNull(connectGate).complete(Unit)
+            runCurrent()
+            assertFalse(checkNotNull(vm.state.value.recovery).reconnecting)
+        }
+
+    @Test
+    fun `reconnectNow on a USB piano does nothing`() =
+        runRecovery {
+            piano = FakePiano(clock, MidiDevice("usb:A", "USB piano", MidiTransport.USB)).apply { inputOnly = true }
+            val vm = reconnectingVm()
+            vm.reconnectNow()
+            runCurrent()
+            assertEquals(0, connectCalls)
+        }
+
+    @Test
+    fun `reconnectNow outside recovery does nothing`() =
+        runRecovery {
+            val vm = practice(TempoRung.WAIT)
+            vm.reconnectNow()
+            runCurrent()
+            assertEquals(0, connectCalls)
+        }
+
+    @Test
+    fun `a failing reconnectNow keeps waiting`() =
+        runRecovery {
+            val vm = reconnectingVm()
+            failConnect = true
+            vm.reconnectNow()
+            runCurrent()
+
+            assertEquals(PracticeConnection.RECOVERING, vm.state.value.connection)
+            assertFalse(checkNotNull(vm.state.value.recovery).reconnecting)
+            failConnect = false
+            comeBack()
+            assertEquals(PracticeConnection.CONNECTED, vm.state.value.connection)
+        }
+
+    @Test
+    fun `opening Pianos cancels a running reconnectNow`() =
+        runRecovery {
+            val vm = reconnectingVm()
+            connectGate = CompletableDeferred()
+            vm.reconnectNow()
+            runCurrent()
+            assertTrue(vm.openPianos())
+            runCurrent()
+
+            assertTrue(connectCancelled)
+            assertFalse(checkNotNull(vm.state.value.recovery).reconnecting)
         }
 
     @Test
