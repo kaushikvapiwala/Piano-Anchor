@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.ControlChange
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiEvent
@@ -104,9 +105,10 @@ class AndroidMidiAdapterHandoffTest {
             assertIs<InputOpened>(events.single())
             system.dropBluetooth(BLE_ADDRESS)
             system.devices.first { list -> list.any { it.bluetoothAddress == BLE_ADDRESS } }
-            assertIs<LinkResumed>(events[1])
-            assertIs<InputOpened>(events[2])
-            assertEquals(3, events.size)
+            assertIs<LinkDropped>(events[1])
+            assertIs<LinkResumed>(events[2])
+            assertIs<InputOpened>(events[3])
+            assertEquals(4, events.size)
         }
 
     @Test

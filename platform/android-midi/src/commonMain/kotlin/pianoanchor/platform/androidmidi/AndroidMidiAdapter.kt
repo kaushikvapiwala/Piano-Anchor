@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -77,8 +78,8 @@ public class AndroidMidiAdapter internal constructor(
     /**
      * Also fails with [IllegalStateException] while another collector has [device] open. The link's receiver stays
      * open after the collector ends (until the link drops or the device is released), so running status survives a
-     * handoff between screens. A kept Bluetooth device that drops is waited for and reopened (see [reopened]); the
-     * flow then carries on after a `LinkResumed`.
+     * handoff between screens. A kept Bluetooth device that drops emits `LinkDropped`, is waited for and reopened (see
+     * [reopened]); the flow then carries on after a `LinkResumed`.
      */
     override fun events(device: MidiDevice): Flow<MidiEvent> =
         flow {
@@ -103,6 +104,7 @@ public class AndroidMidiAdapter internal constructor(
                         link.detach()
                     }
                     if (device.id !in bluetooth.kept.value) return@flow
+                    emit(LinkDropped(stamper.resumedAt(System.nanoTime())))
                     target = reopened(device, target) ?: return@flow
                     resumed = true
                 }

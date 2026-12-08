@@ -8,7 +8,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.ControlChange
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
+import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.NoteOn
 import pianoanchor.core.ports.MidiInputPort
 import kotlin.test.Test
@@ -46,17 +48,32 @@ abstract class MidiInputRideOutContractTest : MidiInputPortContractTest() {
             val h = createRideOutHarness(this)
             val events = collect(h)
             val listedInTheGap = mutableListOf<Boolean>()
+            val seenInTheGap = mutableListOf<MidiEvent>()
             h.deliver(byteArrayOf(NOTE_ON, C4, VELOCITY))
-            h.dropLink { listedInTheGap += h.device in h.port.inputDevices.first() }
+            h.dropLink {
+                listedInTheGap += h.device in h.port.inputDevices.first()
+                seenInTheGap += events.toList()
+            }
             assertTrue(h.device in h.port.inputDevices.first())
             h.deliver(byteArrayOf(CONTROL_CHANGE, SUSTAIN, PEDAL_DOWN))
             assertEquals(listOf(true), listedInTheGap)
+            assertIs<LinkDropped>(seenInTheGap.last()) // readers learn of the drop before the link is back
             assertIs<NoteOn>(events[0])
-            assertIs<LinkResumed>(events[1])
+            assertIs<LinkDropped>(events[1])
+            assertIs<LinkResumed>(events[2])
             val stamps = events.map { it.timestampNanos }
-            assertEquals(stamps.sorted(), stamps) // LinkResumed is stamped no earlier than the message before it
-            assertIs<ControlChange>(events[2])
-            assertEquals(EVENT_COUNT, events.size)
+            assertEquals(stamps.sorted(), stamps)
+            assertIs<ControlChange>(events.last())
+            assertEquals(EVENT_COUNT + 1, events.size)
+        }
+
+    @Test
+    fun aDeviceThatStaysGoneSaysSoBeforeTheFlowCompletes() =
+        runTest {
+            val h = createRideOutHarness(this)
+            val events = collect(h)
+            h.dropForGood()
+            assertIs<LinkDropped>(events.single())
         }
 
     @Test

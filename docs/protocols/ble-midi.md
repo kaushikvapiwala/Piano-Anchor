@@ -140,7 +140,7 @@ its readers. It applies only to Bluetooth devices the adapter keeps connected (`
   reconnecting giving up, removes it at once.
 - **Events.** When a kept device's input closes, `events()` stays open and waits for the system to list the device
   again, up to `BLE_DROP_GRACE_MS` counted from the moment the system list drops it (the same moment the list's hold
-  starts, so a flow never ends while its device is still listed). It ends at once if the device stops being kept
+  starts, so a flow never ends while its device is still listed). It first emits `LinkDropped` (stamped like `LinkResumed`) so readers know nothing arrives; a device that is not kept ends the flow with none. It ends at once if the device stops being kept
   (`disconnect`, or the reconnecting gave up). The parser starts afresh on the new link. It then opens the new input, emits `LinkResumed` and carries on with the
   messages that follow. `LinkResumed` is stamped with the clock the platform stamps use, never earlier than the
   last event, so stamps keep to the port's non-decreasing rule. If the device is not back in time, or its input can't

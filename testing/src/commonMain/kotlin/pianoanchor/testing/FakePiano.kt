@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -104,6 +105,8 @@ class FakePiano(
      * are dropped, as with a real port.
      */
     var openDelayMs: Long = 0
+
+    private var linkLost = false
 
     /** How many `events` flows are open now (a real adapter allows one reader per input). */
     val openReaders: Int get() = collectors.size
@@ -216,17 +219,32 @@ class FakePiano(
     }
 
     /**
-     * The wired device's link drops and is reopened at once: it stays listed and its open `events` flows carry on,
-     * each getting a `LinkResumed` stamped now (as a real adapter does for a Bluetooth drop it rides out).
+     * The wired device's link drops: open `events` flows get a `LinkDropped` stamped now; [play] reaches nobody until
+     * [resumeLink]. Does nothing while the link is already lost.
      */
-    fun dropLink() {
-        if (!isListed()) return
+    fun loseLink() {
+        if (!isListed() || linkLost) return
+        linkLost = true
+        val dropped = LinkDropped(clock.nowNanos())
+        collectors.filter { it.deviceId == device.id }.forEach { it.channel.trySend(dropped) }
+    }
+
+    /** The lost link is back: open `events` flows get `LinkResumed`, then `InputOpened`. Does nothing unless lost. */
+    fun resumeLink() {
+        if (!isListed() || !linkLost) return
+        linkLost = false
         parser.reset()
         val resumed = LinkResumed(clock.nowNanos())
         collectors.filter { it.deviceId == device.id }.forEach {
             it.channel.trySend(resumed)
             it.channel.trySend(InputOpened(resumed.timestampNanos))
         }
+    }
+
+    /** `loseLink()` then `resumeLink()` at once (a drop that is ridden out with no gap). */
+    fun dropLink() {
+        loseLink()
+        resumeLink()
     }
 
     /**
@@ -237,7 +255,7 @@ class FakePiano(
         bytes: ByteArray,
         stampNanos: Long = clock.nowNanos(),
     ) {
-        if (!isListed()) return
+        if (!isListed() || linkLost) return
         parser.feed(bytes, stampNanos).forEach { event ->
             collectors.filter { it.deviceId == device.id }.forEach { it.channel.trySend(event) }
         }
@@ -267,7 +285,7 @@ class FakePiano(
      */
     fun rename(name: String) = devices.update { all -> all.filterNot { it.id == device.id } + device.copy(name = name) }
 
-    /** Lists the wired device again (starts plugged in). Parser state is reset. */
+    /** Lists the wired device again (starts plugged in) on a fresh link: parser state is reset. */
     fun plugIn() {
         parser.reset()
         list(device)
@@ -280,6 +298,7 @@ class FakePiano(
     private fun isListed() = devices.value.any { it.id == device.id }
 
     private fun unlist(gone: MidiDevice) {
+        if (gone.id == device.id) linkLost = false // a lost link that ends is gone; a new listing starts fresh
         devices.update { all -> all.filterNot { it.id == gone.id } }
         collectors.filter { it.deviceId == gone.id }.forEach { it.channel.close() }
     }

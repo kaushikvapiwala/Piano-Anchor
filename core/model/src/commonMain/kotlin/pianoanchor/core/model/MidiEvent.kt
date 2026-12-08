@@ -69,6 +69,15 @@ public data class SysEx(
 }
 
 /**
+ * The device's link dropped and the adapter is waiting for it to come back (up to `BLE_DROP_GRACE_MS`): nothing
+ * arrives until a [LinkResumed], or the flow completes if the device stays gone. Readers that offer a control on the
+ * piano (a pedal tap) stop offering it; readers that tolerate a gap ignore it.
+ */
+public data class LinkDropped(
+    override val timestampNanos: Long,
+) : MidiEvent
+
+/**
  * The device's link dropped and was reopened; messages sent during the gap were lost. Readers that need every
  * message (a timed take) start over; readers that tolerate a gap (a wait-mode run, the monitor) ignore it.
  */

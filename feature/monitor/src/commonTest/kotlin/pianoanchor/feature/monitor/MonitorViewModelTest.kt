@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.ControlChange
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -640,6 +641,7 @@ class MonitorViewModelTest {
                 vm.state.value.log
                     .isEmpty(),
             )
+            assertEquals("Link dropped", LinkDropped(0).describe())
             assertEquals("Link resumed", LinkResumed(0).describe())
             assertEquals("Input opened", InputOpened(0).describe())
         }

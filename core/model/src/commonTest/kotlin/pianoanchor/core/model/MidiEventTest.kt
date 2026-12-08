@@ -5,6 +5,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class MidiEventTest {
+    @Test
+    fun linkDroppedKeepsItsStamp() {
+        assertEquals(42L, LinkDropped(42).timestampNanos)
+        assertEquals(LinkDropped(7), LinkDropped(7))
+    }
+
     private val c4 = MidiNote.MIDDLE_C
 
     @Test
