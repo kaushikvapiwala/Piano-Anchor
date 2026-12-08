@@ -363,9 +363,9 @@ internal object ConceptCards {
             ),
             ConceptCard(
                 Skills.SHIFT_SONG.id,
-                what = "Twinkle, Twinkle with left-hand chords: the tune climbs to A, one key past the C position.",
+                what = "Twinkle, Twinkle with left-hand chords: the middle phrases sit an octave higher.",
                 why = "It puts moving the hand into a song everyone knows.",
-                how = "Start with the thumb on C; stretch finger 5 to A, then settle back into C position on F.",
+                how = "Thumb on middle C; after bar 4 move up an octave, thumb on C5, and come back after bar 8.",
                 whenMet = "Now, to finish the unit.",
             ),
             ConceptCard(
