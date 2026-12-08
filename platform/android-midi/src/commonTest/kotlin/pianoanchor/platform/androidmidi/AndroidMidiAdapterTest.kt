@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.ControlChange
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -433,10 +434,11 @@ class AndroidMidiAdapterTest {
 
             assertEquals(listOf(listOf(BLE_PIANO)), listings)
             assertIs<NoteOn>(events[0])
-            val resumed = assertIs<LinkResumed>(events[1])
-            assertTrue(resumed.timestampNanos >= events[0].timestampNanos)
-            assertIs<ControlChange>(events[2])
-            assertEquals(3, events.size)
+            assertIs<LinkDropped>(events[1])
+            val resumed = assertIs<LinkResumed>(events[2])
+            assertTrue(resumed.timestampNanos >= events[1].timestampNanos)
+            assertIs<ControlChange>(events[3])
+            assertEquals(4, events.size)
             assertEquals(1, system.inputsClosed.get()) // the dead input, closed once
             assertEquals(2, system.inputsOpened.get())
         }
@@ -459,9 +461,10 @@ class AndroidMidiAdapterTest {
             system.deliver(reopened.systemId, byteArrayOf(0x90.toByte(), 64, 90))
 
             assertIs<NoteOn>(events[0])
-            assertIs<LinkResumed>(events[1])
-            assertEquals(64, assertIs<NoteOn>(events[2]).note.number)
-            assertEquals(3, events.size)
+            assertIs<LinkDropped>(events[1])
+            assertIs<LinkResumed>(events[2])
+            assertEquals(64, assertIs<NoteOn>(events[3]).note.number)
+            assertEquals(4, events.size)
         }
 
     @Test
@@ -492,7 +495,9 @@ class AndroidMidiAdapterTest {
 
             assertFalse(completed)
             assertEquals(listOf(listOf(BLE_PIANO)), listings)
-            assertIs<LinkResumed>(events.single())
+            assertIs<LinkDropped>(events[0])
+            assertIs<LinkResumed>(events[1])
+            assertEquals(2, events.size)
         }
 
     @Test

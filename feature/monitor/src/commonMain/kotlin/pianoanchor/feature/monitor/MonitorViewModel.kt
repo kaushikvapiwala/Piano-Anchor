@@ -20,6 +20,7 @@ import pianoanchor.core.model.ControlChange
 import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.InstrumentIdentity
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -472,8 +473,8 @@ public class MonitorViewModel(
         }
 
     private fun onEvent(event: MidiEvent) {
-        // A reopened link or an opened input: the monitor shows only what the piano sent.
-        if (event is LinkResumed || event is InputOpened) return
+        // A dropped or reopened link, or an opened input: the monitor shows only what the piano sent.
+        if (event is LinkDropped || event is LinkResumed || event is InputOpened) return
         mutableState.update {
             it.withLine(
                 LogLine(event.describe(), event.timestampNanos.millisAfter(selectedAtNanos)),
@@ -524,6 +525,7 @@ internal fun MidiEvent.describe(): String =
         is NoteOff -> "${note.name} ↑ $velocity"
         is ControlChange -> "CC$controller $value"
         is SysEx -> "SysEx ${payload.size + SYSEX_FRAME_BYTES} bytes"
+        is LinkDropped -> "Link dropped"
         is LinkResumed -> "Link resumed"
         is InputOpened -> "Input opened"
     }

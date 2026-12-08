@@ -16,10 +16,14 @@ class FakePianoRideOutContractTest : MidiInputRideOutContractTest() {
             override suspend fun unplug() = piano.unplug()
 
             override suspend fun dropLink(duringGap: suspend () -> Unit) {
-                piano.dropLink()
+                piano.loseLink()
                 duringGap()
+                piano.resumeLink()
             }
 
-            override suspend fun dropForGood() = piano.unplug()
+            override suspend fun dropForGood() {
+                piano.loseLink()
+                piano.unplug()
+            }
         }
 }

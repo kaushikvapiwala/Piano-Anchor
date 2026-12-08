@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import pianoanchor.core.model.BluetoothUnavailableException
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
@@ -38,10 +39,22 @@ class FakePianoTest {
             val events = collect(piano)
             piano.press(c4)
             piano.dropLink()
-            assertEquals(listOf(NoteOn(0, 0, c4, 64), LinkResumed(0)), events)
+            assertEquals(listOf(NoteOn(0, 0, c4, 64), LinkDropped(0), LinkResumed(0)), events)
             piano.unplug()
             piano.dropLink() // not connected: nothing to resume
-            assertEquals(2, events.size)
+            assertEquals(3, events.size)
+        }
+
+    @Test
+    fun messagesPlayWhileTheLinkIsLostReachNobody() =
+        runTest {
+            val piano = FakePiano()
+            val events = collect(piano)
+            piano.loseLink()
+            piano.press(c4)
+            piano.resumeLink()
+            piano.press(c4)
+            assertEquals(listOf(LinkDropped(0), LinkResumed(0), NoteOn(0, 0, c4, 64)), events)
         }
 
     @Test
@@ -69,7 +82,7 @@ class FakePianoTest {
             }
             assertEquals(listOf<MidiEvent>(InputOpened(0)), events)
             piano.dropLink()
-            assertEquals(listOf(InputOpened(0), LinkResumed(0), InputOpened(0)), events)
+            assertEquals(listOf(InputOpened(0), LinkDropped(0), LinkResumed(0), InputOpened(0)), events)
             assertEquals(1, piano.opens)
         }
 

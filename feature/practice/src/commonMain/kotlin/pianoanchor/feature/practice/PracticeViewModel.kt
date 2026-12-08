@@ -31,6 +31,7 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ControlChange
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.LinkResumed
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiDevice
@@ -1326,6 +1327,7 @@ public class PracticeViewModel(
                 is NoteOff -> copy(timestampNanos = t)
                 is ControlChange -> copy(timestampNanos = t)
                 is SysEx -> copy(timestampNanos = t)
+                is LinkDropped -> copy(timestampNanos = t)
                 is LinkResumed -> copy(timestampNanos = t)
                 is InputOpened -> copy(timestampNanos = t)
             }
