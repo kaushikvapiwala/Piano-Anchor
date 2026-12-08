@@ -178,7 +178,7 @@ public object Skills {
     public val LOW_LEDGER_NOTES: Skill =
         Skill("low-ledger-notes", "Notes below the bass staff", setOf(BASS_CLEF_WHOLE_NOTE.id, HIGH_LEDGER_NOTES.id))
 
-    /** Playing Twinkle, Twinkle, whose tune stretches past the C position, over left-hand chords. */
+    /** Playing Twinkle, Twinkle, whose middle phrases move the hand up an octave, over left-hand chords. */
     public val SHIFT_SONG: Skill =
         Skill("shift-song", "A song with a shift", setOf(HAND_SHIFT.id, MELODY_AND_CHORDS.id))
 

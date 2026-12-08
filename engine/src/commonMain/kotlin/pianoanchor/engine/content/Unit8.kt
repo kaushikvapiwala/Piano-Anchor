@@ -61,9 +61,9 @@ internal val UNIT_8: CurriculumUnit =
                     id = "twinkle-twinkle",
                     title = "Twinkle, Twinkle, Little Star",
                     right =
-                        "C4q C4q G4q G4q | A4q A4q G4h | F4q F4q E4q E4q | D4q D4q C4h | G4q G4q F4q F4q | " +
-                            "E4q E4q D4h | G4q G4q F4q F4q | E4q E4q D4h | C4q C4q G4q G4q | A4q A4q G4h | " +
-                            "F4q F4q E4q E4q | D4q D4q C4h",
+                        "C4/1q C4q G4/5q G4q | A4/5q A4q G4/5h | F4/4q F4q E4/3q E4q | D4/2q D4q C4/1h | " +
+                            "G5/5q G5q F5/4q F5q | E5/3q E5q D5/2h | G5/5q G5q F5/4q F5q | E5/3q E5q D5/2h | " +
+                            "C4/1q C4q G4/5q G4q | A4/5q A4q G4/5h | F4/4q F4q E4/3q E4q | D4/2q D4q C4/1h",
                     left =
                         "$C_W | $F1_H $C_H | $F1_H $C_H | $G1_H $C_H | $C_H $F1_H | $C_H $G1_H | $C_H $F1_H | " +
                             "$C_H $G1_H | $C_W | $F1_H $C_H | $F1_H $C_H | $G1_H $C_H",
