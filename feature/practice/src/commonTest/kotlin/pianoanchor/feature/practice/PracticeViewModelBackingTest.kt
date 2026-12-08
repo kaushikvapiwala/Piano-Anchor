@@ -157,6 +157,21 @@ class PracticeViewModelBackingTest {
         }
 
     @Test
+    fun `a chord tone in a free left hand flashes correct and adds no live mark`() =
+        runPractice {
+            val vm = practice(passage = chorded.copy(freeLeftHand = true))
+            arm(vm)
+            advance(countInMs)
+            press(MidiNote(48))
+
+            assertEquals(KeyFlash(MidiNote(48), correct = true), vm.state.value.flash)
+            assertTrue(
+                vm.state.value.liveMarks
+                    .isEmpty(),
+            )
+        }
+
+    @Test
     fun `with the chip off no chords play and the click runs as before`() =
         runPractice {
             val vm = practice()

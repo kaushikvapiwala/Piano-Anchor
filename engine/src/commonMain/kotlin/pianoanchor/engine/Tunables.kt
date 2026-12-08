@@ -8,6 +8,8 @@ public object Tunables {
     /**
      * Notes whose onsets fall within this many milliseconds of a cluster's first note form one chord.
      *
+     * Also: how early a bass note may come before a chord change and still count for it.
+     *
      * Why: a chord is one physical gesture, so the window is absolute (not tempo-scaled, not widened
      * for beginners).
      *

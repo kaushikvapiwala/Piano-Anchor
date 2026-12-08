@@ -31,6 +31,9 @@ one step.
 - No match is `Wrong`: a pitch the score doesn't ask for here, a repeat of a judged note, or a note too far from any
   step.
 
+In a free-left-hand passage a note below the hand split is not matched to the score: it is `ChordTone` (fits the chord
+sounding, or the next one within `CHORD_CLUSTER_MS`), `Neutral` (no chord yet) or `Wrong` (`docs/algorithms/chord-fit.md`).
+
 A judged score note is never matched again, so a repeated key is `Wrong` even if it would fit.
 
 ## Keep going
