@@ -67,6 +67,25 @@ class SessionFlowScreenshotTest {
     fun betweenPaused() = capture("between_paused", SessionFlowState(steps, 0, Between(steps[1], 4, paused = true)))
 
     @Test
+    fun betweenLearnResult() =
+        capture(
+            "between_learn_result",
+            SessionFlowState(
+                steps,
+                0,
+                Between(steps[1], 7, paused = false),
+                lastResult = StepResult.Learn(LEARNED.title, passed = true),
+            ),
+        )
+
+    @Test
+    fun betweenWarmUpResult() =
+        capture(
+            "between_warmup_result",
+            SessionFlowState(steps, 0, Between(steps[1], 7, paused = false), lastResult = StepResult.WarmUp(3, 2)),
+        )
+
+    @Test
     fun recap() =
         capture(
             "recap",
