@@ -47,6 +47,13 @@ class PerformanceAnalyserChordFitTest {
     }
 
     @Test
+    fun `an early bass note at a chord change is no wrong note and fills the new span`() {
+        val findings = analyse(at(48, 0), at(53, 3840 - 90)).findings
+
+        assertTrue(findings.none { it.kind == ErrorKind.WRONG_NOTE || it.kind == ErrorKind.INCOMPLETE_CHORD })
+    }
+
+    @Test
     fun `a clean melody with both spans played has no findings`() {
         assertTrue(analyse(at(48, 0), at(53, 3840)).findings.isEmpty())
     }

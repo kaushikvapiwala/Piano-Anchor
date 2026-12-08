@@ -83,3 +83,43 @@ class ChordFitTest {
         assertEquals(listOf(1), ChordFit.spansIn(lead, bar, null))
     }
 }
+
+class ChordFitNearTest {
+    private val lead = leadSheet()
+
+    @Test fun `an F just before the change counts for F`() =
+        assertEquals(1, ChordFit.fittingSpanNear(lead, 53, 3840 - 50, earlyTicks = 115))
+
+    @Test fun `without the allowance it is a misfit`() =
+        assertNull(ChordFit.fittingSpanNear(lead, 53, 3840 - 50, earlyTicks = 0))
+
+    @Test fun `too early is still a misfit`() =
+        assertNull(
+            ChordFit.fittingSpanNear(lead, 53, 3840 - 200, earlyTicks = 115),
+        )
+
+    @Test fun `a note in neither chord is a misfit even just before the change`() =
+        assertNull(ChordFit.fittingSpanNear(lead, 49, 3840 - 50, earlyTicks = 115))
+
+    @Test fun `a tone of the current chord keeps its span`() =
+        assertEquals(0, ChordFit.fittingSpanNear(lead, 48, 3840 - 50, earlyTicks = 115))
+
+    @Test fun `an early F fills the F span`() =
+        assertEquals(listOf(0), ChordFit.emptySpans(lead, listOf(53 to 3790), earlyTicks = 115))
+
+    @Test fun `a tone both chords share fills both spans just before the change`() =
+        assertEquals(emptyList(), ChordFit.emptySpans(lead, listOf(48 to 3790), earlyTicks = 115))
+
+    @Test fun `a misfit just before the change fills no span`() =
+        assertEquals(listOf(0, 1), ChordFit.emptySpans(lead, listOf(49 to 3790), earlyTicks = 115))
+
+    @Test fun `ninety milliseconds at 80 BPM is 115 ticks`() = assertEquals(115, ChordFit.earlyTicks(781_250.0))
+
+    @Test fun `a chord is near when it sounds or a mark is close after`() {
+        val late = lead.copy(chords = listOf(ChordMark(3840, 0, ChordQuality.MAJOR)))
+        assertTrue(ChordFit.chordNear(late, 4000, 0))
+        assertTrue(ChordFit.chordNear(late, 3790, 115))
+        assertFalse(ChordFit.chordNear(late, 3790, 0))
+        assertFalse(ChordFit.chordNear(late, 0, 115))
+    }
+}

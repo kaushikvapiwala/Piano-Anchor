@@ -72,6 +72,16 @@ public sealed interface LiveVerdict {
         val deviationMs: Int,
     ) : LiveVerdict
 
+    /** A left-hand note of a free-left-hand passage that fits the chord sounding (or the next one, just before it). */
+    public data class ChordTone(
+        val pitch: MidiNote,
+    ) : LiveVerdict
+
+    /** A left-hand note before the first chord mark: neither right nor wrong. */
+    public data class Neutral(
+        val pitch: MidiNote,
+    ) : LiveVerdict
+
     /** No unjudged score note of that pitch is near this moment. */
     public data class Wrong(
         val pitch: MidiNote,
@@ -109,6 +119,8 @@ public class TempoJudge(
     private val tolerance = timingToleranceNanos(beatNanos(timebase.quarterBpm).toDouble(), strictness)
     private val onsets = passage.steps.map { timebase.nanosAt(it.onsetTicks) }
     private val judged = HashSet<ScoreNoteRef>()
+    private val leftHandBelow = if (passage.freeLeftHand) ChordFit.split(passage) else Int.MIN_VALUE
+    private val earlyTicks = ChordFit.earlyTicks(nanosPerTick)
 
     /** One beat after the last note's written end: when the run is over. */
     public val endNanos: Long = timebase.nanosAt(writtenEndTicks(passage) + TICKS_PER_QUARTER)
@@ -119,9 +131,24 @@ public class TempoJudge(
     /**
      * Judges [event] against the nearest unjudged score note of its pitch whose written onset is within half the gap to
      * the step before and after it (the first and last step use their one neighbour; a lone step one beat).
+     *
+     * In a free-left-hand passage a note below [ChordFit.split] consumes no score note: it is [LiveVerdict.ChordTone]
+     * when it fits the chord at its tick (or the next one, up to [pianoanchor.engine.Tunables.CHORD_CLUSTER_MS] early),
+     * [LiveVerdict.Neutral] when no chord sounds or comes that soon, else [LiveVerdict.Wrong].
      */
     public fun onNoteOn(event: NoteOn): LiveVerdict {
         val t = event.timestampNanos - latencyOffsetNanos
+        return if (event.note.number < leftHandBelow) {
+            leftHandVerdict(event.note, timebase.tickAt(t).roundToInt())
+        } else {
+            melodyVerdict(event, t)
+        }
+    }
+
+    private fun melodyVerdict(
+        event: NoteOn,
+        t: Long,
+    ): LiveVerdict {
         val match =
             passage.steps.indices
                 .filter { s ->
@@ -139,6 +166,16 @@ public class TempoJudge(
             LiveVerdict.TimingOff(ref, (deviation / NANOS_PER_MILLI.toDouble()).roundToInt())
         }
     }
+
+    private fun leftHandVerdict(
+        note: MidiNote,
+        tick: Int,
+    ): LiveVerdict =
+        when {
+            !ChordFit.chordNear(passage, tick, earlyTicks) -> LiveVerdict.Neutral(note)
+            ChordFit.fittingSpanNear(passage, note.number, tick, earlyTicks) != null -> LiveVerdict.ChordTone(note)
+            else -> LiveVerdict.Wrong(note)
+        }
 
     /**
      * Whether a key at [timestampNanos] came before the first step's window (during the count-in): the judge ignores

@@ -37,18 +37,19 @@ internal fun withChordFit(
     val start = (tempo as? TempoReference.Target)?.startNanos
     val anchors = matched.ifEmpty { listOfNotNull(start?.let { 0 to it }) }
     if (nanosPerTick == null || anchors.isEmpty()) return melody
+    val early = ChordFit.earlyTicks(nanosPerTick)
     val placed = left.map { it to tickOf(it.downNanos, anchors, nanosPerTick) }
     val misfits =
         placed
             .filter { (note, tick) ->
-                ChordFit.chordAt(passage, tick) != null &&
-                    !ChordFit.fits(passage, note.pitch.number, tick)
+                ChordFit.chordNear(passage, tick, early) &&
+                    ChordFit.fittingSpanNear(passage, note.pitch.number, tick, early) == null
             }.map { (note, tick) ->
                 Finding(ErrorKind.WRONG_NOTE, ScoreNoteRef(stepAt(passage, tick), note.pitch), note)
             }
     val empty =
         ChordFit
-            .emptySpans(passage, placed.map { (note, tick) -> note.pitch.number to tick })
+            .emptySpans(passage, placed.map { (note, tick) -> note.pitch.number to tick }, early)
             .map { span ->
                 Finding(ErrorKind.INCOMPLETE_CHORD, melodyRef(passage, passage.chords[span].onsetTicks), null)
             }

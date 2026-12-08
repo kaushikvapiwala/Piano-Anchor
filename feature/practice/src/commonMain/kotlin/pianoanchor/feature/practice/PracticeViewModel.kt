@@ -1276,12 +1276,13 @@ public class PracticeViewModel(
      */
     private fun pressKey(
         note: MidiNote,
-        flash: KeyFlash,
+        flash: KeyFlash?,
         needed: Set<MidiNote>? = null,
         advanced: Boolean = false,
     ) {
-        if (mutableState.value.mode == RunMode.PERFORM) {
+        if (flash == null || mutableState.value.mode == RunMode.PERFORM) {
             // The key still lights, in a neutral colour: no verdict, no flash, no last-key text.
+            // Also a left-hand note before any chord.
             return mutableState.update { it.copy(keysDown = it.keysDown + note) }
         }
         mutableState.update { state ->
@@ -1764,6 +1765,14 @@ public class PracticeViewModel(
                     is LiveVerdict.TimingOff -> {
                         mark(verdict.at, LiveMark.TimingOff(verdict.deviationMs))
                         KeyFlash(event.note, correct = true, deviationMs = verdict.deviationMs)
+                    }
+
+                    is LiveVerdict.ChordTone -> {
+                        KeyFlash(event.note, correct = true)
+                    }
+
+                    is LiveVerdict.Neutral -> {
+                        null
                     }
 
                     is LiveVerdict.Wrong -> {
