@@ -859,6 +859,16 @@ public object Tunables {
     public const val ONBOARDING_ECHO_MAX_STRAY_NOTES: Int = 1
 
     /**
+     * How long a received key lights up on the onboarding echo's keyboard, in milliseconds.
+     *
+     * Why: long enough to see while looking from the keys to the screen, short enough that repeated notes stay
+     * distinct.
+     *
+     * Source: owner test session 1 (2026-12-06, U01); to tune on device.
+     */
+    public const val ECHO_FLASH_MS: Long = 400
+
+    /**
      * How many clean runs in a row move a passage's key hints one level down (or keep-practising runs one level up).
      *
      * Why: two clean runs show the passage holds without the cue, and one lucky run doesn't fade it.

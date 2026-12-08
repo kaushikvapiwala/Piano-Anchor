@@ -1,5 +1,6 @@
 package pianoanchor.engine.onboarding
 
+import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteOn
 import pianoanchor.engine.Tunables
 
@@ -29,3 +30,37 @@ public fun echoCanStillMatch(played: List<NoteOn>): Boolean =
     }
 
 private fun pitchClasses(played: List<NoteOn>) = played.map { it.note.number % SEMITONES_PER_OCTAVE }
+
+/**
+ * How far an attempt has got: [accepted] of C, E, G in order (0-3); [wrong] is the note that just broke it, with the
+ * pitch class that was [expected] (null when nothing broke). A broken attempt has [accepted] 0: it starts again.
+ */
+public data class EchoProgress(
+    val accepted: Int,
+    val wrong: MidiNote? = null,
+    val expected: Int? = null,
+)
+
+/** The progress of [played] (the current attempt's NoteOns in order), using the same rules as [echoMatches]. */
+public fun echoProgress(played: List<NoteOn>): EchoProgress {
+    val tries =
+        (0..Tunables.ONBOARDING_ECHO_MAX_STRAY_NOTES).map { strays ->
+            val notes = played.drop(strays)
+            val run =
+                notes
+                    .map { it.note.number % SEMITONES_PER_OCTAVE }
+                    .zip(ECHO_PITCH_CLASSES)
+                    .takeWhile { (heard, wanted) -> heard == wanted }
+                    .size
+            Try(run, notes.getOrNull(run)?.takeIf { run < ECHO_PITCH_CLASSES.size }?.note)
+        }
+    // An attempt that still fits (no breaking note) beats one that doesn't; then the longer run wins.
+    val best = tries.filter { it.broken == null }.maxByOrNull { it.run } ?: tries.maxBy { it.run }
+    val broken = best.broken ?: return EchoProgress(best.run)
+    return EchoProgress(0, broken, ECHO_PITCH_CLASSES[best.run])
+}
+
+private class Try(
+    val run: Int,
+    val broken: MidiNote?,
+)

@@ -60,6 +60,7 @@ import pianoanchor.feature.onboarding.resources.onboarding_name_summary
 import pianoanchor.feature.onboarding.resources.onboarding_name_title
 import pianoanchor.feature.onboarding.resources.onboarding_placement_next
 import pianoanchor.feature.onboarding.resources.onboarding_start_beginning
+import pianoanchor.feature.onboarding.resources.onboarding_start_beginning_hint
 import pianoanchor.feature.onboarding.resources.onboarding_start_beginning_summary
 import pianoanchor.feature.onboarding.resources.onboarding_start_error
 import pianoanchor.feature.onboarding.resources.onboarding_start_test
@@ -278,14 +279,15 @@ private fun StartPointRight(
     ChoiceCard(
         stringResource(Res.string.onboarding_start_test),
         stringResource(Res.string.onboarding_start_test_summary),
-        primary = true,
+        primary = false,
         onClick = actions.onTestMe,
     )
     ChoiceCard(
         stringResource(Res.string.onboarding_start_beginning),
         stringResource(Res.string.onboarding_start_beginning_summary, Curriculum.units.first().title),
-        primary = false,
+        primary = true,
         onClick = actions.onStartAtBeginning,
+        hint = stringResource(Res.string.onboarding_start_beginning_hint),
     )
 }
 
@@ -296,6 +298,7 @@ private fun ChoiceCard(
     summary: String,
     primary: Boolean,
     onClick: () -> Unit,
+    hint: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
@@ -312,6 +315,7 @@ private fun ChoiceCard(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(summary, style = MaterialTheme.typography.bodySmall)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -7,6 +7,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiNote
 import pianoanchor.engine.Tunables
 import pianoanchor.ui.shell.PianoAnchorTheme
 
@@ -65,7 +66,44 @@ class OnboardingScreenScreenshotTest {
         )
 
     @Test
-    fun success() = capture("success", OnboardingState(OnboardingStep.ECHO, piano, echo = EchoPhase.PASSED))
+    fun echoFlashing() =
+        capture(
+            "echo_flashing",
+            OnboardingState(
+                OnboardingStep.ECHO,
+                piano,
+                echo = EchoPhase.LISTENING,
+                echoAccepted = 1,
+                flashing = mapOf(MidiNote(60) to KeyFlash.ACCEPTED, MidiNote(62) to KeyFlash.OTHER),
+            ),
+        )
+
+    @Test
+    fun echoWrongNote() =
+        capture(
+            "echo_wrong",
+            OnboardingState(
+                OnboardingStep.ECHO,
+                piano,
+                echo = EchoPhase.MISSED,
+                misses = 1,
+                echoWrong = MidiNote(69) to 7,
+                flashing = mapOf(MidiNote(69) to KeyFlash.WRONG),
+            ),
+        )
+
+    @Test
+    fun success() =
+        capture(
+            "success",
+            OnboardingState(
+                OnboardingStep.ECHO,
+                piano,
+                echo = EchoPhase.PASSED,
+                echoAccepted = 3,
+                pedalListening = true,
+            ),
+        )
 
     @Test
     fun startPoint() = capture("start_point", OnboardingState(OnboardingStep.START_POINT, piano))

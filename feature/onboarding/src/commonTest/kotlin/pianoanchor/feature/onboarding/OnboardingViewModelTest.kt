@@ -47,6 +47,9 @@ private val E4 = MidiNote(64)
 private val F4 = MidiNote(65)
 private val G4 = MidiNote(67)
 private const val SKIP_AFTER = 3
+private const val PEDAL_STATUS: Byte = 0xB0.toByte()
+private const val SUSTAIN: Byte = 64
+private const val PEDAL_FULL: Byte = 127
 
 /** An input that counts the flows collected from it right now. */
 private class CountingInput(
@@ -252,6 +255,101 @@ class OnboardingViewModelTest {
             runCurrent()
             assertEquals(OnboardingStep.START_POINT, vm.state.value.step)
             assertEquals(0, input.open)
+        }
+
+    @Test
+    fun `each note flashes its key for a moment`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+
+            play(D4)
+            assertEquals(mapOf(D4 to KeyFlash.OTHER), vm.state.value.flashing)
+            play(C4)
+            assertEquals(KeyFlash.ACCEPTED, vm.state.value.flashing[C4])
+            assertEquals(1, vm.state.value.echoAccepted)
+
+            advanceToMs(testScheduler.currentTime + Tunables.ECHO_FLASH_MS)
+            assertTrue(
+                vm.state.value.flashing
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `a key outside the keyboard flashes the nearest edge key`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+
+            play(MidiNote(100), MidiNote(20))
+
+            assertEquals(setOf(MidiNote(84), MidiNote(48)), vm.state.value.flashing.keys)
+        }
+
+    @Test
+    fun `a wrong note is named until the next note`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+
+            play(C4, E4, MidiNote(69))
+
+            assertEquals(MidiNote(69) to 7, vm.state.value.echoWrong)
+            assertEquals(KeyFlash.WRONG, vm.state.value.flashing[MidiNote(69)])
+            assertEquals(0, vm.state.value.echoAccepted)
+            play(C4)
+            assertNull(vm.state.value.echoWrong)
+            assertEquals(1, vm.state.value.echoAccepted)
+        }
+
+    @Test
+    fun `success stays until the learner moves on`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+            passEcho(vm)
+
+            play(D4)
+            advanceToMs(testScheduler.currentTime + Tunables.ECHO_FLASH_MS * 4)
+
+            assertEquals(EchoPhase.PASSED, vm.state.value.echo)
+            assertEquals(3, vm.state.value.echoAccepted)
+            assertTrue(vm.state.value.pedalListening)
+            assertEquals(OnboardingStep.ECHO, vm.state.value.step)
+            vm.continueToStartPoint()
+            runCurrent()
+            assertEquals(OnboardingStep.START_POINT, vm.state.value.step)
+        }
+
+    @Test
+    fun `a pedal tap after success chooses where to start`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+            passEcho(vm)
+
+            piano.play(byteArrayOf(PEDAL_STATUS, SUSTAIN, PEDAL_FULL))
+            runCurrent()
+            assertEquals(OnboardingStep.ECHO, vm.state.value.step)
+            piano.play(byteArrayOf(PEDAL_STATUS, SUSTAIN, 0))
+            runCurrent()
+
+            assertEquals(OnboardingStep.START_POINT, vm.state.value.step)
+        }
+
+    @Test
+    fun `a dropped piano after success does not go back to searching`() =
+        runTest(dispatcher) {
+            val vm = connectAndListen()
+            passEcho(vm)
+            assertTrue(
+                vm.state.value.flashing
+                    .isNotEmpty(),
+            )
+
+            piano.unplug()
+            runCurrent()
+
+            assertEquals(EchoPhase.PASSED, vm.state.value.echo)
+            assertEquals(OnboardingStep.ECHO, vm.state.value.step)
+            assertEquals(emptyMap(), vm.state.value.flashing)
+            assertFalse(vm.state.value.pedalListening)
         }
 
     @Test

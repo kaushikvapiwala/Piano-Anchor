@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Band
 import pianoanchor.core.model.BluetoothUnavailableException
+import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiNote
@@ -40,15 +41,21 @@ import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.learner.LearnerModel
 import pianoanchor.engine.learner.learnerDay
+import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.canPlayOn
 import pianoanchor.engine.midi.playTones
 import pianoanchor.engine.onboarding.PlacementTest
-import pianoanchor.engine.onboarding.echoCanStillMatch
-import pianoanchor.engine.onboarding.echoMatches
+import pianoanchor.engine.onboarding.echoProgress
 import kotlin.time.Clock
 
 /** C4, E4 and G4: the chord the piano plays and the learner echoes (in any octave). */
 private val CHORD = listOf(MidiNote(60), MidiNote(64), MidiNote(67))
+private val ECHO_LENGTH = CHORD.size
+
+/** The keyboard the echo draws spans C3 to C6; a note outside it flashes the nearest edge key. */
+private val ECHO_KEYBOARD = 48..84
+
+private fun MidiNote.onEchoKeyboard() = MidiNote(number.coerceIn(ECHO_KEYBOARD))
 
 /**
  * First-launch onboarding (`docs/ui/living-studio.md`): the name step asks the learner's name and [confirmName] creates
@@ -393,42 +400,107 @@ public class OnboardingViewModel(
     }
 
     /**
-     * The echo on [device]: C-E-G out (if the piano has an output), then the learner's attempts in. True once an
-     * attempt matched; false when the piano dropped.
+     * The echo on [device]: C-E-G out (if the piano has an output), then the learner's attempts in. Each note flashes
+     * its key. Once an attempt matched the reader stays open for a pedal tap; true when it ends after a pass, false
+     * when the piano dropped before.
      */
     private suspend fun echo(device: MidiDevice): Boolean {
-        mutableState.update { it.copy(step = OnboardingStep.ECHO, echo = EchoPhase.PLAYING, keysHighlighted = false) }
+        mutableState.update {
+            it.copy(
+                step = OnboardingStep.ECHO,
+                echo = EchoPhase.PLAYING,
+                keysHighlighted = false,
+                echoAccepted = 0,
+                echoWrong = null,
+                flashing = emptyMap(),
+                pedalListening = false,
+            )
+        }
         val played = output.canPlayOn(device) && output.playChord(device)
         mutableState.update { it.copy(echo = EchoPhase.LISTENING, keysHighlighted = !played) }
         val attempt = ArrayList<NoteOn>()
-        val matched =
-            try {
-                input.events(device).filterIsInstance<NoteOn>().firstOrNull { note ->
-                    attempt += note
-                    mutableState.update { if (it.echo == EchoPhase.MISSED) it.copy(echo = EchoPhase.LISTENING) else it }
+        val pedal = PedalTapDetector()
+        var opened = false
+        try {
+            coroutineScope {
+                val flashes = HashMap<MidiNote, Job>()
+                input.events(device).collect { event ->
                     when {
-                        echoMatches(attempt) -> {
-                            true
+                        event is InputOpened -> {
+                            opened = true
                         }
 
-                        echoCanStillMatch(attempt) -> {
-                            false
+                        state.value.echo == EchoPhase.PASSED -> {
+                            if (pedal.onEvent(event)) continueToStartPoint()
                         }
 
-                        else -> {
-                            attempt.clear()
-                            // The note that broke the attempt may be the start of the next one (C E C E G).
-                            if (echoCanStillMatch(listOf(note))) attempt += note
-                            mutableState.update { it.copy(echo = EchoPhase.MISSED, misses = it.misses + 1) }
-                            false
+                        event is NoteOn -> {
+                            val flash = onEchoNote(attempt, event)
+                            val key = event.note.onEchoKeyboard()
+                            flashes.remove(key)?.cancel()
+                            flashes[key] = launchFlash(key, flash)
+                            val passed = state.value.echo == EchoPhase.PASSED
+                            if (passed) mutableState.update { it.copy(pedalListening = opened) }
                         }
                     }
-                } != null
-            } catch (_: MidiDeviceUnavailableException) {
-                false
+                }
+                // The piano's flow ended: the keys don't wait out their flash.
+                flashes.values.forEach { it.cancel() }
             }
-        if (matched) mutableState.update { it.copy(echo = EchoPhase.PASSED) }
-        return matched
+        } catch (_: MidiDeviceUnavailableException) {
+            // The piano dropped: the caller goes back to waiting for one.
+        }
+        // The reader is closed: no key stays lit and a pedal tap no longer leaves the step.
+        mutableState.update { it.copy(flashing = emptyMap(), pedalListening = false) }
+        return state.value.echo == EchoPhase.PASSED
+    }
+
+    /** Lights [key] as [flash] for `ECHO_FLASH_MS`, then puts it out. */
+    private fun CoroutineScope.launchFlash(
+        key: MidiNote,
+        flash: KeyFlash,
+    ): Job {
+        mutableState.update { it.copy(flashing = it.flashing + (key to flash)) }
+        return launch {
+            delay(Tunables.ECHO_FLASH_MS)
+            mutableState.update { it.copy(flashing = it.flashing - key) }
+        }
+    }
+
+    /** Adds [note] to [attempt], updates the ticks, the wrong-note line and the phase, and says how its key lights. */
+    private fun onEchoNote(
+        attempt: MutableList<NoteOn>,
+        note: NoteOn,
+    ): KeyFlash {
+        attempt += note
+        val before = echoProgress(attempt.dropLast(1)).accepted
+        val progress = echoProgress(attempt)
+        var wrong: Pair<MidiNote, Int>? = null
+        var phase = EchoPhase.LISTENING
+        var missed = 0
+        if (progress.wrong != null) {
+            wrong = checkNotNull(progress.wrong) to checkNotNull(progress.expected)
+            attempt.clear()
+            // The note that broke the attempt may be the start of the next one (C E C E G).
+            if (echoProgress(listOf(note)).wrong == null) attempt += note
+            phase = EchoPhase.MISSED
+            missed = 1
+        } else if (progress.accepted == ECHO_LENGTH) {
+            phase = EchoPhase.PASSED
+        }
+        mutableState.update {
+            it.copy(
+                echo = phase,
+                misses = it.misses + missed,
+                echoAccepted = echoProgress(attempt).accepted,
+                echoWrong = wrong,
+            )
+        }
+        return when {
+            wrong != null -> KeyFlash.WRONG
+            progress.accepted > before -> KeyFlash.ACCEPTED
+            else -> KeyFlash.OTHER
+        }
     }
 }
 
