@@ -61,6 +61,11 @@
     <string name="progress_play_description">Play %1$s, %2$s</string>
     <string name="progress_stop_description">Stop %1$s, %2$s</string>
     <string name="progress_lane_description">%1$s: %2$s notes, %3$s off the beat</string>
+    <string name="progress_first_take_title">First full take saved</string>
+    <string name="progress_first_take_hint">Play it again another day to hear what changed.</string>
+    <string name="progress_first_take_play_description">Play your first take of %1$s</string>
+    <string name="progress_first_take_stop_description">Stop your first take of %1$s</string>
+    <string name="progress_first_take_description">First full take saved, %1$s, %2$s</string>
     <string name="progress_error_storage">Couldn't load your progress.</string>
     <string name="progress_action_retry">Retry</string>
 </resources>

@@ -93,6 +93,36 @@ class ProgressScreenTest {
         }
 
     @Test
+    fun theFirstTakeCardShowsTheMilestoneAndPlaysDay1() =
+        runComposeUiTest {
+            var state by mutableStateOf(STATE.copy(compare = null, firstTake = FIRST_TAKE))
+            val actions =
+                ProgressActions(
+                    onPlay = { state = state.copy(playing = it) },
+                    onStop = { state = state.copy(playing = null) },
+                )
+            setContent { PianoAnchorTheme { ProgressScreen(state, actions) } }
+            val title = FIRST_TAKE.passage.title
+
+            onAllNodesWithText("Day 1 vs today").assertCountEquals(0)
+            onNodeWithContentDescription("First full take saved, $title, 3 Nov").assertExists()
+            onNodeWithText("Play it again another day to hear what changed.").performScrollTo().assertIsDisplayed()
+            onNodeWithContentDescription("Play your first take of $title").performScrollTo().performClick()
+            assertEquals(Take.DAY_1, state.playing)
+            onNodeWithContentDescription("Stop your first take of $title").performScrollTo().performClick()
+            assertEquals(null, state.playing)
+        }
+
+    @Test
+    fun theComparisonReplacesTheMilestone() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { ProgressScreen(STATE.copy(firstTake = FIRST_TAKE), ProgressActions()) } }
+
+            onNodeWithText("Day 1 vs today").assertIsDisplayed()
+            onAllNodesWithText("First full take saved").assertCountEquals(0)
+        }
+
+    @Test
     fun thePlayButtonsToggleBetweenPlayAndStop() =
         runComposeUiTest {
             var state by mutableStateOf(STATE)

@@ -36,6 +36,9 @@ class ProgressScreenScreenshotTest {
     fun weekPlayingDay1() = capture("playing", STATE.copy(playing = Take.DAY_1))
 
     @Test
+    fun weekWithFirstTake() = capture("first_take", STATE.copy(compare = null, firstTake = FIRST_TAKE))
+
+    @Test
     fun weekWithoutComparison() = capture("no_compare", STATE.copy(compare = null))
 
     @Test

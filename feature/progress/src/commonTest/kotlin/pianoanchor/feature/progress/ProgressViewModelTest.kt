@@ -248,6 +248,73 @@ class ProgressViewModelTest {
         }
 
     @Test
+    fun `one full take shows the milestone`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z")
+
+            val state = viewModel().state.value
+
+            assertNull(state.compare)
+            val first = assertNotNull(state.firstTake)
+            assertEquals(piece, first.passage)
+            assertEquals("a-1", first.take.id)
+            assertEquals(LocalDate(2026, 11, 10), first.date)
+        }
+
+    @Test
+    fun `two takes on the same day keep the milestone`() =
+        runTest {
+            played("a-1", "2026-11-18T08:00:00Z")
+            played("a-2", "2026-11-18T09:00:00Z")
+
+            val state = viewModel().state.value
+
+            assertNull(state.compare)
+            assertEquals("a-1", assertNotNull(state.firstTake).take.id)
+        }
+
+    @Test
+    fun `a take on a later day shows the comparison, not the milestone`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z")
+            played("a-2", "2026-11-18T09:00:00Z")
+
+            val state = viewModel().state.value
+
+            assertNotNull(state.compare)
+            assertNull(state.firstTake)
+        }
+
+    @Test
+    fun `no full take shows neither`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z", passageId = other.id, spot = BarRange(1, 2))
+
+            val state = viewModel().state.value
+
+            assertNull(state.compare)
+            assertNull(state.firstTake)
+        }
+
+    @Test
+    fun `the milestone plays its take as Day 1 and ignores Today`() =
+        runTest {
+            played("a-1", "2026-11-10T09:00:00Z", notes = listOf(note(60, 0), note(64, 500)))
+            val viewModel = viewModel()
+
+            viewModel.play(Take.TODAY)
+            runCurrent()
+            assertNull(viewModel.state.value.playing)
+            viewModel.play(Take.DAY_1)
+            runCurrent()
+            assertEquals(Take.DAY_1, viewModel.state.value.playing)
+            assertEquals(listOf(listOf(60, 64)), tone.played.map { tones -> tones.map { it.note.number } })
+            advanceTimeBy(10_000)
+            runCurrent()
+            assertNull(viewModel.state.value.playing)
+        }
+
+    @Test
     fun compareSkipsAPieceWithTakesOnOneDayForAnotherWithTwo() =
         runTest {
             played("a-1", "2026-11-10T09:00:00Z", passageId = other.id)
@@ -255,12 +322,10 @@ class ProgressViewModelTest {
             played("a-3", "2026-11-18T08:00:00Z")
             played("a-4", "2026-11-18T09:00:00Z")
 
-            assertEquals(
-                other,
-                viewModel()
-                    .state.value.compare
-                    ?.passage,
-            )
+            val state = viewModel().state.value
+
+            assertEquals(other, state.compare?.passage)
+            assertNull(state.firstTake)
         }
 
     @Test
