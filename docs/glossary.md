@@ -161,7 +161,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Lead sheet | A melody with chord symbols above it; the learner plays the melody and an accompaniment of their own (a passage with a free left hand). |
 | Hand split | The pitch under which notes are left hand on a lead sheet: `HAND_SPLIT_MARGIN_SEMITONES` below the lowest melody note. |
 | Play-along | Playing a song over a soft chord backing and the click after a one-bar count-in (`Backing`, `docs/algorithms/play-along.md`): the session's step after Practise, and the "Chords + click" chip of Practice. |
-| Session step | One part of the one-tap session (`SessionStep`): warm-up, learn, practise, play along, ear or sight-read. Today's Start session runs them in that order, with a 10-second card between steps and a recap at the end. |
+| Session step | One part of the one-tap session (`SessionStep`): warm-up, learn, practise, play along, ear or sight-read. Today's Start session runs them in that order, with a 10-second strip between steps and a recap at the end. |
 | Paused week | A week the learner paused (`Settings.pausedWeeks`, by its Monday): it counts as met for the weekly streak whatever was played. Two pauses at most are unused at once; each comes back four weeks after use. |
 | First full run | The oldest attempt of a passage with no spot loop whose events end the passage (`AttemptRepositoryPort.firstFullRun`). It is kept for good: no pruning may delete it. |
 | Takes | The list a Songs card's "Takes" button opens: a piece's Day 1 full run pinned on top and its latest 10 full runs, each replayable with its timing lane (`docs/algorithms/take-replay.md`). |

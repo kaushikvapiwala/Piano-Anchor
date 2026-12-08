@@ -17,7 +17,7 @@ public data class SessionFlowState(
     val pedalHint: Boolean = false,
 )
 
-/** The card between two steps: the [next] step, the [secondsLeft] of its countdown and whether it is [paused]. */
+/** The strip between two steps: the [next] step, the [secondsLeft] of its countdown and whether it is [paused]. */
 public data class Between(
     val next: SessionStep,
     val secondsLeft: Int,

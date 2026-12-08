@@ -34,13 +34,13 @@ through `passageHistories` (beside `PassageHistory`), the loader Songs shares.
   2. The pick is one deterministic card, ranked by the newest taught concept the piece applies (highest index in the
      course order), then a memory run, played before new, public domain before original, then curriculum order.
   3. `Card.Song.reason` is that newest concept, or null when it belongs to Unit 0 or Unit 1 (`BASIC_UNITS`); the
-     between-steps card names it in one line.
+     card below the between-steps strip names it in one line.
   4. The rung is the first above the passage's highest CLEAN rung, where a clean wait-mode run counts as a clean
      WAIT. With no eligible piece, or no learned skill at all (`LearnerModel.learnedSkills`), there is no song card
      and its minutes go to the other cards.
   5. **Alternative.** When the top two eligible pieces tie on the newest concept and neither has been played, the
      second rides along as `Card.Song.alternative` (its own next rung, the song's minutes). A piece in progress is
-     never displaced. The between-steps card offers it as "Or play: <title>"; the countdown, go now and a pedal tap
+     never displaced. The card below the between-steps strip offers it as "Or play: <title>"; the countdown, go now and a pedal tap
      keep the default, and "Or play" swaps the song step and rebuilds its play-along for the alternative. It is
      offered before the song's Practise step (between steps, and also when that Practise step opens the session). Once
      played, the alternative is in progress and stays first until it is finished or a piece applying a newer taught

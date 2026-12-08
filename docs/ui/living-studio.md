@@ -631,11 +631,14 @@ never scrolled away; "Bluetooth", not "BLE"), the week card,
 After Start session the app runs the steps one after another (ADR 0028): each step's own screen (lesson, practice,
 ear, quizzes, sight-reading) opens by itself, and when it finishes the flow takes over.
 
-- **Between steps**: a full plum-tint card, landscape: a countdown ring with the seconds in its middle, "NEXT · STEP 2
-  OF 4", the next step's title, **Pause** (it turns into **Resume**) and **Skip step**. The ring counts 10 seconds
-  (`SESSION_NEXT_COUNTDOWN_S`), then the next step opens. Tapping the card, or a pedal tap with the pedal control on,
-  opens it at once. With reduced motion (animations off) the ring does not animate; the number still counts. TalkBack
-  announces the next step once (a polite live region on the title) and does not read the seconds.
+- **Between steps**: a strip under the header (58 dp, wraps taller when the width or font needs it; the colours of the
+  practice goal strip). On the left the path of today's steps as chips ("✓ Warm-up › ✓ Learn › Practise › Ear": done,
+  next and ahead; the row scrolls sideways). Then "Next: <step title>", a small countdown ring with "in 7"
+  (`SESSION_NEXT_COUNTDOWN_S` seconds, then the next step opens), **Pause** (it turns into **Resume**), **Skip step**
+  and **Continue now**. Below the strip a centred card says "✓ <short step name> done" for the step just finished; the next
+  song's reason and its "Or play" button sit under it. A pedal tap with the pedal control on opens the next step at
+  once. With reduced motion the ring does not animate; the number still counts. TalkBack announces "Next: <step> in N
+  seconds" once (a polite live region) and does not read the seconds as they change.
 - **Play along**: a song with a chord line has a step after Practise, "Play along: <title>", at the song's current timed
   rung (the slowest timed rung before any clean timed run) with the chord chip on. Its minutes come out of the song's
   share, so the hero's total is unchanged. Choose steps switches Practise and Play along of one song together.

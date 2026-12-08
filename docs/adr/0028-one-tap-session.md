@@ -35,3 +35,8 @@ step, and back asks "Leave today's session?". A pedal tap presses Continue unles
 play-along step still ends when its run is saved. The weekly streak reads practice days in windows of
 `STREAK_READ_WEEKS` weeks, going further back only while every week of the window met its goal. The new thresholds are in
 `Tunables`.
+
+Amended 2026-12-08 (owner decision 2026-12-06 in #535): the full-screen countdown card between steps becomes a strip
+under the header (the path of today's steps, "Next: <step>", a small countdown ring, Pause or Resume, Skip step and
+Continue now) with a card below it that names the step just finished. The 10-second countdown, the pedal tap and the
+pause rules are unchanged.

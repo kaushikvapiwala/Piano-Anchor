@@ -14,7 +14,7 @@ import pianoanchor.engine.session.Card
 import pianoanchor.engine.session.SessionStep
 import pianoanchor.ui.shell.PianoAnchorTheme
 
-/** Golden screenshots of the between-steps card and the recap, light and dark, with the ring held still. */
+/** Golden screenshots of the between-steps strip with its done card and the recap, with the ring held still. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w915dp-h412dp-land-xxhdpi")
@@ -29,8 +29,9 @@ class SessionFlowScreenshotTest {
     private fun capture(
         name: String,
         state: SessionFlowState,
+        themes: List<Boolean> = listOf(false, true),
     ) {
-        for (dark in listOf(false, true)) {
+        for (dark in themes) {
             val theme = if (dark) "dark" else "light"
             captureRoboImage("screenshots/SessionFlow_${name}_$theme.png") {
                 PianoAnchorTheme(darkTheme = dark) {
@@ -43,6 +44,24 @@ class SessionFlowScreenshotTest {
     @Test
     fun between() =
         capture("between", SessionFlowState(steps, 0, Between(steps[1], 7, paused = false), pedalHint = true))
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w915dp-h412dp-land-xxhdpi", fontScale = 1.3f)
+    fun betweenLargeFont() =
+        capture(
+            "between_large_font",
+            SessionFlowState(steps, 0, Between(steps[1], 7, paused = false), pedalHint = true),
+            listOf(false),
+        )
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h412dp-land-xxhdpi")
+    fun betweenNarrow() =
+        capture(
+            "between_narrow",
+            SessionFlowState(steps, 0, Between(steps[1], 7, paused = false), pedalHint = true),
+            listOf(false),
+        )
 
     @Test
     fun betweenPaused() = capture("between_paused", SessionFlowState(steps, 0, Between(steps[1], 4, paused = true)))
