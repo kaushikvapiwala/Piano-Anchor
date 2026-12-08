@@ -53,6 +53,7 @@ Read `docs/ARCHITECTURE.md` before changing structure; domain terms are in `docs
 - A timed practice run arms and restarts by itself, so a test that leaves its `PracticeViewModel` open makes
   `runTest`'s final drain spin forever: close every ViewModel a test opens (the `runHints`/`runLoops` helpers do).
 - Kover counts `companion object` `val` getters as uncovered lines: put private constants at file top level instead.
+- Screenshot host tests in `feature/practice` run with `forkEvery = 4` (a fresh JVM every 4 classes) so one JVM never accumulates all of them (#579); keep it when adding classes.
 - Robolectric breaks on a checkout path with spaces: keep `robolectric.dependency.dir` under the Gradle user home,
   as `feature/monitor/build.gradle.kts` does (copy that setup into new modules with Robolectric tests).
 - Write the failing test first for behaviour changes. Use fakes, not mocks. Name tests after behaviour.
