@@ -20,11 +20,13 @@ import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.MidiTransport
+import pianoanchor.core.model.Passage
 import pianoanchor.core.model.RunMode
 import pianoanchor.core.ports.MidiDiscoveryPort
 import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Curriculum
+import pianoanchor.engine.content.NoteText
 import pianoanchor.engine.content.Passages
 import pianoanchor.engine.guidance.slice
 import pianoanchor.engine.learner.LearnerModel
@@ -114,12 +116,13 @@ class PracticeViewModelRecoveryTest {
         spot: BarRange? = null,
         guidedStep: Boolean = false,
         recovers: Boolean = true,
+        passage: Passage = Passages.CDE,
     ): PracticeViewModel {
         autoConnect.start(backgroundScope)
         runCurrent()
         return PracticeViewModel(
             piano.device,
-            spot?.let { Passages.CDE.slice(it) } ?: Passages.CDE,
+            spot?.let { passage.slice(it) } ?: passage,
             input,
             piano,
             attempts,
@@ -301,6 +304,7 @@ class PracticeViewModelRecoveryTest {
             runCurrent()
             assertEquals(2, vm.state.value.currentStep)
             drop()
+            advance(AWAY_MS)
             comeBack()
 
             assertEquals(2, vm.state.value.currentStep)
@@ -308,7 +312,36 @@ class PracticeViewModelRecoveryTest {
             assertNull(attempts.get("attempt-1"))
             tap(e4)
             advance(Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS)
-            assertNotNull(attempts.get("attempt-1")) // the same run, graded as one take
+            // The same run, graded as one take; the time the piano was away is neither a pause nor a held D.
+            val notes = checkNotNull(attempts.get("attempt-1")).playedNotes
+            val d = notes.single { it.pitch == d4 }
+            val e = notes.single { it.pitch == e4 }
+            assertTrue(d.upNanos - d.downNanos < AWAY_MS * ms / 2)
+            assertTrue(e.downNanos - d.downNanos < AWAY_MS * ms / 2)
+        }
+
+    @Test
+    fun `a chord half played at a drop is played again whole`() =
+        runRecovery {
+            val chords = Passages.CDE.copy(steps = NoteText.parse("C4q [D4 E4]q C4h", Passages.CDE.timeSignature))
+            val vm = practice(TempoRung.WAIT, passage = chords)
+            advance(300)
+            tap(c4)
+            piano.press(d4) // half the chord, held when the link drops
+            runCurrent()
+            drop()
+            advance(AWAY_MS)
+            comeBack()
+
+            piano.press(e4)
+            runCurrent()
+            assertEquals(1, vm.state.value.currentStep) // E alone does not finish the chord, and is no mistake
+            piano.press(d4)
+            runCurrent()
+            assertEquals(2, vm.state.value.currentStep)
+            tap(c4)
+            advance(Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS)
+            assertEquals(0, checkNotNull(attempts.get("attempt-1")).incompleteChords)
         }
 
     @Test
@@ -802,6 +835,7 @@ class PracticeViewModelRecoveryTest {
         val OTHER = MidiDevice("ble:AA:BB:CC:DD:EE:09", "Other Piano", MidiTransport.BLUETOOTH)
         const val PAUSE_POLL_LIMIT = 40
         const val PROBE_MS = 200L
+        const val AWAY_MS = 10_000L
         const val P85_BEAT_MS = 882L
         const val P70_BEAT_MS = 1_071L
     }
