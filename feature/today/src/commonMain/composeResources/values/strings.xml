@@ -93,6 +93,13 @@
     <string name="session_in">in %1$d</string>
     <string name="session_continue_now">Continue now</string>
     <string name="session_step_done">✓ %1$s done</string>
+    <string name="session_result_warmup">Warm-up done · %1$d reviews</string>
+    <string name="session_result_recalled">%1$d of %2$d recalled</string>
+    <string name="session_result_learned">Learned: %1$s</string>
+    <string name="session_result_practised_skill">Practised: %1$s</string>
+    <string name="session_result_play_along">Played along: %1$s</string>
+    <string name="session_result_ear">Ear training · %1$d skills</string>
+    <string name="recap_results_title">Step by step</string>
     <string name="session_next_announce">Next: %1$s in %2$d seconds</string>
     <string name="session_path">Today\'s steps</string>
     <string name="session_chip_done">done</string>

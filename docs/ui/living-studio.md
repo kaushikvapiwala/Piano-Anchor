@@ -635,7 +635,10 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
   practice goal strip). On the left the path of today's steps as chips ("✓ Warm-up › ✓ Learn › Practise › Ear": done,
   next and ahead; the row scrolls sideways). Then "Next: <step title>", a small countdown ring with "in 7"
   (`SESSION_NEXT_COUNTDOWN_S` seconds, then the next step opens), **Pause** (it turns into **Resume**), **Skip step**
-  and **Continue now**. Below the strip a centred card says "✓ <short step name> done" for the step just finished; the next
+  and **Continue now**. Below the strip a centred card says what the step just finished achieved, read from the stores: Warm-up "Warm-up
+  done · 3 reviews" with one ✓ per recalled review (TalkBack "2 of 3 recalled"), Learn "Learned: <skill>" or "Practised:
+  <skill>" while not yet passed, Play along "Played along: <piece>", Ear "Ear training · 2 skills". A step with nothing
+  recorded (or an unreadable store) falls back to "✓ <short step name> done". The next
   song's reason and its "Or play" button sit under it. A pedal tap with the pedal control on opens the next step at
   once. With reduced motion the ring does not animate; the number still counts. TalkBack announces "Next: <step> in N
   seconds" once (a polite live region) and does not read the seconds as they change.
@@ -651,7 +654,8 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
   adds "With a hint this time, so it doesn't count yet."
 - **Recap** after the last step: three columns, "Time played" (minutes), "Steps done" and "What you learned" (skills
   that became learned during the run, at most three), then a tip naming the passage and bars of the weakest spot of
-  the run's practice, or "No weak spot stood out", and **Done** (back to Today).
+  the run's practice, or "No weak spot stood out", a "Step by step" list of those result lines in step order, and
+  **Done** (back to Today).
 - **Leaving**: system back or the back arrow on a step asks "Leave today's session?" (Keep going / Leave). Leaving
   keeps the finished steps done. Start again resumes at the first unfinished one. After the Practise take is saved,
   Results offers **Continue**. A clean guided Wait take instead prepares the first timed take on the same score, with
