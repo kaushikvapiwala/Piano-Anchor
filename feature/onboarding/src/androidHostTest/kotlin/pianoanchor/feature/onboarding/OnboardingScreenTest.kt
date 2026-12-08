@@ -4,9 +4,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiNote
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 
@@ -123,9 +126,10 @@ class OnboardingScreenTest {
             show(OnboardingState(OnboardingStep.ECHO, piano, echo = EchoPhase.LISTENING, keysHighlighted = true))
 
             onNodeWithText("Connected · FP-30X").assertExists()
-            onNodeWithText("Play C, E, G").assertExists()
-            onNodeWithContentDescription("C, play this key").assertExists()
-            onNodeWithContentDescription("D").assertExists()
+            onNodeWithText("Play C, E, G — one at a time").assertExists()
+            onNodeWithContentDescription(
+                "Piano keys from C3 to C6; play C, E and G, the highlighted keys",
+            ).assertExists()
         }
 
     @Test
@@ -154,10 +158,81 @@ class OnboardingScreenTest {
         runComposeUiTest {
             show(OnboardingState(OnboardingStep.ECHO, piano, echo = EchoPhase.PASSED))
 
-            onNodeWithText("You just played your first chord by ear.").assertExists()
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("You played C, E and G by ear!").assertExists()
+            onNodeWithText("or tap the pedal").assertDoesNotExist()
+            onNodeWithText("Choose where to start").performClick()
 
             assertEquals(listOf("continue"), calls)
+        }
+
+    @Test
+    fun successMentionsThePedalOnlyWhileItListens() =
+        runComposeUiTest {
+            show(OnboardingState(OnboardingStep.ECHO, piano, echo = EchoPhase.PASSED, pedalListening = true))
+
+            onNodeWithText("or tap the pedal").assertExists()
+        }
+
+    @Test
+    fun acceptedNotesAreTickedAndTheirNamesAnnounced() =
+        runComposeUiTest {
+            show(OnboardingState(OnboardingStep.ECHO, piano, echo = EchoPhase.LISTENING, echoAccepted = 2))
+
+            onNodeWithContentDescription("C").assertExists()
+            onNodeWithContentDescription("E").assertExists()
+            onNodeWithContentDescription("G").assertDoesNotExist()
+        }
+
+    @Test
+    fun aWrongNoteIsNamedWithTheOneExpected() =
+        runComposeUiTest {
+            show(
+                OnboardingState(
+                    OnboardingStep.ECHO,
+                    piano,
+                    echo = EchoPhase.MISSED,
+                    misses = 1,
+                    echoWrong = MidiNote(69) to 7,
+                ),
+            )
+
+            onNodeWithText("A instead of G — try that note again.").assertExists()
+        }
+
+    @Test
+    fun aWrongFirstNoteKeepsTheStartAgainLine() =
+        runComposeUiTest {
+            show(
+                OnboardingState(
+                    OnboardingStep.ECHO,
+                    piano,
+                    echo = EchoPhase.MISSED,
+                    misses = 1,
+                    echoWrong = MidiNote(62) to 0,
+                ),
+            )
+
+            onNodeWithText("Close! Start again from C.").assertExists()
+        }
+
+    @Test
+    fun theKeysShowTheFlashes() =
+        runComposeUiTest {
+            show(
+                OnboardingState(
+                    OnboardingStep.ECHO,
+                    piano,
+                    echo = EchoPhase.LISTENING,
+                    flashing =
+                        mapOf(
+                            MidiNote(60) to KeyFlash.ACCEPTED,
+                            MidiNote(61) to KeyFlash.WRONG,
+                            MidiNote(62) to KeyFlash.OTHER,
+                        ),
+                ),
+            )
+
+            onNodeWithContentDescription("Piano keys from C3 to C6; the keys you press light up").assertExists()
         }
 
     @Test
@@ -174,6 +249,7 @@ class OnboardingScreenTest {
             show(OnboardingState(OnboardingStep.START_POINT, piano))
 
             onNodeWithText("Play short pieces — we stop as soon as one is tricky.").assertExists()
+            onNodeWithText("New to piano? Start here.").performScrollTo().assertExists()
             onNodeWithText("Test me").performScrollTo().performClick()
             onNodeWithText("Start from the beginning").performScrollTo().performClick()
             onNodeWithText("Unit 1 · Five-finger tunes").assertDoesNotExist()

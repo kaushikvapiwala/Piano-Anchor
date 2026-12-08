@@ -99,3 +99,9 @@ anything.
   other hand.
 - Feedback in sound terms ("even sound", "let the melody sing") from velocity and articulation: an external focus of
   attention helps amateur pianists more than body cues.
+
+## Onboarding echo (spec #532)
+Every key the learner presses flashes on a C3-C6 keyboard for `ECHO_FLASH_MS` (accepted green, the note that broke the
+attempt amber, other notes plum). A C, E, G checklist ticks as notes are accepted; a wrong note is named ("A instead of
+G"). Success is a card that stays until "Choose where to start" or a pedal tap. On the start screen "Start from the
+beginning" is the primary choice ("New to piano? Start here."). The optional success sound is not built yet.
