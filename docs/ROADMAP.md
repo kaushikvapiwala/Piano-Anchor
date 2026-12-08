@@ -41,13 +41,11 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 
-1. **Practice screenshot heap** (spec #579): find and fix why the practice screenshot tests run out of memory in `fastCheck`.
-2. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
-3. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
-4. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
-5. **Chord fit live in timed runs** (spec #597): chord tones don't flash Wrong; an early bass note counts for the next chord.
-6. **Chord fit in wait mode** (spec #598): chords that start mid-step are checked; the last chord gets the grace.
-7. **Twinkle with a real shift** (spec #599): the middle phrases an octave up, so passing needs a hand move.
+1. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
+2. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
+3. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
+4. **Chord fit in wait mode** (spec #598): chords that start mid-step are checked; the last chord gets the grace.
+5. **Twinkle with a real shift** (spec #599): the middle phrases an octave up, so passing needs a hand move.
 
 ## Follow-ups from merged work
 
