@@ -282,6 +282,26 @@ class SessionFlowViewModelTest : SessionFlowFixture() {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runTest(dispatcher) {
+            val vm = flow()
+            started(vm)
+            vm.stepFinished()
+            runCurrent()
+            assertTrue(vm.state.value.pedalHint)
+
+            piano.loseLink()
+            runCurrent()
+            assertEquals(false, vm.state.value.pedalHint)
+
+            piano.resumeLink()
+            runCurrent()
+            assertTrue(vm.state.value.pedalHint)
+            vm.exit()
+            runCurrent()
+        }
+
+    @Test
     fun `the piano is not read with the pedal control off`() =
         runTest(dispatcher) {
             settings.update { it.copy(pedalControlOn = false) }

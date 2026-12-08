@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
-import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Rating
@@ -46,6 +45,7 @@ import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.StartKey
 import pianoanchor.engine.midi.StartKeyTap
+import pianoanchor.engine.midi.pedalListening
 import pianoanchor.engine.midi.ready
 import pianoanchor.engine.profile
 import pianoanchor.engine.session.Card
@@ -379,10 +379,13 @@ public class SessionFlowViewModel(
                 .takeWhile { autoConnect.state.value.ready == device }
                 .onCompletion { mutableState.update { it.copy(pedalHint = false) } }
                 .collect { event ->
-                    if (event is InputOpened &&
-                        controls.pedalControlOn
-                    ) {
-                        mutableState.update { it.copy(pedalHint = it.between != null) }
+                    if (controls.pedalControlOn) {
+                        mutableState.update {
+                            it.copy(
+                                pedalHint =
+                                    pedalListening(it.pedalHint, event) && it.between != null,
+                            )
+                        }
                     }
                     val next = mutableState.value.between?.next ?: return@collect
                     if (next != previous) {

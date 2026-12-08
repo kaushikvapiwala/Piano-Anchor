@@ -93,6 +93,7 @@ import pianoanchor.engine.midi.PianoAutoConnect
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.awaitSamePiano
 import pianoanchor.engine.midi.measureLinkLatencyNanos
+import pianoanchor.engine.midi.pedalListening
 import pianoanchor.engine.midi.ready
 import pianoanchor.engine.playalong.Backing
 import pianoanchor.engine.profile
@@ -1653,8 +1654,8 @@ public class PracticeViewModel(
                     if (shortcut) startPreparedRun()
                 }
 
-                event is InputOpened -> {
-                    guidedRunStart.listening.value = true
+                event is InputOpened || event is LinkDropped -> {
+                    guidedRunStart.listening.value = pedalListening(guidedRunStart.listening.value, event)
                 }
 
                 event is LinkResumed -> {

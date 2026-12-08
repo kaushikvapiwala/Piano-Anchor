@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pianoanchor.core.model.ControlChange
-import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.Instrument
 import pianoanchor.core.model.LessonStep
 import pianoanchor.core.model.MidiDevice
@@ -59,6 +58,7 @@ import pianoanchor.engine.matcher.beatNanos
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.canPlayOn
+import pianoanchor.engine.midi.pedalListening
 import pianoanchor.engine.midi.playTones
 import pianoanchor.engine.session.passageHistories
 import kotlin.time.Clock
@@ -558,7 +558,7 @@ public class LessonViewModel(
     private suspend fun readPiano() {
         try {
             input.events(device).onCompletion { mutableState.update { it.copy(listening = false) } }.collect { event ->
-                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
+                mutableState.update { it.copy(listening = pedalListening(it.listening, event)) }
                 // A press that began in a Try is not a tap on the next step.
                 if (mutableState.value.step == LessonStep.TRY) {
                     pedal.reset()

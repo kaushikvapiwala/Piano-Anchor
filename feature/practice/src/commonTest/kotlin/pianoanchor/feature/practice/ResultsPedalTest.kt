@@ -231,6 +231,22 @@ class ResultsPedalTest {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runTest(dispatcher) {
+            val vm = results("a-1", attempt("a-1"))
+            assertTrue(vm.pedalHint.value)
+
+            piano.loseLink()
+            runCurrent()
+            assertFalse(vm.pedalHint.value)
+
+            piano.resumeLink()
+            runCurrent()
+            assertTrue(vm.pedalHint.value)
+            vm.releasePiano()
+        }
+
+    @Test
     fun theResultsIgnoreThePedalWithTheSettingOff() =
         runTest(dispatcher) {
             settings.update { it.copy(pedalControlOn = false) }

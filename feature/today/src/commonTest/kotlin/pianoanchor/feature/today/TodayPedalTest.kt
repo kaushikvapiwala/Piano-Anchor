@@ -88,6 +88,24 @@ class TodayPedalTest : TodayViewModelFixture() {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertTrue(vm.state.value.listening)
+
+            piano.loseLink()
+            runCurrent()
+            assertFalse(vm.state.value.listening)
+            assertFalse(vm.state.value.pedalHint)
+
+            piano.resumeLink()
+            runCurrent()
+            assertTrue(vm.state.value.listening)
+            assertTrue(vm.state.value.pedalHint)
+            vm.releasePiano()
+        }
+
+    @Test
     fun `the pedal reader resumes after the piano is listed again`() =
         runTest(dispatcher) {
             val vm = viewModel()

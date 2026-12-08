@@ -210,6 +210,30 @@ class PracticeViewModelPedalTest {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runPedal {
+            settings.update { it.copy(pedalControlOn = true) }
+            val vm = practice(TempoRung.P85)
+            repeat(COUNT_IN_POLL_LIMIT) { if (vm.state.value.phase != RunPhase.COUNT_IN) advance(COUNT_IN_POLL_MS) }
+            piano.unplug()
+            runCurrent()
+            piano.plugIn()
+            runCurrent()
+            advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
+            runCurrent()
+            assertEquals(RunPhase.PREPARED, vm.state.value.phase)
+            assertTrue(vm.canStartPreparedRunWithPedal.value)
+
+            piano.loseLink()
+            runCurrent()
+            assertFalse(vm.canStartPreparedRunWithPedal.value)
+
+            piano.resumeLink()
+            runCurrent()
+            assertTrue(vm.canStartPreparedRunWithPedal.value)
+        }
+
+    @Test
     fun `a pedal pressed in the count-in and held counts as one press`() =
         runPedal {
             val vm = inCountIn()

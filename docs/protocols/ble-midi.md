@@ -151,6 +151,8 @@ its readers. It applies only to Bluetooth devices the adapter keeps connected (`
   the next right note (keys and held notes are released at the resume); a timed run, whose take would be missing notes, is discarded unsaved and starts over like
   Restart, saying "The piano disconnected for a moment. Starting again." until the next note. A spot loop restarts
   its current loop and keeps its clean streak.
+- **Pedal hints.** "Tap the pedal to ..." hides at `LinkDropped` and returns at the `InputOpened` that follows the
+  resume, since a tap in the gap can't be heard (every pedal reader calls `pedalListening`).
 - Assumption: a reopened device keeps its id, because ids come from the Bluetooth address.
 
 ## Resume after a drop

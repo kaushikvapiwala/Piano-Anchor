@@ -26,7 +26,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import pianoanchor.core.model.Attempt
-import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiTransport
@@ -53,6 +52,7 @@ import pianoanchor.engine.lesson.SkillCheckGenerator
 import pianoanchor.engine.lesson.skillCheckAttempts
 import pianoanchor.engine.midi.PedalTapDetector
 import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.pedalListening
 import pianoanchor.engine.midi.ready
 import pianoanchor.engine.session.PassageHistory
 import pianoanchor.engine.session.SessionComposer
@@ -241,7 +241,7 @@ public class TodayViewModel(
                                 device,
                             ).onCompletion { mutableState.update { it.copy(listening = false) } }
                             .collect { event ->
-                                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
+                                mutableState.update { it.copy(listening = pedalListening(it.listening, event)) }
                                 val canStart = mutableState.value.pedalHint && !released && !pedalAsked
                                 if (detector.onEvent(event) && canStart) {
                                     pedalAsked = true
