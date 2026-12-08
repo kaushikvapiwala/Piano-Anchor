@@ -68,6 +68,7 @@ import pianoanchor.feature.today.resources.session_short_sight
 import pianoanchor.feature.today.resources.session_short_warm_up
 import pianoanchor.feature.today.resources.session_skip_step
 import pianoanchor.ui.shell.PedalHintLine
+import pianoanchor.ui.shell.rememberReduceMotion
 import pianoanchor.ui.shell.withPedalHint
 
 private val StripMinHeight = 58.dp
@@ -155,6 +156,32 @@ internal fun SessionStrip(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
+}
+
+/**
+ * The strip of a session as [state] has it, for a screen that shows it on top (Results): nothing while no step is
+ * announced. The controls are [actions]; [reduceMotion] stops the ring from animating.
+ */
+@Composable
+public fun SessionStripFor(
+    state: SessionFlowState,
+    actions: SessionFlowActions,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = rememberReduceMotion(),
+) {
+    val between = state.between ?: return
+    SessionStrip(
+        steps = state.steps,
+        current = state.current + 1,
+        between = between,
+        pedalHint = state.pedalHint,
+        onContinue = actions.onGoNow,
+        onPause = actions.onPause,
+        onResume = actions.onResume,
+        onSkip = actions.onSkip,
+        modifier = modifier,
+        reduceMotion = reduceMotion,
+    )
 }
 
 @Composable

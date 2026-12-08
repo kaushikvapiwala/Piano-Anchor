@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onCompletion
@@ -90,6 +93,16 @@ public class SessionFlowViewModel(
     /** Where the host goes next: the screen of the step to run, or Pianos when no piano is Ready. */
     public val opens: Flow<TodayTarget> = openings.receiveAsFlow()
 
+    // Not buffered for later: a leave sent while no Results collects it is dropped, so it can't close a later Results.
+    private val leaves = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * The countdown reached zero, or [goNow] was called, while Results shows the strip: the host leaves Results, and
+     * [stepFinished] then opens the next step.
+     */
+    public val leaveResults: Flow<Unit> = leaves.asSharedFlow()
+
+    private var onResults = false
     private var countdown: Job? = null
     private var pedalReader: Job? = null
     private var startedAt: Instant = clock.now()
@@ -117,6 +130,7 @@ public class SessionFlowViewModel(
         finishedPassages = emptyList()
         results = emptyList()
         awaitingStep = false
+        onResults = false
         mutableState.value = SessionFlowState(emptyList(), 0)
         starting =
             viewModelScope.launch {
@@ -154,27 +168,71 @@ public class SessionFlowViewModel(
             }
     }
 
-    /** The step on screen is done: the strip between steps shows, or the recap after the last. */
+    /**
+     * The step on screen is done: the strip between steps shows, or the recap after the last. When Results already
+     * counted down on the strip ([resultsShown]), the next step opens at once instead.
+     */
     public fun stepFinished() {
         val flow = mutableState.value
+        if (onResults && flow.between != null) {
+            onResults = false
+            goNow()
+            return
+        }
         val step = flow.steps.getOrNull(flow.current)
         if (!awaitingStep || step == null) return
-        awaitingStep = false
-        stepsDone++
-        (step.card as? Card.PassageCard)?.let { finishedPassages = finishedPassages + it }
-        // Noted before the coroutine runs, so a read by Today right after this call already sees the step.
-        progress.recordFinished(day, step)
         val next = flow.steps.getOrNull(flow.current + 1)
+        noteFinished(step)
         viewModelScope.launch {
-            progress.flush()
-            val result = resultOf(step)
-            result?.let { results = results + it }
+            val result = settle(step)
             if (next == null) {
                 showRecap()
             } else {
                 showBetween(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false, result = result)
             }
         }
+    }
+
+    /**
+     * Results of the current step is on screen: the step is finished and the strip counts down to the next step on
+     * it. Called again when Results returns from "Try again" or a spot loop, it restarts the countdown. After the last
+     * step nothing starts: Results offers "Continue", and [stepFinished] shows the recap.
+     */
+    public fun resultsShown() {
+        val flow = mutableState.value
+        val between = flow.between
+        if (onResults && between != null) {
+            mutableState.value =
+                flow.copy(between = between.copy(secondsLeft = Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false))
+            startCountdown()
+            return
+        }
+        val step = flow.steps.getOrNull(flow.current)
+        val next = flow.steps.getOrNull(flow.current + 1)
+        if (!awaitingStep || step == null || next == null) return
+        onResults = true
+        noteFinished(step)
+        // The strip shows at once, so a tap on Results (Try again, the pedal) already finds it to pause or go on.
+        mutableState.update { it.copy(between = Between(next, Tunables.SESSION_NEXT_COUNTDOWN_S, paused = false)) }
+        startCountdown()
+        viewModelScope.launch {
+            val result = settle(step)
+            mutableState.update { it.copy(lastResult = result) }
+        }
+    }
+
+    /** Notes [step] as finished, before any coroutine runs, so a read by Today right after the call already sees it. */
+    private fun noteFinished(step: SessionStep) {
+        awaitingStep = false
+        stepsDone++
+        (step.card as? Card.PassageCard)?.let { finishedPassages = finishedPassages + it }
+        progress.recordFinished(day, step)
+    }
+
+    /** Saves the finished [step] and returns what it achieved. */
+    private suspend fun settle(step: SessionStep): StepResult? {
+        progress.flush()
+        return resultOf(step)?.also { results = results + it }
     }
 
     /** Freezes the countdown on the strip between steps. */
@@ -230,6 +288,10 @@ public class SessionFlowViewModel(
     public fun goNow() {
         val flow = mutableState.value
         if (flow.between == null) return
+        if (onResults) {
+            leaves.tryEmit(Unit)
+            return
+        }
         val index = flow.current + 1
         mutableState.value = flow.copy(current = index, between = null)
         viewModelScope.launch { open(index) }
@@ -238,6 +300,7 @@ public class SessionFlowViewModel(
     /** Back to Today: stops the countdown and the pedal reader. Steps finished so far stay done. */
     public fun exit() {
         awaitingStep = false
+        onResults = false
         viewModelScope.launch {
             releasePiano()
             mutableState.value = SessionFlowState(emptyList(), 0)
@@ -256,6 +319,7 @@ public class SessionFlowViewModel(
 
     private suspend fun open(index: Int) {
         releasePiano()
+        onResults = false
         mutableState.update { it.copy(current = index, between = null, lastResult = null, pedalHint = false) }
         val device = autoConnect.state.value.ready
         awaitingStep = device != null
@@ -362,6 +426,7 @@ public class SessionFlowViewModel(
         }
 
     private suspend fun showRecap() {
+        onResults = false
         releasePiano()
         val recap =
             SessionRecap(

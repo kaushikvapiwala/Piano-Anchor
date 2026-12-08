@@ -259,7 +259,7 @@ Landscape like practice, 915×412 dp; page `#F7F5F2` (dark `#1B1B1F`), padding 1
   "Next: 70 %" button offers the next tempo.
 - **Buttons** (bottom right, plain practice): the primary "Try again" plays the rung just played; an outlined
   "Slower: 60 %" ("Slower: Wait" from 60 %) after a keep-practising run on a timed rung; "Loop bars 5–6" as before; an
-  outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step "Continue" is primary and "Try
+  outlined "Next: 70 %" after a clean run when a faster rung exists. In a session step the session strip sits on top (no "Continue"; the last step keeps "Continue") and "Try
   again" outlined, with the same "Next". A pedal tap does the primary button. When the top rung was clean the headline
   reads "Ladder done" and a line says "Every tempo clean. Try Perform." (practice mode), only when the practice screen ended the ladder; a session step never says it.
 - **Sight-reading**: for a daily sight-reading exercise the caption reads "Sight-reading · level 3" (no run number) and
