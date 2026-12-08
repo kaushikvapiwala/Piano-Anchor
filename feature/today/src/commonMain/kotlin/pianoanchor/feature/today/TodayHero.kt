@@ -129,7 +129,7 @@ private fun heroTitle(state: TodayState): String =
     if (state.doneToday) {
         stringResource(Res.string.today_done_title)
     } else {
-        stringResource(Res.string.today_hero_title, state.steps.sumOf { it.minutes })
+        stringResource(Res.string.today_hero_title, state.finishedMinutes + state.steps.sumOf { it.minutes })
     }
 
 /**

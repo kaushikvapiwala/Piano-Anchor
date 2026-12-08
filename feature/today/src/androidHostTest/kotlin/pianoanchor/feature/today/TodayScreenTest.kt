@@ -196,6 +196,8 @@ class TodayScreenTest {
 
             onNodeWithContentDescription("Start session. Tap the pedal to continue").assertExists()
             onNodeWithContentDescription("Start session. Tap the pedal to start").assertDoesNotExist()
+            // The title keeps today's whole session, matching the caption's total.
+            onNodeWithText("Today · about 14 minutes").assertExists()
         }
 
     @Test
