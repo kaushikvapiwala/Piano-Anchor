@@ -60,7 +60,7 @@ class WaitModeMatcherChordFitTest {
             listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
             events.map { it::class },
         )
-        assertEquals(null, state.pendingSpan)
+        assertEquals(emptyList(), state.pendingSpans)
         assertTrue(run(64, 67).second.none { it is ChordIncomplete })
     }
 
