@@ -46,8 +46,10 @@ private const val DAYS_PER_WEEK = 7
  * played on each day of it (Monday to Sunday) with the week before as ghosts, its highlights ([WeekHighlights]: new
  * concepts, a piece gain, the streak and, for this week, the next concept) and "Day 1 vs today": the piece played
  * most recently whose first and latest full runs started on different days in [zone], with a note-timing lane and the
- * typical timing miss per take. The week is this one until [onPreviousWeek] steps back (down to the week of the first
- * attempt); [onThisWeek] returns, and a new ViewModel (the tab opening) starts on this week.
+ * typical timing miss per take. With no such piece, [ProgressState.firstTake] holds the first full run of the piece
+ * played most recently that has one ("First full take saved"), which [play] sounds as [Take.DAY_1]. The week is this
+ * one until [onPreviousWeek] steps back (down to the week of the first attempt); [onThisWeek] returns, and a new
+ * ViewModel (the tab opening) starts on this week.
  * Days follow [clock] in [zone]. A store that can't be read leaves [ProgressState.storageFailed] until [refresh].
  * The highlights and the comparison's analysis of its takes run on [analysisDispatcher], off the main thread.
  *
@@ -165,28 +167,30 @@ public class ProgressViewModel(
     }
 
     /**
-     * The piece played most recently with a first and a latest full run on different local days; without one, the
-     * milestone of the piece played most recently with a full run.
+     * The piece played most recently (by [AttemptRepositoryPort.lastPlayed]) with a first and a latest full run on
+     * different local days; without one, the milestone of the piece played most recently that has a full run. A
+     * comparison of any piece wins over a milestone of a more recent one, so the comparison card is picked as before.
      */
     private suspend fun findCompare(): Pair<Compare?, FirstTake?> {
         val pieces = Curriculum.passages.filter { it.piece }
         val recentFirst = pieces.mapNotNull { piece -> attempts.lastPlayed(piece.id)?.let { piece to it } }
-        val ordered = recentFirst.sortedByDescending { it.second }.map { it.first }
-        val compare = ordered.firstNotNullOfOrNull { compareOfPiece(it) }
-        if (compare != null) return compare to null
-        val firstTake =
-            ordered.firstNotNullOfOrNull { piece ->
-                attempts.firstFullRun(piece.id)?.let { FirstTake(piece, it, it.startedAt.toLocalDateTime(zone).date) }
-            }
+        var firstTake: FirstTake? = null
+        for ((piece, _) in recentFirst.sortedByDescending { it.second }) {
+            val first = attempts.firstFullRun(piece.id) ?: continue
+            val firstDate = first.startedAt.toLocalDateTime(zone).date
+            compareOfPiece(piece, first, firstDate)?.let { return it to null }
+            if (firstTake == null) firstTake = FirstTake(piece, first, firstDate)
+        }
         return null to firstTake
     }
 
-    /** [piece]'s comparison, or null when it lacks a full run or both started on the same local day. */
-    private suspend fun compareOfPiece(piece: Passage): Compare? {
-        val first = attempts.firstFullRun(piece.id)
-        val latest = attempts.latestFullRun(piece.id)
-        if (first == null || latest == null) return null
-        val firstDate = first.startedAt.toLocalDateTime(zone).date
+    /** [piece]'s comparison from its [first] full run, or null when its latest full run started on the same day. */
+    private suspend fun compareOfPiece(
+        piece: Passage,
+        first: Attempt,
+        firstDate: LocalDate,
+    ): Compare? {
+        val latest = attempts.latestFullRun(piece.id) ?: return null
         val latestDate = latest.startedAt.toLocalDateTime(zone).date
         return if (firstDate == latestDate) null else compareOf(piece, first, latest, firstDate, latestDate)
     }

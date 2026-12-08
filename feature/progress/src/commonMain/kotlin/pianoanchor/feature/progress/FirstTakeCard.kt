@@ -18,11 +18,11 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.feature.progress.resources.Res
 import pianoanchor.feature.progress.resources.progress_first_take_description
 import pianoanchor.feature.progress.resources.progress_first_take_hint
-import pianoanchor.feature.progress.resources.progress_first_take_play
 import pianoanchor.feature.progress.resources.progress_first_take_play_description
-import pianoanchor.feature.progress.resources.progress_first_take_stop
 import pianoanchor.feature.progress.resources.progress_first_take_stop_description
 import pianoanchor.feature.progress.resources.progress_first_take_title
+import pianoanchor.feature.progress.resources.progress_play
+import pianoanchor.feature.progress.resources.progress_stop
 import pianoanchor.ui.shell.dayMonthText
 
 /**
@@ -67,7 +67,7 @@ internal fun FirstTakeCard(
             ) {
                 Text(
                     stringResource(
-                        if (sounding) Res.string.progress_first_take_stop else Res.string.progress_first_take_play,
+                        if (sounding) Res.string.progress_stop else Res.string.progress_play,
                     ),
                 )
             }

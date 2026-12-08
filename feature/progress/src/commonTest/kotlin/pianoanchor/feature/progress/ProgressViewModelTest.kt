@@ -322,12 +322,10 @@ class ProgressViewModelTest {
             played("a-3", "2026-11-18T08:00:00Z")
             played("a-4", "2026-11-18T09:00:00Z")
 
-            assertEquals(
-                other,
-                viewModel()
-                    .state.value.compare
-                    ?.passage,
-            )
+            val state = viewModel().state.value
+
+            assertEquals(other, state.compare?.passage)
+            assertNull(state.firstTake)
         }
 
     @Test
