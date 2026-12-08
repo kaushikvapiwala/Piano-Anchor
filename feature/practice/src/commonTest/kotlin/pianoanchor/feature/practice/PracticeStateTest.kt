@@ -21,6 +21,12 @@ class PracticeStateTest {
     private val running get() =
         PracticeState.start(Passages.CDE).copy(listening = false)
 
+    private val unfingered get() =
+        Passages.CDE.let { p ->
+            val steps = p.steps.map { Step(it.onsetTicks, it.notes.map { n -> n.copy(finger = null) }.toSet()) }
+            PracticeState.start(p.copy(steps = steps)).copy(listening = false)
+        }
+
     @Test
     fun `the bulb shows in a Wait run while the band or the name is missing`() {
         val state = running.copy(hintVisible = false)
@@ -82,7 +88,7 @@ class PracticeStateTest {
 
     @Test
     fun `an unfingered note shows nothing`() {
-        assertEquals(emptyMap(), running.copy(hintVisible = true).visibleFingers)
+        assertEquals(emptyMap(), unfingered.copy(hintVisible = true).visibleFingers)
     }
 
     @Test
@@ -107,6 +113,6 @@ class PracticeStateTest {
     fun `no lane finger shows in a Perform take, an unaided run or for an unfingered note`() {
         assertEquals(emptyMap(), fingered.copy(mode = RunMode.PERFORM).laneFingers)
         assertEquals(emptyMap(), fingered.copy(unaided = true).laneFingers)
-        assertEquals(emptyMap(), running.laneFingers)
+        assertEquals(emptyMap(), unfingered.laneFingers)
     }
 }
