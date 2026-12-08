@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,11 +61,8 @@ import pianoanchor.feature.practice.resources.practice_last_key_late
 import pianoanchor.feature.practice.resources.practice_last_key_on_time
 import pianoanchor.feature.practice.resources.practice_last_key_wrong
 import pianoanchor.feature.practice.resources.practice_last_key_wrong_timed
-import pianoanchor.ui.shell.KeyLetters
 import pianoanchor.ui.shell.PianoAnchorColors
-import pianoanchor.ui.shell.keyLetterColor
 import pianoanchor.ui.shell.keyLettersFade
-import pianoanchor.ui.shell.keyLettersHeight
 import pianoanchor.ui.shell.keyNameText
 import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.rememberLetterAlpha
