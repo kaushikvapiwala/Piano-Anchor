@@ -43,24 +43,24 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 
 1. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
 2. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
-3. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
-4. **Twinkle with a real shift** (spec #599): the middle phrases an octave up, so passing needs a hand move.
-5. **Chord fit in wait mode (a)** (spec #605): chords that start mid-step are checked.
-6. **Chord fit in wait mode (b)** (spec #606) [#605]: the last chord gets a 90 ms grace, on the practice screen too.
-7. **Session strip polish** (spec #614): the current chip in view; strip and Results screenshots.
-8. **Fingering, Units 4–5** (spec #607): plus fingers on the shared chord constants.
-9. **Fingering, Units 6–7** (spec #608) [#607]: thumb-under in the scales.
-10. **Fingering, Units 8–9** (spec #609) [#607, #599]: shifts, ledger notes, inversions.
-11. **Fingering, Units 10–11** (spec #610) [#607]: pickups, 6/8, lead-sheet melodies.
-12. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
-13. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
-14. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
+3. **Twinkle with a real shift** (spec #599): the middle phrases an octave up, so passing needs a hand move.
+4. **Chord fit in wait mode (a)** (spec #605): chords that start mid-step are checked.
+5. **Chord fit in wait mode (b)** (spec #606) [#605]: the last chord gets a 90 ms grace, on the practice screen too.
+6. **Session strip polish** (spec #614): the current chip in view; strip and Results screenshots.
+7. **Fingering, Units 4–5** (spec #607): plus fingers on the shared chord constants.
+8. **Fingering, Units 6–7** (spec #608) [#607]: thumb-under in the scales.
+9. **Fingering, Units 8–9** (spec #609) [#607, #599]: shifts, ledger notes, inversions.
+10. **Fingering, Units 10–11** (spec #610) [#607]: pickups, 6/8, lead-sheet melodies.
+11. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
+12. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
+13. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
 
 ## Follow-ups from merged work
 
 - **Today polish (#575):** No screenshot of the piano chip after scrolling.
 - **Pianos screen (#576):** No test for the preselection following Ready to another piano (`FakePiano` lists one device).
 - **Note-reading round (#578):** The next card follows after the quiz tick pause (800 ms), not the spec's 600 ms. There is no screenshot of the landmark variant.
+- **Finger numbers (#584):** On a grand staff, left-hand fingers stack above the treble note (`drawStaffFingers`); they should sit by their own staff, with a `fingers_staff_two_hands` screenshot.
 - **Unit 8 (#477):** The C2 demo uses the right-hand overlay until the card scenes arrive (#435).
 
 ## Owner device checks
