@@ -12,7 +12,7 @@ import pianoanchor.core.model.SysEx
 /**
  * Canonical bytes for a [MidiEvent]: the status byte is always present (no running status) and SysEx is framed
  * with 0xF0…0xF7. `MidiParser().feed(encode(event), t)` gives back exactly `listOf(event)` stamped with `t`.
- * Fails for `LinkDropped` and `LinkResumed`: the adapter makes them up, no instrument sends it.
+ * Fails for `LinkDropped` and `LinkResumed`: the adapter makes them up, no instrument sends them.
  */
 public object MidiEncoder {
     /** The MIDI 1.0 bytes of [event]. */

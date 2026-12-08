@@ -285,8 +285,9 @@ class FakePiano(
      */
     fun rename(name: String) = devices.update { all -> all.filterNot { it.id == device.id } + device.copy(name = name) }
 
-    /** Lists the wired device again (starts plugged in). Parser state is reset. */
+    /** Lists the wired device again (starts plugged in) on a fresh link: parser state is reset. */
     fun plugIn() {
+        linkLost = false
         parser.reset()
         list(device)
     }

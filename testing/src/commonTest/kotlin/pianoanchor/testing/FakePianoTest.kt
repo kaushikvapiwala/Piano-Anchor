@@ -58,6 +58,18 @@ class FakePianoTest {
         }
 
     @Test
+    fun aLostLinkThatStaysGoneIsFreshWhenPluggedInAgain() =
+        runTest {
+            val piano = FakePiano()
+            piano.loseLink()
+            piano.unplug()
+            piano.plugIn()
+            val events = collect(piano)
+            piano.press(c4)
+            assertEquals(listOf<MidiEvent>(NoteOn(0, 0, c4, 64)), events)
+        }
+
+    @Test
     fun aRenameKeepsTheIdAndOpenReadersAndUnplugStillRemovesIt() =
         runTest {
             val piano = FakePiano()
