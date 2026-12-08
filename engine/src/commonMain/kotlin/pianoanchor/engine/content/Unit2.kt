@@ -160,8 +160,12 @@ private const val G3 = 55
 private const val LH_PINKY = 5
 private const val LH_THUMB = 1
 
-/** The left-hand finger for a held bass note: the pinky on C3, the thumb on G3, the ends of the C position. */
-private fun bassFinger(pitch: Int): Int = if (pitch == C3) LH_PINKY else LH_THUMB
+/**
+ * The left-hand finger of a held bass note: the pinky on C3, the thumb on G3, the ends of the C position.
+ * Throws for any other note, so a new held-bass passage can't fall back to a wrong finger. The map is local
+ * because a top-level one would still be null while `UNIT_2`, above it in this file, is built.
+ */
+private fun bassFinger(pitch: Int): Int = mapOf(C3 to LH_PINKY, G3 to LH_THUMB).getValue(pitch)
 
 /**
  * A 4/4 right-hand [tune] over a left-hand whole note per bar ([bass], MIDI pitches). Each whole note joins the step

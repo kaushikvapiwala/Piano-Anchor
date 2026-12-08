@@ -561,7 +561,7 @@ class PracticeScreenTest {
     @Test
     fun noCountdownNumeralOrPlayOverlay() =
         runComposeUiTest {
-            // No finger numbers: the lane's own "1" would look like a count-in numeral.
+            // No finger numbers: the key strip's "1" badge on C4 would look like a count-in numeral.
             val unfingered =
                 Passages.CDE.copy(
                     steps =
