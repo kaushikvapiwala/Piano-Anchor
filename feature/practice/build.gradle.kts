@@ -68,6 +68,9 @@ tasks.withType<Test>().matching { it.name == "testAndroidHostTest" }.configureEa
         "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
         "--enable-native-access=ALL-UNNAMED",
     )
+    // A new JVM every 4 classes: the full run once hit OutOfMemoryError in PracticeScreenScreenshotTest although the
+    // class passes alone (#579; not reproduced since, so this is a precaution that bounds what one JVM accumulates).
+    forkEvery = 4
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricSdkDir.get().asFile.absolutePath)
 }
