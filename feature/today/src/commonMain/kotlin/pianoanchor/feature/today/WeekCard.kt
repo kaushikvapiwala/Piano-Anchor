@@ -89,15 +89,13 @@ internal fun WeekCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Dots(
-                filled = week.pausesLeft,
-                total = Tunables.WEEK_PAUSES_MAX,
-                description =
-                    stringResource(
-                        Res.string.today_week_pauses_left,
-                        week.pausesLeft,
-                        Tunables.WEEK_PAUSES_MAX,
-                    ),
+            val pausesLeft =
+                stringResource(Res.string.today_week_pauses_left, week.pausesLeft, Tunables.WEEK_PAUSES_MAX)
+            Dots(filled = week.pausesLeft, total = Tunables.WEEK_PAUSES_MAX, description = pausesLeft)
+            Text(
+                pausesLeft,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

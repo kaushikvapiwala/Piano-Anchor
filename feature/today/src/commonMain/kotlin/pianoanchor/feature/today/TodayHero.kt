@@ -39,6 +39,7 @@ import pianoanchor.feature.today.resources.today_action_practise_more
 import pianoanchor.feature.today.resources.today_action_start_session
 import pianoanchor.feature.today.resources.today_done_detail
 import pianoanchor.feature.today.resources.today_done_title
+import pianoanchor.feature.today.resources.today_hero_bar_caption
 import pianoanchor.feature.today.resources.today_hero_bar_description
 import pianoanchor.feature.today.resources.today_hero_title
 import pianoanchor.feature.today.resources.today_trim_back
@@ -52,6 +53,7 @@ import pianoanchor.ui.shell.withPedalHint
 
 private val BarHeight = 10.dp
 private val SwitchTarget = 48.dp
+private const val UNFINISHED_ALPHA = 0.25f
 private val ColdOpenBackground = Color(0xFF2A2730)
 
 /**
@@ -79,12 +81,8 @@ internal fun SessionHero(
             onBack = { trimming = false },
         )
     } else {
-        val title =
-            if (state.doneToday) {
-                stringResource(Res.string.today_done_title)
-            } else {
-                stringResource(Res.string.today_hero_title, steps.sumOf { it.minutes })
-            }
+        val title = heroTitle(state)
+        val start = state.finishedMinutes == 0
         OutlinedCard(
             shape = CardShape,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -95,7 +93,7 @@ internal fun SessionHero(
                 if (state.doneToday) {
                     Text(stringResource(Res.string.today_done_detail), style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    StepsBar(steps)
+                    StepsBar(steps, state.finishedMinutes)
                 }
                 val action =
                     stringResource(
@@ -107,11 +105,15 @@ internal fun SessionHero(
                     )
                 Button(
                     onClick = { onStartSession(emptySet()) },
-                    modifier = Modifier.heightIn(min = TouchTarget).withPedalHint(action, state.pedalHint),
+                    modifier =
+                        Modifier
+                            .heightIn(
+                                min = TouchTarget,
+                            ).withPedalHint(action, state.pedalHint, start = start),
                 ) {
                     Text(action)
                 }
-                PedalHintLine(state.pedalHint)
+                PedalHintLine(state.pedalHint, start = start)
                 if (!state.doneToday) {
                     TextButton(onClick = { trimming = true }, modifier = Modifier.heightIn(min = TouchTarget)) {
                         Text(stringResource(Res.string.today_action_choose_steps))
@@ -122,26 +124,53 @@ internal fun SessionHero(
     }
 }
 
-/** One segment per step, as wide as its minutes; the caption is read aloud and the segments are silent. */
 @Composable
-private fun StepsBar(steps: List<SessionStep>) {
-    val description = stringResource(Res.string.today_hero_bar_description, steps.size, steps.sumOf { it.minutes })
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(BarHeight)
-                .clearAndSetSemantics { contentDescription = description },
+private fun heroTitle(state: TodayState): String =
+    if (state.doneToday) {
+        stringResource(Res.string.today_done_title)
+    } else {
+        stringResource(Res.string.today_hero_title, state.steps.sumOf { it.minutes })
+    }
+
+/**
+ * Progress, not plan: a filled segment for the [finishedMinutes] already done, then one segment per step still to do,
+ * as wide as its minutes, in its colour at [UNFINISHED_ALPHA]. The caption says "done of total min" and is read aloud
+ * with the step count; the segments are silent.
+ */
+@Composable
+private fun StepsBar(
+    steps: List<SessionStep>,
+    finishedMinutes: Int,
+) {
+    val total = finishedMinutes + steps.sumOf { it.minutes }
+    val description = stringResource(Res.string.today_hero_bar_description, finishedMinutes, total, steps.size)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
     ) {
-        for (step in steps) {
-            Box(
-                Modifier
-                    .weight(step.minutes.coerceAtLeast(1).toFloat())
-                    .height(BarHeight)
-                    .background(stepColor(step), CircleShape),
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().height(BarHeight)) {
+            if (finishedMinutes > 0) {
+                Box(
+                    Modifier
+                        .weight(finishedMinutes.toFloat())
+                        .height(BarHeight)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
+            for (step in steps) {
+                Box(
+                    Modifier
+                        .weight(step.minutes.coerceAtLeast(1).toFloat())
+                        .height(BarHeight)
+                        .background(stepColor(step).copy(alpha = UNFINISHED_ALPHA), CircleShape),
+                )
+            }
         }
+        Text(
+            stringResource(Res.string.today_hero_bar_caption, finishedMinutes, total),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

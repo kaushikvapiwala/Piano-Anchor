@@ -54,9 +54,10 @@ internal fun Header(state: TodayState) {
             Greeting.MORNING -> Res.string.today_greeting_morning
             Greeting.AFTERNOON -> Res.string.today_greeting_afternoon
             Greeting.EVENING -> Res.string.today_greeting_evening
+            null -> null
         }
     Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(greeting), style = MaterialTheme.typography.headlineMedium)
+        greeting?.let { Text(stringResource(it), style = MaterialTheme.typography.headlineMedium) }
         if (state.session != null) {
             val calling =
                 state.coldOpen?.let { stringResource(Res.string.today_calling, it.skill.title) }

@@ -11,16 +11,20 @@ import org.jetbrains.compose.resources.stringResource
 import pianoanchor.ui.shell.resources.Res
 import pianoanchor.ui.shell.resources.pedal_hint
 import pianoanchor.ui.shell.resources.pedal_hint_description
+import pianoanchor.ui.shell.resources.pedal_hint_start
 
 /**
- * The small line "Tap the pedal to continue" by a screen's primary button; shown only when [visible]. TalkBack reads it
- * as part of the button (see [withPedalHint]), so the line itself has no semantics.
+ * The small line "Tap the pedal to continue" ("to start" when [start]) by a screen's primary button; shown only when
+ * [visible]. TalkBack reads it as part of the button (see [withPedalHint]), so the line itself has no semantics.
  */
 @Composable
-public fun PedalHintLine(visible: Boolean) {
+public fun PedalHintLine(
+    visible: Boolean,
+    start: Boolean = false,
+) {
     if (visible) {
         Text(
-            stringResource(Res.string.pedal_hint),
+            stringResource(if (start) Res.string.pedal_hint_start else Res.string.pedal_hint),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.clearAndSetSemantics {},
         )
@@ -32,7 +36,9 @@ public fun PedalHintLine(visible: Boolean) {
 public fun Modifier.withPedalHint(
     label: String,
     hint: Boolean,
+    start: Boolean = false,
 ): Modifier {
-    val description = stringResource(Res.string.pedal_hint_description, label, stringResource(Res.string.pedal_hint))
+    val text = stringResource(if (start) Res.string.pedal_hint_start else Res.string.pedal_hint)
+    val description = stringResource(Res.string.pedal_hint_description, label, text)
     return if (hint) semantics { contentDescription = description } else this
 }

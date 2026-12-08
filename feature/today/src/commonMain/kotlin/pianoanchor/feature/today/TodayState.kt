@@ -45,7 +45,9 @@ public data class TodayState(
     val session: Session? = null,
     val steps: List<SessionStep> = emptyList(),
     val doneToday: Boolean = false,
-    val greeting: Greeting = Greeting.MORNING,
+    val greeting: Greeting? = null,
+    /** Minutes of today's session steps already finished (the bar's filled part). */
+    val finishedMinutes: Int = 0,
     val piano: PianoChip? = null,
     val week: WeekStatus? = null,
     val practicedDays: Int = 0,

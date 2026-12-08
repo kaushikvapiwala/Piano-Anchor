@@ -1,6 +1,9 @@
 package pianoanchor.feature.today
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -170,6 +173,49 @@ class TodayScreenTest {
             onNodeWithContentDescription("Bluetooth off. Opens Pianos.").assertExists()
         }
 
+    @Test
+    fun zeroPracticeShows0OfNMin() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { TodayScreen(state(), TodayActions()) } }
+
+            onNodeWithContentDescription("0 of 14 minutes done, 4 steps").assertExists()
+            onNodeWithText("0 of 14 min", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        }
+
+    @Test
+    fun pedalLineSaysStartBeforeAnyStepAndContinueAfterOne() =
+        runComposeUiTest {
+            val piano = PianoChip(MidiDevice("usb:x", "FP-30X"), Transport.USB, null)
+            val steps = SessionRunner.steps(session)
+            var shown by mutableStateOf(state().copy(pedalControl = true, listening = true, piano = piano))
+            setContent { PianoAnchorTheme { TodayScreen(shown, TodayActions()) } }
+
+            onNodeWithContentDescription("Start session. Tap the pedal to start").assertExists()
+            shown = shown.copy(steps = steps.drop(1), finishedMinutes = steps.first().minutes)
+            waitForIdle()
+
+            onNodeWithContentDescription("Start session. Tap the pedal to continue").assertExists()
+            onNodeWithContentDescription("Start session. Tap the pedal to start").assertDoesNotExist()
+        }
+
+    @Test
+    fun pausesLeftTextIsVisible() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { TodayScreen(state(week()), TodayActions()) } }
+
+            onNodeWithText("2 of 2 pauses left").assertIsDisplayed()
+        }
+
+    @Test
+    fun noGreetingTextBeforeLoad() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { TodayScreen(TodayState(), TodayActions()) } }
+
+            onNodeWithText("Good morning").assertDoesNotExist()
+            onNodeWithText("Good afternoon").assertDoesNotExist()
+            onNodeWithText("Good evening").assertDoesNotExist()
+        }
+
     private val passage = checkNotNull(Curriculum.passage("builtin:hot-cross-buns"))
 
     private val lesson = Card.Lesson(passage, TempoRung.WAIT, 5, Skills.HAND_SHAPE, emptyList())
@@ -279,7 +325,9 @@ class TodayScreenTest {
 
             onNodeWithText("This week · 2 of 4 days").assertIsDisplayed()
             onNodeWithText("3-week streak").assertIsDisplayed()
-            onNodeWithText("Paused weeks never break your streak.").assertIsDisplayed()
+            onNodeWithText(
+                "Pausing a week keeps your streak. One pause comes back 4 weeks after you use it.",
+            ).assertIsDisplayed()
             onNodeWithText("Pause this week").performClick()
             onNodeWithText("Cancel").performClick()
             assertEquals(0, paused)
