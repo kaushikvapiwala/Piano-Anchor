@@ -31,6 +31,14 @@ its onset, note lengths, the time signature or the written tempo.
 
 A single-note step is a chord of one: its first note completes it, so the window never matters there.
 
+## The last step's grace
+In a free-left-hand passage the last melody step does not complete the passage while chord spans are still unfitted:
+the state is `finishing` (not yet `complete`) and the spans are held for `CHORD_CLUSTER_MS`. Only left-hand notes
+matter then. A NoteOn later than the window ends the grace first and changes nothing else; `finish(state, atNanos)`
+ends it with no input: it sends the remaining `ChordIncomplete`s, then `PassageComplete`. `matchWaitMode` calls it when
+no event arrives within `CHORD_CLUSTER_MS` (or the input ends) while finishing. With nothing held, `PassageComplete`
+comes at once.
+
 ## Expiry is noticed at the next note
 A pure reducer can't fire when a window runs out, so the incomplete chord is reported at the next NoteOn, with
 that note's timestamp. Wait mode loses nothing by this: nothing moves on until the learner plays, and the next

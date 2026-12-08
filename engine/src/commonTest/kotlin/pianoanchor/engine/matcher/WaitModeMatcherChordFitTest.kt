@@ -60,16 +60,18 @@ class WaitModeMatcherChordFitTest {
             listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
             events.map { it::class },
         )
-        assertEquals(null, state.pendingSpan)
+        assertEquals(emptyList(), state.pendingSpans)
         assertTrue(run(64, 67).second.none { it is ChordIncomplete })
     }
 
     @Test
     fun `melody steps alone advance and a played span is not incomplete`() {
-        val (state, events) = run(48, 64, 67, 69, 72)
+        val (open, played) = run(48, 64, 67, 69, 72)
+        val end = WaitModeMatcher.finish(open, 100L * 1_000_000_000L)
+        val events = played + end.events
 
-        assertTrue(state.complete)
-        // Only the second span (F) was left with no left hand; it is reported after the last step, before the end.
+        assertTrue(end.state.complete)
+        // Only the second span (F) was left with no left hand; it is reported after the grace, before the end.
         assertEquals(
             listOf(
                 StepCorrect::class,

@@ -1,9 +1,13 @@
 package pianoanchor.engine.matcher
 
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.ChordIncomplete
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiEvent
@@ -33,6 +37,13 @@ public object WaitModeMatcher {
         event: MidiEvent,
     ): MatchStep {
         if (state.complete || event !is NoteOn) return MatchStep(state, emptyList())
+        return if (state.finishing) reduceFinishing(state, event) else reduceOpen(state, event)
+    }
+
+    private fun reduceOpen(
+        state: MatchState,
+        event: NoteOn,
+    ): MatchStep {
         val t = event.timestampNanos
         val events = ArrayList<MatchEvent>()
         var next =
@@ -97,18 +108,51 @@ public object WaitModeMatcher {
     }
 
     /**
-     * The chord span that the step just played closes, when no left-hand note fitted it: its [ChordIncomplete] is held
-     * back for the grace window (a bass note may still follow the melody), or sent at once at the end of the passage.
+     * The chord spans that the step just played closes (every span from its onset to the next step's onset that does
+     * not continue into the next step; all of them for the last step) and no left-hand note fitted: their
+     * [ChordIncomplete]s are held back for the grace window (a bass note may still follow the melody), in span order.
      */
-    private fun unfittedSpan(state: MatchState): Int? {
+    private fun unfittedSpans(state: MatchState): List<Int> {
         val passage = state.passage
-        val span = ChordFit.spanAt(passage, passage.steps[state.stepIndex].onsetTicks).takeIf { passage.freeLeftHand }
-        val nextSpan = passage.steps.getOrNull(state.stepIndex + 1)?.let { ChordFit.spanAt(passage, it.onsetTicks) }
-        return span?.takeIf { nextSpan != it && it !in state.fitSpans }
+        if (!passage.freeLeftHand) return emptyList()
+        val onset = passage.steps[state.stepIndex].onsetTicks
+        val nextOnset = passage.steps.getOrNull(state.stepIndex + 1)?.onsetTicks
+        val continuing = nextOnset?.let { ChordFit.spanAt(passage, it) }
+        return ChordFit.spansIn(passage, onset, nextOnset).filter { it != continuing && it !in state.fitSpans }
     }
 
     /**
-     * Sends the held [ChordIncomplete] if its span is still unfitted and the grace window has passed at [t] (or
+     * After the last melody step: only left-hand notes matter (they may fit the held spans). A NoteOn later than the
+     * grace window ends it first and is then ignored.
+     */
+    private fun reduceFinishing(
+        state: MatchState,
+        event: NoteOn,
+    ): MatchStep {
+        val t = event.timestampNanos
+        if (t - state.lastStepNanos > CHORD_WINDOW_NANOS) return finish(state, t)
+        val events = ArrayList<MatchEvent>()
+        val leftHand = event.note.number < state.split
+        return MatchStep(if (leftHand) leftHandNote(state, event, events) else state, events)
+    }
+
+    /**
+     * Ends the grace after the last melody step at [atNanos] (no further NoteOn came): sends the held ChordIncompletes
+     * and PassageComplete. Does nothing unless the state is finishing.
+     */
+    public fun finish(
+        state: MatchState,
+        atNanos: Long,
+    ): MatchStep {
+        if (!state.finishing) return MatchStep(state, emptyList())
+        val events = ArrayList<MatchEvent>()
+        val flushed = flushPending(state, atNanos, events, true)
+        events += PassageComplete(state.lastStepNanos, state.stepIndex)
+        return MatchStep(flushed.copy(finishing = false, complete = true), events)
+    }
+
+    /**
+     * Sends the held [ChordIncomplete]s of the spans still unfitted and the grace window has passed at [t] (or
      * [force]d); `missing` are the chord's notes in octave 3, for display. Returns the state without the held span.
      */
     private fun flushPending(
@@ -117,10 +161,10 @@ public object WaitModeMatcher {
         events: MutableList<MatchEvent>,
         force: Boolean,
     ): MatchState {
-        val pending = state.pendingSpan
-        if (pending == null || !(force || t - pending.atNanos > CHORD_WINDOW_NANOS)) return state
-        if (pending.span !in state.fitSpans) events += incomplete(state, pending.span, pending.stepIndex, t)
-        return state.copy(pendingSpan = null)
+        val pending = state.pendingSpans
+        if (pending.isEmpty() || !(force || t - pending.first().atNanos > CHORD_WINDOW_NANOS)) return state
+        pending.filter { it.span !in state.fitSpans }.forEach { events += incomplete(state, it.span, it.stepIndex, t) }
+        return state.copy(pendingSpans = emptyList())
     }
 
     private fun incomplete(
@@ -148,36 +192,80 @@ public object WaitModeMatcher {
         if (pressed != stepNotes) return state.copy(pressed = pressed, windowStartNanos = state.windowStartNanos ?: t)
         val earlier = flushPending(state, t, events, true)
         events += StepCorrect(t, state.stepIndex)
-        val unfitted = unfittedSpan(earlier)
+        val held = unfittedSpans(earlier).map { PendingSpan(it, state.stepIndex, t) }
         val last = state.stepIndex == state.passage.steps.lastIndex
-        if (last && unfitted != null) events += incomplete(earlier, unfitted, state.stepIndex, t)
-        if (last) events += PassageComplete(t, state.stepIndex)
+        val done = last && held.isEmpty()
+        if (done) events += PassageComplete(t, state.stepIndex)
         return earlier.copy(
-            pendingSpan = unfitted?.takeUnless { last }?.let { PendingSpan(it, state.stepIndex, t) },
+            pendingSpans = held,
             stepIndex = if (last) state.stepIndex else state.stepIndex + 1,
             pressed = emptySet(),
             windowStartNanos = null,
-            complete = last,
+            complete = done,
+            finishing = last && !done,
             advancedAtNanos = t,
         )
     }
 }
 
-/** Runs [WaitModeMatcher] over [this] for [passage]; completes right after emitting [PassageComplete]. */
+/**
+ * Runs [WaitModeMatcher] over [this] for [passage]; completes right after emitting [PassageComplete]. After the last
+ * melody step it waits [Tunables.CHORD_CLUSTER_MS] for a late bass note, then ends the grace by itself.
+ */
 public fun Flow<MidiEvent>.matchWaitMode(passage: Passage): Flow<MatchEvent> =
+    if (passage.freeLeftHand) {
+        withGrace(passage)
+    } else {
+        flow {
+            var state = WaitModeMatcher.start(passage)
+            emitAll(
+                transformWhile { event ->
+                    val result = WaitModeMatcher.reduce(state, event)
+                    state = result.state
+                    result.events.forEach { emit(it) }
+                    !state.complete
+                },
+            )
+        }
+    }
+
+/** [matchWaitMode] for a free-left-hand passage: it reads the input through a channel to time the grace out. */
+private fun Flow<MidiEvent>.withGrace(passage: Passage): Flow<MatchEvent> =
     flow {
-        var state = WaitModeMatcher.start(passage)
-        emitAll(
-            transformWhile { event ->
-                val result = WaitModeMatcher.reduce(state, event)
+        coroutineScope {
+            val input = produceIn(this)
+            var state = WaitModeMatcher.start(passage)
+            while (!state.complete) {
+                val result = nextStep(state, input) ?: break
                 state = result.state
                 result.events.forEach { emit(it) }
-                !state.complete
-            },
-        )
+            }
+            input.cancel()
+        }
     }
+
+/** The step after the next event of [input]; while finishing, the grace's end when none comes; null when it ends. */
+private suspend fun nextStep(
+    state: MatchState,
+    input: ReceiveChannel<MidiEvent>,
+): MatchStep? {
+    if (!state.finishing) {
+        return input.receiveCatching().let {
+            if (it.isClosed) null else WaitModeMatcher.reduce(state, it.getOrThrow())
+        }
+    }
+    val received = withTimeoutOrNull(Tunables.CHORD_CLUSTER_MS.milliseconds) { input.receiveCatching() }
+    return if (received == null || received.isClosed) {
+        WaitModeMatcher.finish(state, state.lastStepNanos + CHORD_WINDOW_NANOS)
+    } else {
+        WaitModeMatcher.reduce(state, received.getOrThrow())
+    }
+}
 
 /** MIDI note of C3, where a missing chord's notes are shown. */
 private const val OCTAVE_3 = 48
 
 private val CHORD_WINDOW_NANOS: Long = Tunables.CHORD_CLUSTER_MS.milliseconds.inWholeNanoseconds
+
+/** When the last melody step was played, while finishing: its held spans all share that time. */
+private val MatchState.lastStepNanos: Long get() = pendingSpans.first().atNanos

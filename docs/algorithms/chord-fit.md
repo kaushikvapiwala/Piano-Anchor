@@ -13,9 +13,11 @@ that judges it, and it feeds the existing grade: there is no new tile.
    to the next step's onset (a whole-note melody can sit over two chords), and for `CHORD_CLUSTER_MS` after a melody
    note moved on, against the span that just closed too. It fits when it is in any of them, and every fitted span is
    remembered. A note whose pitch class is in the chord says nothing and is remembered for that
-   chord span; any other is a `WrongNote` and progress is untouched. When the matcher moves past a span's last melody
-   step with no fitting note remembered, it emits one `ChordIncomplete` for that span, with the chord's notes in
-   octave 3 as `missing` (for display). Wait mode advances on melody steps only, and timing inside a span is free.
+   chord span; any other is a `WrongNote` and progress is untouched. When a melody step is played, every span it closes (from its onset to the next step's onset, including a chord that
+   starts while the note is held; all of them for the last step) with no fitting note remembered is held for
+   `CHORD_CLUSTER_MS` and then emits one `ChordIncomplete` for that span, in span order, with the chord's notes in
+   octave 3 as `missing` (for display). The last step gets the same grace: the matcher is `finishing` until a later NoteOn or the end of the
+   grace (`WaitModeMatcher.finish`). Wait mode advances on melody steps only, and timing inside a span is free.
 3. **Timed runs.** Left-hand notes are placed on the score between the matched melody onsets around them (so a pause
    in the melody does not shift later chords), else from the run's start. A note not in the chord at its tick is a
    wrong note with a ref of its own (the key played), so it counts on its own and spoils no melody note, and each span (chord mark to the
