@@ -58,6 +58,19 @@ class FakePianoTest {
         }
 
     @Test
+    fun aLinkDropsAndResumesOnlyOnceEach() =
+        runTest {
+            val piano = FakePiano()
+            val events = collect(piano)
+            piano.resumeLink() // not lost: nothing to resume
+            piano.loseLink()
+            piano.loseLink() // already lost
+            piano.resumeLink()
+            piano.resumeLink() // already back
+            assertEquals(listOf(LinkDropped(0), LinkResumed(0)), events)
+        }
+
+    @Test
     fun aLostLinkThatStaysGoneIsFreshWhenPluggedInAgain() =
         runTest {
             val piano = FakePiano()
