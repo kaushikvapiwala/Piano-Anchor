@@ -792,8 +792,9 @@ scrolling columns beside it.
   "Next week: <concept>" for this week only; "A quiet week. Play a little today to start one." when there is nothing.
   TalkBack reads each item as one sentence ("Ode to Joy at 85 percent, up from 70"). Then, when a piece has two full runs on different days, "Day 1 vs today": the piece title, then a row per take with its
   date, a Play button (Stop while it sounds) and a lane of dots, one per played note, blue on the beat and timing
-  orange off it (`timing` token). TalkBack reads each lane as "Day 1: 12 notes, 3 off the beat". The card is hidden
-  when there is nothing to compare.
+  orange off it (`timing` token). TalkBack reads each lane as "Day 1: 12 notes, 3 off the beat". With one full take
+  (or all on one day) the same card frame shows "First full take saved", the piece title, the date, a Play button
+  (Stop while it sounds) and "Play it again another day to hear what changed."; it is hidden only without a full take.
 - **Last week and earlier weeks**: each day's column also draws the same weekday of the week before as an outlined
   ghost bar (1.5 dp `outline` border, radius 8) behind its plum bar, on one scale (the longest day of both weeks). A
   legend under the bars shows a plum square "this week" and an outlined square "last week". A "‹ Last week" text

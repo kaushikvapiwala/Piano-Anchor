@@ -56,6 +56,13 @@ internal val COMPARE =
         timingMiss = 140 to 35,
     )
 
+internal val FIRST_TAKE =
+    FirstTake(
+        passage = COMPARE.passage,
+        take = COMPARE.day1,
+        date = LocalDate(2026, 11, 3),
+    )
+
 private val STEPS = Skill("steps", "Steps and skips", emptySet())
 
 internal val HIGHLIGHTS =

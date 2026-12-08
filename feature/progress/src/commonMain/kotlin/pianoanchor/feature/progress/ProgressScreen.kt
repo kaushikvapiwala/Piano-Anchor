@@ -36,9 +36,9 @@ internal val TouchTarget: Dp = 48.dp
 /**
  * Progress, landscape: the rail with Progress selected, then two scrolling columns. The first has the week card (days
  * played against the goal, the streak and the pause status, read-only) and the minutes by day as seven bars; the second
- * has the week's highlights and, when two takes exist, "Day 1 vs today" with a play button and a
- * note-timing lane per take. A storage error banner tops the first column. Stateless; nothing animates, so screenshots
- * stay still.
+ * has the week's highlights and, when two takes exist, "Day 1 vs today" with a play button and a note-timing lane per
+ * take (with one take: "First full take saved" and a play button). A storage error banner tops the first column.
+ * Stateless; nothing animates, so screenshots stay still.
  */
 @Composable
 public fun ProgressScreen(
@@ -79,6 +79,7 @@ public fun ProgressScreen(
             ) {
                 state.highlights?.let { HighlightsCard(it, state.isThisWeek) }
                 state.compare?.let { CompareCard(it, state.playing, actions) }
+                state.firstTake?.takeIf { state.compare == null }?.let { FirstTakeCard(it, state.playing, actions) }
             }
         }
     }

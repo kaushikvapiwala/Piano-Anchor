@@ -101,10 +101,16 @@ public class ProgressViewModel(
         refresh()
     }
 
-    /** Plays [take] of the comparison, stopping the one that sounds; does nothing without a comparison. */
+    /**
+     * Plays [take] of the comparison (or the first take of the milestone card, which is [Take.DAY_1]), stopping the one
+     * that sounds; does nothing without either.
+     */
     public fun play(take: Take) {
-        val compare = mutableState.value.compare ?: return
-        val attempt = if (take == Take.DAY_1) compare.day1 else compare.today
+        val state = mutableState.value
+        val attempt =
+            state.compare?.let { if (take == Take.DAY_1) it.day1 else it.today }
+                ?: state.firstTake?.take?.takeIf { take == Take.DAY_1 }
+                ?: return
         player.play(take.name, attempt)
     }
 
@@ -125,7 +131,7 @@ public class ProgressViewModel(
             val week = weekStatus.load(lastDay, stored.weeklyGoalDays, stored.pausedWeeks).status
             val minutes = attempts.minutesByDay(monday.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), zone)
             val days = (0 until DAYS_PER_WEEK).map { monday.plus(it, DateTimeUnit.DAY) }
-            val (weekHighlights, compare) =
+            val (weekHighlights, found) =
                 withContext(analysisDispatcher) { highlights.of(monday, today, week, pedal) to findCompare() }
             mutableState.update {
                 it.copy(
@@ -135,7 +141,8 @@ public class ProgressViewModel(
                     todayIndex = days.indexOf(today),
                     canGoBack = monday > firstMonday(),
                     highlights = weekHighlights,
-                    compare = compare,
+                    compare = found.first,
+                    firstTake = found.second,
                     storageFailed = false,
                 )
             }
@@ -157,14 +164,21 @@ public class ProgressViewModel(
         return first?.let(WeekPause::mondayOf) ?: WeekPause.mondayOf(clock.now().toLocalDateTime(zone).date)
     }
 
-    /** The piece played most recently with a first and a latest full run on different local days. */
-    private suspend fun findCompare(): Compare? {
+    /**
+     * The piece played most recently with a first and a latest full run on different local days; without one, the
+     * milestone of the piece played most recently with a full run.
+     */
+    private suspend fun findCompare(): Pair<Compare?, FirstTake?> {
         val pieces = Curriculum.passages.filter { it.piece }
         val recentFirst = pieces.mapNotNull { piece -> attempts.lastPlayed(piece.id)?.let { piece to it } }
-        for ((piece, _) in recentFirst.sortedByDescending { it.second }) {
-            compareOfPiece(piece)?.let { return it }
-        }
-        return null
+        val ordered = recentFirst.sortedByDescending { it.second }.map { it.first }
+        val compare = ordered.firstNotNullOfOrNull { compareOfPiece(it) }
+        if (compare != null) return compare to null
+        val firstTake =
+            ordered.firstNotNullOfOrNull { piece ->
+                attempts.firstFullRun(piece.id)?.let { FirstTake(piece, it, it.startedAt.toLocalDateTime(zone).date) }
+            }
+        return null to firstTake
     }
 
     /** [piece]'s comparison, or null when it lacks a full run or both started on the same local day. */

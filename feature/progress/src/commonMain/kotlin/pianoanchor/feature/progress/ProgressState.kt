@@ -14,7 +14,8 @@ import pianoanchor.engine.session.WeekStatus
  * while an earlier week is browsed and [canGoBack] whether a week before the shown one has attempts to show.
  * [highlights] are the shown week's highlights (null until read or when the store can't be), with the next concept
  * only for this week. [compare] is null when no piece has two
- * full runs on different days (the card is then hidden, with no empty state). [playing] is the take that sounds now.
+ * full runs on different days; [firstTake] then shows the first full take of the piece played most recently, and with
+ * neither the card is hidden, with no empty state. [playing] is the take that sounds now.
  */
 public data class ProgressState(
     val week: WeekStatus? = null,
@@ -22,6 +23,7 @@ public data class ProgressState(
     val lastWeekMinutes: List<Int> = emptyList(),
     val highlights: WeekHighlightsView? = null,
     val compare: Compare? = null,
+    val firstTake: FirstTake? = null,
     val playing: Take? = null,
     val storageFailed: Boolean = false,
     val todayIndex: Int = 0,
@@ -49,3 +51,10 @@ public data class Compare(
 
 /** Which of the two takes of [Compare]. */
 public enum class Take { DAY_1, TODAY }
+
+/** A piece with a saved first full take but nothing to compare yet: [take] started on [date] (a local calendar day). */
+public data class FirstTake(
+    val passage: Passage,
+    val take: Attempt,
+    val date: LocalDate,
+)
