@@ -24,14 +24,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,6 +75,7 @@ import pianoanchor.feature.today.resources.session_skip_step
 import pianoanchor.ui.shell.PedalHintLine
 import pianoanchor.ui.shell.rememberReduceMotion
 import pianoanchor.ui.shell.withPedalHint
+import kotlin.math.roundToInt
 
 private val StripMinHeight = 58.dp
 private val StripTouchTarget = 48.dp
@@ -127,7 +133,7 @@ internal fun SessionStrip(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                PathRow(steps, current, Modifier.weight(1f))
+                PathRow(steps, current, reduceMotion, Modifier.weight(1f))
                 Text(
                     stringResource(Res.string.session_next, stepTitle(between.next)),
                     style = MaterialTheme.typography.labelLarge,
@@ -188,16 +194,31 @@ public fun SessionStripFor(
 private fun PathRow(
     steps: List<SessionStep>,
     current: Int,
+    reduceMotion: Boolean,
     modifier: Modifier,
 ) {
     val description = stringResource(Res.string.session_path)
+    val scroll = rememberScrollState()
+    var currentStart by remember { mutableIntStateOf(0) }
+    // Bring the next chip into view; nothing moves when every chip fits (the scroll range is empty then).
+    LaunchedEffect(current, currentStart) {
+        if (reduceMotion) scroll.scrollTo(currentStart) else scroll.animateScrollTo(currentStart)
+    }
     Row(
-        modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = description },
+        modifier.horizontalScroll(scroll).semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         steps.forEachIndexed { index, step ->
-            StepChip(shortTitle(step), stepState(index, current))
+            val chip =
+                if (index ==
+                    current
+                ) {
+                    Modifier.onPlaced { currentStart = it.positionInParent().x.roundToInt() }
+                } else {
+                    Modifier
+                }
+            StepChip(shortTitle(step), stepState(index, current), chip)
         }
     }
 }
@@ -206,6 +227,7 @@ private fun PathRow(
 private fun StepChip(
     title: String,
     state: StepState,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val spoken =
@@ -222,7 +244,7 @@ private fun StepChip(
         }
     val shape = RoundedCornerShape(12.dp)
     Box(
-        Modifier
+        modifier
             .semantics {
                 contentDescription = title
                 stateDescription = spoken

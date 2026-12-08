@@ -86,6 +86,13 @@ class SessionFlowScreenshotTest {
         )
 
     @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h412dp-land-xxhdpi")
+    fun stripLongSession() {
+        val long = List(8) { steps[it % 2] }
+        capture("strip_long_session", SessionFlowState(long, 5, Between(long[6], 7, paused = false), pedalHint = true))
+    }
+
+    @Test
     fun recap() =
         capture(
             "recap",

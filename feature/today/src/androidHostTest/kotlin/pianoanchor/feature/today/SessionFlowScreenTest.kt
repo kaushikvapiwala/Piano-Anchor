@@ -72,6 +72,18 @@ class SessionFlowScreenTest {
     }
 
     @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h412dp-land-xxhdpi")
+    fun theCurrentChipIsInViewOnALongSession() =
+        runComposeUiTest {
+            val long = List(8) { steps[it % 2] }
+            val state = SessionFlowState(long, 5, Between(long[6], 7, false), pedalHint = true)
+            setContent { PianoAnchorTheme { SessionFlowScreen(state, SessionFlowActions(), reduceMotion = true) } }
+            waitForIdle()
+
+            onNode(hasStateDescription("next")).assertIsDisplayed()
+        }
+
+    @Test
     fun aWarmUpCardShowsOneTickPerRecalledReview() =
         runComposeUiTest {
             shows(StepResult.WarmUp(3, 2), "Warm-up done · 3 reviews")
