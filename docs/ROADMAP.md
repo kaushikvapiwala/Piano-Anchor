@@ -45,13 +45,7 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 2. **Reconnect in place, lesson Try and quiz** (spec #540) [#539]: same dialog and timings.
 3. **Finger numbers: model, note text, display** (spec #531) [#527]: `/n` fingers, shown above notes and on the lit key.
 4. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
-5. **Hand-shape still** (spec #530): the Unit 0 card shows a labelled still, no animation.
-6. **Onboarding echo feedback** (spec #532) [#526]: live keys, C·E·G checklist, clear success.
-7. **Today polish** (spec #533): progress bar, start copy, chip, pause text, greeting.
-8. **Pianos screen for learners** (spec #534): title, preselect, Advanced, Bluetooth hint.
-9. **First full take on Progress** (spec #536): milestone card before a comparison exists.
-10. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
-11. **Note-reading cards pilot** (spec #537): three staff notes in the warm-up after the treble clef.
+5. **Next-step strip in sessions** (spec #535) [#525, #526, #528]: the step's result stays visible.
 
 ## Follow-ups from merged work
 
