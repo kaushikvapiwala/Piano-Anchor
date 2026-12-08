@@ -23,7 +23,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "five-finger-walk",
                     title = "Five-finger walk",
-                    notes = "C4q D4q E4q F4q | G4q F4q E4q D4q | C4w",
+                    notes = "C4/1q D4/2q E4/3q F4/4q | G4/5q F4/4q E4/3q D4/2q | C4/1w",
                     tempoBpm = 66,
                     skills = setOf(Skills.RH_C_POSITION.id),
                     rights = exerciseRights("walking C to G and back with the right hand"),
@@ -31,7 +31,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "step-up-step-down",
                     title = "Step up, step down",
-                    notes = "C4q D4q E4q D4q | C4q D4q E4q F4q | G4q F4q E4q D4q | C4w",
+                    notes = "C4/1q D4/2q E4/3q D4/2q | C4/1q D4/2q E4/3q F4/4q | G4/5q F4/4q E4/3q D4/2q | C4/1w",
                     tempoBpm = 66,
                     skills = setOf(Skills.STEPS_AND_SKIPS.id),
                     rights = exerciseRights("moving by step up and down the five fingers"),
@@ -39,7 +39,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "skipping-stones",
                     title = "Skipping stones",
-                    notes = "C4q E4q G4q E4q | C4q E4q G4h | G4q E4q C4q E4q | G4q E4q C4h",
+                    notes = "C4/1q E4/3q G4/5q E4/3q | C4/1q E4/3q G4/5h | G4/5q E4/3q C4/1q E4/3q | G4/5q E4/3q C4/1h",
                     tempoBpm = 66,
                     skills = setOf(Skills.STEPS_AND_SKIPS.id),
                     rights = exerciseRights("skipping from C to E to G"),
@@ -47,7 +47,9 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "hot-cross-buns",
                     title = "Hot Cross Buns",
-                    notes = "E4q D4q C4h | E4q D4q C4h | C4q C4q C4q C4q | D4q D4q D4q D4q | E4q D4q C4h",
+                    notes =
+                        "E4/3q D4/2q C4/1h | E4/3q D4/2q C4/1h | C4/1q C4/1q C4/1q C4/1q | " +
+                            "D4/2q D4/2q D4/2q D4/2q | E4/3q D4/2q C4/1h",
                     tempoBpm = 72,
                     skills =
                         setOf(
@@ -69,8 +71,8 @@ internal val UNIT_1: CurriculumUnit =
                     id = "mary-had-a-little-lamb",
                     title = "Mary Had a Little Lamb",
                     notes =
-                        "E4q D4q C4q D4q | E4q E4q E4h | D4q D4q D4h | E4q G4q G4h | " +
-                            "E4q D4q C4q D4q | E4q E4q E4q E4q | D4q D4q E4q D4q | C4w",
+                        "E4/3q D4/2q C4/1q D4/2q | E4/3q E4/3q E4/3h | D4/2q D4/2q D4/2h | E4/3q G4/5q G4/5h | " +
+                            "E4/3q D4/2q C4/1q D4/2q | E4/3q E4/3q E4/3q E4/3q | D4/2q D4/2q E4/3q D4/2q | C4/1w",
                     tempoBpm = 80,
                     skills =
                         setOf(
@@ -93,7 +95,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "au-clair-de-la-lune",
                     title = "Au clair de la lune",
-                    notes = "C4q C4q C4q D4q | E4h D4h | C4q E4q D4q D4q | C4w",
+                    notes = "C4/1q C4/1q C4/1q D4/2q | E4/3h D4/2h | C4/1q E4/3q D4/2q D4/2q | C4/1w",
                     tempoBpm = 72,
                     skills =
                         setOf(
@@ -114,7 +116,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "steady-skipping",
                     title = "Steady skipping",
-                    notes = "C4q E4q G4q E4q | D4q F4q E4q C4q | G4q E4q F4q D4q | C4w",
+                    notes = "C4/1q E4/3q G4/5q E4/3q | D4/2q F4/4q E4/3q C4/1q | G4/5q E4/3q F4/4q D4/2q | C4/1w",
                     tempoBpm = 88,
                     skills = setOf(Skills.BARS_AND_COUNTING.id),
                     rights = exerciseRights("skips and steps at a brisker, steady pace"),
@@ -123,8 +125,8 @@ internal val UNIT_1: CurriculumUnit =
                     id = "lightly-row",
                     title = "Lightly Row",
                     notes =
-                        "G4q E4q E4h | F4q D4q D4h | C4q D4q E4q F4q | G4q G4q G4h | " +
-                            "G4q E4q E4h | F4q D4q D4h | C4q E4q G4q G4q | C4w",
+                        "G4/5q E4/3q E4/3h | F4/4q D4/2q D4/2h | C4/1q D4/2q E4/3q F4/4q | G4/5q G4/5q G4/5h | " +
+                            "G4/5q E4/3q E4/3h | F4/4q D4/2q D4/2h | C4/1q E4/3q G4/5q G4/5q | C4/1w",
                     tempoBpm = 76,
                     skills =
                         setOf(
@@ -147,7 +149,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "staff-steps",
                     title = "Steps on the staff",
-                    notes = "C4q D4q E4h | E4q D4q C4h",
+                    notes = "C4/1q D4/2q E4/3h | E4/3q D4/2q C4/1h",
                     tempoBpm = 60,
                     skills = setOf(Skills.STAFF_STEPS.id),
                     rights = exerciseRights("reading three-note steps up and down from middle C on the staff"),
@@ -156,8 +158,7 @@ internal val UNIT_1: CurriculumUnit =
                     id = "ode-to-joy",
                     title = "Ode to Joy",
                     notes =
-                        "E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | E4q. D4e D4h | " +
-                            "E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | D4q. C4e C4h",
+                    ODE_TO_JOY_TUNE,
                     tempoBpm = 72,
                     skills =
                         setOf(
@@ -173,7 +174,7 @@ internal val UNIT_1: CurriculumUnit =
                 builtinPassage(
                     id = "soft-then-loud",
                     title = "Soft, then loud",
-                    notes = "C4q D4q E4q D4q | C4h E4h | C4q D4q E4q D4q | C4h E4h",
+                    notes = "C4/1q D4/2q E4/3q D4/2q | C4/1h E4/3h | C4/1q D4/2q E4/3q D4/2q | C4/1h E4/3h",
                     tempoBpm = 66,
                     skills = setOf(Skills.SOFT_AND_LOUD.id),
                     rights = exerciseRights("one short phrase played twice, first softly and then loudly"),
@@ -189,3 +190,8 @@ internal fun odeToJoyRights() =
             "Beethoven died in 1827, nearly 200 years ago, so the work is public domain. The notes are our own " +
                 "arrangement in right-hand C position.",
     )
+
+/** The Ode to Joy tune in right-hand C position, the finger on every note. */
+internal const val ODE_TO_JOY_TUNE =
+    "E4/3q E4/3q F4/4q G4/5q | G4/5q F4/4q E4/3q D4/2q | C4/1q C4/1q D4/2q E4/3q | E4/3q. D4/2e D4/2h | " +
+        "E4/3q E4/3q F4/4q G4/5q | G4/5q F4/4q E4/3q D4/2q | C4/1q C4/1q D4/2q E4/3q | D4/2q. C4/1e C4/1h"
