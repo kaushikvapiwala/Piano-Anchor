@@ -188,9 +188,17 @@ class SessionFlowScreenTest {
         runComposeUiTest {
             setContent { PianoAnchorTheme { SessionFlowScreen(between(), SessionFlowActions(), reduceMotion = true) } }
 
-            onNodeWithText("✓ Learn: ${Skills.HAND_SHAPE.title} done").assertIsDisplayed()
+            onNodeWithText("✓ Learn done").assertIsDisplayed()
             onNode(hasContentDescription("Learn") and hasStateDescription("done")).assertExists()
             onNode(hasContentDescription("Practise") and hasStateDescription("next")).assertExists()
+        }
+
+    @Test
+    fun continueNowCarriesThePedalHintForTalkBack() =
+        runComposeUiTest {
+            setContent { PianoAnchorTheme { SessionFlowScreen(between(), SessionFlowActions(), reduceMotion = true) } }
+
+            onNodeWithContentDescription("Continue now. Tap the pedal to continue").assertExists()
         }
 
     @Test

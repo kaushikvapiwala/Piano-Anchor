@@ -161,7 +161,7 @@ Results' "Try again" keeps the played mode and rung.
 
 ## Start key
 
-An assigned key starts a prepared take or advances the between-steps card after a fresh press and release within
+An assigned key starts a prepared take or advances the between-steps strip after a fresh press and release within
 one second. It must sit at least three semitones outside the music's pitch range. In a rhythm task that accepts any
 key, the shortcut is off. A press held when readiness begins must be released before a new tap can count. The Start
 button remains available.

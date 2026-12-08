@@ -68,6 +68,7 @@ import pianoanchor.feature.today.resources.session_short_sight
 import pianoanchor.feature.today.resources.session_short_warm_up
 import pianoanchor.feature.today.resources.session_skip_step
 import pianoanchor.ui.shell.PedalHintLine
+import pianoanchor.ui.shell.withPedalHint
 
 private val StripMinHeight = 58.dp
 private val StripTouchTarget = 48.dp
@@ -144,9 +145,11 @@ internal fun SessionStrip(
                 OutlinedButton(onClick = onSkip, modifier = Modifier.heightIn(min = StripTouchTarget)) {
                     Text(stringResource(Res.string.session_skip_step))
                 }
-                Button(onClick = onContinue, modifier = Modifier.heightIn(min = StripTouchTarget)) {
-                    Text(stringResource(Res.string.session_continue_now))
-                }
+                val continueLabel = stringResource(Res.string.session_continue_now)
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier.heightIn(min = StripTouchTarget).withPedalHint(continueLabel, pedalHint),
+                ) { Text(continueLabel) }
             }
             Box(Modifier.padding(horizontal = 12.dp)) { PedalHintLine(pedalHint) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

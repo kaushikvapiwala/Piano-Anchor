@@ -149,7 +149,7 @@ public class SessionFlowViewModel(
             }
     }
 
-    /** The step on screen is done: the card between steps shows, or the recap after the last. */
+    /** The step on screen is done: the strip between steps shows, or the recap after the last. */
     public fun stepFinished() {
         val flow = mutableState.value
         val step = flow.steps.getOrNull(flow.current)
@@ -166,7 +166,7 @@ public class SessionFlowViewModel(
         }
     }
 
-    /** Freezes the countdown on the card between steps. */
+    /** Freezes the countdown on the strip between steps. */
     public fun pauseCountdown() {
         val between = mutableState.value.between?.takeIf { !it.paused } ?: return
         countdown?.cancel()
@@ -180,7 +180,7 @@ public class SessionFlowViewModel(
         startCountdown()
     }
 
-    /** Leaves out the step the card between steps announces; the one after it (or the recap) comes next. */
+    /** Leaves out the step the strip between steps announces; the one after it (or the recap) comes next. */
     public fun skipStep() {
         val flow = mutableState.value
         val between = flow.between ?: return

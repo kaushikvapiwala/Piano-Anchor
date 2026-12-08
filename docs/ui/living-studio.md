@@ -635,7 +635,7 @@ ear, quizzes, sight-reading) opens by itself, and when it finishes the flow take
   practice goal strip). On the left the path of today's steps as chips ("✓ Warm-up › ✓ Learn › Practise › Ear": done,
   next and ahead; the row scrolls sideways). Then "Next: <step title>", a small countdown ring with "in 7"
   (`SESSION_NEXT_COUNTDOWN_S` seconds, then the next step opens), **Pause** (it turns into **Resume**), **Skip step**
-  and **Continue now**. Below the strip a centred card says "✓ <step title> done" for the step just finished; the next
+  and **Continue now**. Below the strip a centred card says "✓ <short step name> done" for the step just finished; the next
   song's reason and its "Or play" button sit under it. A pedal tap with the pedal control on opens the next step at
   once. With reduced motion the ring does not animate; the number still counts. TalkBack announces "Next: <step> in N
   seconds" once (a polite live region) and does not read the seconds as they change.

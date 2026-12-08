@@ -89,7 +89,7 @@ public fun SessionFlowScreen(
     }
 }
 
-/** Below the strip: which step was just finished, the next song's reason and alternative, the pedal hint. */
+/** Below the strip: which step was just finished, the next song's reason and its alternative. */
 @Composable
 private fun DoneCard(
     state: SessionFlowState,
@@ -105,7 +105,7 @@ private fun DoneCard(
         state.steps.getOrNull(state.current)?.let { finished ->
             OutlinedCard(shape = CardShape, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Text(
-                    stringResource(Res.string.session_step_done, stepTitle(finished)),
+                    stringResource(Res.string.session_step_done, shortTitle(finished)),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(24.dp),
                 )
