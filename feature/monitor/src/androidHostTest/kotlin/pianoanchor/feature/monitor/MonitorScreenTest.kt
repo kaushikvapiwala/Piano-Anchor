@@ -62,9 +62,11 @@ class MonitorScreenTest {
             onNodeWithText("Start recording").assertDoesNotExist()
             onNodeWithText("Export fixture").assertDoesNotExist()
             onNodeWithText("Practice").assertExists()
+            onNodeWithContentDescription("Advanced, collapsed").assertExists()
 
             onNodeWithText("Advanced", substring = true).performClick()
 
+            onNodeWithContentDescription("Advanced, expanded").assertExists()
             onNodeWithText("Fine-tune timing").assertExists()
             onNodeWithText("Start recording").assertExists()
             onNodeWithText("Export fixture").assertExists()

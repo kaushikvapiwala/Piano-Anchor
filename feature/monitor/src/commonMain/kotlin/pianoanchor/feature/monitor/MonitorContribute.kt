@@ -11,10 +11,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import pianoanchor.feature.monitor.resources.Res
-import pianoanchor.feature.monitor.resources.monitor_advanced
+import pianoanchor.feature.monitor.resources.monitor_advanced_collapsed
+import pianoanchor.feature.monitor.resources.monitor_advanced_collapsed_description
+import pianoanchor.feature.monitor.resources.monitor_advanced_expanded
+import pianoanchor.feature.monitor.resources.monitor_advanced_expanded_description
 import pianoanchor.feature.monitor.resources.monitor_contribute_help
 import pianoanchor.feature.monitor.resources.monitor_contribute_title
 import pianoanchor.feature.monitor.resources.monitor_save_kit
@@ -36,7 +42,7 @@ internal fun ContributeBlock(
 
 /**
  * "Advanced": the developer tools (fine-tune timing, recording and export, contribute a piano), collapsed each time
- * the screen opens; the state is not saved.
+ * the screen opens; the state is not saved. TalkBack says whether it is collapsed or expanded.
  */
 @Composable
 internal fun AdvancedSection(
@@ -45,8 +51,17 @@ internal fun AdvancedSection(
 ) {
     var open by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { open = !open }) {
-            Text(stringResource(Res.string.monitor_advanced) + if (open) " ▴" else " ▾")
+        val label = if (open) Res.string.monitor_advanced_expanded else Res.string.monitor_advanced_collapsed
+        val description =
+            stringResource(
+                if (open) {
+                    Res.string.monitor_advanced_expanded_description
+                } else {
+                    Res.string.monitor_advanced_collapsed_description
+                },
+            )
+        TextButton(onClick = { open = !open }, modifier = Modifier.semantics { contentDescription = description }) {
+            Text(stringResource(label))
         }
         if (open) {
             CalibrateButton(state, actions)
