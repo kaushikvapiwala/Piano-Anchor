@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.MidiEvent
@@ -41,6 +40,7 @@ import pianoanchor.engine.lesson.QuizMaker
 import pianoanchor.engine.lesson.TryRun
 import pianoanchor.engine.lesson.tryPulseOf
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.pedalListening
 import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -254,7 +254,7 @@ public class QuizViewModel(
     private suspend fun readPiano() {
         try {
             input.events(device).onCompletion { mutableState.update { it.copy(listening = false) } }.collect { event ->
-                if (event is InputOpened) mutableState.update { it.copy(listening = true) }
+                mutableState.update { it.copy(listening = pedalListening(it.listening, event)) }
                 onPedal(event)
                 when (event) {
                     is NoteOn -> onNoteOn(event)

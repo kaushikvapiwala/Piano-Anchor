@@ -25,6 +25,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import pianoanchor.core.model.Attempt
 import pianoanchor.core.model.InputOpened
+import pianoanchor.core.model.LinkDropped
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Rating
@@ -379,10 +380,12 @@ public class SessionFlowViewModel(
                 .takeWhile { autoConnect.state.value.ready == device }
                 .onCompletion { mutableState.update { it.copy(pedalHint = false) } }
                 .collect { event ->
-                    if (event is InputOpened &&
-                        controls.pedalControlOn
-                    ) {
-                        mutableState.update { it.copy(pedalHint = it.between != null) }
+                    if (controls.pedalControlOn) {
+                        when (event) {
+                            is InputOpened -> mutableState.update { it.copy(pedalHint = it.between != null) }
+                            is LinkDropped -> mutableState.update { it.copy(pedalHint = false) }
+                            else -> Unit
+                        }
                     }
                     val next = mutableState.value.between?.next ?: return@collect
                     if (next != previous) {

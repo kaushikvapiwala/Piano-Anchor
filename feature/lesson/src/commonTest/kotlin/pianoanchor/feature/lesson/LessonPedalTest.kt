@@ -138,6 +138,24 @@ class LessonPedalTest {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertTrue(vm.state.value.listening)
+
+            piano.loseLink()
+            wait(1)
+            assertFalse(vm.state.value.listening)
+            assertFalse(vm.state.value.pedalHint)
+
+            piano.resumeLink()
+            wait(1)
+            assertTrue(vm.state.value.listening)
+            assertTrue(vm.state.value.pedalHint)
+            vm.close()
+        }
+
+    @Test
     fun aPedalTapOnWhyGoesToSeeAtOnce() =
         runTest(dispatcher) {
             val vm = viewModel()

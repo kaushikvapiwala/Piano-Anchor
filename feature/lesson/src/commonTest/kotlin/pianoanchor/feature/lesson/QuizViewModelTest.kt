@@ -492,6 +492,22 @@ class QuizViewModelTest {
         }
 
     @Test
+    fun `hint clears on drop and returns after the link is back`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertEquals(true, vm.state.value.listening)
+
+            piano.loseLink()
+            runCurrent()
+            assertEquals(false, vm.state.value.listening)
+
+            piano.resumeLink()
+            runCurrent()
+            assertEquals(true, vm.state.value.listening)
+            vm.close()
+        }
+
+    @Test
     fun `a pedal tap during the summary asks for Done once`() =
         runTest(dispatcher) {
             val vm = viewModel()

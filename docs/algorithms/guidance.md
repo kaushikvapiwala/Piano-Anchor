@@ -168,7 +168,8 @@ button remains available.
 
 The adapter keeps one receiver and one MIDI parser per link, so running status survives a handoff between screens.
 Every pedal hint ("Tap the pedal to ...") shows only while its screen is listening: after the reader's `InputOpened`
-event, and not after the reader ends.
+event, and not after the reader ends or a kept Bluetooth link drops (`LinkDropped`; it returns with the
+reopened input's `InputOpened`). The engine helper `pedalListening` holds the rule.
 
 The Hint button (the bulb) shows only while a tap adds something: the waiting step of a run being played (not the
 lead-in), with the key band or the next note's name still missing. A tap shows both for that step. It stays hidden in

@@ -27,7 +27,6 @@ import pianoanchor.core.model.Band
 import pianoanchor.core.model.BarRange
 import pianoanchor.core.model.ErrorKind
 import pianoanchor.core.model.Finding
-import pianoanchor.core.model.InputOpened
 import pianoanchor.core.model.MidiDevice
 import pianoanchor.core.model.MidiDeviceUnavailableException
 import pianoanchor.core.model.Passage
@@ -72,6 +71,7 @@ import pianoanchor.engine.lesson.SkillChecks
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.pedalListening
 import pianoanchor.engine.profile
 import pianoanchor.engine.sight.SightLevels
 import pianoanchor.engine.sight.SightReadingGenerator
@@ -158,7 +158,7 @@ public class ResultsViewModel(
         val detector = PedalTapDetector()
         try {
             input.events(device).onCompletion { listening.value = false }.collect { event ->
-                if (event is InputOpened) listening.value = true
+                listening.value = pedalListening(listening.value, event)
                 if (detector.onEvent(event) && pedalHint.value) {
                     // One request: the host leaves for the next screen.
                     pedalOn.value = false
