@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,9 +61,7 @@ import pianoanchor.feature.practice.resources.practice_last_key_late
 import pianoanchor.feature.practice.resources.practice_last_key_on_time
 import pianoanchor.feature.practice.resources.practice_last_key_wrong
 import pianoanchor.feature.practice.resources.practice_last_key_wrong_timed
-import pianoanchor.ui.shell.KeyLetters
 import pianoanchor.ui.shell.PianoAnchorColors
-import pianoanchor.ui.shell.keyLetterColor
 import pianoanchor.ui.shell.keyLettersFade
 import pianoanchor.ui.shell.keyNameText
 import pianoanchor.ui.shell.pianoAnchorColors
@@ -307,22 +304,7 @@ private fun BoxScope.KeyContent(
         )
         if (hintNamed) HintName(note, colors)
     }
-    state.visibleFingers[note]?.let { FingerBadge(it, black, letter, flat, width, height) }
-    if (letter != null) {
-        KeyLetters(
-            letter,
-            flat,
-            keyLetterColor(
-                if (banded) colors.targetBand else fill,
-                if (black) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-            width,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = LETTER_BOTTOM)
-                .graphicsLayer { alpha = letterAlpha.value },
-        )
-    }
+    KeyCues(state.visibleFingers[note], letter, flat, black, if (banded) colors.targetBand else fill, size, letterAlpha)
 }
 
 /**

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -59,15 +60,15 @@ internal const val NOTE_LANE_TAG = "note-lane"
 private const val BLOCK_HEIGHT_DP = 40f
 private const val RING_RADIUS_DP = 20f
 private const val PLAYED_ALPHA = 0.4f
-private const val LOOP_BRACKET_GAP_DP = 10
-private const val LOOP_LABEL_RISE_DP = 16
+internal const val LOOP_BRACKET_GAP_DP = 10
+internal const val LOOP_LABEL_RISE_DP = 16
 private const val BLOCK_CORNER_DP = 8
 private const val TICK_INSET_DP = 6
 private const val TEXT_INSET_DP = 8
 private const val LABEL_SP = 16
 private const val SMALL_SP = 11
 private const val NEXT_NOTES_SHOWN = 3
-private val LANE_LINE_WIDTH = 2.dp
+internal val LANE_LINE_WIDTH = 2.dp
 private val MARK_OUTLINE_WIDTH = 2.dp
 
 /**
@@ -236,7 +237,11 @@ private fun DrawScope.drawLane(
     lineDp: Float,
 ) {
     val scheme = scene.scheme
-    val top = (size.height - BLOCK_HEIGHT_DP.dp.toPx()) / 2
+    val stack = scene.fingers.values.maxOfOrNull { it.size } ?: 0
+    val stackHeight = fingerStackHeight(stack, scene.measurer).toDp()
+    val room = laneTopRoom(stackHeight, scene.texts.loop != null).toPx()
+    // Blocks sit in the lane below the room reserved for finger stacks and the bracket, centred in what is left.
+    val top = room + maxOf(0f, (size.height - room - BLOCK_HEIGHT_DP.dp.toPx()) / 2)
     val visible = layout.visibleRange(scrollDp)
     val firstOpen = scene.steps.indexOfFirst { it.status != StepStatus.DONE }
     translate(left = -scrollDp.dp.toPx()) {
@@ -251,14 +256,8 @@ private fun DrawScope.drawLane(
             .filter { inView(it.x, it.width, visible) }
             .forEach { drawBlock(scene, it, top, it.step == firstOpen) }
         scene.texts.loop?.let {
-            // Above the tallest finger stack, so the bracket line never crosses the numbers, but never so high
-            // that the lane's clip cuts off the bracket or its label (a short lane with a tall chord stack).
-            val stack = scene.fingers.values.maxOfOrNull { it.size } ?: 0
-            val y =
-                maxOf(
-                    top - LOOP_BRACKET_GAP_DP.dp.toPx() - fingerStackHeight(stack, scene.measurer),
-                    LOOP_LABEL_RISE_DP.dp.toPx(),
-                )
+            // Above the tallest finger stack: the lane reserved room for both, so nothing is clipped.
+            val y = top - LOOP_BRACKET_GAP_DP.dp.toPx() - stackHeight.toPx()
             val end = layout.finalBarX.dp.toPx()
             drawLine(scheme.primary, Offset(0f, y), Offset(end, y), strokeWidth = LANE_LINE_WIDTH.toPx())
             drawText(

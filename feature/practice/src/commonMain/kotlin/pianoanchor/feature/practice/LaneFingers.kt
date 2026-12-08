@@ -7,6 +7,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -46,3 +47,12 @@ internal fun DrawScope.fingerStackHeight(
 
 private fun DrawScope.fingerStyle(color: Color) =
     TextStyle(color, minOf(FINGER_SP.sp.toPx(), FINGER_MAX_DP.dp.toPx()).toSp(), FontWeight.Medium)
+
+/**
+ * Top room the lane reserves above its blocks: the tallest finger stack in view, plus, when a spot loop is on, the
+ * bracket gap, its stroke and the label above it. A passage with no fingers and no loop reserves nothing.
+ */
+internal fun laneTopRoom(
+    tallestStack: Dp,
+    looped: Boolean,
+): Dp = if (looped) tallestStack + LOOP_BRACKET_GAP_DP.dp + LANE_LINE_WIDTH + LOOP_LABEL_RISE_DP.dp else tallestStack
