@@ -163,9 +163,10 @@ in memory (passage, mode, rung, spot loop, guided-repair counters; no new storag
   No reader is open while it waits.
 - It waits for `PianoAutoConnect.state` to show the same piano (by id) Ready. That Ready may be stale (the drop is not
   on the list yet) or the reopen may fail, so it waits `RESUME_RETRY_MS` (1 s) with the Ready still holding and then
-  checks that a reader really opens (a probe reader, closed again at once). Until then the banner stays "Reconnecting…",
+  checks that a reader really opens (a probe reader, closed again at once). Until then the screen shows "Reconnecting…"
+  (the status line at once, the dialog after `RECONNECT_DIALOG_DELAY_MS`, 2 s),
   and a failing reopen just waits and tries again. A different piano becoming Ready does not resume the screen.
-  Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) from the drop the banner also offers "Open Pianos", which
+  Waiting never times out; after `RESUME_HELP_AFTER_MS` (15 s) from the drop the dialog also offers "Open Pianos", which
   sits on top of the screen so back returns to the same checkpoint.
 - Once the piano opens it prepares the same rung: a timed rung opens one new reader and waits for the pedal or Start
   and then counts in afresh, a Wait rung that had matched notes carries on at the step it was waiting for (same run, matched notes kept, hints restarted from that step; the time the piano was away is cut out of the take, so it counts as no pause and no held note, and a chord half played at the drop is played again; before the first note it starts afresh), a dropped listen-and-tap take returns to the Tap cue

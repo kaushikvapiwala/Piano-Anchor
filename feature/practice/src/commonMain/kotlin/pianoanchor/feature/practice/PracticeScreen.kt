@@ -93,8 +93,10 @@ import pianoanchor.ui.shell.rememberReduceMotion
  * [onStartPreparedRun] starts the count-in after a saved guided take ([PracticeState.repair] words the line); the stuck
  * card ([PracticeState.stuck]) has [onSlowerLoop] and [onFinishForNow].
  * [preparedPedalHint] tells the learner
- * when a pedal tap can start it too. While the piano is away ([PracticeState.recovery]) a banner says
- * "Reconnecting to <piano>…", with [onOpenPianos] (null: none) once `Tunables.RESUME_HELP_AFTER_MS` has passed.
+ * when a pedal tap can start it too. While the piano is away ([PracticeState.recovery]) one amber status line says
+ * "Reconnecting…"; after `Tunables.RECONNECT_DIALOG_DELAY_MS` the dialog ([PianoDroppedDialog]) follows with
+ * [onReconnectNow], and "Open Pianos" ([onOpenPianos], null: none) once `Tunables.RESUME_HELP_AFTER_MS` has passed.
+ * System Back on the dialog hides it and calls [onRecoveryBack] (the host's leave path).
  * [onStop] is the header's Stop: the ViewModel stops the take and [PracticeState.stopSheet] shows the "What next?"
  * sheet with [onTryAgain], [onStopBack] and, when not null, [onStopSkip].
  * [onStartTap] and [onSkipTap] drive the listen-and-tap step (`PracticeState.tap`).
@@ -122,6 +124,8 @@ public fun PracticeScreen(
     onStartTap: () -> Unit = {},
     onSkipTap: () -> Unit = {},
     onOpenPianos: (() -> Unit)? = null,
+    onReconnectNow: () -> Unit = {},
+    onRecoveryBack: () -> Unit = onBack,
     onTryAgain: () -> Unit = {},
     onStop: () -> Unit = onBack,
     onStopBack: () -> Unit = onBack,
@@ -157,7 +161,6 @@ public fun PracticeScreen(
                     onKeepLooping,
                     onSlowerLoop,
                     onFinishForNow,
-                    onOpenPianos,
                 )
                 StaffArea(state, reduceMotion, nowNanos)
                 PracticeStatusArea(
@@ -178,10 +181,11 @@ public fun PracticeScreen(
             }
         }
         state.stopSheet?.let { StopSheetView(it, onTryAgain, onStopBack, onStopSkip) }
+        RecoveryOverlay(state.recovery, onReconnectNow, onOpenPianos, onRecoveryBack)
     }
 }
 
-/** The cards above the staff: disconnected, save failed and the clean spot loop. */
+/** The cards above the staff: the reconnecting line, disconnected, save failed and the clean spot loop. */
 @Composable
 private fun StatusCards(
     state: PracticeState,
@@ -192,9 +196,8 @@ private fun StatusCards(
     onKeepLooping: () -> Unit,
     onSlowerLoop: () -> Unit,
     onFinishForNow: () -> Unit,
-    onOpenPianos: (() -> Unit)?,
 ) {
-    state.recovery?.let { ReconnectingBanner(it, onOpenPianos, modifier = CARD_MODIFIER) }
+    state.recovery?.let { ReconnectingStatusLine(modifier = CARD_MODIFIER) }
     if (state.connection == PracticeConnection.DISCONNECTED) {
         MessageCard(
             stringResource(Res.string.practice_disconnected),

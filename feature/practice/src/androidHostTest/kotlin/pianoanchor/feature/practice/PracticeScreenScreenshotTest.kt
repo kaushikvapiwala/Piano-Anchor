@@ -514,22 +514,6 @@ class PracticeScreenScreenshotTest {
     @Test
     fun disconnected() = capture("disconnected", start.copy(connection = PracticeConnection.DISCONNECTED))
 
-    private val away = MidiDevice("usb:Roland/FP-30X", "FP-30X")
-
-    @Test
-    fun reconnecting() =
-        capture(
-            "reconnecting",
-            start.copy(connection = PracticeConnection.RECOVERING, recovery = Recovery(away, offerPianos = false)),
-        )
-
-    @Test
-    fun reconnectingOffersPianos() =
-        capture(
-            "reconnecting_open_pianos",
-            start.copy(connection = PracticeConnection.RECOVERING, recovery = Recovery(away, offerPianos = true)),
-        )
-
     @Test
     fun pianoIsBackPrepared() =
         capture(

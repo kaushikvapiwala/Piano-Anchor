@@ -110,9 +110,13 @@ Landscape (like every screen; see the lock above). Reference layout 915×412 dp;
 - **Finishing**: nothing new shows after the last note. Unless the climb carries on (see "Climb banner"), Results open once the last notes stop sounding (keys up, pedal
   up), at most 3 s after it (`WAIT_MODE_RELEASE_TIMEOUT_MS`); a new key press ends the wait at once.
 - **Reconnecting**: when the piano drops (link loss, unplug, or Today's background release of Bluetooth pianos) the
-  screen keeps its place and shows the banner "Reconnecting to FP-30X…" (a polite live region). The partial take is
-  discarded unsaved and nothing reads the piano meanwhile. After `RESUME_HELP_AFTER_MS` (15 s) the banner adds "Open
-  Pianos", which opens Pianos on top of the screen; back from Pianos returns to the same checkpoint. When the same
+  screen keeps its place and shows one amber status line, the piano icon and "Reconnecting…" (a polite live region that
+  says "Piano disconnected. Reconnecting." once). The partial take is discarded unsaved and nothing reads the piano
+  meanwhile. After `RECONNECT_DIALOG_DELAY_MS` (2 s) `PianoDroppedDialog` opens over everything (see "Piano dropped dialog"
+  below); after `RESUME_HELP_AFTER_MS` (15 s) it adds "Open Pianos", which opens Pianos on top of the screen (the
+  dialog closes meanwhile); back from Pianos returns to the same checkpoint. System Back on the dialog hides it and
+  runs the screen's leave path, including the "Leave today's session?" guard. When the piano is back the dialog closes
+  by itself and "Piano reconnected." is announced once. When the same
   piano is Ready again a timed rung is prepared for a fresh start ("FP-30X is back." and, with the pedal control on,
   "Tap the pedal when ready.", with Start count-in), a Wait rung is ready for its first note. The passage, mode, rung,
   spot loop and guided-repair counters are kept; a different piano becoming Ready does not resume. Waiting never times
@@ -818,6 +822,7 @@ The **Start key** is off by default. In Settings, tap **Set** and press a key on
 saved note and octave. **Off** clears it.
 
 ## Piano dropped dialog
+Practice shows the quiet status line first (piano icon and "Reconnecting…" in amber) and this dialog after the delay.
 When the piano drops under a screen that needs it, `PianoDroppedDialog` (`ui/shell`) opens once the drop has lasted
 `RECONNECT_DIALOG_DELAY_MS` (2 s); shorter drops only show "Reconnecting…" on the header's piano chip. It is a Material 3
 alert dialog that a tap outside does not close: a spinner (a still ring under reduced motion), "Piano disconnected",
