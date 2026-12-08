@@ -44,6 +44,9 @@ import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
 
+/** The attempt id start of a note round's review (`LearnerModel.noteRoundDays` finds them). */
+private const val NOTE_ROUND_ID_PREFIX = "note-round-"
+
 /**
  * The review quizzes of Today's warm-up (`docs/algorithms/quizzes.md`): runs [quizzes] in order, each a [TryRun] of its
  * check on the piano read from [input] on [device], opened once for the screen. A quiz with a click starts [metronome]
@@ -112,6 +115,10 @@ public class QuizViewModel(
     private var index = 0
     private var clean = 0
     private var closed = false
+
+    /** The wrong keys and skips of the note round's cards so far; the round is rated once, after its last card. */
+    private var roundWrong = 0
+    private var roundSkipped = false
 
     /** Letters the strip's keys as the learner's setting and progress say, once they are read. */
     private suspend fun loadNoteLabels() {
@@ -184,9 +191,25 @@ public class QuizViewModel(
     /** Rates and records the current quiz; a passed one shows its tick first. Then the next quiz, or the summary. */
     private suspend fun finish(skipped: Boolean) {
         val quiz = quizzes[index]
-        val rating = QuizMaker.rating(run?.progress?.wrongCount ?: 0, skipped)
-        if (rating == Rating.GOOD) clean++
-        withContext(NonCancellable) { record(quiz, rating) }
+        val wrong = run?.progress?.wrongCount ?: 0
+        if (quiz.round) {
+            roundWrong += wrong
+            roundSkipped = roundSkipped || skipped
+        }
+        // A note round is one review of its skill, after its last card; any other quiz is one review.
+        if (!quiz.round || quizzes.getOrNull(index + 1)?.round != true) {
+            val rating =
+                if (quiz.round) {
+                    QuizMaker.rating(
+                        roundWrong,
+                        roundSkipped,
+                    )
+                } else {
+                    QuizMaker.rating(wrong, skipped)
+                }
+            if (rating == Rating.GOOD) clean++
+            withContext(NonCancellable) { record(quiz, rating) }
+        }
         if (!skipped) delay(Tunables.LESSON_TRY_DONE_PAUSE_MS)
         index++
         settling = false
@@ -202,7 +225,7 @@ public class QuizViewModel(
                     progress = null,
                     litKeys = emptySet(),
                     countIn = null,
-                    summary = QuizSummary(quizzes.size, clean),
+                    summary = QuizSummary(quizzes.count { !it.round } + if (quizzes.any { it.round }) 1 else 0, clean),
                 )
             }
         }
@@ -213,7 +236,8 @@ public class QuizViewModel(
         rating: Rating,
     ) {
         try {
-            learner.recordQuiz(quiz.skillId, rating, learnerDay(clock.now(), zone), newId())
+            val day = learnerDay(clock.now(), zone)
+            learner.recordQuiz(quiz.skillId, rating, day, if (quiz.round) "$NOTE_ROUND_ID_PREFIX$day" else newId())
         } catch (_: StorageUnavailableException) {
             mutableState.update { it.copy(storageFailed = true) }
         }

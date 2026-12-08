@@ -119,12 +119,36 @@ public sealed interface QuizPrompt {
     ) : QuizPrompt
 }
 
-/** One quiz: the [check] to pass for [skillId], and its instruction [prompt]. */
+/**
+ * One quiz: the [check] to pass for [skillId], and its instruction [prompt]. A [round] quiz is one card of a note
+ * round: the cards are rated together, once, and [landmarks] labels middle C and treble G on its mini staff.
+ */
 public data class Quiz(
     val skillId: String,
     val check: TryCheck,
     val prompt: QuizPrompt,
+    val round: Boolean = false,
+    val landmarks: Boolean = false,
 )
+
+/** A note round: staff-note [cards] to play, with middle C and treble G labelled while [landmarks]. */
+public data class NoteRound(
+    val cards: List<QuizPrompt.PlayKey>,
+    val landmarks: Boolean,
+) {
+    /** The cards as quizzes of the treble-clef skill, which the round reviews. */
+    public fun quizzes(): List<Quiz> =
+        cards.map { Quiz(Skills.TREBLE_CLEF.id, QuizMaker.check(it), it, round = true, landmarks = landmarks) }
+}
+
+/** The white keys C4 to G4 (taught with the staff steps). */
+private val STAFF_STEP_NOTES = listOf(60, 62, 64, 65, 67)
+
+/** The white keys A4 to C5 (taught with the treble clef). */
+private val TREBLE_CLEF_NOTES = listOf(69, 71, 72)
+
+/** The ledger notes above the treble staff: A5, B5, C6. */
+private val HIGH_LEDGER_NOTE_KEYS = listOf(81, 83, 84)
 
 /** Makes the short review quizzes of Today's warm-up (`docs/algorithms/quizzes.md`). Pure. */
 public object QuizMaker {
@@ -142,6 +166,23 @@ public object QuizMaker {
         val named = Skills.WHITE_KEY_NAMES.id in known
         val prompt = prompt(skillId, known, named, random) ?: return null
         return Quiz(skillId, check(prompt), prompt)
+    }
+
+    /**
+     * A round of NOTE_ROUND_CARDS distinct staff notes from what [taught] covers, drawn by [random]; [roundsPlayed]
+     * rounds so far decide the landmark labels. Null before the treble clef is passed.
+     */
+    public fun noteRound(
+        taught: Set<String>,
+        roundsPlayed: Int,
+        random: Random,
+    ): NoteRound? {
+        if (Skills.TREBLE_CLEF.id !in taught) return null
+        val pool =
+            STAFF_STEP_NOTES + TREBLE_CLEF_NOTES +
+                if (Skills.HIGH_LEDGER_NOTES.id in taught) HIGH_LEDGER_NOTE_KEYS else emptyList()
+        val cards = pool.shuffled(random).take(Tunables.NOTE_ROUND_CARDS).map { QuizPrompt.PlayKey(it, onStaff = true) }
+        return NoteRound(cards, roundsPlayed < Tunables.NOTE_LANDMARK_ROUNDS)
     }
 
     /** The rating of a finished or skipped quiz: skipped AGAIN, any wrong key HARD, else GOOD. */

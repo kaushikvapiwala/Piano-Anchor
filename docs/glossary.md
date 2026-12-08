@@ -55,6 +55,7 @@ Domain terms used in code, tests and docs. Add a term when you introduce it.
 | Memorised | The Songs badge for a clean, unhinted full Memory run on a later learner day than the first clean full run with the notes. |
 | Perform run | An attempt played in perform mode: one take at a timed rung with no hints and no live verdicts (`mode` PERFORM). |
 | Quiz | A 10-20 s piano-checked review of a learned concept in Today's warm-up, made by `QuizMaker` from the concept's Try check and rated by mistakes (`docs/algorithms/quizzes.md`). |
+| Note round | Three staff-note cards in Today's warm-up once the treble clef is passed: a note on a mini staff, the learner plays that key; one review of the treble clef (`docs/algorithms/quizzes.md`). |
 | Timing miss | How far a note starts from where the tempo puts it; the typical timing miss of a take is the median over its exact-pitch notes, in ms, after the latency offset is removed (`docs/algorithms/take-replay.md`). Progress shows it for Day 1 and today. |
 | Try check | The small piano-checked task of a course concept, such as "play every C" or "hold C for 2 clicks"; the type is `TryCheck`, evaluated by `TryRun` (`docs/algorithms/try-checks.md`). |
 | Unaided run | A perform run with no hint shown (`Attempt.unaided`); always the case for a perform run. `Review.unaided` also holds for ear sets and placement. A skill needs one unaided recalled check before it counts as learned (`docs/algorithms/learner-model.md`). |

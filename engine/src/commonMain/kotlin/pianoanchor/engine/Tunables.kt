@@ -1154,6 +1154,33 @@ public object Tunables {
      */
     public const val QUIZ_MAX_PER_DAY: Int = 3
 
+    /**
+     * Staff-note cards per warm-up note round.
+     *
+     * Why: about 20 s, the length of one review quiz.
+     *
+     * Source: owner decision 2026-12-06 (pilot).
+     */
+    public const val NOTE_ROUND_CARDS: Int = 3
+
+    /**
+     * Days without a note round before one is offered even if not due.
+     *
+     * Why: reading fades fast early on.
+     *
+     * Source: spec assumption (issue 537).
+     */
+    public const val NOTE_ROUND_GAP_DAYS: Int = 2
+
+    /**
+     * First note rounds with middle C and treble G labelled on the mini staff.
+     *
+     * Why: a fading crutch, as the board drew it.
+     *
+     * Source: board "Flashcards on the piano".
+     */
+    public const val NOTE_LANDMARK_ROUNDS: Int = 3
+
     /** Why: Two adjacent semitones may be playing slips. Source: Owner decision, 2026-11-30. */
     public const val START_KEY_MARGIN_SEMITONES: Int = 3
 

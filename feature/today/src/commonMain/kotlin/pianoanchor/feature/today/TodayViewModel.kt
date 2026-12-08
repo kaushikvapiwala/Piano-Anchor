@@ -263,8 +263,7 @@ public class TodayViewModel(
             val plan = learner.plan(learnerDay(now, zone))
             val today = local.date
             val stored = settings.settings.first()
-            val history =
-                attempts.passageHistories(Curriculum.passages)
+            val history = attempts.passageHistories(Curriculum.passages)
             val windowStart = today.minus(PRACTICE_WINDOW_DAYS - 1, DateTimeUnit.DAY)
             // The streak counts weeks back to the first one that missed its goal: read it window by window.
             val report = weekStatus.load(today, stored.weeklyGoalDays, stored.pausedWeeks)
@@ -285,6 +284,7 @@ public class TodayViewModel(
                     learned,
                     learnerDay(now, zone),
                     quizzesDone = learner.quizzesOn(learnerDay(now, zone)),
+                    noteRoundDays = learner.noteRoundDays(),
                     sightLevel = SightStaircase.level(sight, SightLevels.open(learned)),
                     sightDoneToday = sight.any { learnerDay(it.startedAt, zone) == learnerDay(now, zone) },
                     placed = placed,

@@ -15,6 +15,7 @@ import pianoanchor.core.model.Track
 import pianoanchor.core.model.unaided
 import pianoanchor.core.ports.LearnerRepositoryPort
 import pianoanchor.engine.Tunables
+import pianoanchor.engine.content.Skills
 import pianoanchor.engine.scheduler.Fsrs
 
 /** What to practise on one learner day: the skills [due] for review, then [new] ones to introduce. */
@@ -31,6 +32,9 @@ internal const val EAR_ATTEMPT_ID_PREFIX: String = "ear:"
 
 /** The prefix of the attempt id of a review recorded from a review quiz. */
 internal const val QUIZ_ATTEMPT_ID_PREFIX: String = "quiz:"
+
+/** The attempt id prefix of a note round's review (`recordQuiz` with an id starting "note-round-"). */
+internal const val NOTE_ROUND_ATTEMPT_ID_PREFIX: String = "${QUIZ_ATTEMPT_ID_PREFIX}note-round-"
 
 /** The attempt-id prefixes of reviews that make a learner day a practice day ([LearnerModel.reviewDays]). */
 private val REVIEW_DAY_PREFIXES: List<String> = listOf(EAR_ATTEMPT_ID_PREFIX, QUIZ_ATTEMPT_ID_PREFIX)
@@ -149,6 +153,16 @@ public class LearnerModel(
             .keys
             .flatMap { repository.reviews(it) }
             .count { it.attemptId.startsWith(QUIZ_ATTEMPT_ID_PREFIX) && it.day == day }
+
+    /**
+     * The learner days with a note round (a review of the treble clef whose attempt id starts with
+     * [NOTE_ROUND_ATTEMPT_ID_PREFIX]), in any order. Throws StorageUnavailableException like the repository.
+     */
+    public suspend fun noteRoundDays(): List<LocalDate> =
+        repository
+            .reviews(Skills.TREBLE_CLEF.id)
+            .filter { it.attemptId.startsWith(NOTE_ROUND_ATTEMPT_ID_PREFIX) }
+            .map { it.day }
 
     /**
      * Every review of the skills in [skillIds] (any order). Throws StorageUnavailableException like the repository.

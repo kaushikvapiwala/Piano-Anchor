@@ -139,6 +139,11 @@ class TodayViewModelTest : TodayViewModelFixture() {
         LearnerModel(Curriculum.graph, learnerRepository)
             .recordEarSet(EarSkills.ECHO_NOTE.id, Band.GOOD, date, "$date")
 
+    /** A note round already played [date]: the warm-up offers no second one that day. */
+    private suspend fun noteRoundOn(date: LocalDate) =
+        LearnerModel(Curriculum.graph, learnerRepository)
+            .recordQuiz(Skills.TREBLE_CLEF.id, Rating.GOOD, date, "note-round-$date")
+
     @Test
     fun aDayWithOnlyAnEarReviewCountsAsAPracticeDay() =
         runTest(dispatcher) {
@@ -447,6 +452,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                         skillState(it.id, dueDay = LocalDate(2026, 12, 1), learned = true)
                     }.toTypedArray(),
             )
+            noteRoundOn(today)
             val vm = viewModel()
 
             assertTrue(vm.state.value.caughtUp)
@@ -533,6 +539,7 @@ class TodayViewModelTest : TodayViewModelFixture() {
                     .map { skillState(it.id, dueDay = LocalDate(2026, 12, 1), learned = true) }
                     .toTypedArray(),
             )
+            noteRoundOn(today)
             val vm = viewModel()
 
             // Everything learned also opens the top sight-reading level: the song shares the day with that card.
