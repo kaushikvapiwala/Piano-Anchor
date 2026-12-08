@@ -42,24 +42,22 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 Checks that need a phone and a piano are under "Owner device checks", not here.
 
 1. **Practice screenshot heap** (spec #579): find and fix why the practice screenshot tests run out of memory in `fastCheck`.
-2. **Reconnect in place, practice (a)** (spec #580): Wait keeps its place after a drop; "Reconnect now" in the ViewModel.
-3. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
-4. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
-5. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
-6. **Session strip** (spec #581): a strip replaces the full-screen card between session steps.
-7. **Session result cards** (spec #585) [#581]: what each step achieved, read from the stores, also in the recap.
-8. **Results strip in sessions** (spec #586) [#581]: Results keeps the strip instead of "Continue".
-9. **Link dropped event** (spec #582): the input port says when a kept Bluetooth link drops.
-10. **Pedal hints during a drop** (spec #587) [#582]: the six pedal readers hide the hint while the link is down.
+2. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
+3. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
+4. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
+5. **Chord fit live in timed runs** (spec #597): chord tones don't flash Wrong; an early bass note counts for the next chord.
+6. **Chord fit in wait mode** (spec #598): chords that start mid-step are checked; the last chord gets the grace.
+7. **Twinkle with a real shift** (spec #599): the middle phrases an octave up, so passing needs a hand move.
 
 ## Follow-ups from merged work
 
+- **Session strip (#592–#594):** No screenshots yet of the strip with the Learn and Warm-up cards, or of Results with the strip. The chip row doesn't scroll to the current chip.
+- **Fingering (#590):** Fingering for Units 4–16, one spec per two units, including fingered versions of the shared chord constants.
 - **Onboarding echo (#574):** The optional success sound (C-E-G arpeggio at velocity 60) is not built.
 - **Today polish (#575):** No screenshot of the piano chip after scrolling.
 - **Pianos screen (#576):** No test for the preselection following Ready to another piano (`FakePiano` lists one device).
 - **Note-reading round (#578):** The next card follows after the quiz tick pause (800 ms), not the spec's 600 ms. There is no screenshot of the landmark variant.
-- **Unit 8 (#477):** Twinkle can pass the hand-shift concept without moving the hand. The C2 demo uses the right-hand overlay until the card scenes arrive (#435).
-- **Chord fit (#473):** Add live chord-fit feedback and chord-change timing tolerance. Cover chords that start during a melody step and give the last Wait-mode chord time to finish. Check how an octave-low melody is treated at the hand split.
+- **Unit 8 (#477):** The C2 demo uses the right-hand overlay until the card scenes arrive (#435).
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
