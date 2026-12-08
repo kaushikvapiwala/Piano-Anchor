@@ -32,6 +32,7 @@ import pianoanchor.core.ports.MidiInputPort
 import pianoanchor.core.ports.SettingsRepositoryPort
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.learner.LearnerModel
+import pianoanchor.engine.learner.NOTE_ROUND_ID_PREFIX
 import pianoanchor.engine.learner.learnerDay
 import pianoanchor.engine.lesson.NoteLabelsUseCase
 import pianoanchor.engine.lesson.NoteNameStage
@@ -43,9 +44,6 @@ import pianoanchor.engine.midi.PedalTapDetector
 import kotlin.time.Clock
 
 private const val NANOS_PER_MILLI = 1_000_000L
-
-/** The attempt id start of a note round's review (`LearnerModel.noteRoundDays` finds them). */
-private const val NOTE_ROUND_ID_PREFIX = "note-round-"
 
 /**
  * The review quizzes of Today's warm-up (`docs/algorithms/quizzes.md`): runs [quizzes] in order, each a [TryRun] of its

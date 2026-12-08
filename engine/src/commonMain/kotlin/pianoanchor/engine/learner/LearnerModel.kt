@@ -33,8 +33,11 @@ internal const val EAR_ATTEMPT_ID_PREFIX: String = "ear:"
 /** The prefix of the attempt id of a review recorded from a review quiz. */
 internal const val QUIZ_ATTEMPT_ID_PREFIX: String = "quiz:"
 
-/** The attempt id prefix of a note round's review (`recordQuiz` with an id starting "note-round-"). */
-internal const val NOTE_ROUND_ATTEMPT_ID_PREFIX: String = "${QUIZ_ATTEMPT_ID_PREFIX}note-round-"
+/** The start of a note round's id for [LearnerModel.recordQuiz], followed by its learner day. */
+public const val NOTE_ROUND_ID_PREFIX: String = "note-round-"
+
+/** The attempt id prefix of a note round's review ([NOTE_ROUND_ID_PREFIX] recorded by `recordQuiz`). */
+internal const val NOTE_ROUND_ATTEMPT_ID_PREFIX: String = "$QUIZ_ATTEMPT_ID_PREFIX$NOTE_ROUND_ID_PREFIX"
 
 /** The attempt-id prefixes of reviews that make a learner day a practice day ([LearnerModel.reviewDays]). */
 private val REVIEW_DAY_PREFIXES: List<String> = listOf(EAR_ATTEMPT_ID_PREFIX, QUIZ_ATTEMPT_ID_PREFIX)

@@ -79,6 +79,14 @@ class SessionComposerNoteRoundTest : SessionComposerFixture() {
     }
 
     @Test
+    fun `a round's clef is not reviewed again in the cold open`() {
+        val session = compose(emptyList(), due = true)
+        assertEquals(3, roundCards(session).size)
+        assertTrue(session.moreDue.none { it.skillId == Skills.TREBLE_CLEF.id })
+        assertTrue(session.cards.filterIsInstance<Card.ColdOpen>().none { it.skill.id == Skills.TREBLE_CLEF.id })
+    }
+
+    @Test
     fun `a day's round is stable`() {
         assertEquals(roundCards(compose(emptyList())), roundCards(compose(emptyList())))
     }

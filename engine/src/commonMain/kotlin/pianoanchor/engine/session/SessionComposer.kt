@@ -188,11 +188,12 @@ public object SessionComposer {
         val taught = CourseProgress.passed(curriculum, history, placed)
         val round = noteRoundDays?.let { noteRound(plan, taught, day, it) }
         // The round reviews the treble clef itself, so its concept quiz would only repeat it.
-        val conceptDue = if (round != null) dueNotEar.filter { it.skillId != Skills.TREBLE_CLEF.id } else dueNotEar
+        val roundSkills = listOfNotNull(round?.let { Skills.TREBLE_CLEF.id })
+        val conceptDue = dueNotEar.filter { it.skillId !in roundSkills }
         val conceptQuizzes = quizzes(conceptDue, graph, taught, day, Tunables.QUIZ_MAX_PER_DAY - quizzesDone)
         val quizzes = conceptQuizzes + round?.quizzes().orEmpty()
-        val quizzed = conceptQuizzes.map { it.skillId }.toSet()
-        val dueOther = dueNotEar.filter { it.skillId !in quizzed }
+        // A skill reviewed by a quiz or the round is not reviewed again by the cold open or the Review segment.
+        val dueOther = conceptDue.filter { due -> conceptQuizzes.none { it.skillId == due.skillId } }
         val lesson = lesson(curriculum, history, graph, placed, pedal)
         val cold = coldOpen(dueOther, curriculum, history, learned, lesson?.let { it.passage.id })
         val earSkills = dueEar.mapNotNull { graph.byId(it.skillId) } + plan.new.filter { it.track == Track.EAR }
@@ -214,7 +215,7 @@ public object SessionComposer {
             )
         val check = skillCheck?.asSkillCheckCard()
         val checkMinutes = check?.minutes ?: 0
-        val quizMinutes = quizMinutes(conceptQuizzes.size + if (round != null) 1 else 0)
+        val quizMinutes = quizMinutes(conceptQuizzes.size + roundSkills.size)
         val minutes = split((budget.minutes - quizMinutes - checkMinutes).coerceAtLeast(0), shares)
         val (coldMinutes, lessonMinutes, songMinutes) = minutes
         val review = coldMinutes + quizMinutes + checkMinutes
@@ -256,13 +257,11 @@ public object SessionComposer {
         played: List<LocalDate>,
     ): NoteRound? {
         val last = played.maxOrNull()
+        if (last == day) return null
         val due =
             last == null || plan.due.any { it.skillId == Skills.TREBLE_CLEF.id } ||
                 day.toEpochDays() - last.toEpochDays() >= Tunables.NOTE_ROUND_GAP_DAYS
-        return QuizMaker.noteRound(taught, played.size, Random(seed(day, NOTE_ROUND_SEED_ID))).takeIf {
-            due &&
-                last != day
-        }
+        return if (due) QuizMaker.noteRound(taught, played.size, Random(seed(day, NOTE_ROUND_SEED_ID))) else null
     }
 
     /** The quizzes of the most overdue due core skills that have one, at most [allowance]. */
