@@ -45,13 +45,12 @@ Checks that need a phone and a piano are under "Owner device checks", not here.
 2. **Reconnect in place, practice (a)** (spec #580): Wait keeps its place after a drop; "Reconnect now" in the ViewModel.
 3. **Reconnect in place, practice (b)** (spec #583) [#579, #580]: status line, dialog, Back and Open Pianos, screenshots.
 4. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
-5. **Fingering for Units 0–3** (spec #543) [#531]: content, with a coverage test.
-6. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
-7. **Session strip** (spec #581): a strip replaces the full-screen card between session steps.
-8. **Session result cards** (spec #585) [#581]: what each step achieved, read from the stores, also in the recap.
-9. **Results strip in sessions** (spec #586) [#581]: Results keeps the strip instead of "Continue".
-10. **Link dropped event** (spec #582): the input port says when a kept Bluetooth link drops.
-11. **Pedal hints during a drop** (spec #587) [#582]: the six pedal readers hide the hint while the link is down.
+5. **Finger numbers: screenshots and layout** (spec #584) [#579]: no clipped chord stacks, badge on short black keys, layout tests.
+6. **Session strip** (spec #581): a strip replaces the full-screen card between session steps.
+7. **Session result cards** (spec #585) [#581]: what each step achieved, read from the stores, also in the recap.
+8. **Results strip in sessions** (spec #586) [#581]: Results keeps the strip instead of "Continue".
+9. **Link dropped event** (spec #582): the input port says when a kept Bluetooth link drops.
+10. **Pedal hints during a drop** (spec #587) [#582]: the six pedal readers hide the hint while the link is down.
 
 ## Follow-ups from merged work
 

@@ -561,7 +561,21 @@ class PracticeScreenTest {
     @Test
     fun noCountdownNumeralOrPlayOverlay() =
         runComposeUiTest {
-            val timed = start.copy(rung = TempoRung.P60)
+            // No finger numbers: the key strip's "1" badge on C4 would look like a count-in numeral.
+            val unfingered =
+                Passages.CDE.copy(
+                    steps =
+                        Passages.CDE.steps.map {
+                            it.copy(
+                                notes =
+                                    it.notes
+                                        .map { n ->
+                                            n.copy(finger = null)
+                                        }.toSet(),
+                            )
+                        },
+                )
+            val timed = PracticeState.start(unfingered).copy(rung = TempoRung.P60)
             val state = mutableStateOf(timed.copy(phase = RunPhase.COUNT_IN, beat = 4, countInLeft = 1))
             setContent { PianoAnchorTheme { PracticeScreen(state.value, {}, {}, {}, {}, {}) } }
 

@@ -15,7 +15,7 @@ public object Passages {
         Passage(
             id = "builtin:cde",
             title = "C-D-E",
-            steps = NoteText.parse("C4q D4q E4h", FOUR_FOUR),
+            steps = NoteText.parse("C4/1q D4/2q E4/3h", FOUR_FOUR),
             timeSignature = FOUR_FOUR,
             tempoBpm = CDE_TEMPO_BPM,
             rights =
