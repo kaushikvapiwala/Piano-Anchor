@@ -152,7 +152,11 @@ jobs:
           image='system-images;android-36;aosp_atd;x86_64'
           yes | "$sdk/sdkmanager" --licenses > /dev/null
           "$sdk/sdkmanager" "$image" emulator platform-tools > /dev/null
-          echo no | "$sdk/avdmanager" create avd --name smoke --package "$image" --device pixel_6
+          # An explicit AVD home, so avdmanager and the emulator agree where the device lives.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd --force --name smoke --package "$image" --device pixel_6
+          "$sdk/avdmanager" list avd
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb="$ANDROID_HOME/platform-tools/adb"
