@@ -36,7 +36,7 @@ internal val UNIT_7: CurriculumUnit =
                 builtinPassage(
                     id = "thumb-under-walk",
                     title = "Thumb under walk",
-                    notes = "C4q D4q E4q F4q | G4q A4q G4q F4q | E4q D4q E4q F4q | G4w",
+                    notes = "C4/1q D4/2q E4/3q F4/1q | G4/2q A4/3q G4/2q F4/1q | E4/3q D4/2q E4/3q F4/1q | G4/2w",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.THUMB_UNDER.id),
                     rights = exerciseRights("passing the thumb under the hand on the way up the keys"),
@@ -44,7 +44,9 @@ internal val UNIT_7: CurriculumUnit =
                 builtinPassage(
                     id = "c-scale",
                     title = "C major scale",
-                    notes = "C4q D4q E4q F4q | G4q A4q B4q C5q | B4q A4q G4q F4q | E4q D4q C4h",
+                    notes =
+                        "C4/1q D4/2q E4/3q F4/1q | G4/2q A4/3q B4/4q C5/5q | " +
+                            "B4/4q A4/3q G4/2q F4/1q | E4/3q D4/2q C4/1h",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.C_MAJOR_SCALE.id),
                     rights = exerciseRights("the C major scale, one octave up and down"),
@@ -52,7 +54,9 @@ internal val UNIT_7: CurriculumUnit =
                 builtinPassage(
                     id = "g-scale",
                     title = "G major scale",
-                    notes = "G4q A4q B4q C5q | D5q E5q F#5q G5q | F#5q E5q D5q C5q | B4q A4q G4h",
+                    notes =
+                        "G4/1q A4/2q B4/3q C5/1q | D5/2q E5/3q F#5/4q G5/5q | " +
+                            "F#5/4q E5/3q D5/2q C5/1q | B4/3q A4/2q G4/1h",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.G_MAJOR_SCALE.id),
                     rights = exerciseRights("the G major scale, one octave up and down"),
@@ -61,7 +65,9 @@ internal val UNIT_7: CurriculumUnit =
                 builtinPassage(
                     id = "left-hand-c-scale",
                     title = "Left-hand C scale",
-                    notes = "C3q D3q E3q F3q | G3q A3q B3q C4q | B3q A3q G3q F3q | E3q D3q C3h",
+                    notes =
+                        "C3/5q D3/4q E3/3q F3/2q | G3/1q A3/3q B3/2q C4/1q | " +
+                            "B3/2q A3/3q G3/1q F3/2q | E3/3q D3/4q C3/5h",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.LH_C_SCALE.id),
                     rights = exerciseRights("the C major scale in the left hand, one octave up and down"),
@@ -69,7 +75,9 @@ internal val UNIT_7: CurriculumUnit =
                 chordPassage(
                     id = "joy-to-the-world",
                     title = "Joy to the World",
-                    right = "C5h B4q. A4e | G4h. F4q | E4h D4h | C4h. G4q | A4h. A4q | B4h. B4q | C5w",
+                    right =
+                        "C5/5h B4/4q. A4/3e | G4/2h. F4/1q | E4/3h D4/2h | " +
+                            "C4/1h. G4/1q | A4/2h. A4/2q | B4/3h. B4/3q | C5/5w",
                     left = "$C_W | $G1_W | $C_HALF_NOTE $G1_HALF_NOTE | $C_W | $F1_WHOLE_NOTE | $G1_W | $C_W",
                     tempoBpm = JOY_TEMPO_BPM,
                     skills = setOf(Skills.SCALE_SONG.id, Skills.C_MAJOR_SCALE.id),
