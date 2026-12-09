@@ -79,6 +79,20 @@ class SessionFlowScreenshotTest {
         )
 
     @Test
+    @Config(sdk = [36], qualifiers = "w915dp-h412dp-land-xxhdpi", fontScale = 1.3f)
+    fun betweenLearnResultLargeFont() =
+        capture(
+            "between_learn_result_large_font",
+            SessionFlowState(
+                steps,
+                0,
+                Between(steps[1], 7, paused = false),
+                lastResult = StepResult.Learn(LEARNED.title, passed = true),
+            ),
+            listOf(false),
+        )
+
+    @Test
     fun betweenWarmUpResult() =
         capture(
             "between_warmup_result",

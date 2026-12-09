@@ -210,15 +210,11 @@ private fun PathRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         steps.forEachIndexed { index, step ->
-            val chip =
-                if (index ==
-                    current
-                ) {
-                    Modifier.onPlaced { currentStart = it.positionInParent().x.roundToInt() }
-                } else {
-                    Modifier
-                }
-            StepChip(shortTitle(step), stepState(index, current), chip)
+            StepChip(
+                shortTitle(step),
+                stepState(index, current),
+                Modifier.onPlaced { if (index == current) currentStart = it.positionInParent().x.roundToInt() },
+            )
         }
     }
 }
