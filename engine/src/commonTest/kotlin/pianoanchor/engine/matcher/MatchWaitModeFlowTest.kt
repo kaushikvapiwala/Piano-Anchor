@@ -1,9 +1,16 @@
 package pianoanchor.engine.matcher
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import pianoanchor.core.model.ChordIncomplete
+import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiEvent
 import pianoanchor.core.model.MidiNote
 import pianoanchor.core.model.NoteOn
@@ -109,5 +116,62 @@ class MatchWaitModeFlowTest {
                 ),
                 midi.asFlow().matchWaitMode(Passages.CDE).toList(),
             )
+        }
+
+    private val graceLead = leadSheet()
+
+    private fun lastMelodyNotes() =
+        listOf(0L to 48, 100L to 64, 1_000L to 67, 2_000L to 69, 3_000L to 72).map { (ms, n) ->
+            on(ms * MS, MidiNote(n))
+        }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun endsNinetyMillisecondsAfterTheLastNoteWithNoInput() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val upstream =
+                flow<MidiEvent> {
+                    lastMelodyNotes().forEach { emit(it) }
+                    gate.await()
+                }
+            val seen = ArrayList<MatchEvent>()
+            val job = launch { upstream.matchWaitMode(graceLead).collect { seen += it } }
+            advanceTimeBy(89)
+            runCurrent()
+            assertFalse(seen.any { it is PassageComplete })
+            advanceTimeBy(2)
+            runCurrent()
+            assertEquals(listOf(ChordIncomplete::class, PassageComplete::class), seen.takeLast(2).map { it::class })
+            job.join()
+            gate.complete(Unit)
+        }
+
+    @Test
+    fun aBassNoteInTheGraceCompletesAtOnce() =
+        runTest {
+            val played = lastMelodyNotes() + on(3_040 * MS, MidiNote(53))
+            val events = played.asFlow().matchWaitMode(graceLead).toList()
+            assertEquals(PassageComplete(3_000 * MS, 3), events.last())
+            assertFalse(events.any { it is ChordIncomplete })
+        }
+
+    @Test
+    fun theInputEndingDuringTheGraceFinishesIt() =
+        runTest {
+            val events = lastMelodyNotes().asFlow().matchWaitMode(graceLead).toList()
+            assertEquals(listOf(ChordIncomplete::class, PassageComplete::class), events.takeLast(2).map { it::class })
+        }
+
+    @Test
+    fun anUpstreamFailureWhileFinishingIsRethrown() =
+        runTest {
+            val upstream =
+                flow<MidiEvent> {
+                    lastMelodyNotes().forEach { emit(it) }
+                    throw IllegalStateException("piano gone")
+                }
+            val failure = runCatching { upstream.matchWaitMode(graceLead).toList() }.exceptionOrNull()
+            assertEquals("piano gone", failure?.message)
         }
 }

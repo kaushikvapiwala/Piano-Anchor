@@ -68,22 +68,18 @@ class WaitModeMatcherChordFitTest {
     fun `melody steps alone advance and a played span is not incomplete`() {
         val (state, events) = run(48, 64, 67, 69, 72)
 
-        assertTrue(state.complete)
-        // Only the second span (F) was left with no left hand; it is reported after the last step, before the end.
-        assertEquals(
-            listOf(
-                StepCorrect::class,
-                StepCorrect::class,
-                StepCorrect::class,
-                StepCorrect::class,
-                ChordIncomplete::class,
-                PassageComplete::class,
-            ),
-            events.map { it::class },
-        )
+        // Only the second span (F) was left with no left hand: the grace holds it open after the last step.
+        assertTrue(state.finishing)
+        assertEquals(List(4) { StepCorrect::class }, events.map { it::class })
+        val finished = WaitModeMatcher.finish(state)
+        assertTrue(finished.state.complete)
+        assertEquals(listOf(ChordIncomplete::class, PassageComplete::class), finished.events.map { it::class })
         assertEquals(
             setOf(MidiNote(53), MidiNote(57), MidiNote(48)),
-            events.filterIsInstance<ChordIncomplete>().single().missing,
+            finished.events
+                .filterIsInstance<ChordIncomplete>()
+                .single()
+                .missing,
         )
     }
 
@@ -237,15 +233,13 @@ class WaitModeMatcherChordFitTest {
     }
 
     @Test
-    fun `the last step still reports its unfitted spans at once`() {
+    fun `the last step holds its unfitted spans for the grace and then reports them in span order`() {
         val (state, events) = run(72, 72, 72, music = wholeNotes(0 to 0, 8640 to 5, 9600 to 7))
 
-        assertEquals(
-            listOf(StepCorrect::class, StepCorrect::class, StepCorrect::class) +
-                listOf(ChordIncomplete::class, ChordIncomplete::class, ChordIncomplete::class, PassageComplete::class),
-            events.map { it::class },
-        )
-        assertEquals(cfg, events.filterIsInstance<ChordIncomplete>().map { it.missing })
-        assertTrue(state.pendingSpans.isEmpty())
+        assertEquals(List(3) { StepCorrect::class }, events.map { it::class })
+        assertTrue(state.finishing)
+        val finished = WaitModeMatcher.finish(state).events
+        assertEquals(cfg, finished.filterIsInstance<ChordIncomplete>().map { it.missing })
+        assertEquals(PassageComplete::class, finished.last()::class)
     }
 }
