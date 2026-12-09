@@ -5,10 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class FingeringCoverageTest {
-    private val passages = listOf(UNIT_0, UNIT_1, UNIT_2, UNIT_3).flatMap { it.passages }
+    private val passages = listOf(UNIT_0, UNIT_1, UNIT_2, UNIT_3, UNIT_4, UNIT_5).flatMap { it.passages }
 
     @Test
-    fun everyNoteOfUnitsZeroToThreeHasAFingerFromOneToFive() {
+    fun everyNoteOfUnitsZeroToFiveHasAFingerFromOneToFive() {
         for (passage in passages) {
             for (note in passage.steps.flatMap { it.notes }) {
                 val finger = note.finger

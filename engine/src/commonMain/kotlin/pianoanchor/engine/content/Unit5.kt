@@ -4,10 +4,10 @@ import pianoanchor.core.model.CurriculumUnit
 import pianoanchor.core.model.KeySignature
 
 /** The G triad (G B D) in the left-hand G position, one whole note. */
-internal const val G_POS_G_W = "[G2 B2 D3]w"
+internal const val G_POS_G_W = "[G2/5 B2/3 D3/1]w"
 
 /** The D7 shortcut (F sharp, C, D) in the left hand, one whole note. */
-internal const val D7_W = "[F#2 C3 D3]w"
+internal const val D7_W = "[F#2/5 C3/3 D3/1]w"
 
 /**
  * Unit 5, "G position and the key of G": both hands on G A B C D, the key signature with one sharp, the G and D7
@@ -30,7 +30,7 @@ internal val UNIT_5: CurriculumUnit =
                 builtinPassage(
                     id = "g-position-walk",
                     title = "G position walk",
-                    notes = "G4q A4q B4q C5q | D5h C5q B4q | A4q B4q C5q A4q | G4w",
+                    notes = "G4/1q A4/2q B4/3q C5/4q | D5/5h C5/4q B4/3q | A4/2q B4/3q C5/4q A4/2q | G4/1w",
                     tempoBpm = 72,
                     skills = setOf(Skills.RH_G_POSITION.id),
                     rights = exerciseRights("the right-hand G position, up and down the five keys"),
@@ -39,7 +39,7 @@ internal val UNIT_5: CurriculumUnit =
                 builtinPassage(
                     id = "left-hand-in-g",
                     title = "Left hand in G",
-                    notes = "G2q A2q B2q C3q | D3h C3q B2q | A2q B2q A2q B2q | G2w",
+                    notes = "G2/5q A2/4q B2/3q C3/2q | D3/1h C3/2q B2/3q | A2/4q B2/3q A2/4q B2/3q | G2/5w",
                     tempoBpm = 72,
                     skills = setOf(Skills.LH_G_POSITION.id),
                     rights = exerciseRights("the left-hand G position, up and down the five keys"),
@@ -48,16 +48,19 @@ internal val UNIT_5: CurriculumUnit =
                 builtinPassage(
                     id = "f-sharp-in-g",
                     title = "F sharp in G",
-                    notes = "G4q A4q B4q G4q | A4q G4q F#4h | G4q B4q A4q F#4q | G4w",
+                    notes = "G4/2q A4/3q B4/4q G4/2q | A4/3q G4/2q F#4/1h | G4/2q B4/4q A4/3q F#4/1q | G4/2w",
                     tempoBpm = 72,
                     skills = setOf(Skills.KEY_OF_G.id),
-                    rights = exerciseRights("the F sharp of the key of G, reached by finger 1 stretching down one key"),
+                    rights =
+                        exerciseRights(
+                            "the F sharp of the key of G, with the hand one key lower (F sharp on finger 1)",
+                        ),
                     keySignature = KeySignature.G,
                 ),
                 chordPassage(
                     id = "g-and-d7",
                     title = "G and D7",
-                    right = "B4h D5h | B4w | A4h C5h | B4w",
+                    right = "B4/3h D5/5h | B4/3w | A4/2h C5/4h | B4/3w",
                     left = "$G_POS_G_W | $G_POS_G_W | $D7_W | $G_POS_G_W",
                     tempoBpm = 66,
                     skills = setOf(Skills.G_AND_D7_CHORDS.id),
@@ -68,8 +71,8 @@ internal val UNIT_5: CurriculumUnit =
                     id = "go-tell-aunt-rhody",
                     title = "Go Tell Aunt Rhody",
                     right =
-                        "B4q B4q A4q G4q | G4w | A4q A4q C5q B4q | A4h G4h | " +
-                            "D5q D5q C5q B4q | B4w | A4q G4q A4q B4q | G4w",
+                        "B4/3q B4/3q A4/2q G4/1q | G4/1w | A4/2q A4/2q C5/4q B4/3q | A4/2h G4/1h | " +
+                            "D5/5q D5/5q C5/4q B4/3q | B4/3w | A4/2q G4/1q A4/2q B4/3q | G4/1w",
                     left =
                         "$G_POS_G_W | $G_POS_G_W | $D7_W | $G_POS_G_W | " +
                             "$G_POS_G_W | $G_POS_G_W | $D7_W | $G_POS_G_W",
