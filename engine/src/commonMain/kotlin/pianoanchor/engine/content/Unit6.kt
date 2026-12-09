@@ -10,7 +10,7 @@ private const val C_DH = "[$C_TRIAD]h."
  * The C chord in second inversion (G C E) in the left hand, a dotted half note: under the right hand's G3 it keeps
  * the same key out of one step twice (a step cannot hold a pitch twice).
  */
-private const val C2_DH = "[G2 C3 E3]h."
+private const val C2_DH = "[G2/5 C3/2 E3/1]h."
 
 /** The F chord in first inversion (A C F) in the left hand, a dotted half note. */
 private const val F1_DH = "[$F_FIRST_INVERSION]h."
@@ -53,7 +53,7 @@ internal val UNIT_6: CurriculumUnit =
                 builtinPassage(
                     id = "joined-steps",
                     title = "Joined steps",
-                    notes = "C4h D4h | E4h F4h | G4h F4h | E4h D4h | C4w",
+                    notes = "C4/1h D4/2h | E4/3h F4/4h | G4/5h F4/4h | E4/3h D4/2h | C4/1w",
                     tempoBpm = 66,
                     skills = setOf(Skills.LEGATO_TOUCH.id),
                     rights = exerciseRights("joining each note to the next, with no gap between them"),
@@ -61,7 +61,7 @@ internal val UNIT_6: CurriculumUnit =
                 chordPassage(
                     id = "ringing-chords",
                     title = "Ringing chords",
-                    right = "E4q G4q C5h | rw | G4q E4q C4h | rw",
+                    right = "E4/1q G4/3q C5/5h | rw | G4/5q E4/3q C4/1h | rw",
                     left = "$C_H rh | rw | $C_H rh | rw",
                     tempoBpm = 60,
                     skills = setOf(Skills.SUSTAIN_PEDAL.id),
@@ -76,7 +76,7 @@ internal val UNIT_6: CurriculumUnit =
                 chordPassage(
                     id = "pedal-changes",
                     title = "Pedal changes",
-                    right = "E4h G4h | F4h E4h | D4h F4h | E4w",
+                    right = "E4/3h G4/5h | F4/4h E4/3h | D4/2h F4/4h | E4/3w",
                     left = "$C_W | $F1_W | $G1_W | $C_W",
                     tempoBpm = 60,
                     skills = setOf(Skills.PEDAL_CHANGES.id),
@@ -87,7 +87,9 @@ internal val UNIT_6: CurriculumUnit =
                 chordPassage(
                     id = "evening-song",
                     title = "Evening song",
-                    right = "E4h F4q | G4h. | F4h E4q | D4h. | E4h F4q | G4h E4q | F4h D4q | C4h.",
+                    right =
+                        "E4/3h F4/4q | G4/5h. | F4/4h E4/3q | D4/2h. | " +
+                            "E4/3h F4/4q | G4/5h E4/3q | F4/4h D4/2q | C4/1h.",
                     left = "$C_DH | $C_DH | $F1_DH | $G1_DH | $C_DH | $C_DH | $G1_DH | $C_DH",
                     tempoBpm = 66,
                     skills = setOf(Skills.LEGATO_SONG.id),
@@ -99,8 +101,10 @@ internal val UNIT_6: CurriculumUnit =
                     id = "amazing-grace",
                     title = "Amazing Grace",
                     right =
-                        "G3q | C4h E4e C4e | E4h D4q | C4h A3q | G3h G3q | C4h E4e C4e | E4h D4q | G4h E4q | " +
-                            "G4h E4e C4e | E4h D4q | C4h A3q | G3h G3q | C4h E4e C4e | E4h D4q | C4h.",
+                        "G3/1q | C4/3h E4/5e C4/3e | E4/5h D4/4q | C4/3h A3/2q | G3/1h G3/1q | C4/3h E4/5e C4/3e | " +
+                            "E4/3h D4/2q | G4/5h E4/3q | G4/5h E4/3e C4/1e | " +
+                            "E4/3h D4/2q | C4/3h A3/2q | G3/1h G3/1q | " +
+                            "C4/3h E4/5e C4/3e | E4/5h D4/4q | C4/3h.",
                     left =
                         "rq | $C_DH | $C_DH | $F1_DH | $C2_DH | $C_DH | $C_DH | $G1_DH | $C_DH | $C_DH | " +
                             "$F1_DH | $C2_DH | $C_DH | $G1_DH | $C_DH",
