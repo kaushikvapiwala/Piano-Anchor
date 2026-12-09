@@ -3,6 +3,7 @@ package pianoanchor.feature.lesson
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.TryProgress
+import pianoanchor.engine.midi.RecoveryView
 
 /** How a finished set of quizzes went: [clean] of [count] had no wrong key and weren't skipped. */
 public data class QuizSummary(
@@ -29,6 +30,8 @@ public data class QuizState(
     val noteLabels: NoteLabels = NoteLabels(),
     /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
     val listening: Boolean = false,
+    /** The wait for the dropped piano ([connection] is RECOVERING). */
+    val recovery: RecoveryView? = null,
 ) {
     /**
      * True when the summary shows "Tap the pedal to continue": a pedal tap acts as Done, the piano is
@@ -54,4 +57,9 @@ public data class QuizActions(
     val onBack: () -> Unit = {},
     val onSkip: () -> Unit = {},
     val onDone: () -> Unit = {},
+    val onReconnectNow: () -> Unit = {},
+    /** Opens the pianos on top (null: none); offered by the reconnect dialog after a while. */
+    val onOpenPianos: (() -> Unit)? = null,
+    /** System Back on the reconnect dialog: the host's leave path. */
+    val onRecoveryBack: () -> Unit = {},
 )

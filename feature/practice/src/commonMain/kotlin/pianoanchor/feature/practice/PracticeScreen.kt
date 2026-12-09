@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.RunMode
 import pianoanchor.engine.matcher.TempoRung
 import pianoanchor.engine.matcher.pulseBpm
@@ -72,6 +73,8 @@ import pianoanchor.feature.practice.resources.practice_tempo_done
 import pianoanchor.feature.practice.resources.practice_tempo_percent
 import pianoanchor.feature.practice.resources.practice_tempo_wait
 import pianoanchor.ui.shell.BackButton
+import pianoanchor.ui.shell.PianoRecoveryOverlay
+import pianoanchor.ui.shell.ReconnectingStatusLine
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.rememberReduceMotion
@@ -493,3 +496,24 @@ internal fun RunStatus(
 private const val DISABLED_ALPHA = 0.5f
 
 private val CARD_MODIFIER = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth()
+
+/** The reconnect dialog over everything while [recovery] is set. */
+@Composable
+private fun RecoveryOverlay(
+    recovery: Recovery?,
+    onReconnectNow: () -> Unit,
+    onOpenPianos: (() -> Unit)?,
+    onBack: () -> Unit,
+) {
+    PianoRecoveryOverlay(
+        recovering = recovery != null,
+        dialog = recovery?.dialog == true,
+        pianoName = recovery?.device?.name.orEmpty(),
+        usb = recovery?.device?.transport == MidiTransport.USB,
+        offerPianos = recovery?.offerPianos == true,
+        reconnecting = recovery?.reconnecting == true,
+        onReconnectNow = onReconnectNow,
+        onOpenPianos = onOpenPianos,
+        onBack = onBack,
+    )
+}

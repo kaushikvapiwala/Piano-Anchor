@@ -36,7 +36,6 @@ import pianoanchor.feature.lesson.resources.Res
 import pianoanchor.feature.lesson.resources.lesson_card_how
 import pianoanchor.feature.lesson.resources.lesson_card_why
 import pianoanchor.feature.lesson.resources.lesson_count_in
-import pianoanchor.feature.lesson.resources.lesson_disconnected
 import pianoanchor.feature.lesson.resources.lesson_done
 import pianoanchor.feature.lesson.resources.lesson_next
 import pianoanchor.feature.lesson.resources.lesson_next_lesson
@@ -74,6 +73,7 @@ import pianoanchor.feature.lesson.resources.lesson_try_staccato_long
 import pianoanchor.feature.lesson.resources.lesson_use_play
 import pianoanchor.feature.lesson.resources.lesson_use_play_it
 import pianoanchor.ui.shell.PedalHintLine
+import pianoanchor.ui.shell.ReconnectingStatusLine
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.withPedalHint
 
@@ -213,13 +213,7 @@ private fun TryPane(
 ) {
     val progress = state.tryProgress
     Body(instruction(state.check))
-    if (state.connection == LessonConnection.DISCONNECTED) {
-        Text(
-            stringResource(Res.string.lesson_disconnected),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
+    if (state.recovery != null) ReconnectingStatusLine()
     if (progress != null) {
         Text(
             if (progress.finished) {

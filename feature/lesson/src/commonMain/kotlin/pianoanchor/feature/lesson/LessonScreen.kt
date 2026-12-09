@@ -90,6 +90,7 @@ public fun LessonScreen(
             LessonKeyStrip(state, Modifier.padding(top = 6.dp), reduceMotion)
             if (showsPedalCue(state)) PedalCueLine(state.pedalCue)
         }
+        RecoveryDialog(state.recovery, actions.onReconnectNow, actions.onOpenPianos, actions.onRecoveryBack)
     }
 }
 

@@ -11,13 +11,17 @@ import pianoanchor.engine.content.Curriculum
 import pianoanchor.engine.lesson.HandTimeline
 import pianoanchor.engine.lesson.NoteLabels
 import pianoanchor.engine.lesson.TryProgress
+import pianoanchor.engine.midi.RecoveryView
 
 /** The link to the piano during the lesson. */
 public enum class LessonConnection {
     /** The piano's notes arrive. */
     CONNECTED,
 
-    /** The piano's stream ended or failed; the Try can't be played until the lesson is opened again. */
+    /** The piano dropped: the screen waits for the same piano (`LessonState.recovery`) and its progress is kept. */
+    RECOVERING,
+
+    /** The piano's stream ended or failed and the screen cannot recover (it has no auto-connect). */
     DISCONNECTED,
 }
 
@@ -67,6 +71,8 @@ public data class LessonState(
     val offersNoPedal: Boolean = false,
     /** True while the piano's reader is open, so a pedal tap is heard (the hint waits for it). */
     val listening: Boolean = false,
+    /** The wait for the dropped piano, shown in the Try only ([connection] is RECOVERING in every step). */
+    val recovery: RecoveryView? = null,
 ) {
     /**
      * True when the step shows "Tap the pedal to continue": a tap acts here, the piano is connected and

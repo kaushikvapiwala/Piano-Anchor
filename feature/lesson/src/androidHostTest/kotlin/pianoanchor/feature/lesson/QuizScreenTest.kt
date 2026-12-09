@@ -1,21 +1,28 @@
 package pianoanchor.feature.lesson
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.test.espresso.Espresso
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.TimeSignature
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.lesson.ChordName
 import pianoanchor.engine.lesson.Quiz
 import pianoanchor.engine.lesson.QuizPrompt
 import pianoanchor.engine.lesson.TryRun
+import pianoanchor.engine.midi.RecoveryView
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 
@@ -146,15 +153,32 @@ class QuizScreenTest {
         }
 
     @Test
-    fun aDisconnectedPianoIsSaid() =
+    fun aDroppedPianoShowsTheReconnectingLineThenTheDialog() =
         runComposeUiTest {
-            val state =
-                quizState(
-                    everyFQuiz,
-                ).copy(connection = LessonConnection.DISCONNECTED, countIn = 3, storageFailed = true)
-            setContent { PianoAnchorTheme { QuizScreen(state, QuizActions()) } }
-            onNodeWithText("The piano isn't connected. Go back and connect it to try this step.").assertIsDisplayed()
+            val piano = MidiDevice("ble:AA", "FP-30X", MidiTransport.BLUETOOTH)
+            var back = 0
+            var state by mutableStateOf(
+                quizState(everyFQuiz).copy(
+                    connection = LessonConnection.RECOVERING,
+                    countIn = 3,
+                    storageFailed = true,
+                    recovery = RecoveryView(piano, dialog = false, offerPianos = false),
+                ),
+            )
+            setContent {
+                PianoAnchorTheme { QuizScreen(state, QuizActions(onRecoveryBack = { back++ })) }
+            }
+
+            onNodeWithText("Reconnecting…").assertIsDisplayed()
             onNodeWithText("Your results couldn't be saved.").assertIsDisplayed()
+            onNodeWithText("The piano isn't connected", substring = true).assertDoesNotExist()
+
+            state = state.copy(recovery = RecoveryView(piano, dialog = true, offerPianos = true))
+            waitForIdle()
+            onNodeWithText("Piano disconnected").assertIsDisplayed()
+            onNodeWithText("Reconnect now").assertIsDisplayed()
+            Espresso.pressBack()
+            assertEquals(1, back)
         }
 
     @Test
