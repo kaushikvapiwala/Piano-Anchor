@@ -41,27 +41,26 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 
-1. **Reconnect in place, lesson Try and quiz** (spec #540) [#583]: same dialog and timings.
-2. **Fingering, Units 4–5** (spec #607): plus fingers on the shared chord constants.
-3. **Fingering, Units 6–7** (spec #608) [#607]: thumb-under in the scales.
-4. **Fingering, Units 8–9** (spec #609) [#607, #599]: shifts, ledger notes, inversions.
-5. **Fingering, Units 10–11** (spec #610) [#607]: pickups, 6/8, lead-sheet melodies.
-6. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
-7. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
-8. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
+1. **Fingering, Units 8–9** (spec #609) [#607, #599]: shifts, ledger notes, inversions.
+2. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
+3. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
+4. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
+5. **Release dry run** (spec #630): rehearse the release workflow with a throwaway key, publishing nothing.
+6. **Left-hand fingers below the bass notes** (spec #629): grand-staff fingers sit by their own staff.
 
 ## Follow-ups from merged work
 
 - **Today polish (#575):** No screenshot of the piano chip after scrolling.
 - **Pianos screen (#576):** No test for the preselection following Ready to another piano (`FakePiano` lists one device).
 - **Note-reading round (#578):** The next card follows after the quiz tick pause (800 ms), not the spec's 600 ms. There is no screenshot of the landmark variant.
-- **Finger numbers (#584):** On a grand staff, left-hand fingers stack above the treble note (`drawStaffFingers`); they should sit by their own staff, with a `fingers_staff_two_hands` screenshot.
 - **Unit 8 (#477):** The C2 demo uses the right-hand overlay until the card scenes arrive (#435).
 
 ## Owner device checks
 Manual checks on a real Android phone and piano, done by the owner when both are at hand. Unattended runs never
 pick these; nothing in "Next up" waits for them. Installing a build and capturing logs: `docs/debugging.md` (`scripts/capture_session.sh` records a session).
 When and how they run, and how findings are filed: `docs/testing-plan.md`.
+
+- **Reconnect in place (#620, #624):** turn the piano off mid-60% run, mid-Wait, mid-lesson Try and mid-quiz; turn it on after 5 s. The dialog shows after 2 s, and each screen resumes in place (same note, Try progress kept).
 
 - **Rest lesson pilot (#474):** With a beginner on BLE and USB, observe phone touches, misses at the first entry after a rest, repair completion, and the later-day check. Include a take started without a pedal.
 
