@@ -21,6 +21,8 @@ class FingeringCoverageTest {
             UNIT_11,
             UNIT_12,
             UNIT_13,
+            UNIT_16,
+            MORE_SONGS_UNIT,
         ).flatMap { it.passages }
 
     @Test

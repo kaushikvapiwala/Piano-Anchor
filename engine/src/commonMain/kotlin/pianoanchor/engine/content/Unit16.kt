@@ -29,7 +29,7 @@ internal val UNIT_16: CurriculumUnit =
                 builtinPassage(
                     id = "slur-and-lift",
                     title = "Slur and lift",
-                    notes = "(G4q A4q B4q C5q) | D5h G4h | (E5q D5q C5q B4q) | A4h G4h",
+                    notes = "(G4/1q A4/2q B4/3q C5/4q) | D5/5h G4/1h | (E5/5q D5/4q C5/3q B4/2q) | A4/3h G4/1h",
                     tempoBpm = PHRASE_TEMPO_BPM,
                     skills = setOf(Skills.PHRASING.id),
                     rights = exerciseRights("joining notes under a slur and lifting at its end"),
@@ -38,7 +38,7 @@ internal val UNIT_16: CurriculumUnit =
                 builtinPassage(
                     id = "short-and-light",
                     title = "Short and light",
-                    notes = "G4q' G4q' A4q' A4q' | B4h G4h | C5q' C5q' B4q' B4q' | A4h G4h",
+                    notes = "G4/1q' G4/1q' A4/2q' A4/2q' | B4/3h G4/1h | C5/4q' C5/4q' B4/3q' B4/3q' | A4/2h G4/1h",
                     tempoBpm = STACCATO_TEMPO_BPM,
                     skills = setOf(Skills.STACCATO.id),
                     rights = exerciseRights("short, detached staccato notes"),
@@ -48,13 +48,17 @@ internal val UNIT_16: CurriculumUnit =
                     id = "minuet-in-g",
                     title = "Minuet in G",
                     right =
-                        "D5q (G4e A4e B4e C5e) | D5q G4q' G4q' | E5q (C5e D5e E5e F#5e) | G5q G4q' G4q' | " +
-                            "C5q (D5e C5e B4e A4e) | B4q (C5e B4e A4e G4e) | F#4q (G4e A4e B4e G4e) | A4h. | " +
-                            "D5q (G4e A4e B4e C5e) | D5q G4q' G4q' | E5q (C5e D5e E5e F#5e) | G5q G4q' G4q' | " +
-                            "C5q (D5e C5e B4e A4e) | B4q (C5e B4e A4e G4e) | A4q (B4e A4e G4e F#4e) | G4h.",
+                        "D5/5q (G4/1e A4/2e B4/3e C5/4e) | D5/5q G4/1q' G4/1q' | " +
+                            "E5/3q (C5/1e D5/2e E5/3e F#5/4e) | G5/5q G4/1q' G4/1q' | " +
+                            "C5/3q (D5/4e C5/3e B4/2e A4/1e) | B4/4q (C5/5e B4/4e A4/3e G4/2e) | " +
+                            "F#4/1q (G4/2e A4/3e B4/4e G4/2e) | A4/3h. | " +
+                            "D5/5q (G4/1e A4/2e B4/3e C5/4e) | D5/5q G4/1q' G4/1q' | " +
+                            "E5/3q (C5/1e D5/2e E5/3e F#5/4e) | G5/5q G4/1q' G4/1q' | " +
+                            "C5/3q (D5/4e C5/3e B4/2e A4/1e) | B4/4q (C5/5e B4/4e A4/3e G4/2e) | " +
+                            "A4/4q (B4/5e A4/4e G4/3e F#4/2e) | G4/1h.",
                     left =
-                        "[G2 D3]h. | B2h. | C3h. | B2h. | A2h. | G2h. | D3h. | [D3 F#3]h. | " +
-                            "[G2 D3]h. | B2h. | C3h. | B2h. | A2h. | G2h. | D3h. | [G2 D3]h.",
+                        "[G2/5 D3/1]h. | B2/3h. | C3/2h. | B2/3h. | A2/4h. | G2/5h. | D3/1h. | [D3/3 F#3/1]h. | " +
+                            "[G2/5 D3/1]h. | B2/3h. | C3/2h. | B2/3h. | A2/4h. | G2/5h. | D3/1h. | [G2/5 D3/1]h.",
                     tempoBpm = MINUET_TEMPO_BPM,
                     skills = setOf(Skills.MINUET.id, Skills.PHRASING.id, Skills.STACCATO.id),
                     rights =
@@ -74,10 +78,11 @@ internal val UNIT_16: CurriculumUnit =
                     id = "fur-elise",
                     title = "Für Elise",
                     right =
-                        "E5s D#5s | (E5s D#5s E5s B4s D5s C5s) | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | " +
-                            "C5e rs E4s E5s D#5s | (E5s D#5s E5s B4s D5s C5s) | A4e rs C4s E4s A4s | " +
-                            "B4e rs E4s C5s B4s | A4q.",
-                    left = "re | rq. | A2q. | E2q. | A2q. | rq. | A2q. | E2q. | A2q.",
+                        "E5/5s D#5/4s | (E5/5s D#5/4s E5/5s B4/2s D5/4s C5/3s) | " +
+                            "A4/2e rs C4/1s E4/2s A4/5s | B4/4e rs E4/1s G#4/2s B4/5s | " +
+                            "C5/4e rs E4/1s E5/5s D#5/4s | (E5/5s D#5/4s E5/5s B4/2s D5/4s C5/3s) | " +
+                            "A4/2e rs C4/1s E4/2s A4/5s | B4/3e rs E4/1s C5/5s B4/4s | A4/2q.",
+                    left = "re | rq. | A2/5q. | E2/5q. | A2/5q. | rq. | A2/5q. | E2/5q. | A2/5q.",
                     tempoBpm = FUR_ELISE_TEMPO_BPM,
                     skills = setOf(Skills.FUR_ELISE.id),
                     rights =
