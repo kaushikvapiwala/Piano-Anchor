@@ -59,7 +59,8 @@ What the Release holds:
 The emulator end-to-end test (`app-android/src/androidTest`) feeds notes from a virtual piano that exists only in
 debug builds, so it cannot run against a minified release APK. The `smoke` job instead boots an Automated Test
 Device emulator (the same image family as `atdPixel`), installs the release APK, launches it and checks that
-Onboarding ("Press any key on your piano") or Today ("Practised N of the last M days") renders. A missing Koin
+Onboarding (its first step "What's your name?" on a fresh install, later "Press any key on your piano") or Today
+("Practised N of the last M days") renders. A missing Koin
 definition, serializer or SQLite class that R8 removed shows up as a crash or a blank screen there.
 
 ## Dry run

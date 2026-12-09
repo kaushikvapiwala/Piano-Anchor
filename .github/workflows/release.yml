@@ -183,7 +183,7 @@ jobs:
             "$adb" shell uiautomator dump /sdcard/ui.xml > /dev/null || true
             if "$adb" shell pidof "$package" > /dev/null &&
               "$adb" shell cat /sdcard/ui.xml 2> /dev/null |
-              grep -Eq 'Press any key on your piano|Practised [0-9]+ of the last'; then
+              grep -Eq "What's your name|Press any key on your piano|Practised [0-9]+ of the last"; then
               echo "The first screen rendered."
               exit 0
             fi
