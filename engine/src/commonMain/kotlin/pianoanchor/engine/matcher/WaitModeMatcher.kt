@@ -1,9 +1,12 @@
 package pianoanchor.engine.matcher
 
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.ChordIncomplete
 import pianoanchor.core.model.MatchEvent
 import pianoanchor.core.model.MidiEvent
@@ -16,6 +19,7 @@ import pianoanchor.core.model.WrongNote
 import pianoanchor.core.model.tones
 import pianoanchor.engine.Tunables
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
 
 /**
  * Follows the learner through a [Passage] in wait mode: it moves on only when the current step's notes are all
@@ -32,7 +36,18 @@ public object WaitModeMatcher {
         state: MatchState,
         event: MidiEvent,
     ): MatchStep {
-        if (state.complete || event !is NoteOn) return MatchStep(state, emptyList())
+        val ends = state.graceEndsNanos
+        return when {
+            state.complete || event !is NoteOn -> MatchStep(state, emptyList())
+            ends != null -> reduceFinishing(state, event, ends)
+            else -> reduceNoteOn(state, event)
+        }
+    }
+
+    private fun reduceNoteOn(
+        state: MatchState,
+        event: NoteOn,
+    ): MatchStep {
         val t = event.timestampNanos
         val events = ArrayList<MatchEvent>()
         var next =
@@ -63,6 +78,60 @@ public object WaitModeMatcher {
             note !in next.pressed -> next = press(next, stepNotes, event, events)
         }
         return MatchStep(next, events)
+    }
+
+    /**
+     * Ends the grace (its deadline passed, or the input ended): sends the held spans' [ChordIncomplete]s and
+     * [PassageComplete], all stamped with the last melody note's time, and sets complete. Does nothing unless
+     * finishing.
+     */
+    public fun finish(state: MatchState): MatchStep {
+        val ends = state.graceEndsNanos ?: return MatchStep(state, emptyList())
+        val at = ends - CHORD_WINDOW_NANOS // the last melody note's time
+        val events = ArrayList<MatchEvent>()
+        state.pendingSpans.forEach { events += incomplete(state, it.span, it.stepIndex, at) }
+        events += PassageComplete(at, state.stepIndex)
+        return MatchStep(
+            state.copy(pendingSpans = emptyList(), complete = true, finishing = false, graceEndsNanos = null),
+            events,
+        )
+    }
+
+    /**
+     * The grace after the last melody step: only a left-hand [NoteOn] up to the deadline may fit a held span (never an
+     * earlier step's span); a late one ends the grace and is ignored; melody-range notes are ignored.
+     */
+    private fun reduceFinishing(
+        state: MatchState,
+        event: NoteOn,
+        ends: Long,
+    ): MatchStep =
+        when {
+            event.timestampNanos > ends -> finish(state)
+            event.note.number >= state.split -> MatchStep(state, emptyList())
+            else -> fitHeld(state, event, ends)
+        }
+
+    /** A left-hand [event] in the grace fits the held spans it fits or is a [WrongNote]; the last one completes. */
+    private fun fitHeld(
+        state: MatchState,
+        event: NoteOn,
+        ends: Long,
+    ): MatchStep {
+        val fitted = state.pendingSpans.filter { ChordFit.fitsSpan(state.passage, event.note.number, it.span) }
+        if (fitted.isEmpty()) {
+            return MatchStep(state, listOf(WrongNote(event.timestampNanos, state.stepIndex, event.note)))
+        }
+        val held = state.pendingSpans - fitted.toSet()
+        val next = state.copy(pendingSpans = held, fitSpans = state.fitSpans + fitted.map { it.span })
+        return if (held.isNotEmpty()) {
+            MatchStep(next, emptyList())
+        } else {
+            MatchStep(
+                next.copy(complete = true, finishing = false, graceEndsNanos = null),
+                listOf(PassageComplete(ends - CHORD_WINDOW_NANOS, state.stepIndex)),
+            )
+        }
     }
 
     /**
@@ -154,32 +223,66 @@ public object WaitModeMatcher {
         events += StepCorrect(t, state.stepIndex)
         val unfitted = unfittedSpans(earlier)
         val last = state.stepIndex == state.passage.steps.lastIndex
-        if (last) unfitted.forEach { events += incomplete(earlier, it, state.stepIndex, t) }
-        if (last) events += PassageComplete(t, state.stepIndex)
+        val holding = last && unfitted.isNotEmpty()
+        if (last && !holding) events += PassageComplete(t, state.stepIndex)
         return earlier.copy(
-            pendingSpans = if (last) emptyList() else unfitted.map { PendingSpan(it, state.stepIndex, t) },
+            pendingSpans = if (last && !holding) emptyList() else unfitted.map { PendingSpan(it, state.stepIndex, t) },
             stepIndex = if (last) state.stepIndex else state.stepIndex + 1,
             pressed = emptySet(),
             windowStartNanos = null,
-            complete = last,
+            complete = last && !holding,
             advancedAtNanos = t,
+            finishing = holding,
+            graceEndsNanos = if (holding) t + CHORD_WINDOW_NANOS else null,
         )
     }
 }
 
-/** Runs [WaitModeMatcher] over [this] for [passage]; completes right after emitting [PassageComplete]. */
-public fun Flow<MidiEvent>.matchWaitMode(passage: Passage): Flow<MatchEvent> =
-    flow {
+/**
+ * Runs [WaitModeMatcher] over [this] for [passage]; completes right after emitting [PassageComplete]. While the last
+ * chord's grace is open it waits for the next event only until the grace deadline, then calls
+ * [WaitModeMatcher.finish]; the input ending does the same. An upstream failure is rethrown.
+ */
+public fun Flow<MidiEvent>.matchWaitMode(passage: Passage): Flow<MatchEvent> {
+    val upstream = this
+    return flow {
         var state = WaitModeMatcher.start(passage)
-        emitAll(
-            transformWhile { event ->
-                val result = WaitModeMatcher.reduce(state, event)
+        coroutineScope {
+            val input = upstream.buffer(Channel.RENDEZVOUS).produceIn(this)
+            var lastStamp = 0L
+            while (!state.complete) {
+                val ends = state.graceEndsNanos
+                val received =
+                    if (ends == null) {
+                        input.receiveCatching()
+                    } else {
+                        withTimeoutOrNull((ends - lastStamp).nanoseconds) { input.receiveCatching() }
+                    }
+                val result =
+                    when {
+                        received == null -> {
+                            WaitModeMatcher.finish(state)
+                        }
+
+                        received.isClosed -> {
+                            // An upstream failure never gets here: it cancels this scope and is rethrown.
+                            if (!state.finishing) break
+                            WaitModeMatcher.finish(state)
+                        }
+
+                        else -> {
+                            val event = received.getOrThrow()
+                            lastStamp = event.timestampNanos
+                            WaitModeMatcher.reduce(state, event)
+                        }
+                    }
                 state = result.state
                 result.events.forEach { emit(it) }
-                !state.complete
-            },
-        )
+            }
+            input.cancel()
+        }
     }
+}
 
 /** MIDI note of C3, where a missing chord's notes are shown. */
 private const val OCTAVE_3 = 48

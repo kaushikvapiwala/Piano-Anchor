@@ -1365,6 +1365,7 @@ public class PracticeViewModel(
                 coroutineContext.cancelChildren() // the reader (closing the piano) and a cap timer
             }
             memory.stopWaiting()
+            finishGrace() // a drop (or the reader ending) during the grace: the take counts, held spans reported
             if (!match.complete) {
                 droppedWait = this.takeIf { startedAt != null && recoverable }
                 return dropped()
@@ -1414,12 +1415,18 @@ public class PracticeViewModel(
                     onTail(event, ended)
                 }
 
+                // A key after the grace deadline ends the grace and is ignored, like any key after completion.
+                pastGrace(event) -> {
+                    graceOver(scope, ended)
+                }
+
                 else -> {
                     midi += event
                     if (event is NoteOn) {
                         keyPressedInRun()
                         onNoteOn(event)
                         if (match.complete) startTail(scope, ended)
+                        if (match.finishing && graceTimer == null) startGrace(scope, ended)
                     } else {
                         updateKeys(event)
                     }
@@ -1454,13 +1461,56 @@ public class PracticeViewModel(
             if (PlayedNotes.sounding(midi).isEmpty()) end(ended)
         }
 
-        /** Ends the tail at the cap, counted from the completing NoteOn, whatever still sounds. */
+        /** Whether [event] is a key struck after the grace deadline. */
+        private fun pastGrace(event: MidiEvent): Boolean {
+            val ends = match.graceEndsNanos
+            return ends != null && event is NoteOn && event.timestampNanos > ends
+        }
+
+        /** The one job that ends the last chord's grace at its deadline; null before the grace opens. */
+        private var graceTimer: Job? = null
+
+        /** The grace for the last chord just opened: [graceOver] runs at its deadline on the run's clock. */
+        private fun startGrace(
+            scope: CoroutineScope,
+            ended: CompletableDeferred<Unit>,
+        ) {
+            val endsNanos = checkNotNull(match.graceEndsNanos)
+            graceTimer =
+                scope.launch {
+                    delay((endsNanos - now()).coerceAtLeast(0).nanoseconds)
+                    graceOver(scope, ended)
+                }
+        }
+
+        /** The grace ended by its deadline or a late key: the held spans are reported and the tail starts. */
+        private fun graceOver(
+            scope: CoroutineScope,
+            ended: CompletableDeferred<Unit>,
+        ) {
+            if (!finishGrace()) return
+            mutableState.update { it.copy(steps = statuses(it.steps, match)) }
+            if (PlayedNotes.sounding(midi).isEmpty()) end(ended) else startTail(scope, ended)
+        }
+
+        /** Runs the matcher's `finish` when the grace is open; true when it did. */
+        private fun finishGrace(): Boolean {
+            graceTimer?.cancel()
+            if (!match.finishing) return false
+            val step = WaitModeMatcher.finish(match)
+            match = step.state
+            events += step.events
+            return true
+        }
+
+        /** Ends the tail at the cap, counted from the last melody note, whatever still sounds. */
         private fun startTail(
             scope: CoroutineScope,
             ended: CompletableDeferred<Unit>,
         ) {
             val capNanos =
-                midi.last().timestampNanos + Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS.milliseconds.inWholeNanoseconds
+                checkNotNull(match.advancedAtNanos) +
+                    Tunables.WAIT_MODE_RELEASE_TIMEOUT_MS.milliseconds.inWholeNanoseconds
             scope.launch {
                 delay((capNanos - now()).coerceAtLeast(0).nanoseconds)
                 end(ended, capNanos)
@@ -1473,20 +1523,21 @@ public class PracticeViewModel(
             val stepBefore = match.stepIndex
             val step = WaitModeMatcher.reduce(match, event)
             match = step.state
-            if (match.complete) {
+            if (match.complete || match.finishing) {
                 hints.cancel() // no step left to help with, and a late hint must not count as shown
             } else if (match.stepIndex != stepBefore) {
                 hints.startStep()
             }
             events += step.events
             val correct = step.events.none { it is WrongNote }
-            memory.waitKey(ScoreNoteRef(stepBefore, event.note), correct, first, match.complete)
+            memory.waitKey(ScoreNoteRef(stepBefore, event.note), correct, first, match.complete || match.finishing)
             if (correct && mutableState.value.climb != null) {
                 mutableState.update { it.copy(climb = null) } // the strip's change message ends here
             }
             mutableState.update { it.copy(steps = statuses(it.steps, match), currentStep = match.stepIndex) }
-            val advanced = match.complete || match.stepIndex != stepBefore
-            val needed = if (match.complete) emptySet() else passage.steps[match.stepIndex].pitches - match.pressed
+            val done = match.complete || match.finishing
+            val advanced = done || match.stepIndex != stepBefore
+            val needed = if (done) emptySet() else passage.steps[match.stepIndex].pitches - match.pressed
             pressKey(event.note, KeyFlash(event.note, correct = correct), needed, advanced)
         }
     }
@@ -1868,7 +1919,7 @@ private fun statuses(
     steps.mapIndexed { i, step ->
         val status =
             when {
-                match.complete || i < match.stepIndex -> StepStatus.DONE
+                match.complete || match.finishing || i < match.stepIndex -> StepStatus.DONE
                 i == match.stepIndex -> StepStatus.WAITING
                 else -> StepStatus.UPCOMING
             }

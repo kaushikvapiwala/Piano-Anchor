@@ -8,7 +8,8 @@ public object Tunables {
     /**
      * Notes whose onsets fall within this many milliseconds of a cluster's first note form one chord.
      *
-     * Also: how early a bass note may come before a chord change and still count for it.
+     * Also: how early a bass note may come before a chord change and still count for it, and the grace for the last
+     * chord in wait mode (a bass note up to this long after the last melody note still counts).
      *
      * Why: a chord is one physical gesture, so the window is absolute (not tempo-scaled, not widened
      * for beginners); a bass note that anticipates a change by less than one gesture belongs to it.

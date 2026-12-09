@@ -16,6 +16,10 @@ that judges it, and it feeds the existing grade: there is no new tile.
    chord span; any other is a `WrongNote` and progress is untouched. When the matcher plays a step, every span that step closes (also a chord that starts
    inside a held melody note) with no fitting note remembered gets one `ChordIncomplete`, in span order, with the chord's notes in
    octave 3 as `missing` (for display). Wait mode advances on melody steps only, and timing inside a span is free.
+   **The last chord's grace.** A bass note up to `CHORD_CLUSTER_MS` after the last melody note still counts for the
+   spans that step closes: they are held for that long and then reported, and the run ends no later than that, on the
+   practice screen too (rules in `wait-mode-matcher.md`, rule 4). Only held spans can be fitted then, never an earlier
+   step's.
 3. **Timed runs.** Left-hand notes are placed on the score between the matched melody onsets around them (so a pause
    in the melody does not shift later chords), else from the run's start. A note not in the chord at its tick is a
    wrong note with a ref of its own (the key played), so it counts on its own and spoils no melody note, and each span (chord mark to the
@@ -35,6 +39,6 @@ A major chord is the root, +4 and +7 semitones; a minor chord the root, +3 and +
 
 ## Worked example
 Melody E4 G4 | A4 C5 with C major from bar 1 and F major from bar 2. A learner plays C3 under the first bar and nothing
-under the second: wait mode is silent in bar 1 and emits one `ChordIncomplete` (F, A, C in octave 3) when the last
-melody step is played. A D-flat (49) played under C is a `WrongNote`. In a timed take the same notes give one wrong
+under the second: wait mode is silent in bar 1 and emits one `ChordIncomplete` (F, A, C in octave 3) `CHORD_CLUSTER_MS` after the last
+melody note. A D-flat (49) played under C is a `WrongNote`. In a timed take the same notes give one wrong
 note and one incomplete chord, so a clean melody with an empty span is not CLEAN.

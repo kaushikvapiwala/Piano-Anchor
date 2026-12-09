@@ -9,7 +9,8 @@ stream and completes right after `PassageComplete`.
 ## Why a pure reducer
 `reduce(state, event)` returns the next `MatchState` and the events the input caused. There is no clock and no
 timer: time comes only from event timestamps, so the same input always gives the same output, and recorded
-fixtures replay exactly as they were played live.
+fixtures replay exactly as they were played live. The one deadline, the grace for the last chord (rule 4), is the
+caller's: it calls `finish(state)` at `MatchState.graceEndsNanos` (or when the input ends) on its own clock.
 
 ## Rules
 Only `NoteOn` matters. `NoteOff`, `ControlChange` and `SysEx` change nothing, and channel and velocity are
@@ -24,10 +25,14 @@ its onset, note lengths, the time signature or the written tempo.
 3. A note of the current step that is already pressed is ignored (a re-strike inside the window).
 4. A note of the current step that isn't pressed yet is added; the first one opens the window. When every note of
    the step is pressed, emit `StepCorrect` and move to the next step. After the last step, also emit
-   `PassageComplete` and stop.
+   `PassageComplete` and stop. On a lead sheet whose last step closes chord spans with no bass note yet, the passage
+   completes after a grace instead: `MatchState.finishing` is set and `graceEndsNanos` is the last melody note's time
+   plus `CHORD_CLUSTER_MS`. Until then only left-hand notes count, and only for those held spans; a fit that leaves
+   none held completes the passage, a late note or `finish` reports the held spans (`ChordIncomplete`) and then
+   `PassageComplete`, every event stamped with the last melody note's time.
 5. A note that isn't in the current step emits `WrongNote`. Progress and the window are untouched, so a chord can
    still be finished in its window after a wrong note.
-6. Once complete, every event is ignored.
+6. Once complete (`MatchState.complete`), every event is ignored.
 
 A single-note step is a chord of one: its first note completes it, so the window never matters there.
 
