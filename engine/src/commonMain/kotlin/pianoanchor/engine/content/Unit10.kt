@@ -65,7 +65,7 @@ internal val UNIT_10: CurriculumUnit =
                             "D5/5h D5/5q | B4/3h. | C5/4h C5/4q | G4/1h. | " +
                             "A4/3h A4/3q | C5/5q. B4/4e A4/3q | G4/2q. A4/3e G4/2q | E4/1h. | A4/3h A4/3q | " +
                             "C5/5q. B4/4e A4/3q | G4/2q. A4/3e G4/2q | E4/1h. | D5/3h D5/3q | F5/5q. D5/3e B4/1q | " +
-                            "C5/2h. | E5/4h. | C5/5q. G4/3e E4/2q | G4/5q. F4/4e D4/2q | C4/1h. | C4/1h.",
+                            "C5/2h. | E5/5h. | C5/3q. G4/1e E4/3q | G4/5q. F4/4e D4/2q | C4/1h. | C4/1h.",
                     left =
                         "$C_DH | $C_DH | $C_DH | $C_DH | $G1_DH | $G1_DH | $C_DH | $C_DH | $F1_DH | $F1_DH | " +
                             "$C_DH | $C_DH | $F1_DH | $F1_DH | $C_DH | $C_DH | $G1_DH | $G1_DH | $C_DH | $C_DH | " +

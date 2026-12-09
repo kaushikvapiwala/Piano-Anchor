@@ -30,7 +30,7 @@ internal val UNIT_11: CurriculumUnit =
                 builtinPassage(
                     id = "chords-by-name",
                     title = "Chords by name",
-                    notes = "E4/1h G4/3h | F4/2h A4/4h | D4/1h G4/3h | E4/1w",
+                    notes = "E4/2h G4/4h | F4/3h A4/5h | D4/1h G4/4h | E4/2w",
                     tempoBpm = LEAD_SHEET_TEMPO_BPM,
                     skills = setOf(Skills.CHORD_SYMBOLS.id),
                     rights = exerciseRights("playing the chord a symbol names"),
@@ -68,9 +68,9 @@ internal val UNIT_11: CurriculumUnit =
                     id = "greensleeves",
                     title = "Greensleeves",
                     notes =
-                        "A4/1q | C5/2h D5/3q | E5/4q. F5/5e E5/4q | D5/3h B4/1q | G4/1q. A4/2e B4/3q | C5/4h A4/2q | " +
-                            "A4/2q. G#4/1e A4/2q | B4/3h G#4/1q | E4/1h A4/3q | C5/1h D5/2q | E5/3q. F5/4e E5/3q | " +
-                            "D5/2h B4/1q | G4/1q. A4/2e B4/3q | C5/5q. B4/4e A4/3q | G#4/2q. F#4/1e G#4/2q | " +
+                        "A4/1q | C5/2h D5/3q | E5/4q. F5/5e E5/4q | D5/3h B4/2q | G4/1q. A4/2e B4/3q | C5/4h A4/2q | " +
+                            "A4/2q. G#4/1e A4/2q | B4/3h G#4/2q | E4/1h A4/1q | C5/2h D5/3q | E5/4q. F5/5e E5/4q | " +
+                            "D5/3h B4/2q | G4/1q. A4/2e B4/3q | C5/5q. B4/4e A4/3q | G#4/2q. F#4/1e G#4/2q | " +
                             "A4/3h. | A4/3h.",
                     tempoBpm = GREENSLEEVES_TEMPO_BPM,
                     skills = setOf(Skills.LEAD_SHEET_SONG.id, Skills.CHORD_SYMBOLS.id),
