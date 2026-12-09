@@ -120,9 +120,9 @@ private val SYMBOL_ABOVE = 10.dp
 
 /** Staff positions (half spaces above E4) of each staff's bottom and top line; ledger lines start beyond them. */
 internal const val TREBLE_BOTTOM = 0
-private const val TREBLE_TOP = 8
+internal const val TREBLE_TOP = 8
 internal const val BASS_BOTTOM = -12
-private const val BASS_TOP = -4
+internal const val BASS_TOP = -4
 
 /** The treble clef curls round the G line (position 2); the bass clef's dots sit either side of the F line (-6). */
 private const val G_LINE = 2

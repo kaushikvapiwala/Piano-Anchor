@@ -34,6 +34,22 @@ internal fun DrawScope.drawFingers(
     }
 }
 
+/** The [fingers] (low to high) stacked high to low, reading downwards, from [origin] (top of the first), in [color]. */
+internal fun DrawScope.drawFingersBelow(
+    fingers: List<Int>,
+    origin: Offset,
+    color: Color,
+    measurer: TextMeasurer,
+) {
+    val style = fingerStyle(color)
+    var top = origin.y
+    fingers.asReversed().forEach { finger ->
+        val text = measurer.measure(finger.toString(), style)
+        drawText(text, topLeft = Offset(origin.x + FINGER_INSET_DP.dp.toPx(), top))
+        top += text.size.height
+    }
+}
+
 /** How far a stack of [count] finger numbers reaches above its block, gap included, as [drawFingers] draws it. */
 internal fun DrawScope.fingerStackHeight(
     count: Int,
