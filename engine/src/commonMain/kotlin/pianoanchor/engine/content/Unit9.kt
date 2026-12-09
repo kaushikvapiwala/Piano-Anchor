@@ -8,16 +8,16 @@ private const val WALTZ_TEMPO_BPM = 72
 private const val DAISY_TEMPO_BPM = 88
 
 /** One 3/4 bar of waltz bass on G: the root, then the rest of the chord twice. */
-private const val G_WALTZ = "G2q [B2 D3]q [B2 D3]q"
+private const val G_WALTZ = "G2/5q [B2/3 D3/1]q [B2/3 D3/1]q"
 
 /** One 3/4 bar of waltz bass on C. */
-private const val C_WALTZ = "C3q [E3 G3]q [E3 G3]q"
+private const val C_WALTZ = "C3/5q [E3/3 G3/1]q [E3/3 G3/1]q"
 
 /** One 3/4 bar of waltz bass on D7 (D, then F sharp and C). */
-private const val D7_WALTZ = "D3q [C3 F#3]q [C3 F#3]q"
+private const val D7_WALTZ = "D3/4q [C3/5 F#3/1]q [C3/5 F#3/1]q"
 
 /** One 3/4 bar of waltz bass on F (F, then A and C). */
-private const val F_WALTZ = "F2q [A2 C3]q [A2 C3]q"
+private const val F_WALTZ = "F2/5q [A2/3 C3/1]q [A2/3 C3/1]q"
 
 /**
  * Unit 9, "Broken chords and inversions": the same chord stacked three ways, a chord played one note at a time, the
@@ -39,7 +39,9 @@ internal val UNIT_9: CurriculumUnit =
                 chordPassage(
                     id = "three-ways-to-stack-c",
                     title = "Three ways to stack C",
-                    left = "[C3 E3 G3]h [E3 G3 C4]h | [G3 C4 E4]h [E3 G3 C4]h | [C3 E3 G3]w",
+                    left =
+                        "[C3/5 E3/3 G3/1]h [E3/5 G3/3 C4/1]h | [G3/5 C4/2 E4/1]h [E3/5 G3/3 C4/1]h | " +
+                            "[C3/5 E3/3 G3/1]w",
                     tempoBpm = CHORD_TEMPO_BPM,
                     skills = setOf(Skills.INVERSIONS.id),
                     rights = exerciseRights("the C chord in root position, first and second inversion"),
@@ -47,7 +49,9 @@ internal val UNIT_9: CurriculumUnit =
                 chordPassage(
                     id = "broken-c-f-and-g",
                     title = "Broken C, F and G",
-                    left = "C3q G3q E3q G3q | A2q F3q C3q F3q | B2q G3q D3q G3q | C3q G3q E3q G3q | C3w",
+                    left =
+                        "C3/5q G3/1q E3/3q G3/1q | A2/5q F3/1q C3/3q F3/1q | B2/5q G3/1q D3/3q G3/1q | " +
+                            "C3/5q G3/1q E3/3q G3/1q | C3/5w",
                     tempoBpm = CHORD_TEMPO_BPM,
                     skills = setOf(Skills.BROKEN_CHORDS.id),
                     rights = exerciseRights("broken chords: low, high, middle, high"),
@@ -55,7 +59,7 @@ internal val UNIT_9: CurriculumUnit =
                 chordPassage(
                     id = "waltz-in-the-bass",
                     title = "Waltz in the bass",
-                    right = "E4h. | F4h. | D4h. | C4h.",
+                    right = "E4/3h. | F4/4h. | D4/2h. | C4/1h.",
                     left = "$C_WALTZ | $F_WALTZ | $G_WALTZ | $C_WALTZ",
                     tempoBpm = WALTZ_TEMPO_BPM,
                     skills = setOf(Skills.WALTZ_BASS.id),
@@ -66,8 +70,9 @@ internal val UNIT_9: CurriculumUnit =
                     id = "daisy-bell",
                     title = "Daisy Bell",
                     right =
-                        "D5h. | B4h. | G4h. | D4h. | E4q F#4q G4q | E4h G4q | D4h. | D4h. | A4h. | D5h. | B4h. | " +
-                            "G4h. | E4q F#4q G4q | A4h B4q | A4h. | A4h. | D5q B4q G4q | A4h D4q | G4h. | G4h.",
+                        "D5/5h. | B4/3h. | G4/1h. | D4/1h. | E4/2q F#4/3q G4/4q | E4/2h G4/4q | D4/1h. | D4/1h. | " +
+                            "A4/2h. | D5/5h. | B4/3h. | G4/1h. | E4/1q F#4/2q G4/3q | A4/4h B4/5q | A4/4h. | " +
+                            "A4/4h. | D5/5q B4/3q G4/1q | A4/2h D4/1q | G4/4h. | G4/4h.",
                     left =
                         "$G_WALTZ | $G_WALTZ | $G_WALTZ | $G_WALTZ | $C_WALTZ | $C_WALTZ | $G_WALTZ | $G_WALTZ | " +
                             "$D7_WALTZ | $D7_WALTZ | $G_WALTZ | $G_WALTZ | $C_WALTZ | $D7_WALTZ | $D7_WALTZ | " +
