@@ -6,13 +6,13 @@ private const val PICKUP_TEMPO_BPM = 72
 private const val SIX_EIGHT_TEMPO_BPM = 72
 
 /** One 6/8 bar of the C chord held (a dotted half). */
-private const val C_DH = "[C3 E3 G3]h."
+private const val C_DH = "[$C_TRIAD]h."
 
 /** One 6/8 bar of the F chord (A C F, first inversion) held. */
-private const val F1_DH = "[A2 C3 F3]h."
+private const val F1_DH = "[$F_FIRST_INVERSION]h."
 
 /** One 6/8 bar of the G chord (B D G, first inversion) held. */
-private const val G1_DH = "[B2 D3 G3]h."
+private const val G1_DH = "[$G_FIRST_INVERSION]h."
 
 /**
  * Unit 10, "Pickups and 6/8": a tune that starts before beat 1, 6/8's two big beats, the long-short lilt in 6/8,
@@ -34,7 +34,7 @@ internal val UNIT_10: CurriculumUnit =
                 builtinPassage(
                     id = "up-beat-start",
                     title = "Up-beat start",
-                    notes = "G4q | C5h G4h | E4h. G4q | C5w",
+                    notes = "G4/3q | C5/5h G4/3h | E4/1h. G4/3q | C5/5w",
                     tempoBpm = PICKUP_TEMPO_BPM,
                     skills = setOf(Skills.PICKUP.id),
                     rights = exerciseRights("starting on the beat before beat 1"),
@@ -42,7 +42,7 @@ internal val UNIT_10: CurriculumUnit =
                 builtinPassage(
                     id = "two-big-beats",
                     title = "Two big beats",
-                    notes = "C4q. E4q. | G4q. E4q. | D4q. F4q. | E4h.",
+                    notes = "C4/1q. E4/3q. | G4/5q. E4/3q. | D4/2q. F4/4q. | E4/3h.",
                     tempoBpm = SIX_EIGHT_TEMPO_BPM,
                     skills = setOf(Skills.SIX_EIGHT.id),
                     rights = exerciseRights("6/8's two dotted-quarter beats"),
@@ -51,7 +51,7 @@ internal val UNIT_10: CurriculumUnit =
                 builtinPassage(
                     id = "long-short-in-six",
                     title = "Long, short in six",
-                    notes = "C4q D4e E4q F4e | G4q. G4q. | F4q E4e D4q E4e | C4h.",
+                    notes = "C4/1q D4/2e E4/3q F4/4e | G4/5q. G4/5q. | F4/4q E4/3e D4/2q E4/3e | C4/1h.",
                     tempoBpm = SIX_EIGHT_TEMPO_BPM,
                     skills = setOf(Skills.SIX_EIGHT_SWING.id),
                     rights = exerciseRights("the quarter-eighth swing of 6/8"),
@@ -61,10 +61,11 @@ internal val UNIT_10: CurriculumUnit =
                     id = "silent-night",
                     title = "Silent Night",
                     right =
-                        "G4q. A4e G4q | E4h. | G4q. A4e G4q | E4h. | D5h D5q | B4h. | C5h C5q | G4h. | " +
-                            "A4h A4q | C5q. B4e A4q | G4q. A4e G4q | E4h. | A4h A4q | C5q. B4e A4q | " +
-                            "G4q. A4e G4q | E4h. | D5h D5q | F5q. D5e B4q | C5h. | E5h. | C5q. G4e E4q | " +
-                            "G4q. F4e D4q | C4h. | C4h.",
+                        "G4/3q. A4/4e G4/3q | E4/1h. | G4/3q. A4/4e G4/3q | E4/1h. | " +
+                            "D5/5h D5/5q | B4/3h. | C5/4h C5/4q | G4/1h. | " +
+                            "A4/3h A4/3q | C5/5q. B4/4e A4/3q | G4/2q. A4/3e G4/2q | E4/1h. | A4/3h A4/3q | " +
+                            "C5/5q. B4/4e A4/3q | G4/2q. A4/3e G4/2q | E4/1h. | D5/3h D5/3q | F5/5q. D5/3e B4/1q | " +
+                            "C5/2h. | E5/5h. | C5/3q. G4/1e E4/3q | G4/5q. F4/4e D4/2q | C4/1h. | C4/1h.",
                     left =
                         "$C_DH | $C_DH | $C_DH | $C_DH | $G1_DH | $G1_DH | $C_DH | $C_DH | $F1_DH | $F1_DH | " +
                             "$C_DH | $C_DH | $F1_DH | $F1_DH | $C_DH | $C_DH | $G1_DH | $G1_DH | $C_DH | $C_DH | " +
