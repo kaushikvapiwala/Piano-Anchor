@@ -46,7 +46,7 @@ internal val UNIT_8: CurriculumUnit =
                 builtinPassage(
                     id = "above-the-staff",
                     title = "Above the staff",
-                    notes = "E5/1q F5/2q G5/3q A5/4q | B5/3q C6/4q B5/3h | A5/2q G5/1q A5/2q B5/3q | C6/4w",
+                    notes = "E5/1q F5/2q G5/1q A5/2q | B5/3q C6/4q B5/3h | A5/2q G5/1q A5/2q B5/3q | C6/4w",
                     tempoBpm = LEDGER_TEMPO_BPM,
                     skills = setOf(Skills.HIGH_LEDGER_NOTES.id),
                     rights = exerciseRights("reading A5, B5 and C6 on ledger lines above the treble staff"),
