@@ -71,6 +71,8 @@ tasks.withType<Test>().matching { it.name == "testAndroidHostTest" }.configureEa
     // A new JVM every 4 classes: the full run once hit OutOfMemoryError in PracticeScreenScreenshotTest although the
     // class passes alone (#579; not reproduced since, so this is a precaution that bounds what one JVM accumulates).
     forkEvery = 4
+    // The screen tests with dialogs and captures keep Android windows alive: Gradle's 512 MB default ran out (#579).
+    maxHeapSize = "1g"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricSdkDir.get().asFile.absolutePath)
 }
