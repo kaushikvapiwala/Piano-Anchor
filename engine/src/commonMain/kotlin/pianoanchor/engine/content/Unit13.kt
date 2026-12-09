@@ -26,8 +26,9 @@ internal val UNIT_13: CurriculumUnit =
                     id = "two-octaves-up",
                     title = "Two octaves up",
                     notes =
-                        "C4q D4q E4q F4q | G4q A4q B4q C5q | D5q E5q F5q G5q | A5q B5q C6q B5q | " +
-                            "A5q G5q F5q E5q | D5q C5q B4q A4q | G4q F4q E4q D4q | C4w",
+                        "C4/1q D4/2q E4/3q F4/1q | G4/2q A4/3q B4/4q C5/1q | " +
+                            "D5/2q E5/3q F5/1q G5/2q | A5/3q B5/4q C6/5q B5/4q | " +
+                            "A5/3q G5/2q F5/1q E5/3q | D5/2q C5/1q B4/4q A4/3q | G4/2q F4/1q E4/3q D4/2q | C4/1w",
                     tempoBpm = EXERCISE_TEMPO_BPM,
                     skills = setOf(Skills.TWO_OCTAVE_SCALE.id),
                     rights = exerciseRights("the C scale over two octaves"),
@@ -35,8 +36,8 @@ internal val UNIT_13: CurriculumUnit =
                 chordPassage(
                     id = "arpeggio-steps",
                     title = "Arpeggio steps",
-                    right = "C4q E4q G4q C5q | E5q G5q C6q G5q | E5q C5q G4q E4q | C4w",
-                    left = "[C3 G3]w | [C3 G3]w | [C3 G3]w | [C3 G3]w",
+                    right = "C4/1q E4/2q G4/3q C5/1q | E5/2q G5/3q C6/5q G5/3q | E5/2q C5/1q G4/3q E4/2q | C4/1w",
+                    left = "[C3/5 G3/1]w | [C3/5 G3/1]w | [C3/5 G3/1]w | [C3/5 G3/1]w",
                     tempoBpm = EXERCISE_TEMPO_BPM,
                     skills = setOf(Skills.C_ARPEGGIO.id),
                     rights = exerciseRights("the C arpeggio over two octaves"),
@@ -44,8 +45,8 @@ internal val UNIT_13: CurriculumUnit =
                 chordPassage(
                     id = "g-and-f-shapes",
                     title = "G and F shapes",
-                    right = "G4q B4q D5q G5q | D5q B4q G4h | F4q A4q C5q F5q | C5q A4q F4h",
-                    left = "[G2 D3]w | [G2 D3]w | [F2 C3]w | [F2 C3]w",
+                    right = "G4/1q B4/2q D5/3q G5/5q | D5/3q B4/2q G4/1h | F4/2q A4/3q C5/4q F5/5q | C5/4q A4/3q F4/2h",
+                    left = "[G2/5 D3/1]w | [G2/5 D3/1]w | [F2/5 C3/1]w | [F2/5 C3/1]w",
                     tempoBpm = EXERCISE_TEMPO_BPM,
                     skills = setOf(Skills.G_AND_F_ARPEGGIOS.id),
                     rights = exerciseRights("the G and F arpeggio shapes"),
@@ -54,11 +55,15 @@ internal val UNIT_13: CurriculumUnit =
                     id = "rising-chords",
                     title = "Rising Chords",
                     right =
-                        "C4e E4e G4e C5e E5e C5e G4e E4e | C4e E4e A4e C5e E5e C5e A4e E4e | " +
-                            "C4e F4e A4e C5e F5e C5e A4e F4e | D4e G4e B4e D5e G5e D5e B4e G4e | " +
-                            "C4e E4e G4e C5e E5e C5e G4e E4e | C4e F4e A4e C5e F5e C5e A4e F4e | " +
-                            "D4e F4e G4e B4e D5e B4e G4e F4e | C4e E4e G4e C5e E5h",
-                    left = "C3w | A2w | F2w | G2w | C3w | F2w | G2w | C3w",
+                        "C4/1e E4/2e G4/3e C5/1e E5/2e C5/1e G4/3e E4/2e | " +
+                            "C4/1e E4/2e A4/3e C5/1e E5/2e C5/1e A4/3e E4/2e | " +
+                            "C4/1e F4/2e A4/3e C5/1e F5/2e C5/1e A4/3e F4/2e | " +
+                            "D4/1e G4/2e B4/3e D5/1e G5/2e D5/1e B4/3e G4/2e | " +
+                            "C4/1e E4/2e G4/3e C5/1e E5/2e C5/1e G4/3e E4/2e | " +
+                            "C4/1e F4/2e A4/3e C5/1e F5/2e C5/1e A4/3e F4/2e | " +
+                            "D4/1e F4/2e G4/3e B4/4e D5/5e B4/4e G4/3e F4/2e | " +
+                            "C4/1e E4/2e G4/3e C5/1e E5/2h",
+                    left = "C3/5w | A2/5w | F2/5w | G2/4w | C3/5w | F2/5w | G2/4w | C3/5w",
                     tempoBpm = PIECE_TEMPO_BPM,
                     skills = setOf(Skills.ARPEGGIO_PIECE.id, Skills.C_ARPEGGIO.id),
                     rights = originalPieceRights("Rising Chords"),

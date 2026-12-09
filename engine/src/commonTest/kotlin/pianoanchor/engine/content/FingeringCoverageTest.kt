@@ -17,10 +17,12 @@ class FingeringCoverageTest {
             UNIT_7,
             UNIT_10,
             UNIT_11,
+            UNIT_12,
+            UNIT_13,
         ).flatMap { it.passages }
 
     @Test
-    fun everyNoteOfUnitsZeroToSevenAndTenToElevenHasAFingerFromOneToFive() {
+    fun everyNoteOfUnitsZeroToSevenAndTenToThirteenHasAFingerFromOneToFive() {
         for (passage in passages) {
             for (note in passage.steps.flatMap { it.notes }) {
                 val finger = note.finger
