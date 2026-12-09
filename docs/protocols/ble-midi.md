@@ -177,9 +177,10 @@ in memory (passage, mode, rung, spot loop, guided-repair counters; no new storag
 - A screen that opened with no Ready piano keeps the old "Piano disconnected" card.
 - The lesson and the review quiz recover the same way (`LessonViewModel`, `QuizViewModel`, one shared wait,
   `PianoRecovery`): the same status line, dialog, "Reconnect now", "Open Pianos" and Back rules. A lesson Try keeps its
-  progress (2 of 5 stays 2 of 5) and counts on once the piano opens again; a quiz restarts its current question from the
-  beginning (fresh attempt and count-in, not rated; a quiz already passed or skipped moves on as usual). Input is
-  ignored meanwhile. The lesson's other steps (Why, See, Use, Recap) keep working and show no dialog; a pedal tap is
+  progress (2 of 5 stays 2 of 5) and counts on once the piano opens again; a Try with a click stops it during the drop
+  and starts its current check over with a fresh count-in, keeping its clean checks; a quiz stops its click too and
+  restarts its current question from the beginning (fresh attempt and count-in, not rated; a quiz already passed or
+  skipped moves on as usual). Input is ignored meanwhile. The lesson's other steps (Why, See, Use, Recap) keep working and show no dialog; a pedal tap is
   not heard until the piano is back. A lesson or quiz built without auto-connect ends in the plain disconnected state.
 
 - Android's Bluetooth settings do not list a BLE MIDI link that an app opens without pairing (`dumpsys midi` still shows

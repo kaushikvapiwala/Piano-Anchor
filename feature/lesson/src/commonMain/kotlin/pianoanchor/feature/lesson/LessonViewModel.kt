@@ -254,8 +254,8 @@ public class LessonViewModel(
     /** Stops the lesson and returns once the piano is closed and the sound has stopped; later taps start nothing. */
     public suspend fun close() {
         closed = true
-        recovery?.cancel()
         withContext(NonCancellable) {
+            recovery?.cancelAndJoin() // its probe reader closes before the next screen opens the piano
             finishing?.cancelAndJoin()
             work?.cancelAndJoin()
             reader?.cancelAndJoin()
@@ -599,6 +599,11 @@ public class LessonViewModel(
         if (recovery == null) return mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
         pedal.reset()
         pedalHeld = false
+        if (timedTry() != null) {
+            accepting = false
+            work?.cancel() // the click stops (tryStep's finally); the check starts over when the piano is back
+            mutableState.update { it.copy(countIn = null) }
+        }
         mutableState.update { it.copy(connection = LessonConnection.RECOVERING, litKeys = emptySet()) }
         recovery.begin()
     }
@@ -608,11 +613,31 @@ public class LessonViewModel(
         mutableState.update { state -> state.copy(recovery = view.takeIf { state.step == LessonStep.TRY }) }
     }
 
-    /** The same piano is back and opens: the reader opens again and the Try carries on where it was. */
+    /**
+     * The same piano is back and opens: the reader opens again and the Try carries on where it was; a Try with a click
+     * starts its current check over with a fresh count-in (a gap of the drop's length is no rhythm), keeping its clean
+     * checks.
+     */
     private fun resume() {
         mutableState.update { it.copy(connection = LessonConnection.CONNECTED) }
         reader = viewModelScope.launch { readPiano() }
+        val check = timedTry() ?: return
+        val previous = work
+        work =
+            viewModelScope.launch {
+                withContext(NonCancellable) { previous?.cancelAndJoin() }
+                try {
+                    beginRep(check)
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) { metronome.stop() }
+                }
+            }
     }
+
+    /** The current Try's check when the Try is open and plays a click; null otherwise. */
+    private fun timedTry(): TryCheck? =
+        run?.check?.takeIf { mutableState.value.step == LessonStep.TRY && tryPulseOf(it) != null }
 
     /** "Reconnect now" on the dialog (Bluetooth pianos only); nothing unless the lesson is waiting. */
     public fun reconnectNow() {

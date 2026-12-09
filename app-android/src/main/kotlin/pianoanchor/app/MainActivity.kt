@@ -828,12 +828,13 @@ private fun QuizRoute(
     val scope = rememberCoroutineScope()
     // "Open Pianos" from the reconnect dialog opens the pianos on top of this route (one reader per input).
     var pianosOpen by remember { mutableStateOf(false) }
-    val monitor: MonitorViewModel = koinViewModel()
+    // Only with the pianos up: a monitor made earlier would open the Ready piano under this route's reader.
+    val monitor: MonitorViewModel? = if (pianosOpen) koinViewModel() else null
     val leave = {
         scope
             .launch {
                 viewModel.close()
-                if (pianosOpen) monitor.setDeviceOpen(false)
+                monitor?.setDeviceOpen(false)
             }.invokeOnCompletion { onBack() }
     }
     val askLeave = LocalLeaveGuard.current
@@ -894,12 +895,13 @@ private fun LessonRoute(
     val scope = rememberCoroutineScope()
     // "Open Pianos" from the reconnect dialog opens the pianos on top of this route (one reader per input).
     var pianosOpen by remember { mutableStateOf(false) }
-    val monitor: MonitorViewModel = koinViewModel()
+    // Only with the pianos up: a monitor made earlier would open the Ready piano under this route's reader.
+    val monitor: MonitorViewModel? = if (pianosOpen) koinViewModel() else null
     val leave = { to: Destination ->
         scope
             .launch {
                 viewModel.close()
-                if (pianosOpen) monitor.setDeviceOpen(false)
+                monitor?.setDeviceOpen(false)
             }.invokeOnCompletion { go(to) }
     }
     val askLeave = LocalLeaveGuard.current

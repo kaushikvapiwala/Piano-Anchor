@@ -134,7 +134,13 @@ public fun QuizScreen(
                 )
             }
         }
-        RecoveryDialog(state.recovery, actions.onReconnectNow, actions.onOpenPianos, actions.onRecoveryBack)
+        // The summary needs no piano: no dialog over it.
+        RecoveryDialog(
+            state.recovery.takeIf { state.summary == null },
+            actions.onReconnectNow,
+            actions.onOpenPianos,
+            actions.onRecoveryBack,
+        )
     }
 }
 

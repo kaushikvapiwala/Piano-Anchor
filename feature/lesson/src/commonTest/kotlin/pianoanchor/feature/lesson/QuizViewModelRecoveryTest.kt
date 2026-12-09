@@ -67,14 +67,19 @@ class QuizViewModelRecoveryTest {
             Quiz(Skills.TREBLE_CLEF.id, TryCheck.PlayKey(67, lit = false), QuizPrompt.PlayKey(67)),
         )
 
-    private fun TestScope.quiz(recovers: Boolean = true): QuizViewModel {
+    private val metronome = FakeMetronome(piano.clock)
+
+    private fun TestScope.quiz(
+        recovers: Boolean = true,
+        list: List<Quiz> = quizzes,
+    ): QuizViewModel {
         autoConnect.start(backgroundScope)
         runCurrent()
         return QuizViewModel(
             piano.device,
-            quizzes,
+            list,
             piano,
-            FakeMetronome(piano.clock),
+            metronome,
             piano.clock,
             learner,
             NoteLabelsUseCase(settings, FakeAttemptRepository(), learner, TimeZone.UTC),
@@ -253,5 +258,18 @@ class QuizViewModelRecoveryTest {
             advanceTimeBy(Tunables.RESUME_RETRY_MS + PROBE_MS)
             runCurrent()
             assertEquals(LessonConnection.CONNECTED, vm.state.value.connection)
+        }
+
+    @Test
+    fun `a drop stops the click and the question starts over with a count-in`() =
+        runQuiz {
+            quiz(list = listOf(Quiz(Skills.MIDDLE_C.id, TryCheck.Repeat(60, 4, 60), QuizPrompt.PlayKey(60))))
+            assertNotNull(metronome.running.value)
+
+            drop()
+            assertNull(metronome.running.value)
+
+            comeBack()
+            assertNotNull(metronome.running.value)
         }
 }

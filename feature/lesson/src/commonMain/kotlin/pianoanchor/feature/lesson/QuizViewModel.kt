@@ -151,8 +151,8 @@ public class QuizViewModel(
     /** Stops the quizzes and returns once the piano is closed and the click has stopped; later taps start nothing. */
     public suspend fun close() {
         closed = true
-        recovery?.cancel()
         withContext(NonCancellable) {
+            recovery?.cancelAndJoin() // its probe reader closes before the next screen opens the piano
             finishing?.cancelAndJoin()
             work?.cancelAndJoin()
             reader?.cancelAndJoin()
@@ -285,7 +285,9 @@ public class QuizViewModel(
     private fun dropped() {
         if (recovery == null) return mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
         pedal.reset()
-        mutableState.update { it.copy(connection = LessonConnection.RECOVERING, litKeys = emptySet()) }
+        accepting = false
+        work?.cancel() // the click stops; the question starts over when the piano is back
+        mutableState.update { it.copy(connection = LessonConnection.RECOVERING, litKeys = emptySet(), countIn = null) }
         recovery.begin()
     }
 

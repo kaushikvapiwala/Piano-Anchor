@@ -2,6 +2,7 @@ package pianoanchor.feature.lesson
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import pianoanchor.core.model.MidiDevice
@@ -98,10 +99,10 @@ internal class PianoRecovery(
         if (shown != null && wait == null) startWait()
     }
 
-    /** Gives up (the screen closes). */
-    fun cancel() {
-        attempt?.cancel()
-        wait?.cancel()
+    /** Gives up (the screen closes); returns once the wait's probe reader, if open, is closed. */
+    suspend fun cancelAndJoin() {
+        attempt?.cancelAndJoin()
+        wait?.cancelAndJoin()
         wait = null
     }
 }

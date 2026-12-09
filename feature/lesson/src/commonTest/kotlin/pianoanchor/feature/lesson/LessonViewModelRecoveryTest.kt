@@ -73,7 +73,12 @@ class LessonViewModelRecoveryTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.lesson(recovers: Boolean = true): LessonViewModel {
+    private val metronome = FakeMetronome(piano.clock)
+
+    private fun TestScope.lesson(
+        recovers: Boolean = true,
+        check: TryCheck = TryCheck.Sequence(TRY_NOTES),
+    ): LessonViewModel {
         autoConnect.start(backgroundScope)
         runCurrent()
         val learner = LearnerModel(Curriculum.graph, learnerRepository)
@@ -83,7 +88,7 @@ class LessonViewModelRecoveryTest {
             piano,
             piano,
             FakeTone(),
-            FakeMetronome(piano.clock),
+            metronome,
             settings,
             attempts,
             FakeInstrumentRepository(),
@@ -92,7 +97,7 @@ class LessonViewModelRecoveryTest {
             NoteLabelsUseCase(settings, attempts, learner, TimeZone.UTC),
             piano.clock,
             LessonStep.TRY,
-            tryCheck = TryCheck.Sequence(TRY_NOTES),
+            tryCheck = check,
             autoConnect = autoConnect.takeIf { recovers },
         ).also {
             opened += it
@@ -383,5 +388,24 @@ class LessonViewModelRecoveryTest {
             comeBack()
 
             assertEquals(LessonConnection.RECOVERING, vm.state.value.connection)
+        }
+
+    @Test
+    fun `a drop in a Try with a click stops it and the check starts over with a count-in`() =
+        runLesson {
+            val vm = lesson(check = TryCheck.Repeat(60, 4, 60))
+            assertNotNull(metronome.running.value)
+
+            drop()
+            assertNull(metronome.running.value)
+            assertNull(vm.state.value.countIn)
+
+            comeBack()
+            assertNotNull(metronome.running.value)
+            assertEquals(
+                0,
+                vm.state.value.tryProgress
+                    ?.done,
+            )
         }
 }
