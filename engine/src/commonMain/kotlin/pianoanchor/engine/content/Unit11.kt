@@ -30,7 +30,7 @@ internal val UNIT_11: CurriculumUnit =
                 builtinPassage(
                     id = "chords-by-name",
                     title = "Chords by name",
-                    notes = "E4h G4h | F4h A4h | D4h G4h | E4w",
+                    notes = "E4/1h G4/3h | F4/2h A4/4h | D4/1h G4/3h | E4/1w",
                     tempoBpm = LEAD_SHEET_TEMPO_BPM,
                     skills = setOf(Skills.CHORD_SYMBOLS.id),
                     rights = exerciseRights("playing the chord a symbol names"),
@@ -40,8 +40,8 @@ internal val UNIT_11: CurriculumUnit =
                 chordPassage(
                     id = "root-and-fifth",
                     title = "Root and fifth",
-                    right = "E4w | F4w | D4w | C4w",
-                    left = "C3q G3q C3q G3q | F2q C3q F2q C3q | G2q D3q G2q D3q | C3w",
+                    right = "E4/3w | F4/4w | D4/2w | C4/1w",
+                    left = "C3/5q G3/1q C3/5q G3/1q | F2/5q C3/1q F2/5q C3/1q | G2/5q D3/1q G2/5q D3/1q | C3/5w",
                     tempoBpm = BASS_TEMPO_BPM,
                     skills = setOf(Skills.ALTERNATING_BASS.id),
                     rights = exerciseRights("the alternating bass: root, fifth, root, fifth"),
@@ -49,7 +49,7 @@ internal val UNIT_11: CurriculumUnit =
                 builtinPassage(
                     id = "f-and-its-b-flat",
                     title = "F and its B flat",
-                    notes = "F4q G4q A4q Bb4q | C5h A4h | Bb4q A4q G4q F4q | F4w",
+                    notes = "F4/1q G4/2q A4/3q Bb4/4q | C5/5h A4/3h | Bb4/4q A4/3q G4/2q F4/1q | F4/1w",
                     tempoBpm = KEY_OF_F_TEMPO_BPM,
                     skills = setOf(Skills.KEY_OF_F.id),
                     rights = exerciseRights("the key of F and its B flat"),
@@ -58,8 +58,8 @@ internal val UNIT_11: CurriculumUnit =
                 chordPassage(
                     id = "a-minor-walk",
                     title = "A minor walk",
-                    right = "A4q B4q C5q D5q | E5h C5h | B4q A4q G#4q B4q | A4w",
-                    left = "[A2 C3 E3]w | [A2 C3 E3]w | [E2 G#2 B2]w | [A2 C3 E3]w",
+                    right = "A4/1q B4/2q C5/3q D5/4q | E5/5h C5/4h | B4/3q A4/2q G#4/1q B4/3q | A4/2w",
+                    left = "[A2/5 C3/3 E3/1]w | [A2/5 C3/3 E3/1]w | [E2/5 G#2/3 B2/1]w | [A2/5 C3/3 E3/1]w",
                     tempoBpm = A_MINOR_TEMPO_BPM,
                     skills = setOf(Skills.A_MINOR.id),
                     rights = exerciseRights("A minor and the E chord's G sharp"),
@@ -68,9 +68,10 @@ internal val UNIT_11: CurriculumUnit =
                     id = "greensleeves",
                     title = "Greensleeves",
                     notes =
-                        "A4q | C5h D5q | E5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5h A4q | " +
-                            "A4q. G#4e A4q | B4h G#4q | E4h A4q | C5h D5q | E5q. F5e E5q | D5h B4q | " +
-                            "G4q. A4e B4q | C5q. B4e A4q | G#4q. F#4e G#4q | A4h. | A4h.",
+                        "A4/1q | C5/2h D5/3q | E5/4q. F5/5e E5/4q | D5/3h B4/1q | G4/1q. A4/2e B4/3q | C5/4h A4/2q | " +
+                            "A4/2q. G#4/1e A4/2q | B4/3h G#4/1q | E4/1h A4/3q | C5/1h D5/2q | E5/3q. F5/4e E5/3q | " +
+                            "D5/2h B4/1q | G4/1q. A4/2e B4/3q | C5/5q. B4/4e A4/3q | G#4/2q. F#4/1e G#4/2q | " +
+                            "A4/3h. | A4/3h.",
                     tempoBpm = GREENSLEEVES_TEMPO_BPM,
                     skills = setOf(Skills.LEAD_SHEET_SONG.id, Skills.CHORD_SYMBOLS.id),
                     rights =
