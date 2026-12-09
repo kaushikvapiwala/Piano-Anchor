@@ -54,7 +54,7 @@ shows: always at Full, after the delay at Delayed, after the Hint button at Off.
 take, an unaided run or a tap run, and an unfingered note shows nothing. The key's description reads "E4, finger 3".
 In the note lane the finger also shows above its block, small (13 sp, at most 18 sp with large text) and stacked low
 to high for a chord: at Full above every step still to play (the waiting step's in plum, the rest muted), at Delayed
-and Off above the waiting step only, once the key band shows. The same limits apply. The scrolling staff draws the same numbers above each step's top note head.
+and Off above the waiting step only, once the key band shows. The same limits apply. The scrolling staff draws the same numbers: right-hand (treble-staff) fingers above the step's top treble head, left-hand (bass-staff) fingers below its lowest bass head.
 
 ### Memory mode
 A clean full run unlocks Memory. The staff keeps its clef, key, meter, bar lines and play line. Notes appear

@@ -72,6 +72,15 @@ class FingerScreenshotTest {
         )
 
     @Test
+    fun fingersStaffTwoHands() =
+        capture(
+            "fingers_staff_two_hands",
+            PracticeState
+                .start(fingered("[C3/5 E4/3]q [D3/4 F4/2]q [E3/3 G4/1]q [F3/2 A4/2]q"))
+                .copy(hintLevel = HintLevel.FULL, hintVisible = true),
+        )
+
+    @Test
     fun fingersKeyWhite() =
         capture("fingers_key_white", PracticeState.start(fingered("C4/2q D4q E4q F4q")).copy(hintVisible = true))
 

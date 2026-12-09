@@ -43,7 +43,11 @@ internal fun StaffArea(
     reduceMotion: Boolean = rememberReduceMotion(),
     nowNanos: (() -> Long)? = null,
 ) {
-    val staffHeight = remember(state.passage) { staffHeightDp(Engraving.engrave(state.passage)).dp }
+    val staffHeight =
+        remember(state.passage) {
+            val engraved = Engraving.engrave(state.passage)
+            (staffHeightDp(engraved) + bassFingerRoomDp(state.passage, engraved)).dp
+        }
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp).fillMaxWidth()) {
         if (state.showsLinePrompt) {
             Text(
