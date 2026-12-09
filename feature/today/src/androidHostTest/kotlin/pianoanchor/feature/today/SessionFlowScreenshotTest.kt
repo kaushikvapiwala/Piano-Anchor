@@ -79,11 +79,32 @@ class SessionFlowScreenshotTest {
         )
 
     @Test
+    @Config(sdk = [36], qualifiers = "w915dp-h412dp-land-xxhdpi", fontScale = 1.3f)
+    fun betweenLearnResultLargeFont() =
+        capture(
+            "between_learn_result_large_font",
+            SessionFlowState(
+                steps,
+                0,
+                Between(steps[1], 7, paused = false),
+                lastResult = StepResult.Learn(LEARNED.title, passed = true),
+            ),
+            listOf(false),
+        )
+
+    @Test
     fun betweenWarmUpResult() =
         capture(
             "between_warmup_result",
             SessionFlowState(steps, 0, Between(steps[1], 7, paused = false), lastResult = StepResult.WarmUp(3, 2)),
         )
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h412dp-land-xxhdpi")
+    fun stripLongSession() {
+        val long = List(8) { steps[it % 2] }
+        capture("strip_long_session", SessionFlowState(long, 5, Between(long[6], 7, paused = false), pedalHint = true))
+    }
 
     @Test
     fun recap() =

@@ -1,5 +1,6 @@
 package pianoanchor.feature.practice
 
+import androidx.compose.material3.Text
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +67,7 @@ class ResultsScreenScreenshotTest {
                         pedalHint = pedalHint,
                         detailsOpen = detailsOpen,
                         onContinue = if (inSession) ({}) else null,
+                        sessionStrip = if (inSession) ({ Text("Next: Practise · in 7") }) else null,
                     )
                 }
             }
@@ -105,6 +107,9 @@ class ResultsScreenScreenshotTest {
             ),
             inSession = true,
         )
+
+    @Test
+    fun resultsInSession() = capture("in_session", clean, inSession = true)
 
     @Test
     fun everyNoteRight() = capture("clean", clean)
