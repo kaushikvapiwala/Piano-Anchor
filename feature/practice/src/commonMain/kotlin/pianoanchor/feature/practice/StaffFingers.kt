@@ -88,8 +88,9 @@ internal fun bassFingerRoomDp(
 }
 
 /** The distance between the top line of the top staff and the bottom line of the bottom staff, in dp. */
-private fun spanDp(engraved: Engraved): Float =
-    if (Staff.entries.all { staff -> engraved.chords.any { it.staff == staff } }) GRAND_SPAN_DP else SINGLE_SPAN_DP
-
-private const val GRAND_SPAN_DP = 160f
-private const val SINGLE_SPAN_DP = 64f
+private fun spanDp(engraved: Engraved): Float {
+    val staves = engraved.chords.map { it.staff }.toSet()
+    val top = if (Staff.TREBLE in staves) TREBLE_TOP else BASS_TOP
+    val bottom = if (Staff.BASS in staves) BASS_BOTTOM else TREBLE_BOTTOM
+    return (top - bottom) * STAFF_SPACE_DP / 2
+}
