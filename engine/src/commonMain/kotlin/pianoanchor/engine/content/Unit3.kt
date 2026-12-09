@@ -29,7 +29,7 @@ internal val UNIT_3: CurriculumUnit =
                 chordPassage(
                     id = "c-chord-hold",
                     title = "C chord, held then on the beat",
-                    left = "$C_W_LH | $C_Q_LH $C_Q_LH $C_Q_LH $C_Q_LH",
+                    left = "$C_W | $C_Q $C_Q $C_Q $C_Q",
                     tempoBpm = 60,
                     skills = setOf(Skills.C_CHORD.id),
                     rights = exerciseRights("a left-hand C triad held for a bar, then played on each beat"),
@@ -37,7 +37,7 @@ internal val UNIT_3: CurriculumUnit =
                 chordPassage(
                     id = "three-chords",
                     title = "Three chords",
-                    left = "$C_W_LH | $F_W_LH | $G_W_LH | $C_W_LH",
+                    left = "$C_W | $F_W | $G_W | $C_W",
                     tempoBpm = 60,
                     skills = setOf(Skills.G_AND_F_CHORDS.id),
                     rights = exerciseRights("the C, F and G triads in the left hand, one whole note each"),
@@ -45,7 +45,7 @@ internal val UNIT_3: CurriculumUnit =
                 chordPassage(
                     id = "change-on-the-beat",
                     title = "Change on the beat",
-                    left = "$C_H_LH $G_H_LH | $C_H_LH $F_H_LH | $C_H_LH $G_H_LH | $C_W_LH",
+                    left = "$C_H $G_H | $C_H $F_H | $C_H $G_H | $C_W",
                     tempoBpm = 66,
                     skills = setOf(Skills.G_AND_F_CHORDS.id),
                     rights = exerciseRights("changing between C, G and F in half notes"),
@@ -57,8 +57,8 @@ internal val UNIT_3: CurriculumUnit =
                         "C4/1q E4/3q G4/5h | F4/4q E4/3q C4/1h | D4/2q G4/5q E4/3h | C4/1q E4/3q F4/4h | " +
                             "G4/5h E4/3h | D4/2h C4/1h | E4/3q G4/5q F4/4q D4/2q | C4/1w",
                     left =
-                        "$C_W_LH | $F_H_LH $C_H_LH | $G_H_LH $C_H_LH | $C_H_LH $F_H_LH | " +
-                            "$C_H_LH $G_H_LH | $G_H_LH $C_H_LH | $C_H_LH $G_H_LH | $C_W_LH",
+                        "$C_W | $F_H $C_H | $G_H $C_H | $C_H $F_H | " +
+                            "$C_H $G_H | $G_H $C_H | $C_H $G_H | $C_W",
                     tempoBpm = 66,
                     skills = setOf(Skills.G_AND_F_CHORDS.id),
                     rights = exerciseRights("a C-position melody over changes on beats one and three"),
@@ -68,7 +68,7 @@ internal val UNIT_3: CurriculumUnit =
                     id = "hold-and-sing",
                     title = "Hold and sing",
                     right = "C4/1q D4/2q E4/3q D4/2q | E4/3q F4/4q G4/5h | G4/5q F4/4q E4/3q D4/2q | C4/1w",
-                    left = "$C_W_LH | $F_W_LH | $G_W_LH | $C_W_LH",
+                    left = "$C_W | $F_W | $G_W | $C_W",
                     tempoBpm = 60,
                     skills = setOf(Skills.MELODY_AND_CHORDS.id),
                     rights = exerciseRights("a five-note tune over whole-note chords"),
@@ -79,7 +79,7 @@ internal val UNIT_3: CurriculumUnit =
                     right =
                         "G4/5q E4/3q E4/3h | F4/4q D4/2q D4/2h | C4/1q D4/2q E4/3q F4/4q | G4/5q G4/5q G4/5h | " +
                             "G4/5q E4/3q E4/3h | F4/4q D4/2q D4/2h | C4/1q E4/3q G4/5q G4/5q | C4/1w",
-                    left = "$C_W_LH | $G_W_LH | $C_W_LH | $C_W_LH | $C_W_LH | $G_W_LH | $C_H_LH $G_H_LH | $C_W_LH",
+                    left = "$C_W | $G_W | $C_W | $C_W | $C_W | $G_W | $C_H $G_H | $C_W",
                     tempoBpm = 72,
                     skills = setOf(Skills.MELODY_AND_CHORDS.id, Skills.G_AND_F_CHORDS.id),
                     rights =
@@ -99,8 +99,8 @@ internal val UNIT_3: CurriculumUnit =
                     right =
                         ODE_TO_JOY_TUNE + " | C4/1w",
                     left =
-                        "$C_W_LH | $G1_W_LH | $C_W_LH | $C_H_LH $G1_H_LH | $C_W_LH | " +
-                            "$G1_W_LH | $C_W_LH | $G1_H_LH $C_H_LH | $C_W_LH",
+                        "$C_W | $G1_W | $C_W | $C_H $G1_H | $C_W | " +
+                            "$G1_W | $C_W | $G1_H $C_H | $C_W",
                     tempoBpm = 66,
                     skills = setOf(Skills.MELODY_AND_CHORDS.id, Skills.G_AND_F_CHORDS.id),
                     rights = odeToJoyRights(),
@@ -111,7 +111,7 @@ internal val UNIT_3: CurriculumUnit =
                     id = "sharp-phrase",
                     title = "Sharp phrase",
                     right = "C4/1q C#4/2q D4/1q E4/2q | F#4/3q G4/4q F#4/3q E4/2q | D4/1q C#4/2q C4/1h",
-                    left = "$C_W_LH | $C_W_LH | $C_W_LH",
+                    left = "$C_W | $C_W | $C_W",
                     tempoBpm = 66,
                     skills = setOf(Skills.SHARPS_AND_FLATS.id),
                     rights = exerciseRights("a five-finger phrase with C sharp and F sharp"),
@@ -120,29 +120,14 @@ internal val UNIT_3: CurriculumUnit =
     )
 
 /**
- * Left-hand triads of Unit 3 with fingers, 5-3-1 from the lowest note up. Units 4+ still use the unfingered `C_W` and
- * the rest until their fingering lands.
+ * Left-hand triads with fingers, 5-3-1 from the lowest note up; every later unit inherits them.
  */
-private const val C_TRIAD_LH = "C3/5 E3/3 G3/1"
-private const val F_TRIAD_LH = "F2/5 A2/3 C3/1"
-private const val G_TRIAD_LH = "G2/5 B2/3 D3/1"
-private const val G1_TRIAD_LH = "B2/5 D3/3 G3/1"
-private const val C_W_LH = "[$C_TRIAD_LH]w"
-private const val F_W_LH = "[$F_TRIAD_LH]w"
-private const val G_W_LH = "[$G_TRIAD_LH]w"
-private const val G1_W_LH = "[$G1_TRIAD_LH]w"
-private const val C_Q_LH = "[$C_TRIAD_LH]q"
-private const val C_H_LH = "[$C_TRIAD_LH]h"
-private const val F_H_LH = "[$F_TRIAD_LH]h"
-private const val G_H_LH = "[$G_TRIAD_LH]h"
-private const val G1_H_LH = "[$G1_TRIAD_LH]h"
-
-internal const val C_TRIAD = "C3 E3 G3"
-internal const val F_TRIAD = "F2 A2 C3"
-internal const val F_FIRST_INVERSION = "A2 C3 F3"
-internal const val G_TRIAD = "G2 B2 D3"
-internal const val G_FIRST_INVERSION = "B2 D3 G3"
-internal const val A_MINOR_TRIAD = "A2 C3 E3"
+internal const val C_TRIAD = "C3/5 E3/3 G3/1"
+internal const val F_TRIAD = "F2/5 A2/3 C3/1"
+internal const val F_FIRST_INVERSION = "A2/5 C3/3 F3/1"
+internal const val G_TRIAD = "G2/5 B2/3 D3/1"
+internal const val G_FIRST_INVERSION = "B2/5 D3/3 G3/1"
+internal const val A_MINOR_TRIAD = "A2/5 C3/3 E3/1"
 
 internal const val C_W = "[$C_TRIAD]w"
 internal const val F_W = "[$F_TRIAD]w"
@@ -154,6 +139,8 @@ internal const val F_H = "[$F_TRIAD]h"
 internal const val F1_H = "[$F_FIRST_INVERSION]h"
 internal const val G1_H = "[$G_FIRST_INVERSION]h"
 internal const val AM_H = "[$A_MINOR_TRIAD]h"
+private const val C_Q = "[$C_TRIAD]q"
+private const val G_H = "[$G_TRIAD]h"
 
 /**
  * A passage (4/4 unless [timeSignature] says otherwise) with left-hand chords ([left], note text) and, when given, a

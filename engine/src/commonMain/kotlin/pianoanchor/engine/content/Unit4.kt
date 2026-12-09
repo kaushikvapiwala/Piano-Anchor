@@ -22,7 +22,9 @@ internal val UNIT_4: CurriculumUnit =
                 builtinPassage(
                     id = "running-steps",
                     title = "Running steps",
-                    notes = "C4q D4q E4e F4e G4q | G4e F4e E4q D4h | E4q F4q G4e F4e E4q | D4e E4e D4q C4h",
+                    notes =
+                        "C4/1q D4/2q E4/3e F4/4e G4/5q | G4/5e F4/4e E4/3q D4/2h | " +
+                            "E4/3q F4/4q G4/5e F4/4e E4/3q | D4/2e E4/3e D4/2q C4/1h",
                     tempoBpm = 72,
                     skills = setOf(Skills.EIGHTH_NOTES.id),
                     rights = exerciseRights("steps in quarters and pairs of eighths"),
@@ -30,7 +32,9 @@ internal val UNIT_4: CurriculumUnit =
                 chordPassage(
                     id = "skipping-eighths",
                     title = "Skipping eighths",
-                    right = "E4q G4q E4e D4e C4q | D4e E4e F4e D4e E4h | G4q E4q F4e E4e D4q | E4e D4e C4q C4h",
+                    right =
+                        "E4/3q G4/5q E4/3e D4/2e C4/1q | D4/2e E4/3e F4/4e D4/2e E4/3h | " +
+                            "G4/5q E4/3q F4/4e E4/3e D4/2q | E4/3e D4/2e C4/1q C4/1h",
                     left = "$C_W | $G1_W | $C_W | $G1_H $C_H",
                     tempoBpm = 72,
                     skills = setOf(Skills.EIGHTH_PAIRS.id),
@@ -39,7 +43,7 @@ internal val UNIT_4: CurriculumUnit =
                 builtinPassage(
                     id = "long-short",
                     title = "Long, short",
-                    notes = "C4q. D4e E4h | E4q. F4e G4h | G4q. F4e E4q D4q | E4q. D4e C4h",
+                    notes = "C4/1q. D4/2e E4/3h | E4/3q. F4/4e G4/5h | G4/5q. F4/4e E4/3q D4/2q | E4/3q. D4/2e C4/1h",
                     tempoBpm = 66,
                     skills = setOf(Skills.DOTTED_QUARTER.id),
                     rights = exerciseRights("a dotted quarter followed by an eighth"),
@@ -48,10 +52,12 @@ internal val UNIT_4: CurriculumUnit =
                     id = "jingle-bells",
                     title = "Jingle Bells",
                     right =
-                        "E4q E4q E4h | E4q E4q E4h | E4q G4q C4q. D4e | E4w | " +
-                            "F4q F4q F4q. F4e | F4q E4q E4e E4e E4q | E4q D4q D4q E4q | D4h G4h | " +
-                            "E4q E4q E4h | E4q E4q E4h | E4q G4q C4q. D4e | E4w | " +
-                            "F4q F4q F4q. F4e | F4q E4q E4e E4e E4q | G4q G4q F4q D4q | C4w",
+                        "E4/3q E4/3q E4/3h | E4/3q E4/3q E4/3h | E4/3q G4/5q C4/1q. D4/2e | E4/3w | " +
+                            "F4/4q F4/4q F4/4q. F4/4e | F4/4q E4/3q E4/3e E4/3e E4/3q | " +
+                            "E4/3q D4/2q D4/2q E4/3q | D4/2h G4/5h | " +
+                            "E4/3q E4/3q E4/3h | E4/3q E4/3q E4/3h | E4/3q G4/5q C4/1q. D4/2e | E4/3w | " +
+                            "F4/4q F4/4q F4/4q. F4/4e | F4/4q E4/3q E4/3e E4/3e E4/3q | " +
+                            "G4/5q G4/5q F4/4q D4/2q | C4/1w",
                     left =
                         "$C_W | $C_W | $C_W | $C_W | $F_W | $C_W | $G1_W | $G1_W | " +
                             "$C_W | $C_W | $C_W | $C_W | $F_W | $C_W | $G1_W | $C_W",

@@ -198,8 +198,8 @@ left-hand C position and the right-hand G position; the key needs sharps and fla
 chords need the left-hand position and the key; the song needs the chords. The left hand sits on G2 to D3, which stays
 on the bass staff without ledger lines, and the D7 shortcut's F sharp is the key just below it.
 
-Passages (all in the key of G, so both staves show one sharp): G position walk, Left hand in G, F sharp in G (finger 1
-stretches down one key to F sharp), G and D7 (both hands) and Go Tell Aunt Rhody (public domain: an American folk song
+Passages (all in the key of G, so both staves show one sharp): G position walk, Left hand in G, F sharp in G (the hand
+moves one key lower, F sharp on finger 1), G and D7 (both hands) and Go Tell Aunt Rhody (public domain: an American folk song
 of the 19th century whose tune goes back to a melody in Rousseau's 1752 opera Le Devin du village; this simplified
 melody and the left-hand chords are our own arrangement). The sight-reading staircase gains levels 11 and 12
 (`docs/algorithms/sight-reading.md`) and the placement test a sixth piece, Go Tell Aunt Rhody
