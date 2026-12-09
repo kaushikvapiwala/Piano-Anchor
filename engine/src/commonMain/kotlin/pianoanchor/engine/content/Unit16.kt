@@ -55,7 +55,7 @@ internal val UNIT_16: CurriculumUnit =
                             "D5/5q (G4/1e A4/2e B4/3e C5/4e) | D5/5q G4/1q' G4/1q' | " +
                             "E5/3q (C5/1e D5/2e E5/3e F#5/4e) | G5/5q G4/1q' G4/1q' | " +
                             "C5/3q (D5/4e C5/3e B4/2e A4/1e) | B4/4q (C5/5e B4/4e A4/3e G4/2e) | " +
-                            "A4/4q (B4/5e A4/4e G4/3e F#4/2e) | G4/1h.",
+                            "A4/3q (B4/4e A4/3e G4/2e F#4/1e) | G4/2h.",
                     left =
                         "[G2/5 D3/1]h. | B2/3h. | C3/2h. | B2/3h. | A2/4h. | G2/5h. | D3/1h. | [D3/3 F#3/1]h. | " +
                             "[G2/5 D3/1]h. | B2/3h. | C3/2h. | B2/3h. | A2/4h. | G2/5h. | D3/1h. | [G2/5 D3/1]h.",
@@ -79,9 +79,9 @@ internal val UNIT_16: CurriculumUnit =
                     title = "Für Elise",
                     right =
                         "E5/5s D#5/4s | (E5/5s D#5/4s E5/5s B4/2s D5/4s C5/3s) | " +
-                            "A4/2e rs C4/1s E4/2s A4/5s | B4/4e rs E4/1s G#4/2s B4/5s | " +
-                            "C5/4e rs E4/1s E5/5s D#5/4s | (E5/5s D#5/4s E5/5s B4/2s D5/4s C5/3s) | " +
-                            "A4/2e rs C4/1s E4/2s A4/5s | B4/3e rs E4/1s C5/5s B4/4s | A4/2q.",
+                            "A4/1e rs C4/1s E4/2s A4/3s | B4/4e rs E4/1s G#4/3s B4/4s | " +
+                            "C5/5e rs E4/1s E5/5s D#5/4s | (E5/5s D#5/4s E5/5s B4/2s D5/4s C5/3s) | " +
+                            "A4/1e rs C4/1s E4/2s A4/3s | B4/4e rs E4/1s C5/4s B4/3s | A4/2q.",
                     left = "re | rq. | A2/5q. | E2/5q. | A2/5q. | rq. | A2/5q. | E2/5q. | A2/5q.",
                     tempoBpm = FUR_ELISE_TEMPO_BPM,
                     skills = setOf(Skills.FUR_ELISE.id),
