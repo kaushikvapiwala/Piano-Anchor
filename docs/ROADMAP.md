@@ -41,12 +41,11 @@ Feature PRs leave this list alone; a `chore(roadmap): drop finished items` PR re
 (renumbering items doesn't break them); `docsCheck` fails when an item comes before an item whose spec it depends on.
 Checks that need a phone and a piano are under "Owner device checks", not here.
 
-1. **Fingering, Units 8–9** (spec #609) [#607, #599]: shifts, ledger notes, inversions.
-2. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
-3. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
-4. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
-5. **Release dry run** (spec #630): rehearse the release workflow with a throwaway key, publishing nothing.
-6. **Left-hand fingers below the bass notes** (spec #629): grand-staff fingers sit by their own staff.
+1. **Fingering, Units 12–13** (spec #611) [#607]: scales hands together, two octaves, arpeggios.
+2. **Fingering, Units 14–15** (spec #612) [#607]: keys of D and B-flat, minor keys.
+3. **Fingering, Unit 16 and More songs** (spec #613) [#607]: classical pieces and the extra songs.
+4. **Release dry run** (spec #630): rehearse the release workflow with a throwaway key, publishing nothing.
+5. **Left-hand fingers below the bass notes** (spec #629): grand-staff fingers sit by their own staff.
 
 ## Follow-ups from merged work
 
