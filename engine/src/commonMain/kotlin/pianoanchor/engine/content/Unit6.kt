@@ -10,7 +10,7 @@ private const val C_DH = "[$C_TRIAD]h."
  * The C chord in second inversion (G C E) in the left hand, a dotted half note: under the right hand's G3 it keeps
  * the same key out of one step twice (a step cannot hold a pitch twice).
  */
-private const val C2_DH = "[G2/5 C3/3 E3/1]h."
+private const val C2_DH = "[G2/5 C3/2 E3/1]h."
 
 /** The F chord in first inversion (A C F) in the left hand, a dotted half note. */
 private const val F1_DH = "[$F_FIRST_INVERSION]h."
