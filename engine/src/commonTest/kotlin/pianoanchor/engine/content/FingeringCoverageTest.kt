@@ -19,6 +19,8 @@ class FingeringCoverageTest {
             UNIT_9,
             UNIT_10,
             UNIT_11,
+            UNIT_12,
+            UNIT_13,
             UNIT_14,
             UNIT_15,
         ).flatMap { it.passages }
