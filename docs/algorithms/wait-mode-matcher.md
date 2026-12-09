@@ -27,8 +27,9 @@ its onset, note lengths, the time signature or the written tempo.
    the step is pressed, emit `StepCorrect` and move to the next step. After the last step, also emit
    `PassageComplete` and stop. On a lead sheet whose last step closes chord spans with no bass note yet, the passage
    completes after a grace instead: `MatchState.finishing` is set and `graceEndsNanos` is the last melody note's time
-   plus `CHORD_CLUSTER_MS`. Until then only left-hand notes count, and only for those held spans; a fit that leaves
-   none held completes the passage, a late note or `finish` reports the held spans (`ChordIncomplete`) and then
+   plus `CHORD_CLUSTER_MS`. Until then only left-hand notes count, and only for those held spans (a note in a
+   last-step chord already fitted is neutral, one in none of them a `WrongNote`); a fit that leaves none held completes
+   the passage, a late note or `finish` reports the held spans (`ChordIncomplete`) and then
    `PassageComplete`, every event stamped with the last melody note's time.
 5. A note that isn't in the current step emits `WrongNote`. Progress and the window are untouched, so a chord can
    still be finished in its window after a wrong note.

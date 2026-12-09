@@ -150,4 +150,23 @@ class WaitModeMatcherGraceTest {
         val finished = WaitModeMatcher.finish(step.state).events
         assertEquals(held - 1, finished.count { it is ChordIncomplete })
     }
+
+    @Test
+    fun `while finishing the rest of an already fitted last chord is neutral`() {
+        val marks =
+            listOf(
+                ChordMark(0, 0, ChordQuality.MAJOR),
+                ChordMark(3_840, 5, ChordQuality.MAJOR),
+                ChordMark(5_760, 7, ChordQuality.MAJOR),
+                ChordMark(6_240, 0, ChordQuality.MAJOR),
+            )
+        var state = WaitModeMatcher.start(lead.copy(chords = marks))
+        listOf(0L to 64, 100L to 67, 200L to 69, 300L to 72).forEach { (ms, note) -> state = state.on(ms, note).state }
+        val afterB2 = state.on(330, 47).state // B2 fits the G span
+        val step = afterB2.on(340, 50) // D3: in the G chord only, no held span left for it
+
+        assertTrue(step.events.isEmpty())
+        assertEquals(afterB2.pendingSpans, step.state.pendingSpans)
+        assertTrue(step.state.finishing)
+    }
 }

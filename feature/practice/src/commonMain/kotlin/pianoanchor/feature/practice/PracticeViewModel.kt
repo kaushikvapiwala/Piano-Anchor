@@ -1415,9 +1415,10 @@ public class PracticeViewModel(
                     onTail(event, ended)
                 }
 
-                // A key after the grace deadline ends the grace and is ignored, like any key after completion.
+                // A key after the grace deadline ends the grace, then the take, like any key after completion.
                 pastGrace(event) -> {
-                    graceOver(scope, ended)
+                    finishGrace()
+                    onTail(event, ended)
                 }
 
                 else -> {

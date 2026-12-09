@@ -209,4 +209,23 @@ class PracticeViewModelLeadSheetGraceTest {
 
             assertEquals(1, assertNotNull(attempts.get("attempt-1")).incompleteChords)
         }
+
+    @Test
+    fun `a key after the deadline ends the take even while the last key is held`() =
+        run {
+            practice()
+            advance(300)
+            tap(c3)
+            listOf(c4, d4).forEach {
+                advance(300)
+                tap(it)
+            }
+            advance(300)
+            piano.press(e4)
+            runCurrent()
+            clock.advanceNanos((graceMs + 60) * 1_000_000L) // the clock moved, the timer has not fired yet
+            tap(f3)
+
+            assertEquals(1, assertNotNull(attempts.get("attempt-1")).incompleteChords)
+        }
 }

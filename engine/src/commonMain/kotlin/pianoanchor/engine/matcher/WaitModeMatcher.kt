@@ -112,16 +112,22 @@ public object WaitModeMatcher {
             else -> fitHeld(state, event, ends)
         }
 
-    /** A left-hand [event] in the grace fits the held spans it fits or is a [WrongNote]; the last one completes. */
+    /**
+     * A left-hand [event] in the grace fits the held spans it fits; one fitting only a last-step span already fitted
+     * (the rest of a chord) is neutral; one fitting no last-step span is a [WrongNote]. The last held span completes.
+     */
     private fun fitHeld(
         state: MatchState,
         event: NoteOn,
         ends: Long,
     ): MatchStep {
-        val fitted = state.pendingSpans.filter { ChordFit.fitsSpan(state.passage, event.note.number, it.span) }
-        if (fitted.isEmpty()) {
+        val passage = state.passage
+        val pitch = event.note.number
+        val lastSpans = ChordFit.spansIn(passage, passage.steps[state.stepIndex].onsetTicks, null)
+        if (lastSpans.none { ChordFit.fitsSpan(passage, pitch, it) }) {
             return MatchStep(state, listOf(WrongNote(event.timestampNanos, state.stepIndex, event.note)))
         }
+        val fitted = state.pendingSpans.filter { ChordFit.fitsSpan(passage, pitch, it.span) }
         val held = state.pendingSpans - fitted.toSet()
         val next = state.copy(pendingSpans = held, fitSpans = state.fitSpans + fitted.map { it.span })
         return if (held.isNotEmpty()) {
