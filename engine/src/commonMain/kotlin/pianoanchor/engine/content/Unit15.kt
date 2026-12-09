@@ -14,9 +14,9 @@ private val E_MINOR = KeySignature(1, KeyMode.MINOR)
 /** D minor: one flat (B). */
 private val D_MINOR_KEY = KeySignature(-1, KeyMode.MINOR)
 
-private const val DM_W = "[D3 F3 A3]w"
-private const val GM_W = "[G2 Bb2 D3]w"
-private const val A_W = "[C#3 E3 A3]w"
+private const val DM_W = "[D3/5 F3/3 A3/1]w"
+private const val GM_W = "[G2/5 Bb2/3 D3/1]w"
+private const val A_W = "[C#3/5 E3/3 A3/1]w"
 
 /**
  * Unit 15, "Minor keys": natural minor in E minor, the raised seventh of harmonic minor, D minor, ending with
@@ -38,8 +38,8 @@ internal val UNIT_15: CurriculumUnit =
                 chordPassage(
                     id = "e-minor-walk",
                     title = "E minor walk",
-                    right = "E4q F#4q G4q A4q | B4h G4h | A4q G4q F#4q E4q | D4q F#4q E4h",
-                    left = "[E3 G3 B3]w | [E3 G3 B3]w | [A2 C3 E3]w | [E3 G3 B3]w",
+                    right = "E4/1q F#4/2q G4/3q A4/4q | B4/5h G4/3h | A4/5q G4/4q F#4/3q E4/2q | D4/1q F#4/3q E4/2h",
+                    left = "[E3/5 G3/3 B3/1]w | [E3/5 G3/3 B3/1]w | [A2/5 C3/3 E3/1]w | [E3/5 G3/3 B3/1]w",
                     tempoBpm = READING_TEMPO_BPM,
                     skills = setOf(Skills.NATURAL_MINOR.id),
                     rights = exerciseRights("the notes of E natural minor"),
@@ -48,8 +48,10 @@ internal val UNIT_15: CurriculumUnit =
                 chordPassage(
                     id = "raised-seventh",
                     title = "Raised seventh",
-                    right = "E4q G4q B4q D#5q | E5h B4h | C5q B4q A4q D#4q | E4w",
-                    left = "[E3 G3 B3]w | [E3 G3 B3]w | [A2 C3 E3]h [B2 D#3 F#3]h | [E3 G3 B3]w",
+                    right = "E4/1q G4/2q B4/3q D#5/4q | E5/5h B4/2h | C5/3q B4/2q A4/1q D#4/1q | E4/2w",
+                    left =
+                        "[E3/5 G3/3 B3/1]w | [E3/5 G3/3 B3/1]w | " +
+                            "[A2/5 C3/3 E3/1]h [B2/5 D#3/3 F#3/1]h | [E3/5 G3/3 B3/1]w",
                     tempoBpm = READING_TEMPO_BPM,
                     skills = setOf(Skills.HARMONIC_MINOR.id),
                     rights = exerciseRights("the raised seventh of E harmonic minor"),
@@ -58,7 +60,9 @@ internal val UNIT_15: CurriculumUnit =
                 chordPassage(
                     id = "d-minor-steps",
                     title = "D minor steps",
-                    right = "D4q E4q F4q G4q | A4q Bb4q C#5q D5q | C#5q Bb4q A4q G4q | F4q E4q D4h",
+                    right =
+                        "D4/1q E4/2q F4/3q G4/1q | A4/2q Bb4/3q C#5/4q D5/5q | " +
+                            "C#5/4q Bb4/3q A4/2q G4/1q | F4/3q E4/2q D4/1h",
                     left = "$DM_W | $GM_W | $A_W | $DM_W",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.D_MINOR.id),
@@ -69,8 +73,8 @@ internal val UNIT_15: CurriculumUnit =
                     id = "lantern-song",
                     title = "Lantern Song",
                     right =
-                        "D4q E4q F4q G4q | A4h F4h | Bb4q A4q G4q F4q | E4h A4h | " +
-                            "D5q C5q Bb4q A4q | G4q Bb4q A4q G4q | E4q F4q E4q C#4q | D4w",
+                        "D4/1q E4/2q F4/3q G4/4q | A4/5h F4/2h | Bb4/5q A4/4q G4/3q F4/2q | E4/1h A4/5h | " +
+                            "D5/5q C5/4q Bb4/3q A4/2q | G4/1q Bb4/3q A4/2q G4/1q | E4/2q F4/3q E4/2q C#4/1q | D4/2w",
                     left = "$DM_W | $DM_W | $GM_W | $A_W | $DM_W | $GM_W | $A_W | $DM_W",
                     tempoBpm = SONG_TEMPO_BPM,
                     skills = setOf(Skills.MINOR_SONG.id, Skills.D_MINOR.id),

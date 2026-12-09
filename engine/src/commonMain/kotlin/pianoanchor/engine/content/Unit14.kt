@@ -11,10 +11,10 @@ private const val D_SHARPS = 2
 private const val B_FLAT_FLATS = -2
 
 /** A held D chord (D F# A) below middle C. */
-private const val D_W = "[D3 F#3 A3]w"
+private const val D_W = "[D3/5 F#3/3 A3/1]w"
 
 /** A held A7 chord (C# G A) below middle C, without its root. */
-private const val A7_W = "[C#3 G3 A3]w"
+private const val A7_W = "[C#3/5 G3/2 A3/1]w"
 
 /**
  * Unit 14, "Keys of D and B-flat": the key of D, its scale and chords, the key of B-flat, its scale and chords,
@@ -37,7 +37,7 @@ internal val UNIT_14: CurriculumUnit =
                 builtinPassage(
                     id = "two-sharps",
                     title = "Two sharps",
-                    notes = "A4q F#4q D4q F#4q | A4h D5h | C#5q B4q A4q G4q | F#4q E4q D4h",
+                    notes = "A4/5q F#4/3q D4/1q F#4/3q | A4/2h D5/5h | C#5/4q B4/3q A4/2q G4/1q | F#4/3q E4/2q D4/1h",
                     tempoBpm = READING_TEMPO_BPM,
                     skills = setOf(Skills.KEY_OF_D.id),
                     rights = exerciseRights("reading F sharp and C sharp in the key of D"),
@@ -46,8 +46,10 @@ internal val UNIT_14: CurriculumUnit =
                 chordPassage(
                     id = "d-scale-chords",
                     title = "D scale with chords",
-                    right = "D4q E4q F#4q G4q | A4q B4q C#5q D5q | C#5q B4q A4q G4q | F#4q E4q D4h",
-                    left = "$D_W | [B2 D3 G3]w | $A7_W | $D_W",
+                    right =
+                        "D4/1q E4/2q F#4/3q G4/1q | A4/2q B4/3q C#5/4q D5/5q | " +
+                            "C#5/4q B4/3q A4/2q G4/1q | F#4/3q E4/2q D4/1h",
+                    left = "$D_W | [B2/5 D3/3 G3/1]w | $A7_W | $D_W",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.D_SCALE_AND_CHORDS.id),
                     rights = exerciseRights("the D scale over D, G and A7"),
@@ -56,7 +58,7 @@ internal val UNIT_14: CurriculumUnit =
                 builtinPassage(
                     id = "two-flats",
                     title = "Two flats",
-                    notes = "Bb4q F4q D4q F4q | Bb4h D5h | Eb5q D5q C5q Bb4q | A4q C5q Bb4h",
+                    notes = "Bb4/5q F4/2q D4/1q F4/2q | Bb4/1h D5/4h | Eb5/5q D5/4q C5/3q Bb4/2q | A4/1q C5/3q Bb4/2h",
                     tempoBpm = READING_TEMPO_BPM,
                     skills = setOf(Skills.KEY_OF_B_FLAT.id),
                     rights = exerciseRights("reading B flat and E flat in the key of B-flat"),
@@ -65,8 +67,10 @@ internal val UNIT_14: CurriculumUnit =
                 chordPassage(
                     id = "b-flat-scale-chords",
                     title = "B-flat scale with chords",
-                    right = "Bb4q C5q D5q Eb5q | F5q G5q A5q Bb5q | A5q G5q F5q Eb5q | D5q C5q Bb4h",
-                    left = "[Bb2 D3 F3]w | [Bb2 Eb3 G3]w | [A2 C3 F3]w | [Bb2 D3 F3]w",
+                    right =
+                        "Bb4/4q C5/1q D5/2q Eb5/3q | F5/1q G5/2q A5/3q Bb5/4q | " +
+                            "A5/3q G5/2q F5/1q Eb5/4q | D5/3q C5/2q Bb4/1h",
+                    left = "[Bb2/5 D3/3 F3/1]w | [Bb2/5 Eb3/2 G3/1]w | [A2/5 C3/3 F3/1]w | [Bb2/5 D3/3 F3/1]w",
                     tempoBpm = SCALE_TEMPO_BPM,
                     skills = setOf(Skills.B_FLAT_SCALE_AND_CHORDS.id),
                     rights = exerciseRights("the B-flat scale over B-flat, E-flat and F"),
@@ -76,8 +80,9 @@ internal val UNIT_14: CurriculumUnit =
                     id = "oh-susanna",
                     title = "Oh! Susanna",
                     right =
-                        "D4e E4e | F#4q A4q A4q. B4e | A4q F#4q D4q. E4e | F#4q F#4q E4q D4q | " +
-                            "E4h. D4e E4e | F#4q A4q A4q. B4e | A4q F#4q D4q. E4e | F#4q F#4q E4q E4q | D4w",
+                        "D4/1e E4/2e | F#4/3q A4/1q A4/1q. B4/2e | A4/1q F#4/3q D4/1q. E4/2e | " +
+                            "F#4/3q F#4/3q E4/2q D4/1q | E4/2h. D4/1e E4/2e | F#4/3q A4/1q A4/1q. B4/2e | " +
+                            "A4/1q F#4/3q D4/1q. E4/2e | F#4/3q F#4/3q E4/2q E4/2q | D4/1w",
                     left = "rq | $D_W | $D_W | $D_W | $A7_W | $D_W | $D_W | $A7_W | $D_W",
                     tempoBpm = SONG_TEMPO_BPM,
                     skills = setOf(Skills.D_SONG.id, Skills.D_SCALE_AND_CHORDS.id),
