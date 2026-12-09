@@ -640,7 +640,7 @@ private fun PracticeRoute(
     val preparedPedalHint by viewModel.canStartPreparedRunWithPedal.collectAsState()
     val preparedStartKey by viewModel.preparedStartKey.collectAsState()
     val scope = rememberCoroutineScope()
-    // "Open Pianos" from the reconnecting banner opens the pianos on top of this route, so back returns to this
+    // "Open Pianos" from the reconnect dialog opens the pianos on top of this route, so back returns to this
     // ViewModel and its checkpoint. While it is up the ViewModel opens no reader (one reader per input).
     var pianosOpen by remember { mutableStateOf(false) }
     val monitor: MonitorViewModel? = if (canOpenPianos) koinViewModel() else null
@@ -772,6 +772,7 @@ private fun PracticeScreenOf(
         onStartTap = viewModel::startTap,
         onSkipTap = viewModel::skipTap,
         onOpenPianos = onOpenPianos,
+        onReconnectNow = viewModel::reconnectNow,
         preparedPedalHint = preparedPedalHint,
         // A placement piece has no sheet: its Stop leaves like back (the onboarding's "Stop here").
         // Skip is offered nowhere yet: the lesson and session skips live in hosts that are not on screen here.

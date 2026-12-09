@@ -60,7 +60,7 @@ class WaitModeMatcherChordFitTest {
             listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
             events.map { it::class },
         )
-        assertEquals(null, state.pendingSpan)
+        assertEquals(emptyList(), state.pendingSpans)
         assertTrue(run(64, 67).second.none { it is ChordIncomplete })
     }
 
@@ -192,5 +192,60 @@ class WaitModeMatcherChordFitTest {
             listOf(StepCorrect::class, StepCorrect::class, ChordIncomplete::class, StepCorrect::class),
             events.map { it::class },
         )
+    }
+
+    /** Three whole-note C5 steps over [chords] (root at tick, all major). */
+    private fun wholeNotes(vararg chords: Pair<Int, Int>): Passage =
+        lead.copy(
+            steps =
+                pianoanchor.engine.content.NoteText
+                    .parse("C5w C5w C5w", pianoanchor.core.model.TimeSignature(4, 4)),
+            chords = chords.map { (tick, root) -> ChordMark(tick, root, ChordQuality.MAJOR) },
+        )
+
+    /** The C, F and G major chords in octave 3, as `ChordIncomplete.missing` gives them. */
+    private val cfg =
+        listOf(setOf(48, 52, 55), setOf(53, 57, 48), setOf(55, 59, 50)).map {
+            it.mapTo(HashSet(), ::MidiNote)
+        }
+
+    private val midStep = wholeNotes(0 to 0, 1920 to 7, TIME_BAR to 0)
+
+    @Test
+    fun `a chord that starts mid-step is reported when its step is played`() {
+        val (_, events) = run(48, 72, 72, music = midStep)
+
+        val incomplete = events.filterIsInstance<ChordIncomplete>().single()
+        assertEquals(setOf(MidiNote(55), MidiNote(59), MidiNote(50)), incomplete.missing)
+        assertEquals(0, incomplete.stepIndex)
+    }
+
+    @Test
+    fun `a fitting note under the mid-step chord silences it`() {
+        val (_, events) = run(48, 43, 72, 72, music = midStep)
+
+        assertTrue(events.none { it is ChordIncomplete })
+    }
+
+    @Test
+    fun `two unfitted spans in one step give reports in span order`() {
+        val (_, events) = run(72, 72, music = wholeNotes(0 to 0, 960 to 5, 1920 to 7, TIME_BAR to 0))
+
+        val incomplete = events.filterIsInstance<ChordIncomplete>()
+        assertEquals(cfg, incomplete.map { it.missing })
+        assertEquals(listOf(0, 0, 0), incomplete.map { it.stepIndex })
+    }
+
+    @Test
+    fun `the last step still reports its unfitted spans at once`() {
+        val (state, events) = run(72, 72, 72, music = wholeNotes(0 to 0, 8640 to 5, 9600 to 7))
+
+        assertEquals(
+            listOf(StepCorrect::class, StepCorrect::class, StepCorrect::class) +
+                listOf(ChordIncomplete::class, ChordIncomplete::class, ChordIncomplete::class, PassageComplete::class),
+            events.map { it::class },
+        )
+        assertEquals(cfg, events.filterIsInstance<ChordIncomplete>().map { it.missing })
+        assertTrue(state.pendingSpans.isEmpty())
     }
 }
