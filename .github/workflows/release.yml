@@ -9,9 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to release again, e.g. v0.1.0"
-        required: true
+        description: "Existing tag to release again, e.g. v0.1.0 (ignored for a dry run)"
+        required: false
         type: string
+      dry_run:
+        description: "Build, sign with a throwaway key and smoke-test; publish nothing (no tag needed)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,9 +35,16 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      # A dry run (docs/RELEASING.md, "Dry run") has no tag: its version 0.0.1 never looks newer than a real release.
       - name: Check the tag
         id: version
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          if [ "$DRY_RUN" = true ]; then
+            echo "version=0.0.1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if ! printf '%s' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
             echo "::error::Tag must look like vX.Y.Z, got: $TAG"
             exit 1
@@ -41,7 +52,7 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ inputs.dry_run && github.sha || format('refs/tags/{0}', env.TAG) }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -49,6 +60,7 @@ jobs:
       # Also validates the Gradle wrapper checksum.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Check the signing secrets
+        if: ${{ !inputs.dry_run }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -66,11 +78,13 @@ jobs:
       - name: CI build
         run: ./gradlew ciBuild --continue
       - name: Decode the keystore
+        if: ${{ !inputs.dry_run }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
       - name: Build the signed release APK
+        if: ${{ !inputs.dry_run }}
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -79,6 +93,20 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         # No configuration cache: it would store the signing passwords read at configuration time on disk.
         run: ./gradlew :app-android:assembleRelease --no-configuration-cache "-PpianoanchorVersion=$VERSION"
+      # Dry run only: a key made in this job, so no secret is needed and the APK must never be shared.
+      - name: Make a throwaway keystore and build the release APK
+        if: ${{ inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias dry-run -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass "$password" -keypass "$password" -dname "CN=Piano Anchor dry run"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ANDROID_KEYSTORE_PASSWORD="$password" \
+            ANDROID_KEY_ALIAS=dry-run ANDROID_KEY_PASSWORD="$password"
+          # No configuration cache, as in the real build: it would store the signing passwords on disk.
+          ./gradlew :app-android:assembleRelease --no-configuration-cache "-PpianoanchorVersion=$VERSION"
       - name: Verify the signature and compute the SHA-256
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -93,7 +121,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-apk
+          name: ${{ inputs.dry_run && 'release-apk-dry-run' || 'release-apk' }}
           path: dist/
           if-no-files-found: error
           retention-days: 7
@@ -109,7 +137,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-apk
+          name: ${{ inputs.dry_run && 'release-apk-dry-run' || 'release-apk' }}
           path: dist
       # Hardware acceleration for the emulator: let the runner user open /dev/kvm.
       - name: Enable KVM
@@ -157,6 +185,7 @@ jobs:
 
   publish:
     name: Publish the GitHub Release
+    if: ${{ !inputs.dry_run }}
     needs: [build, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10

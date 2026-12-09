@@ -62,9 +62,22 @@ Device emulator (the same image family as `atdPixel`), installs the release APK,
 Onboarding ("Press any key on your piano") or Today ("Practised N of the last M days") renders. A missing Koin
 definition, serializer or SQLite class that R8 removed shows up as a crash or a blank screen there.
 
+## Dry run
+
+Before the first real tag, and before any release you want to rehearse, run the workflow by hand without a keystore
+or a tag: Actions, Release, Run workflow, choose the branch (or `main`), tick `dry_run`. The `tag` input is ignored.
+The run does everything a release does up to publishing: `ciBuild`, the minified release APK built with the same R8
+rules, an `apksigner` check and the emulator smoke test. It differs in three ways: the version is `0.0.1` (never newer
+than a real release), the APK is signed with a throwaway key made inside the job, and `publish` is skipped, so no job
+has write access. The APK comes out as the artifact `release-apk-dry-run`. **Never share it**: its key is thrown away.
+
+Still open for the owner (section 1): the keystore, the four secrets and the labels `dogfood` and `blocker`, none of
+which exist yet. A dry run needs none of them.
+
 ## 5. Checklist before tagging
 
 - `main` is green (CI and the nightly emulator end-to-end run).
+- The release dry run is green on the commit you tag (section "Dry run").
 - The keep rules in `app-android/proguard-rules.pro` still cover any new reflection-based library.
 - Real-piano checks on the debug build or the last release candidate: the pending items under "Owner device checks"
   in `docs/ROADMAP.md`, and the rule that no piano setting is written unless it is documented and verified
