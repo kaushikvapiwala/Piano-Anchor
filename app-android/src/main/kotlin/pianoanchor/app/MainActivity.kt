@@ -826,12 +826,38 @@ private fun QuizRoute(
         }
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
-    val leave = { scope.launch { viewModel.close() }.invokeOnCompletion { onBack() } }
+    // "Open Pianos" from the reconnect dialog opens the pianos on top of this route (one reader per input).
+    var pianosOpen by remember { mutableStateOf(false) }
+    val monitor: MonitorViewModel = koinViewModel()
+    val leave = {
+        scope
+            .launch {
+                viewModel.close()
+                if (pianosOpen) monitor.setDeviceOpen(false)
+            }.invokeOnCompletion { onBack() }
+    }
     val askLeave = LocalLeaveGuard.current
     BackHandler { askLeave { leave() } }
     // A tap of the sustain pedal in the summary is "Done".
     LaunchedEffect(viewModel) { viewModel.pedalDone.collect { leave() } }
-    QuizScreen(state, QuizActions(onBack = { askLeave { leave() } }, onSkip = viewModel::skip, onDone = { leave() }))
+    if (pianosOpen) {
+        PianosOnTop(onBack = {
+            pianosOpen = false
+            viewModel.pianosClosed()
+        })
+    } else {
+        QuizScreen(
+            state,
+            QuizActions(
+                onBack = { askLeave { leave() } },
+                onSkip = viewModel::skip,
+                onDone = { leave() },
+                onReconnectNow = viewModel::reconnectNow,
+                onOpenPianos = { if (viewModel.openPianos()) pianosOpen = true },
+                onRecoveryBack = { askLeave { leave() } },
+            ),
+        )
+    }
 }
 
 internal fun guidedTryDestination(
@@ -866,7 +892,16 @@ private fun LessonRoute(
         }
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
-    val leave = { to: Destination -> scope.launch { viewModel.close() }.invokeOnCompletion { go(to) } }
+    // "Open Pianos" from the reconnect dialog opens the pianos on top of this route (one reader per input).
+    var pianosOpen by remember { mutableStateOf(false) }
+    val monitor: MonitorViewModel = koinViewModel()
+    val leave = { to: Destination ->
+        scope
+            .launch {
+                viewModel.close()
+                if (pianosOpen) monitor.setDeviceOpen(false)
+            }.invokeOnCompletion { go(to) }
+    }
     val askLeave = LocalLeaveGuard.current
     BackHandler { askLeave { leave(home()) } }
     val playIt = {
@@ -898,22 +933,45 @@ private fun LessonRoute(
             }
         }
     }
+    if (pianosOpen) {
+        return PianosOnTop(onBack = { pianosOpen = false.also { viewModel.pianosClosed() } })
+    }
     LessonScreen(
         state,
-        LessonActions(
-            onBack = { askLeave { leave(home()) } },
-            onGoTo = viewModel::goTo,
-            onNext = viewModel::next,
-            onSkip = viewModel::skip,
-            onPlayAgain = viewModel::replaySee,
-            onPlayIt = { playIt() },
-            onTryIt = viewModel::tryIt,
-            onNextLesson = { nextLesson() },
+        lessonActions(
+            viewModel,
+            onLeave = { askLeave { leave(home()) } },
             onDone = { leave(home()) },
-            onNoPedal = viewModel::noPedal,
+            onPlayIt = { playIt() },
+            onNextLesson = { nextLesson() },
+            onOpenPianos = { pianosOpen = true },
         ),
     )
 }
+
+/** The lesson screen's actions wired to [viewModel]; [onLeave] is back and the dialog's Back. */
+private fun lessonActions(
+    viewModel: LessonViewModel,
+    onLeave: () -> Unit,
+    onDone: () -> Unit,
+    onPlayIt: () -> Unit,
+    onNextLesson: () -> Unit,
+    onOpenPianos: () -> Unit,
+) = LessonActions(
+    onReconnectNow = viewModel::reconnectNow,
+    onOpenPianos = { if (viewModel.openPianos()) onOpenPianos() },
+    onRecoveryBack = onLeave,
+    onBack = onLeave,
+    onGoTo = viewModel::goTo,
+    onNext = viewModel::next,
+    onSkip = viewModel::skip,
+    onPlayAgain = viewModel::replaySee,
+    onPlayIt = onPlayIt,
+    onTryIt = viewModel::tryIt,
+    onNextLesson = onNextLesson,
+    onDone = onDone,
+    onNoPedal = viewModel::noPedal,
+)
 
 /**
  * The calibration screen, landscape like practice. Leaving (Done, Cancel, back) closes the piano first, so the screen

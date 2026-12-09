@@ -56,6 +56,8 @@ import pianoanchor.engine.lesson.tryPulseOf
 import pianoanchor.engine.lesson.tryRepsNeeded
 import pianoanchor.engine.matcher.beatNanos
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.RecoveryView
 import pianoanchor.engine.midi.SUSTAIN_CONTROLLER
 import pianoanchor.engine.midi.canPlayOn
 import pianoanchor.engine.midi.pedalListening
@@ -117,6 +119,7 @@ public class LessonViewModel(
     tryCheck: TryCheck? = Curriculum.tryCheck(skillId),
     private val pedalIsMusic: Boolean = Curriculum.pedalIsMusic(skillId, tryCheck),
     private val usePassage: Passage? = usePassageOf(skillId),
+    private val autoConnect: PianoAutoConnect? = null,
 ) : ViewModel() {
     private val skill = requireNotNull(Curriculum.graph.byId(skillId)) { "unknown skill $skillId" }
     private val card = requireNotNull(Curriculum.card(skillId)) { "skill $skillId has no concept card" }
@@ -145,6 +148,13 @@ public class LessonViewModel(
     private var exited = false
 
     private var reader: Job? = null
+
+    /** The wait for the dropped piano (Try's input is ignored meanwhile); null without [autoConnect]. */
+    private val recovery =
+        autoConnect?.let {
+            PianoRecovery(viewModelScope, device, it, input, ::showRecovery, ::resume)
+        }
+    private var recoveryView: RecoveryView? = null
 
     /** What the current step does: plays the demo, or waits for the Try's notes. */
     private var work: Job? = null
@@ -244,6 +254,7 @@ public class LessonViewModel(
     /** Stops the lesson and returns once the piano is closed and the sound has stopped; later taps start nothing. */
     public suspend fun close() {
         closed = true
+        recovery?.cancel()
         withContext(NonCancellable) {
             finishing?.cancelAndJoin()
             work?.cancelAndJoin()
@@ -283,6 +294,7 @@ public class LessonViewModel(
                 seeElapsedMs = 0,
                 seePreviewKeys = emptySet(),
                 pedalCue = null,
+                recovery = recoveryView.takeIf { step == LessonStep.TRY },
             )
         }
         if (persist) viewModelScope.launch { save(step) }
@@ -575,7 +587,47 @@ public class LessonViewModel(
         } catch (_: MidiDeviceUnavailableException) {
             // The piano is gone: the screen says so.
         }
-        if (!closed) mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
+        if (!closed) dropped()
+    }
+
+    /**
+     * The piano dropped. With [autoConnect] the lesson waits for the same piano ([PianoRecovery]) and keeps its step
+     * and the Try's progress; the dialog shows in the Try only (the other steps keep working, a pedal tap just isn't
+     * heard). Without it the lesson ends in [LessonConnection.DISCONNECTED].
+     */
+    private fun dropped() {
+        if (recovery == null) return mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
+        pedal.reset()
+        pedalHeld = false
+        mutableState.update { it.copy(connection = LessonConnection.RECOVERING, litKeys = emptySet()) }
+        recovery.begin()
+    }
+
+    private fun showRecovery(view: RecoveryView?) {
+        recoveryView = view
+        mutableState.update { state -> state.copy(recovery = view.takeIf { state.step == LessonStep.TRY }) }
+    }
+
+    /** The same piano is back and opens: the reader opens again and the Try carries on where it was. */
+    private fun resume() {
+        mutableState.update { it.copy(connection = LessonConnection.CONNECTED) }
+        reader = viewModelScope.launch { readPiano() }
+    }
+
+    /** "Reconnect now" on the dialog (Bluetooth pianos only); nothing unless the lesson is waiting. */
+    public fun reconnectNow() {
+        recovery?.reconnectNow()
+    }
+
+    /**
+     * Pianos opens on top of the lesson: stops waiting (no reader may open under it); [pianosClosed] waits again.
+     * False, doing nothing, when the lesson is not waiting: the host must not open Pianos then.
+     */
+    public fun openPianos(): Boolean = recovery?.openPianos() == true
+
+    /** Pianos closed again: a lesson still waiting for its piano waits once more. */
+    public fun pianosClosed() {
+        recovery?.pianosClosed()
     }
 
     private fun onNoteOn(event: NoteOn) {

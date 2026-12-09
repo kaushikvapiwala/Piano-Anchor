@@ -16,9 +16,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pianoanchor.core.model.LessonStep
+import pianoanchor.core.model.MidiDevice
+import pianoanchor.core.model.MidiTransport
 import pianoanchor.core.model.TryCheck
 import pianoanchor.engine.Tunables
 import pianoanchor.engine.content.Skills
+import pianoanchor.engine.midi.RecoveryView
 import pianoanchor.ui.shell.PianoAnchorTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -306,16 +309,29 @@ class LessonScreenTest {
         }
 
     @Test
-    fun aDroppedPianoIsExplainedInTry() =
+    fun aDroppedPianoShowsTheReconnectingLineThenTheDialog() =
         runComposeUiTest {
-            val state =
-                lessonState(
-                    LessonStep.TRY,
-                    progress = sequenceProgress(),
-                ).copy(connection = LessonConnection.DISCONNECTED)
-            setContent { PianoAnchorTheme { LessonScreen(state, LessonActions()) } }
+            val piano = MidiDevice("ble:AA", "FP-30X", MidiTransport.BLUETOOTH)
+            var reconnected = 0
+            var state by mutableStateOf(
+                lessonState(LessonStep.TRY, progress = sequenceProgress()).copy(
+                    connection = LessonConnection.RECOVERING,
+                    recovery = RecoveryView(piano, dialog = false, offerPianos = false),
+                ),
+            )
+            setContent {
+                PianoAnchorTheme { LessonScreen(state, LessonActions(onReconnectNow = { reconnected++ })) }
+            }
 
-            onNodeWithText("The piano isn't connected", substring = true).assertIsDisplayed()
+            onNodeWithText("Reconnecting…").assertIsDisplayed()
+            onNodeWithText("Piano disconnected").assertDoesNotExist()
+            onNodeWithText("The piano isn't connected", substring = true).assertDoesNotExist()
+
+            state = state.copy(recovery = RecoveryView(piano, dialog = true, offerPianos = false))
+            waitForIdle()
+            onNodeWithText("Piano disconnected").assertIsDisplayed()
+            onNodeWithText("Reconnect now").performClick()
+            assertEquals(1, reconnected)
         }
 
     @Test

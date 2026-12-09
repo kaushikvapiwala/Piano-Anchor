@@ -39,7 +39,6 @@ import pianoanchor.engine.guidance.wrongKeyHint
 import pianoanchor.engine.lesson.QuizPrompt
 import pianoanchor.engine.lesson.TryProgress
 import pianoanchor.feature.lesson.resources.Res
-import pianoanchor.feature.lesson.resources.lesson_disconnected
 import pianoanchor.feature.lesson.resources.lesson_done
 import pianoanchor.feature.lesson.resources.lesson_skip
 import pianoanchor.feature.lesson.resources.lesson_try_done
@@ -54,6 +53,7 @@ import pianoanchor.feature.lesson.resources.quiz_staff_description
 import pianoanchor.feature.lesson.resources.quiz_summary
 import pianoanchor.feature.lesson.resources.quiz_summary_one
 import pianoanchor.ui.shell.BackButton
+import pianoanchor.ui.shell.ReconnectingStatusLine
 import pianoanchor.ui.shell.displayFontFamily
 import pianoanchor.ui.shell.pianoAnchorColors
 import pianoanchor.ui.shell.wrongKeyHintText
@@ -134,6 +134,7 @@ public fun QuizScreen(
                 )
             }
         }
+        RecoveryDialog(state.recovery, actions.onReconnectNow, actions.onOpenPianos, actions.onRecoveryBack)
     }
 }
 
@@ -144,13 +145,7 @@ private fun QuizPane(
 ) {
     val progress = state.progress
     state.quiz?.let { Text(quizPromptText(it.prompt), style = MaterialTheme.typography.titleLarge) }
-    if (state.connection == LessonConnection.DISCONNECTED) {
-        Text(
-            stringResource(Res.string.lesson_disconnected),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
+    if (state.recovery != null) ReconnectingStatusLine()
     if (progress != null) {
         Text(
             if (progress.finished) {

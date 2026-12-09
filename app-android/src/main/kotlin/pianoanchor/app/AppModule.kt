@@ -203,6 +203,7 @@ val appModule =
                 get(),
                 get(),
                 startAt,
+                autoConnect = get(),
             )
         }
         viewModel { (device: MidiDevice, quizzes: List<Quiz>) ->
@@ -217,6 +218,7 @@ val appModule =
                 get(),
                 get(),
                 get(),
+                autoConnect = get(),
             ) { Uuid.random().toString() }
         }
         viewModel { (device: MidiDevice) -> CalibrationViewModel(device, get(), get(), get(), get()) }

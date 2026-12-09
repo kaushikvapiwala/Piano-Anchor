@@ -40,6 +40,8 @@ import pianoanchor.engine.lesson.QuizMaker
 import pianoanchor.engine.lesson.TryRun
 import pianoanchor.engine.lesson.tryPulseOf
 import pianoanchor.engine.midi.PedalTapDetector
+import pianoanchor.engine.midi.PianoAutoConnect
+import pianoanchor.engine.midi.RecoveryView
 import pianoanchor.engine.midi.pedalListening
 import kotlin.time.Clock
 
@@ -71,6 +73,7 @@ public class QuizViewModel(
     private val settings: SettingsRepositoryPort,
     private val clock: Clock,
     private val zone: TimeZone,
+    private val autoConnect: PianoAutoConnect? = null,
     private val newId: () -> String,
 ) : ViewModel() {
     private val mutableState =
@@ -97,6 +100,12 @@ public class QuizViewModel(
     private var doneAsked = false
 
     private var reader: Job? = null
+
+    /** The wait for the dropped piano; null without [autoConnect]. */
+    private val recovery =
+        autoConnect?.let {
+            PianoRecovery(viewModelScope, device, it, input, { view -> showRecovery(view) }, ::resume)
+        }
 
     /** The current quiz: waits for the learner's notes. */
     private var work: Job? = null
@@ -142,6 +151,7 @@ public class QuizViewModel(
     /** Stops the quizzes and returns once the piano is closed and the click has stopped; later taps start nothing. */
     public suspend fun close() {
         closed = true
+        recovery?.cancel()
         withContext(NonCancellable) {
             finishing?.cancelAndJoin()
             work?.cancelAndJoin()
@@ -265,7 +275,48 @@ public class QuizViewModel(
         } catch (_: MidiDeviceUnavailableException) {
             // The piano is gone: the screen says so.
         }
-        if (!closed) mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
+        if (!closed) dropped()
+    }
+
+    /**
+     * The piano dropped. With [autoConnect] the quiz waits for the same piano ([PianoRecovery]); without it the quiz
+     * ends in [LessonConnection.DISCONNECTED].
+     */
+    private fun dropped() {
+        if (recovery == null) return mutableState.update { it.copy(connection = LessonConnection.DISCONNECTED) }
+        pedal.reset()
+        mutableState.update { it.copy(connection = LessonConnection.RECOVERING, litKeys = emptySet()) }
+        recovery.begin()
+    }
+
+    private fun showRecovery(view: RecoveryView?) {
+        mutableState.update { it.copy(recovery = view) }
+    }
+
+    /**
+     * The same piano is back and opens: the reader opens again and the current quiz starts over from its beginning
+     * (a fresh attempt and count-in, not rated), unless it was already settled or the summary shows.
+     */
+    private fun resume() {
+        mutableState.update { it.copy(connection = LessonConnection.CONNECTED) }
+        reader = viewModelScope.launch { readPiano() }
+        if (!settling && mutableState.value.summary == null) startQuiz()
+    }
+
+    /** "Reconnect now" on the dialog (Bluetooth pianos only); nothing unless the quiz is waiting. */
+    public fun reconnectNow() {
+        recovery?.reconnectNow()
+    }
+
+    /**
+     * Pianos opens on top of the quiz: stops waiting (no reader may open under it); [pianosClosed] waits again.
+     * False, doing nothing, when the quiz is not waiting: the host must not open Pianos then.
+     */
+    public fun openPianos(): Boolean = recovery?.openPianos() == true
+
+    /** Pianos closed again: a quiz still waiting for its piano waits once more. */
+    public fun pianosClosed() {
+        recovery?.pianosClosed()
     }
 
     /** A pedal tap during the summary asks for Done, once; a press that began during a quiz does not count. */

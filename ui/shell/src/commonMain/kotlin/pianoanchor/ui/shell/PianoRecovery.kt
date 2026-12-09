@@ -1,4 +1,4 @@
-package pianoanchor.feature.practice
+package pianoanchor.ui.shell
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -27,8 +27,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import pianoanchor.core.model.MidiTransport
-import pianoanchor.ui.shell.PianoDroppedDialog
 import pianoanchor.ui.shell.resources.Res
 import pianoanchor.ui.shell.resources.piano_back_announce
 import pianoanchor.ui.shell.resources.piano_chip_reconnecting
@@ -46,7 +44,7 @@ private const val BOX_ALPHA = 0.25f
  * "Piano disconnected. Reconnecting." when it appears, so the drop is announced once.
  */
 @Composable
-internal fun ReconnectingStatusLine(modifier: Modifier = Modifier) {
+public fun ReconnectingStatusLine(modifier: Modifier = Modifier) {
     val announce = stringResource(Res.string.piano_dropped_announce)
     Surface(
         modifier =
@@ -94,13 +92,18 @@ private fun PianoIcon() {
 }
 
 /**
- * The reconnect dialog over everything while [recovery] says [Recovery.dialog], with Back hiding it (then [onBack]
- * runs, the host's leave path). Once the piano is back the dialog closes by itself and a polite live region says
- * "Piano reconnected." once.
+ * The reconnect dialog over everything while [recovering] and [dialog], with Back hiding it (then [onBack] runs, the
+ * host's leave path). Once the piano is back the dialog closes by itself and a polite live region says "Piano
+ * reconnected." once. The other arguments are those of [PianoDroppedDialog].
  */
 @Composable
-internal fun RecoveryOverlay(
-    recovery: Recovery?,
+public fun PianoRecoveryOverlay(
+    recovering: Boolean,
+    dialog: Boolean,
+    pianoName: String,
+    usb: Boolean,
+    offerPianos: Boolean,
+    reconnecting: Boolean,
     onReconnectNow: () -> Unit,
     onOpenPianos: (() -> Unit)?,
     onBack: () -> Unit,
@@ -108,21 +111,21 @@ internal fun RecoveryOverlay(
     var hidden by remember { mutableStateOf(false) }
     var wasRecovering by remember { mutableStateOf(false) }
     var back by remember { mutableStateOf(false) }
-    if (recovery != null) {
+    if (recovering) {
         wasRecovering = true
         back = false
     } else {
         hidden = false
         if (wasRecovering) back = true
     }
-    if (recovery != null && recovery.dialog && !hidden) {
+    if (recovering && dialog && !hidden) {
         PianoDroppedDialog(
-            pianoName = recovery.device.name,
-            offerPianos = recovery.offerPianos,
-            usb = recovery.device.transport == MidiTransport.USB,
-            reconnecting = recovery.reconnecting,
+            pianoName = pianoName,
+            offerPianos = offerPianos,
+            usb = usb,
+            reconnecting = reconnecting,
             onReconnectNow = onReconnectNow,
-            onOpenPianos = onOpenPianos.takeIf { recovery.offerPianos },
+            onOpenPianos = onOpenPianos.takeIf { offerPianos },
             onBack = {
                 hidden = true
                 onBack()

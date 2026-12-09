@@ -14,4 +14,9 @@ public data class LessonActions(
     val onDone: () -> Unit = {},
     val onNoPedal: () -> Unit = {},
     val onTryIt: () -> Unit = {},
+    val onReconnectNow: () -> Unit = {},
+    /** Opens the pianos on top (null: none); offered by the reconnect dialog after a while. */
+    val onOpenPianos: (() -> Unit)? = null,
+    /** System Back on the reconnect dialog: the host's leave path. */
+    val onRecoveryBack: () -> Unit = {},
 )
