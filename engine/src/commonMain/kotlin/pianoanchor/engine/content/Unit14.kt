@@ -58,7 +58,7 @@ internal val UNIT_14: CurriculumUnit =
                 builtinPassage(
                     id = "two-flats",
                     title = "Two flats",
-                    notes = "Bb4/5q F4/2q D4/1q F4/2q | Bb4/1h D5/4h | Eb5/5q D5/4q C5/3q Bb4/2q | A4/1q C5/3q Bb4/2h",
+                    notes = "Bb4/5q F4/2q D4/1q F4/2q | Bb4/2h D5/4h | Eb5/5q D5/4q C5/3q Bb4/2q | A4/1q C5/3q Bb4/2h",
                     tempoBpm = READING_TEMPO_BPM,
                     skills = setOf(Skills.KEY_OF_B_FLAT.id),
                     rights = exerciseRights("reading B flat and E flat in the key of B-flat"),
@@ -80,9 +80,9 @@ internal val UNIT_14: CurriculumUnit =
                     id = "oh-susanna",
                     title = "Oh! Susanna",
                     right =
-                        "D4/1e E4/2e | F#4/3q A4/1q A4/1q. B4/2e | A4/1q F#4/3q D4/1q. E4/2e | " +
-                            "F#4/3q F#4/3q E4/2q D4/1q | E4/2h. D4/1e E4/2e | F#4/3q A4/1q A4/1q. B4/2e | " +
-                            "A4/1q F#4/3q D4/1q. E4/2e | F#4/3q F#4/3q E4/2q E4/2q | D4/1w",
+                        "D4/1e E4/2e | F#4/3q A4/4q A4/4q. B4/5e | A4/4q F#4/3q D4/1q. E4/2e | " +
+                            "F#4/3q F#4/3q E4/2q D4/1q | E4/2h. D4/1e E4/2e | F#4/3q A4/4q A4/4q. B4/5e | " +
+                            "A4/4q F#4/3q D4/1q. E4/2e | F#4/3q F#4/3q E4/2q E4/2q | D4/1w",
                     left = "rq | $D_W | $D_W | $D_W | $A7_W | $D_W | $D_W | $A7_W | $D_W",
                     tempoBpm = SONG_TEMPO_BPM,
                     skills = setOf(Skills.D_SONG.id, Skills.D_SCALE_AND_CHORDS.id),

@@ -48,7 +48,7 @@ internal val UNIT_15: CurriculumUnit =
                 chordPassage(
                     id = "raised-seventh",
                     title = "Raised seventh",
-                    right = "E4/1q G4/2q B4/3q D#5/4q | E5/5h B4/2h | C5/3q B4/2q A4/1q D#4/1q | E4/2w",
+                    right = "E4/1q G4/2q B4/3q D#5/4q | E5/5h B4/2h | C5/5q B4/4q A4/3q D#4/1q | E4/2w",
                     left =
                         "[E3/5 G3/3 B3/1]w | [E3/5 G3/3 B3/1]w | " +
                             "[A2/5 C3/3 E3/1]h [B2/5 D#3/3 F#3/1]h | [E3/5 G3/3 B3/1]w",
