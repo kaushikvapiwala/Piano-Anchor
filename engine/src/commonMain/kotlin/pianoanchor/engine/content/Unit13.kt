@@ -61,7 +61,7 @@ internal val UNIT_13: CurriculumUnit =
                             "D4/1e G4/2e B4/3e D5/1e G5/2e D5/1e B4/3e G4/2e | " +
                             "C4/1e E4/2e G4/3e C5/1e E5/2e C5/1e G4/3e E4/2e | " +
                             "C4/1e F4/2e A4/3e C5/1e F5/2e C5/1e A4/3e F4/2e | " +
-                            "D4/1e F4/2e G4/3e B4/4e D5/5e B4/4e G4/3e F4/2e | " +
+                            "D4/1e F4/2e G4/3e B4/1e D5/2e B4/1e G4/3e F4/2e | " +
                             "C4/1e E4/2e G4/3e C5/1e E5/2h",
                     left = "C3/5w | A2/5w | F2/5w | G2/4w | C3/5w | F2/5w | G2/4w | C3/5w",
                     tempoBpm = PIECE_TEMPO_BPM,
